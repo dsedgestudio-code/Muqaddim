@@ -33,6 +33,20 @@
 -- placement has to happen somewhere the client cannot reach, with the
 -- authorisation checked inside.
 --
+-- ── ⚠️ THE FIRST RUN OF THIS FILE FAILED ─────────────────────────────────
+--     P0001: Privilege fields on profiles may only be changed via assign_role()
+--     at guard_profile_privileges() line 18
+--
+-- `circle_id` is one of NINE guarded columns on `profiles`
+-- (01_hardening §A): a BEFORE UPDATE trigger rejects any change to them unless
+-- `muqaddim.privileged_op` is 'on'. SECURITY DEFINER does NOT exempt you — the
+-- trigger fires whoever the statement runs as. Every write to `circle_id` in
+-- this file now raises the flag first, exactly as `assign_role()` does.
+--
+-- The editor runs the script in one transaction, so that failure rolled the
+-- whole thing back: no RPC was created, and `approve()` in the app is calling a
+-- function that does not exist yet. Re-run this file as it now stands.
+--
 -- Run AFTER 99v_attendance_and_org.sql. Idempotent — safe to re-run.
 --
 -- ⚠️ READ EVERY `status` COLUMN IN §4. §3 REPAIRS EXISTING ROWS.
@@ -72,12 +86,26 @@ BEGIN
   SELECT full_name, phone INTO v_name, v_phone
     FROM profiles WHERE id = v_req.requester_id;
 
+  -- ⚠️ `circle_id` IS A GUARDED PRIVILEGE FIELD. `guard_profile_privileges()`
+  -- (01_hardening §A) is a BEFORE UPDATE trigger that raises P0001 on any
+  -- change to role, the In-Charge flags, department, circle_id, pocket_id,
+  -- handover_until or id — unless `muqaddim.privileged_op` is 'on'. Being
+  -- SECURITY DEFINER is NOT enough; the trigger fires regardless of who the
+  -- function runs as. `assign_role()` sets the same flag for the same reason.
+  --
+  -- `is_local => true` scopes it to this transaction, so it cannot leak into
+  -- another statement, and it is turned off again immediately after the one
+  -- write that needs it.
+  PERFORM set_config('muqaddim.privileged_op', 'on', true);
+
   -- ── THE LINE THAT WAS MISSING ────────────────────────────────────────────
   -- Everything downstream reads this column: `my_circle_id()`, every wall and
   -- programme policy, and `dashboardFor` in the app.
   UPDATE profiles
      SET circle_id = v_req.circle_id
    WHERE id = v_req.requester_id;
+
+  PERFORM set_config('muqaddim.privileged_op', 'off', true);
 
   -- The roster row. Denormalised so member lists render without a join, and so
   -- the record survives if the profile is ever removed.
@@ -133,8 +161,13 @@ BEGIN
   -- sit. Blanking `circle_id` unconditionally would evict someone who had since
   -- been placed elsewhere.
   IF v_req.status = 'approved' THEN
+    -- Same guard as §1: clearing `circle_id` is as privileged as setting it.
+    PERFORM set_config('muqaddim.privileged_op', 'on', true);
+
     UPDATE profiles SET circle_id = NULL
      WHERE id = v_req.requester_id AND circle_id = v_req.circle_id;
+
+    PERFORM set_config('muqaddim.privileged_op', 'off', true);
 
     DELETE FROM org_members
      WHERE profile_id = v_req.requester_id AND circle_id = v_req.circle_id;
@@ -161,12 +194,25 @@ GRANT  EXECUTE ON FUNCTION reject_join_request(UUID) TO authenticated;
 -- actually decided. Only where `circle_id` is NULL, so nobody who has since
 -- been moved is dragged back.
 
-UPDATE profiles p
-   SET circle_id = r.circle_id
-  FROM circle_join_requests r
- WHERE r.requester_id = p.id
-   AND r.status = 'approved'
-   AND p.circle_id IS NULL;
+-- ⚠️ THE FLAG IS REQUIRED HERE TOO — this is the statement that failed with
+-- P0001 the first time this file was run. `guard_profile_privileges()` does
+-- not care that a human is typing the UPDATE; `circle_id` is guarded for
+-- everyone, and the flag is transaction-local so it must be set in the same
+-- transaction as the write.
+DO $backfill$
+BEGIN
+  PERFORM set_config('muqaddim.privileged_op', 'on', true);
+
+  UPDATE profiles p
+     SET circle_id = r.circle_id
+    FROM circle_join_requests r
+   WHERE r.requester_id = p.id
+     AND r.status = 'approved'
+     AND p.circle_id IS NULL;
+
+  PERFORM set_config('muqaddim.privileged_op', 'off', true);
+END
+$backfill$;
 
 -- The roster row may also be missing if the two-step failed between its writes.
 INSERT INTO org_members (profile_id, member_type, circle_id, full_name, phone)
@@ -203,6 +249,24 @@ SELECT 'approve checks the caller' AS check,
             THEN 'OK'
             ELSE 'FAIL — anyone could approve anything' END AS status
 FROM pg_proc WHERE proname = 'approve_join_request';
+
+-- Without the privileged_op flag the RPC raises P0001 the moment anyone taps
+-- Approve — `guard_profile_privileges()` blocks circle_id for everyone,
+-- SECURITY DEFINER included. This is the check that would have caught the
+-- failed first run of this file.
+SELECT 'approve raises the privilege flag' AS check,
+       CASE WHEN prosrc LIKE '%muqaddim.privileged_op%'
+            THEN 'OK'
+            ELSE 'FAIL — approving will raise P0001' END AS status
+FROM pg_proc WHERE proname = 'approve_join_request';
+
+-- ...and the guard must still be armed afterwards. A patch that "fixed" this
+-- by dropping the trigger would let any client PATCH themselves into a circle.
+SELECT 'privilege guard still armed' AS check,
+       CASE WHEN COUNT(*) = 1 THEN 'OK'
+            ELSE 'FAIL — profiles are unguarded' END AS status
+FROM pg_trigger
+WHERE tgrelid = 'profiles'::regclass AND tgname = 'profiles_guard_privileges';
 
 SELECT 'search_path is pinned' AS check, COUNT(*) AS found,
        CASE WHEN COUNT(*) = 2 THEN 'OK' ELSE 'FAIL' END AS status
