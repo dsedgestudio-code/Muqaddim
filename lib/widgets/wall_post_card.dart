@@ -4,6 +4,7 @@ import '../app/theme.dart';
 import '../providers/wall_provider.dart';
 import 'avatar.dart';
 import 'icon_medallion.dart';
+import 'rsvp_bar.dart';
 
 /// One post on a circle or pocket wall.
 ///
@@ -197,92 +198,13 @@ class WallPostCard extends StatelessWidget {
               ),
 
             if (post.asksRsvp)
-              _RsvpBar(
+              RsvpBar(
                 tally: tally,
                 mine: myResponse,
                 onRespond: onRespond,
               ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-/// The answer strip under an invitation.
-///
-/// Shown to the In-Charge too — with [onRespond] null they get the count and
-/// no buttons, which is the whole reason they ticked the box.
-class _RsvpBar extends StatelessWidget {
-  final RsvpTally? tally;
-  final String? mine;
-  final ValueChanged<String?>? onRespond;
-
-  const _RsvpBar({required this.tally, required this.mine, this.onRespond});
-
-  static const _options = [
-    ('yes', "I'll be there", Icons.check_rounded),
-    ('maybe', 'Maybe', Icons.help_outline_rounded),
-    ('no', "Can't make it", Icons.close_rounded),
-  ];
-
-  @override
-  Widget build(BuildContext context) {
-    final t = tally;
-
-    return Container(
-      width: double.infinity,
-      // A groove, not a hairline. `context.hairline` is a saturated blue in
-      // dark mode and would read as a filled band rather than a recess.
-      color: context.insetSurface,
-      padding: const EdgeInsets.fromLTRB(
-          spaceStandard, spaceMedium, spaceStandard, spaceMedium),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            // Never "0 coming". The state every invitation starts in should
-            // not read as a failed one.
-            t == null || t.total == 0
-                ? 'No answers yet'
-                : '${t.yes} coming'
-                    '${t.maybe > 0 ? '  ·  ${t.maybe} maybe' : ''}'
-                    '${t.no > 0 ? '  ·  ${t.no} cannot' : ''}',
-            style: AppTextStyles.labelSmall
-                .copyWith(color: context.textSecondary),
-          ),
-          if (onRespond != null) ...[
-            const SizedBox(height: spaceSmall),
-            Wrap(
-              spacing: spaceSmall,
-              runSpacing: spaceSmall,
-              children: [
-                for (final (value, label, icon) in _options)
-                  ChoiceChip(
-                    selected: mine == value,
-                    // Tapping your current answer withdraws it. Withdrawing is
-                    // not the same as answering "no" — one is silence, the
-                    // other is information the In-Charge can plan around.
-                    onSelected: (_) =>
-                        onRespond!(mine == value ? null : value),
-                    avatar: Icon(icon,
-                        size: 16,
-                        color: mine == value
-                            ? colorWhite
-                            : context.textSecondary),
-                    label: Text(label),
-                    labelStyle: AppTextStyles.labelSmall.copyWith(
-                      color: mine == value ? colorWhite : context.textPrimary,
-                    ),
-                    selectedColor: context.accent,
-                    backgroundColor: context.cardSurface,
-                    showCheckmark: false,
-                    side: BorderSide(color: context.hairline),
-                  ),
-              ],
-            ),
-          ],
-        ],
       ),
     );
   }
