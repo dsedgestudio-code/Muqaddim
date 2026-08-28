@@ -18,6 +18,7 @@ import '../../widgets/error_state.dart';
 import '../../widgets/icon_medallion.dart';
 import '../../widgets/membership_banner.dart';
 import '../../widgets/milestone_badge.dart';
+import '../../widgets/prayer_check_card.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/shimmer_list.dart';
 import '../shared/role_shell.dart';
@@ -101,6 +102,13 @@ class MemberDashboard extends ConsumerWidget {
                 MembershipBanner(circleId: profile.circleId),
 
                 // ── 2. Progress ──────────────────────────────────────────
+                //
+                // TWO measures, and the order is deliberate. The daily one
+                // comes first because it is the one that moves today: the
+                // programme streak changes once a week and only for people who
+                // could attend, which is why this band felt thin with just the
+                // one card in it.
+                const PrayerCheckCard(),
                 MemberStreakCard(streak: streak, longest: longest),
 
                 // ── 3. Cockpit ───────────────────────────────────────────

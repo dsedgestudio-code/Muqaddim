@@ -10,6 +10,7 @@ import '../../widgets/app_card.dart';
 import '../../widgets/cockpit_grid.dart';
 import '../../widgets/error_state.dart';
 import '../../widgets/dashboard_header.dart';
+import '../../widgets/prayer_check_card.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/shimmer_list.dart';
 import '../shared/role_shell.dart';
@@ -53,6 +54,11 @@ class LibraryDashboard extends ConsumerWidget {
                 ),
 
               // 2. Quick Cockpit Grid (2x2)
+              // The same day asks the same of everyone. Holding a responsibility
+              // does not change what five prayers are, so this card is identical
+              // on every role's dashboard.
+              const PrayerCheckCard(),
+
               const SectionHeader(title: 'Quick Cockpit'),
               CockpitGrid(
                 crossAxisCount: 2,

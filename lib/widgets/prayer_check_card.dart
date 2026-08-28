@@ -1,0 +1,190 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../app/theme.dart';
+import '../core/app_feedback.dart';
+import '../providers/prayer_log_provider.dart';
+import 'icon_medallion.dart';
+
+/// Today's five, and the streak they build.
+///
+/// ── WHY THIS IS ON EVERY ROLE'S DASHBOARD ─────────────────────────────────
+/// Everything else in Muqaddim moves weekly — a programme, a wall post, a
+/// monthly Rudad. This is the only thing that gives anyone a reason to open the
+/// app tomorrow, and it is the same for a member, a Circle In-Charge and the
+/// Nazim: holding a responsibility does not change what the day asks of you.
+///
+/// ── THE TONE IS THE FEATURE ───────────────────────────────────────────────
+/// Nothing here counts what was missed. There is no "2 of 5" framing, no red,
+/// no empty slots rendered as failures — an unticked prayer is simply untinted,
+/// and the line underneath talks about what is there rather than what is not.
+/// A person opening this at 9am has prayed one of five, and an app that told
+/// them so in red would be technically right and would never be opened again.
+///
+/// ⚠️ THE DISCLOSURE LINE IS NOT OPTIONAL. The owner's decision is that a
+/// member's Circle In-Charge can see how consistently they log — as an
+/// aggregate, never prayer by prayer. Somebody ticking these boxes has to know
+/// that before they tick them. Logging what you believe is private when it is
+/// not is the one way this feature does harm.
+class PrayerCheckCard extends ConsumerWidget {
+  /// Shown to the person whose prayers these are. False on a screen where the
+  /// viewer is not the subject.
+  final bool showDisclosure;
+
+  const PrayerCheckCard({this.showDisclosure = true, super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final logged = ref.watch(todaysPrayersProvider).valueOrNull;
+    final streak = ref.watch(prayerStreakProvider).valueOrNull ?? 0;
+    final done = logged?.length ?? 0;
+
+    return Padding(
+      padding:
+          const EdgeInsets.fromLTRB(spaceScreen, spaceStandard, spaceScreen, 0),
+      child: Container(
+        padding: const EdgeInsets.all(spaceLarge),
+        decoration: BoxDecoration(
+          color: context.cardSurface,
+          borderRadius: BorderRadius.circular(radiusCard),
+          border: Border.all(color: context.hairline),
+          boxShadow: context.isDark ? null : shadowCard,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                IconMedallion(
+                  icon: Icons.self_improvement_rounded,
+                  tone: done > 0 ? MedallionTone.solid : MedallionTone.ghost,
+                  color: done > 0 ? context.accent : null,
+                ),
+                const SizedBox(width: spaceMedium),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        _headline(streak, done),
+                        style: AppTextStyles.headlineMedium
+                            .copyWith(color: context.textPrimary),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        _sub(streak, done),
+                        style: AppTextStyles.labelSmall
+                            .copyWith(color: context.textSecondary),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: spaceStandard),
+
+            // Five equal slots. Wrap rather than Row so the labels survive
+            // 320dp at 1.6 text scale, where five words do not fit a line.
+            Wrap(
+              spacing: spaceSmall,
+              runSpacing: spaceSmall,
+              children: [
+                for (final p in Prayer.values)
+                  _PrayerChip(
+                    prayer: p,
+                    // Null while loading — the chips render untinted rather
+                    // than flashing every prayer as unticked and then filling
+                    // in, which would read as a day being wiped.
+                    done: logged?.contains(p.value) ?? false,
+                    enabled: logged != null,
+                    onTap: () async {
+                      AppFeedback.tap();
+                      final was = logged!.contains(p.value);
+                      try {
+                        await ref
+                            .read(prayerActionsProvider.notifier)
+                            .setPrayer(p, prayed: !was);
+                      } catch (_) {
+                        if (!context.mounted) return;
+                        AppFeedback.showError(context,
+                            message: 'Could not save that just now. It will '
+                                'keep — try again in a moment.');
+                      }
+                    },
+                  ),
+              ],
+            ),
+
+            if (showDisclosure) ...[
+              const SizedBox(height: spaceMedium),
+              Text(
+                'Only you can see which prayers you logged. Your Circle '
+                'In-Charge can see how many days you have logged, so they know '
+                'when to check in.',
+                style:
+                    AppTextStyles.labelSmall.copyWith(color: context.textMuted),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Never counts what is missing.
+  ///
+  /// "2 of 5" at nine in the morning is an accusation dressed as a statistic.
+  /// The streak is the subject once there is one; before that, the invitation
+  /// is.
+  static String _headline(int streak, int done) {
+    if (streak > 0) return '$streak day${streak == 1 ? '' : 's'} in a row';
+    if (done == 5) return 'Today complete';
+    if (done > 0) return 'Today under way';
+    return "Today's prayers";
+  }
+
+  static String _sub(int streak, int done) {
+    if (done == 5) {
+      return streak > 1
+          ? 'All five logged. The run continues.'
+          : 'All five logged today.';
+    }
+    if (done > 0) return '$done logged so far today.';
+    if (streak > 0) return 'Your run is safe until the day ends.';
+    return 'Tap one as you pray it. Nobody sees which.';
+  }
+}
+
+class _PrayerChip extends StatelessWidget {
+  final Prayer prayer;
+  final bool done;
+  final bool enabled;
+  final VoidCallback onTap;
+
+  const _PrayerChip({
+    required this.prayer,
+    required this.done,
+    required this.enabled,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return ChoiceChip(
+      selected: done,
+      onSelected: enabled ? (_) => onTap() : null,
+      // A tick when logged; nothing at all when not. An empty circle in each
+      // slot would draw the eye to the four things undone.
+      avatar: done
+          ? const Icon(Icons.check_rounded, size: 16, color: colorWhite)
+          : null,
+      label: Text(prayer.label),
+      labelStyle: AppTextStyles.labelSmall
+          .copyWith(color: done ? colorWhite : context.textPrimary),
+      selectedColor: context.accent,
+      backgroundColor: context.insetSurface,
+      showCheckmark: false,
+      side: BorderSide(color: context.hairline),
+    );
+  }
+}

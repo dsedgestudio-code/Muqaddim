@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:muqaddim/app/theme.dart';
 import 'package:muqaddim/features/finance/finance_dashboard.dart';
@@ -10,6 +11,7 @@ import 'package:muqaddim/widgets/app_header.dart';
 import 'package:muqaddim/widgets/cockpit_grid.dart';
 import 'package:muqaddim/widgets/icon_medallion.dart';
 import 'package:muqaddim/widgets/month_chips.dart';
+import 'package:muqaddim/widgets/prayer_check_card.dart';
 import 'package:muqaddim/widgets/progress_card.dart';
 import 'package:muqaddim/widgets/section_header.dart';
 import 'package:muqaddim/widgets/status_badge.dart';
@@ -356,6 +358,19 @@ void main() {
               ),
             ),
           ]),
+        );
+      });
+
+      // Five chips plus the disclosure paragraph — the densest card on the
+      // member dashboard, and the one most likely to overflow a narrow phone
+      // at accessibility text sizes. Wrapped in a ProviderScope so it renders
+      // its unresolved state, which is the first frame every launch shows.
+      testWidgets('PrayerCheckCard $at', (tester) async {
+        await layout(
+          tester,
+          width: width,
+          textScale: scale,
+          child: const ProviderScope(child: PrayerCheckCard()),
         );
       });
 

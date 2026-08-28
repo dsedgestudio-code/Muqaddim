@@ -1,0 +1,155 @@
+import 'package:riverpod_annotation/riverpod_annotation.dart';
+
+import '../core/supabase_service.dart';
+import 'auth_provider.dart';
+import 'member_provider.dart';
+
+part 'prayer_log_provider.g.dart';
+
+/// The five daily prayers, in order.
+///
+/// Order is not cosmetic — the check-in row reads left to right through the
+/// day, so a member's eye lands on the next one without reading the labels.
+enum Prayer {
+  fajr('fajr', 'Fajr'),
+  dhuhr('dhuhr', 'Dhuhr'),
+  asr('asr', 'Asr'),
+  maghrib('maghrib', 'Maghrib'),
+  isha('isha', 'Isha');
+
+  /// The value stored in `prayer_log.prayer`.
+  final String value;
+  final String label;
+
+  const Prayer(this.value, this.label);
+}
+
+/// Which of today's prayers this person has logged.
+///
+/// ⚠️ THEIR OWN, ALWAYS. `prayer_select_own` is the only SELECT policy on
+/// `prayer_log` — no In-Charge policy, no Nazim policy — so this cannot return
+/// anybody else's rows however it is called. The In-Charge's pastoral view is a
+/// separate aggregate function that never exposes individual prayers.
+@riverpod
+Future<Set<String>> todaysPrayers(TodaysPrayersRef ref) async {
+  final me = ref.watch(currentProfileProvider).valueOrNull;
+  if (me == null) return const {};
+
+  final today = DateTime.now().toIso8601String().split('T').first;
+  final data = await supabase
+      .from('prayer_log')
+      .select('prayer')
+      .eq('user_id', me.id)
+      .eq('prayed_on', today);
+
+  return {
+    for (final r in (data as List).cast<Map<String, dynamic>>())
+      r['prayer'] as String,
+  };
+}
+
+/// Consecutive days with all five logged.
+///
+/// Computed in Postgres by `my_prayer_streak()` rather than here, because the
+/// "today does not break it" rule is fiddly enough that two implementations
+/// would eventually disagree — and the one that matters is the one the badge
+/// award reads.
+@riverpod
+Future<int> prayerStreak(PrayerStreakRef ref) async {
+  final me = ref.watch(currentProfileProvider).valueOrNull;
+  if (me == null) return 0;
+  final result = await supabase.rpc('my_prayer_streak');
+  return (result as num?)?.toInt() ?? 0;
+}
+
+@riverpod
+class PrayerActions extends _$PrayerActions {
+  @override
+  void build() {}
+
+  /// Tick or untick one of today's prayers.
+  ///
+  /// Unticking is deliberately allowed — a checkbox you cannot uncheck is a
+  /// trap, and an honest correction has to be possible or the record stops
+  /// being honest.
+  ///
+  /// Upsert rather than insert: the primary key is
+  /// `(user_id, prayed_on, prayer)`, so a double tap is the same statement made
+  /// twice rather than an error.
+  Future<void> setPrayer(Prayer prayer, {required bool prayed}) async {
+    final me = currentUserId;
+    if (me == null) return;
+
+    final today = DateTime.now().toIso8601String().split('T').first;
+
+    if (prayed) {
+      await supabase.from('prayer_log').upsert({
+        'user_id': me,
+        'prayed_on': today,
+        'prayer': prayer.value,
+      });
+      // Badges are granted server-side; `member_achievements` has no client
+      // write path at all. Called after the write so a newly completed day is
+      // recognised the moment it completes rather than on the next launch.
+      await supabase.rpc('award_prayer_achievements');
+    } else {
+      await supabase
+          .from('prayer_log')
+          .delete()
+          .eq('user_id', me)
+          .eq('prayed_on', today)
+          .eq('prayer', prayer.value);
+    }
+
+    ref.invalidate(todaysPrayersProvider);
+    ref.invalidate(prayerStreakProvider);
+    ref.invalidate(myAchievementsProvider);
+  }
+}
+
+/// Members whose prayer logging has gone quiet — the In-Charge's follow-up list.
+///
+/// ⚠️ AGGREGATE ONLY, BY DESIGN. `circle_prayer_support()` returns a count of
+/// days and a last date; it cannot return which prayer or which day, and its
+/// verification block in 99z §6 fails if anyone widens it.
+///
+/// "Has not logged for eleven days" invites a phone call. "Missed Fajr on
+/// Tuesday" invites something else, and a member who believes the second is
+/// possible will log what looks good rather than what happened.
+@riverpod
+Future<List<PrayerSupportRow>> circlePrayerSupport(
+    CirclePrayerSupportRef ref) async {
+  final data = await supabase.rpc('circle_prayer_support');
+  return (data as List)
+      .cast<Map<String, dynamic>>()
+      .map(PrayerSupportRow.fromJson)
+      .toList();
+}
+
+class PrayerSupportRow {
+  final String memberId;
+  final String fullName;
+  final String? phone;
+
+  /// Days logged in the last thirty. Never which ones.
+  final int daysLogged;
+  final DateTime? lastLogged;
+
+  const PrayerSupportRow({
+    required this.memberId,
+    required this.fullName,
+    required this.phone,
+    required this.daysLogged,
+    required this.lastLogged,
+  });
+
+  factory PrayerSupportRow.fromJson(Map<String, dynamic> j) => PrayerSupportRow(
+        memberId: j['member_id'] as String,
+        fullName: j['full_name'] as String? ?? 'Member',
+        phone: j['phone'] as String?,
+        daysLogged: (j['days_logged'] as num?)?.toInt() ?? 0,
+        lastLogged: j['last_logged'] == null
+            ? null
+            : DateTime.parse(j['last_logged'] as String),
+      );
+}
