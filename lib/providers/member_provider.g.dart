@@ -85,6 +85,34 @@ final myUpcomingProgramsProvider =
 );
 
 typedef MyUpcomingProgramsRef = AutoDisposeFutureProviderRef<List<Program>>;
+String _$upcomingInvitationsHash() =>
+    r'6699078235cdf3a6640bb0e7f05e250a4121115d';
+
+/// Upcoming programmes, each with the wall post that announced it.
+///
+/// The post id is what makes an answer possible: RSVPs are keyed to
+/// `wall_post_responses.post_id`, so a programme nobody announced has nothing
+/// to answer. Those still appear — a member should see what is coming whether
+/// or not the In-Charge asked — they simply carry no buttons, which is honest
+/// rather than broken.
+///
+/// One extra query for the whole list rather than one per row.
+///
+/// Copied from [upcomingInvitations].
+@ProviderFor(upcomingInvitations)
+final upcomingInvitationsProvider = AutoDisposeFutureProvider<
+    List<({Program program, String? postId})>>.internal(
+  upcomingInvitations,
+  name: r'upcomingInvitationsProvider',
+  debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
+      ? null
+      : _$upcomingInvitationsHash,
+  dependencies: null,
+  allTransitiveDependencies: null,
+);
+
+typedef UpcomingInvitationsRef
+    = AutoDisposeFutureProviderRef<List<({Program program, String? postId})>>;
 String _$circleLeaderboardHash() => r'76ee84a4a7e7fc444a2de94079db8cd5cb89da84';
 
 /// This member's circle, ranked by streak.

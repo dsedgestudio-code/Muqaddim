@@ -50,7 +50,7 @@ class MemberMoreScreen extends ConsumerWidget {
             icon: Icons.emoji_events_outlined,
             label: 'Badges',
             subtitle: 'What you have earned and what is next.',
-            onTap: () => context.go('${Routes.member}/badges'),
+            onTap: () => context.go('/honours'),
           ),
 
           const SectionHeader(title: 'Daily'),

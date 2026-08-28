@@ -55,7 +55,7 @@ import '../features/library/books_screen.dart';
 import '../features/library/library_dashboard.dart';
 import '../features/library/library_more_screen.dart';
 import '../features/library/loans_screen.dart';
-import '../features/member/member_badges_screen.dart';
+import '../features/member/member_honours_screen.dart';
 import '../features/member/member_dashboard.dart';
 import '../features/member/member_more_screen.dart';
 import '../features/member/member_profile_screen.dart';
@@ -600,8 +600,8 @@ GoRouter router(RouterRef ref) {
         builder: (_, __) => const MemberDashboard(),
         routes: [
           GoRoute(
-            path: 'badges',
-            builder: (_, __) => const MemberBadgesScreen(),
+            path: 'honours',
+            builder: (_, __) => const MemberHonoursScreen(),
           ),
           GoRoute(
             path: 'wall',

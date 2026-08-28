@@ -88,7 +88,7 @@ class AppBottomNav extends StatelessWidget {
 
   static const _memberTabs = [
     TabConfig(icon: Icons.home_rounded, label: 'Home'),
-    TabConfig(icon: Icons.emoji_events_rounded, label: 'Badges'),
+    TabConfig(icon: Icons.workspace_premium_rounded, label: 'Honours'),
     TabConfig(icon: Icons.forum_rounded, label: 'Wall'),
     TabConfig(icon: Icons.more_horiz_rounded, label: 'More'),
   ];

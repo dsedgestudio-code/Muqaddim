@@ -109,6 +109,36 @@ Future<List<Program>> myUpcomingPrograms(MyUpcomingProgramsRef ref) async {
       .toList();
 }
 
+/// Upcoming programmes, each with the wall post that announced it.
+///
+/// The post id is what makes an answer possible: RSVPs are keyed to
+/// `wall_post_responses.post_id`, so a programme nobody announced has nothing
+/// to answer. Those still appear — a member should see what is coming whether
+/// or not the In-Charge asked — they simply carry no buttons, which is honest
+/// rather than broken.
+///
+/// One extra query for the whole list rather than one per row.
+@riverpod
+Future<List<({Program program, String? postId})>> upcomingInvitations(
+    UpcomingInvitationsRef ref) async {
+  final programs = await ref.watch(myUpcomingProgramsProvider.future);
+  if (programs.isEmpty) return const [];
+
+  final rows = await supabase
+      .from('wall_posts')
+      .select('id, program_id')
+      .inFilter('program_id', [for (final p in programs) p.id]);
+
+  final byProgram = {
+    for (final r in (rows as List).cast<Map<String, dynamic>>())
+      r['program_id'] as String: r['id'] as String,
+  };
+
+  return [
+    for (final p in programs) (program: p, postId: byProgram[p.id]),
+  ];
+}
+
 /// One row of the circle leaderboard.
 class LeaderboardEntry {
   /// Shared rank — two members on the same streak both show the same position.

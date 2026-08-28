@@ -31,7 +31,23 @@ class PrayerCheckCard extends ConsumerWidget {
   /// viewer is not the subject.
   final bool showDisclosure;
 
-  const PrayerCheckCard({this.showDisclosure = true, super.key});
+  /// A second rhythm, below a divider inside the same card.
+  ///
+  /// ⚠️ ONE PROGRESS CARD, NOT TWO. The member dashboard has a daily measure
+  /// and a weekly one, and stacking them as separate cards was the mistake the
+  /// Finance dashboard already made and had rebuilt out of it: two cards of
+  /// equal weight read as two competing scores rather than one practice.
+  ///
+  /// The daily half is on top because it is the half that moves today. The
+  /// weekly half sits under a rule, quieter, in one line — present, but not
+  /// asking to be acted on before the thing that can be.
+  final Widget? footer;
+
+  const PrayerCheckCard({
+    this.showDisclosure = true,
+    this.footer,
+    super.key,
+  });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -124,6 +140,13 @@ class PrayerCheckCard extends ConsumerWidget {
                 style:
                     AppTextStyles.labelSmall.copyWith(color: context.textMuted),
               ),
+            ],
+
+            if (footer != null) ...[
+              const SizedBox(height: spaceStandard),
+              Divider(height: 1, color: context.hairline),
+              const SizedBox(height: spaceStandard),
+              footer!,
             ],
           ],
         ),

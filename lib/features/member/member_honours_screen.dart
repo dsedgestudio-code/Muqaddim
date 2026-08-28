@@ -22,8 +22,8 @@ import 'member_dashboard.dart';
 /// omitted here by convention — they are unobtainable. `circle_leaderboard()`
 /// has no points column in its return type, so no amount of editing this file
 /// can leak them (CLAUDE.md rule 21).
-class MemberBadgesScreen extends ConsumerWidget {
-  const MemberBadgesScreen({super.key});
+class MemberHonoursScreen extends ConsumerWidget {
+  const MemberHonoursScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

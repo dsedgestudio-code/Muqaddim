@@ -258,7 +258,7 @@ void main() {
     test('a member reaches their own four tabs and the profile', () {
       for (final s in [
         '/member',
-        '/member/badges',
+        '/member/honours',
         '/member/wall',
         '/member/profile',
         '/member/more',
@@ -291,7 +291,7 @@ void main() {
       // the app losing a feature rather than a routing mistake.
       for (final p in [_nazim, _circleIc, _bazmIc, _pocketIc, _finance]) {
         expect(isRouteAllowed(p, '/member'), isFalse);
-        expect(isRouteAllowed(p, '/member/badges'), isFalse);
+        expect(isRouteAllowed(p, '/member/honours'), isFalse);
       }
     });
 
@@ -377,7 +377,7 @@ void main() {
         '/nazim/members',
         '/nazim/rudad',
         '/finance/collection',
-        '/member/badges',
+        '/member/honours',
       ]) {
         expect(isRouteAllowed(_library, r), isFalse,
             reason: 'librarian reached $r');

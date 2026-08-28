@@ -9,7 +9,6 @@ import '../../providers/announcements_provider.dart';
 import '../../providers/gamification_provider.dart';
 import '../../providers/member_provider.dart';
 import '../../widgets/announcement_banner.dart';
-import '../../widgets/app_card.dart';
 import '../../widgets/cockpit_grid.dart';
 import '../../widgets/daily_hadith_card.dart';
 import '../../widgets/dashboard_header.dart';
@@ -17,8 +16,11 @@ import '../../widgets/entrance.dart';
 import '../../widgets/error_state.dart';
 import '../../widgets/icon_medallion.dart';
 import '../../widgets/membership_banner.dart';
+import '../../models/program.dart';
+import '../../providers/wall_provider.dart';
 import '../../widgets/milestone_badge.dart';
 import '../../widgets/prayer_check_card.dart';
+import '../../widgets/rsvp_bar.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/shimmer_list.dart';
 import '../shared/role_shell.dart';
@@ -55,7 +57,7 @@ class MemberDashboard extends ConsumerWidget {
     final attended = ref.watch(myAttendanceCountProvider).valueOrNull ?? 0;
     final earned = ref.watch(myAchievementsProvider).valueOrNull ?? const [];
     final upcoming =
-        ref.watch(myUpcomingProgramsProvider).valueOrNull ?? const [];
+        ref.watch(upcomingInvitationsProvider).valueOrNull ?? const [];
     final announcement = ref.watch(latestAnnouncementProvider).valueOrNull;
 
     return RoleShell(
@@ -103,13 +105,17 @@ class MemberDashboard extends ConsumerWidget {
 
                 // ── 2. Progress ──────────────────────────────────────────
                 //
-                // TWO measures, and the order is deliberate. The daily one
-                // comes first because it is the one that moves today: the
-                // programme streak changes once a week and only for people who
-                // could attend, which is why this band felt thin with just the
-                // one card in it.
-                const PrayerCheckCard(),
-                MemberStreakCard(streak: streak, longest: longest),
+                // ONE card, two rhythms. Daily on top because it is the half
+                // that moves today; the weekly gathering streak under a rule,
+                // quieter, in a single line.
+                //
+                // They were two stacked cards, which is the mistake the Finance
+                // dashboard already had rebuilt out of it — two cards of equal
+                // weight read as two competing scores instead of one practice,
+                // and neither gets acted on.
+                PrayerCheckCard(
+                  footer: _GatheringLine(streak: streak, longest: longest),
+                ),
 
                 // ── 3. Cockpit ───────────────────────────────────────────
                 const SectionHeader(title: 'Yours'),
@@ -117,12 +123,12 @@ class MemberDashboard extends ConsumerWidget {
                   crossAxisCount: 2,
                   cards: [
                     CockpitCardData(
-                      label: 'Badges',
+                      label: 'Honours',
                       subtitle: earned.isEmpty
-                          ? 'None yet'
+                          ? 'Nothing yet — the first arrives on its own'
                           : '${earned.length} earned',
-                      icon: Icons.emoji_events_rounded,
-                      onTap: () => context.go('${Routes.member}/badges'),
+                      icon: Icons.workspace_premium_rounded,
+                      onTap: () => context.go('${Routes.member}/honours'),
                     ),
                     // ⚠️ WAS LABELLED "Programmes" AND OPENED THE WALL. There
                     // is no member programmes screen for it to open, so the
@@ -160,18 +166,17 @@ class MemberDashboard extends ConsumerWidget {
                 const SectionHeader(title: 'Hadith of the day'),
                 const DailyHadithCard(),
 
+                // Coming up sits UNDER the Hadith, and each gathering carries
+                // the answer buttons — so the one thing on this screen that
+                // asks something of the member is the last thing they read.
                 if (upcoming.isNotEmpty) ...[
                   const SectionHeader(title: 'Coming up'),
-                  for (final (i, p) in upcoming.take(4).indexed)
+                  for (final (i, inv) in upcoming.take(4).indexed)
                     Entrance(
                       index: i,
-                      child: AppCard(
-                        title: p.name,
-                        subtitle: _when(p.heldOn),
-                        leading: const IconMedallion(
-                          icon: Icons.event_rounded,
-                          tone: MedallionTone.wash,
-                        ),
+                      child: _UpcomingCard(
+                        program: inv.program,
+                        postId: inv.postId,
                       ),
                     ),
                 ],
@@ -202,6 +207,173 @@ class MemberDashboard extends ConsumerWidget {
     if (delta == 1) return 'Tomorrow';
     if (delta > 1 && delta < 7) return 'In $delta days';
     return '${d.day}/${d.month}/${d.year}';
+  }
+}
+
+/// The weekly rhythm, as one line inside the practice card.
+///
+/// This was a card of its own the same size as the daily one. Two equal cards
+/// read as two scores; the gathering streak moves once a week and only for
+/// people who could physically attend, so it belongs under a rule rather than
+/// beside — present, but not competing with the thing that can be acted on
+/// today.
+class _GatheringLine extends StatelessWidget {
+  final int streak;
+  final int longest;
+
+  const _GatheringLine({required this.streak, required this.longest});
+
+  @override
+  Widget build(BuildContext context) {
+    final next = Milestone.next(streak);
+    final prev = Milestone.reached(streak)?.programmes ?? 0;
+    final span = (next?.programmes ?? prev) - prev;
+    final fraction = span <= 0 ? 1.0 : ((streak - prev) / span).clamp(0.0, 1.0);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Icon(Icons.groups_rounded, size: 18, color: context.textSecondary),
+            const SizedBox(width: spaceSmall),
+            Expanded(
+              child: Text(
+                // The unit is named every time. The whole reason this ladder
+                // was wrong once is that nobody could tell whether "7" meant
+                // days or gatherings.
+                streak == 0
+                    ? 'Gatherings — your first starts the run'
+                    : '$streak gathering${streak == 1 ? '' : 's'} in a row',
+                style: AppTextStyles.labelLarge
+                    .copyWith(color: context.textPrimary),
+              ),
+            ),
+            if (next != null)
+              Text(
+                '${next.programmes - streak} to ${next.label}',
+                style: AppTextStyles.labelSmall
+                    .copyWith(color: context.textSecondary),
+              ),
+          ],
+        ),
+        if (next != null) ...[
+          const SizedBox(height: spaceSmall),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(radiusSmall),
+            child: SizedBox(
+              height: 6,
+              child: Row(
+                // stretch, not the default centre — a childless ColoredBox
+                // under loose vertical constraints collapses to nothing.
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    flex: (fraction * 1000).round(),
+                    child: ColoredBox(color: context.accent),
+                  ),
+                  Expanded(
+                    flex: 1000 - (fraction * 1000).round(),
+                    // insetSurface, NOT hairline — in dark mode hairline is a
+                    // saturated blue, so an empty track reads as a full bar.
+                    child: ColoredBox(color: context.insetSurface),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ] else if (longest > 0) ...[
+          const SizedBox(height: spaceMicro),
+          Text(
+            'Every tier earned. Personal best: $longest in a row.',
+            style: AppTextStyles.labelSmall.copyWith(color: context.textMuted),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// A gathering that has not happened yet, and the answer it is waiting for.
+///
+/// The answer strip is the same [RsvpBar] the wall uses — one control, two
+/// places, so the withdraw rule cannot drift. It appears only when the
+/// programme was actually announced: RSVPs key to a wall post, so a programme
+/// nobody posted about has nothing to answer, and a button that saved nowhere
+/// would be worse than none.
+class _UpcomingCard extends ConsumerWidget {
+  final Program program;
+  final String? postId;
+
+  const _UpcomingCard({required this.program, required this.postId});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final rsvp = ref.watch(wallRsvpProvider).valueOrNull;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+          horizontal: spaceScreen, vertical: spaceMicro),
+      child: Container(
+        padding: const EdgeInsets.all(spaceStandard),
+        decoration: BoxDecoration(
+          color: context.cardSurface,
+          borderRadius: BorderRadius.circular(radiusCard),
+          border: Border.all(color: context.hairline),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const IconMedallion(
+                  icon: Icons.event_rounded,
+                  tone: MedallionTone.wash,
+                  size: MedallionSize.small,
+                ),
+                const SizedBox(width: spaceMedium),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        program.name,
+                        style: AppTextStyles.labelLarge
+                            .copyWith(color: context.textPrimary),
+                      ),
+                      Text(
+                        MemberDashboard._when(program.heldOn),
+                        style: AppTextStyles.labelSmall
+                            .copyWith(color: context.textSecondary),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            if (postId != null)
+              RsvpBar(
+                // Sits inside a card that already has a surface, so no second
+                // recessed band.
+                inset: false,
+                tally: rsvp?.counts[postId!],
+                mine: rsvp?.mine[postId!],
+                onRespond: (r) async {
+                  try {
+                    await ref
+                        .read(wallActionsProvider.notifier)
+                        .respond(postId: postId!, response: r);
+                  } catch (_) {
+                    if (!context.mounted) return;
+                    AppFeedback.showError(context,
+                        message: 'Could not save your answer just now.');
+                  }
+                },
+              ),
+          ],
+        ),
+      ),
+    );
   }
 }
 
@@ -348,7 +520,7 @@ void memberTab(BuildContext context, int index) {
     case 0:
       context.go(Routes.member);
     case 1:
-      context.go('${Routes.member}/badges');
+      context.go('/honours');
     case 2:
       context.go('${Routes.member}/wall');
     case 3:
