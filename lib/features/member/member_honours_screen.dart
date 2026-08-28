@@ -2,26 +2,45 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/theme.dart';
-import '../../widgets/app_header.dart';
 import '../../models/achievement.dart';
+import '../../models/profile.dart';
 import '../../providers/gamification_provider.dart';
 import '../../providers/member_provider.dart';
+import '../../providers/prayer_log_provider.dart';
+import '../../widgets/app_header.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/error_state.dart';
-import '../../widgets/milestone_badge.dart';
+import '../../widgets/icon_medallion.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/shimmer_list.dart';
 import '../../widgets/streak_badge.dart';
 import '../shared/role_shell.dart';
 import 'member_dashboard.dart';
 
-/// Badges earned, badges still to come, and where this member sits in their
-/// circle.
+/// Everything this member has been given, earned, or been made.
 ///
-/// ⚠️ THE LEADERBOARD SHOWS RANK, NAME AND STREAK. Necki points are not
-/// omitted here by convention — they are unobtainable. `circle_leaderboard()`
-/// has no points column in its return type, so no amount of editing this file
-/// can leak them (CLAUDE.md rule 21).
+/// ── WHY IT IS THREE THINGS AND NOT ONE LIST ───────────────────────────────
+/// It was a flat list: every badge in one row style, earned and locked
+/// together, with the leaderboard underneath. That is the failure, not the
+/// styling. **A ceremonial title in the same row as a participation sticker
+/// devalues the title and inflates the sticker**, and once both mean nothing
+/// there is no reason to look at the screen again.
+///
+/// So three tiers, deliberately unalike:
+///
+///   STANDING    conferred, not collected. You do not earn being Nazim, you
+///               hold it — so it is a plaque at the top, not a chip in a grid,
+///               and it never shows progress toward anything.
+///   EARNED      bought with effort. Grouped by track, each showing what was
+///               earned AND the next rung with the gap to it.
+///   BELONGING   given for arriving. Quiet, small, earned-only — you cannot
+///               work toward being welcomed, so there is nothing to aim at.
+///
+/// ── WHAT IS HIDDEN, AND WHAT IS NOT ───────────────────────────────────────
+/// Secret badges and unearned belonging never appear. Unearned EARNED badges
+/// do — but only the next one per track. Hiding the ladder entirely would kill
+/// the one mechanic that works: "three more to Ten Strong" is the engine, and
+/// forty locked rows is noise a procrastinator scrolls past.
 class MemberHonoursScreen extends ConsumerWidget {
   const MemberHonoursScreen({super.key});
 
@@ -33,167 +52,465 @@ class MemberHonoursScreen extends ConsumerWidget {
     final catalogueAsync = ref.watch(achievementsProvider);
     final earned = ref.watch(myAchievementsProvider).valueOrNull ?? const [];
     final board = ref.watch(circleLeaderboardProvider).valueOrNull ?? const [];
-    final streak =
-        ref.watch(gamificationNotifierProvider).valueOrNull?.streak ?? 0;
-
-    final earnedIds = {for (final e in earned) e.achievement.id};
+    final titles = ref.watch(myTitlesProvider).valueOrNull ?? const [];
 
     return RoleShell(
       profile: profile,
       currentIndex: 1,
       onTabSelected: (i) => memberTab(context, i),
-      appBar: const AppHeader(title: 'Badges'),
+      appBar: AppHeader(
+        title: 'Honours',
+        subtitle: earned.isEmpty
+            ? 'What you are given, earn, and become'
+            : '${earned.length} earned',
+      ),
       body: catalogueAsync.when(
         loading: () => const ShimmerList(),
         error: (e, _) =>
             ErrorState.fromError(e, () => ref.invalidate(achievementsProvider)),
         data: (catalogue) {
           if (catalogue.isEmpty) {
-            // The catalogue is seeded by 99d. Empty means that patch has not
-            // been run — worth saying plainly rather than showing a blank tab.
             return const EmptyState(
               illustration: EmptyStateArt.tasks,
-              title: 'No badges configured',
-              subtitle: 'The achievement list has not been set up yet.',
+              title: 'No honours configured',
+              subtitle: 'The catalogue has not been set up yet.',
             );
           }
 
-          return ListView(
-            padding: const EdgeInsets.only(bottom: navCapsuleHeight + spaceXL),
-            children: [
-              SectionHeader(title: 'Earned  ·  ${earned.length}'),
-              if (earned.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: spaceScreen),
-                  child: Text(
-                    'Badges arrive on their own when you attend — nobody '
-                    'awards them.',
-                    style: AppTextStyles.bodyMedium,
-                  ),
-                )
-              else
-                for (final e in earned)
-                  _AchievementRow(
-                    achievement: e.achievement,
-                    earnedAt: e.earnedAt,
+          final earnedById = {for (final e in earned) e.achievement.id: e};
+          final standing = _standingOf(profile, titles);
+
+          return RefreshIndicator(
+            onRefresh: () async {
+              // Awards are server-side; this asks the database to re-check the
+              // tracks it does not watch continuously (books) so a member who
+              // just returned one does not wait for the next launch.
+              await ref.read(honoursActionsProvider.notifier).refresh();
+            },
+            child: ListView(
+              padding:
+                  const EdgeInsets.only(bottom: navCapsuleHeight + spaceXL),
+              children: [
+                // ── 1. Standing ──────────────────────────────────────────
+                // First and loudest, because it is the only tier that says
+                // something about the person rather than their activity.
+                if (standing.isNotEmpty) ...[
+                  const SectionHeader(title: 'Standing'),
+                  _StandingPlaque(entries: standing),
+                ],
+
+                // ── 2. Earned, by track ──────────────────────────────────
+                for (final track in _Track.values)
+                  _TrackSection(
+                    track: track,
+                    catalogue: catalogue
+                        .where((a) => a.category == track.category)
+                        .toList(),
+                    earnedById: earnedById,
                   ),
 
-              // Locked tiers are shown, not hidden. A progression you cannot
-              // see is a progression you cannot aim at.
-              SectionHeader(
-                title: 'Still to earn  ·  '
-                    '${catalogue.length - earnedIds.length}',
-              ),
-              for (final a in catalogue.where((a) => !earnedIds.contains(a.id)))
-                _AchievementRow(achievement: a, earnedAt: null),
-
-              const SectionHeader(title: 'Streak milestones'),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: spaceScreen),
-                child: Row(
-                  children: [
-                    for (final m in Milestone.values) ...[
-                      MilestoneBadge(milestone: m, locked: streak < m.programmes),
-                      const SizedBox(width: spaceMedium),
+                // ── 3. Belonging ─────────────────────────────────────────
+                Builder(builder: (_) {
+                  final mine = catalogue
+                      .where((a) =>
+                          a.isBelonging && earnedById.containsKey(a.id))
+                      .toList();
+                  if (mine.isEmpty) return const SizedBox.shrink();
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const SectionHeader(title: 'Belonging'),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: spaceScreen),
+                        child: Wrap(
+                          spacing: spaceSmall,
+                          runSpacing: spaceSmall,
+                          children: [
+                            for (final a in mine) _BelongingChip(achievement: a),
+                          ],
+                        ),
+                      ),
                     ],
-                  ],
-                ),
-              ),
+                  );
+                }),
 
-              // ── Leaderboard ──────────────────────────────────────────
-              const SectionHeader(title: 'Your circle'),
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: spaceScreen),
-                child: Text(
-                  'Ranked by streak. Nothing else about anyone is shown here.',
-                  style: AppTextStyles.labelSmall,
-                ),
-              ),
-              const SizedBox(height: spaceSmall),
-              if (board.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: spaceScreen),
-                  child: Text('Nobody has a streak yet.',
-                      style: AppTextStyles.bodyMedium),
-                )
-              else
-                for (final row in board)
-                  _LeaderboardRow(
-                    position: row.position,
-                    name: row.fullName,
-                    streak: row.streak,
-                    isMe: row.isMe,
+                // ── 4. The circle ────────────────────────────────────────
+                const SectionHeader(title: 'Your circle'),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: spaceScreen),
+                  child: Text(
+                    // ⚠️ GATHERINGS ONLY. Prayer is never ranked — the moment
+                    // it is competitive, lying to the app starts having a
+                    // payoff, and Necki points are private even from the
+                    // person who earned them (rule 21).
+                    'Ranked by gatherings attended in a row. Nothing else about '
+                    'anyone is shown here.',
+                    style: AppTextStyles.labelSmall
+                        .copyWith(color: context.textSecondary),
                   ),
-            ],
+                ),
+                const SizedBox(height: spaceSmall),
+                if (board.isEmpty)
+                  Padding(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: spaceScreen),
+                    child: Text('Nobody has a streak yet.',
+                        style: AppTextStyles.bodyMedium
+                            .copyWith(color: context.textSecondary)),
+                  )
+                else
+                  for (final row in board)
+                    _LeaderboardRow(
+                      position: row.position,
+                      name: row.fullName,
+                      streak: row.streak,
+                      isMe: row.isMe,
+                    ),
+              ],
+            ),
           );
         },
       ),
     );
   }
+
+  /// Rank and ceremonial titles — the things somebody was made, not earned.
+  ///
+  /// Read from the profile rather than from `member_achievements`, because
+  /// standing is not awarded through the badge system at all: it comes from
+  /// `assign_role()` and `member_title_assignments`, and a badge row would be a
+  /// second copy of a fact that already lives somewhere authoritative.
+  static List<({String label, String detail, IconData icon})> _standingOf(
+      Profile p, List<String> titles) {
+    return [
+      if (p.isNazim)
+        (
+          label: 'Nazim',
+          detail: 'You hold the organisation.',
+          icon: Icons.shield_rounded,
+        ),
+      if (p.isCircleIncharge)
+        (
+          label: 'Circle In-Charge',
+          detail: 'A circle is yours to run.',
+          icon: Icons.groups_rounded,
+        ),
+      if (p.isBazmIncharge)
+        (
+          label: 'Bazm In-Charge',
+          detail: 'Every pocket answers to you.',
+          icon: Icons.account_tree_rounded,
+        ),
+      if (p.isPocketIncharge)
+        (
+          label: 'Pocket In-Charge',
+          detail: 'A pocket is yours to run.',
+          icon: Icons.workspace_premium_rounded,
+        ),
+      if (p.isFinanceRoofka)
+        (
+          label: 'Finance',
+          detail: 'The organisation\'s money passes through you.',
+          icon: Icons.account_balance_wallet_rounded,
+        ),
+      if (p.isLibraryRoofka)
+        (
+          label: 'Library',
+          detail: 'The books are in your keeping.',
+          icon: Icons.menu_book_rounded,
+        ),
+      // Roufka on its own, only when no responsibility is held — otherwise the
+      // responsibility already says it and this would be a duplicate line.
+      if (p.isRoofka && !p.isAnyIncharge && p.department == 'general')
+        (
+          label: 'Roufka',
+          detail: 'Promoted by the Nazim.',
+          icon: Icons.military_tech_rounded,
+        ),
+      for (final t in titles)
+        (
+          label: t,
+          detail: 'Ceremonial title.',
+          icon: Icons.auto_awesome_rounded,
+        ),
+    ];
+  }
 }
 
-class _AchievementRow extends StatelessWidget {
-  final Achievement achievement;
+/// The tracks, in the order a member meets them.
+enum _Track {
+  prayer('prayer', 'Salah', 'Five a day', Icons.self_improvement_rounded),
+  programme('programme', 'Gatherings', 'Week by week', Icons.event_rounded),
+  library('library', 'Knowledge', 'What you have read', Icons.menu_book_rounded);
 
-  /// Null means not earned yet — the row renders greyed out.
-  final DateTime? earnedAt;
+  final String category;
+  final String label;
+  final String blurb;
+  final IconData icon;
 
-  const _AchievementRow({required this.achievement, this.earnedAt});
+  const _Track(this.category, this.label, this.blurb, this.icon);
+}
+
+/// One track: what was earned, then the single next rung.
+///
+/// ⚠️ ONE next rung, not the rest of the ladder. A procrastinator scrolls past
+/// forty locked rows; they act on one. Showing the next step and hiding the
+/// others is the difference between a goal and a wall.
+class _TrackSection extends StatelessWidget {
+  final _Track track;
+  final List<Achievement> catalogue;
+  final Map<String, EarnedAchievement> earnedById;
+
+  const _TrackSection({
+    required this.track,
+    required this.catalogue,
+    required this.earnedById,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final locked = earnedAt == null;
-    final tint = locked
-        ? colorTextSecondary
-        : (achievement.isMajor ? colorRed : colorPrimary);
+    if (catalogue.isEmpty) return const SizedBox.shrink();
 
+    final mine = catalogue.where((a) => earnedById.containsKey(a.id)).toList()
+      ..sort((a, b) => a.points.compareTo(b.points));
+
+    // The cheapest unearned one that is not a secret. Points order is the
+    // ladder — the catalogue is seeded with rising points per tier.
+    final rest = catalogue
+        .where((a) => !earnedById.containsKey(a.id) && !a.isSecret)
+        .toList()
+      ..sort((a, b) => a.points.compareTo(b.points));
+    final next = rest.isEmpty ? null : rest.first;
+
+    if (mine.isEmpty && next == null) return const SizedBox.shrink();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SectionHeader(
+          title: mine.isEmpty
+              ? track.label
+              : '${track.label}  ·  ${mine.length}',
+        ),
+        for (final a in mine)
+          _EarnedRow(achievement: a, earnedAt: earnedById[a.id]!.earnedAt),
+        if (next != null) _NextRow(achievement: next, track: track),
+      ],
+    );
+  }
+}
+
+/// A badge this member holds.
+class _EarnedRow extends StatelessWidget {
+  final Achievement achievement;
+  final DateTime earnedAt;
+
+  const _EarnedRow({required this.achievement, required this.earnedAt});
+
+  @override
+  Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.symmetric(
           horizontal: spaceScreen, vertical: spaceMicro),
-      child: Row(
-        children: [
-          Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              color: locked ? colorSurface : colorSkyLight,
-              shape: BoxShape.circle,
+      child: Container(
+        padding: const EdgeInsets.all(spaceStandard),
+        decoration: BoxDecoration(
+          color: context.cardSurface,
+          borderRadius: BorderRadius.circular(radiusCard),
+          border: Border.all(color: context.hairline),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            IconMedallion(
+              icon: achievement.isMajor
+                  ? Icons.workspace_premium_rounded
+                  : Icons.emoji_events_rounded,
+              tone: achievement.isMajor
+                  ? MedallionTone.solid
+                  : MedallionTone.wash,
             ),
-            child: Icon(
-              locked
-                  ? Icons.lock_outline_rounded
-                  : (achievement.isMajor
-                      ? Icons.workspace_premium_rounded
-                      : Icons.emoji_events_rounded),
-              size: 22,
-              color: tint,
-            ),
-          ),
-          const SizedBox(width: spaceMedium),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  achievement.name,
-                  style: AppTextStyles.bodyLarge.copyWith(
-                    color: locked
-                        ? colorTextSecondary
-                        : Theme.of(context).colorScheme.onSurface,
+            const SizedBox(width: spaceMedium),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    achievement.name,
+                    style: AppTextStyles.labelLarge
+                        .copyWith(color: context.textPrimary),
                   ),
-                ),
-                Text(
-                  achievement.description ?? '',
-                  style: AppTextStyles.labelSmall,
-                ),
-              ],
+                  if (achievement.description != null) ...[
+                    const SizedBox(height: 2),
+                    // The description is the teaching in the knowledge phase,
+                    // so it is never truncated to a single line.
+                    Text(
+                      achievement.description!,
+                      style: AppTextStyles.labelSmall
+                          .copyWith(color: context.textSecondary, height: 1.5),
+                    ),
+                  ],
+                ],
+              ),
             ),
-          ),
-          if (earnedAt != null)
+            const SizedBox(width: spaceSmall),
             Text(
-              '${earnedAt!.day}/${earnedAt!.month}/${earnedAt!.year}',
-              style: AppTextStyles.labelSmall,
+              '${earnedAt.day}/${earnedAt.month}/${earnedAt.year}',
+              style:
+                  AppTextStyles.labelSmall.copyWith(color: context.textMuted),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The one thing to aim at on this track.
+///
+/// Rendered as an invitation rather than a locked row: no padlock, no greyed
+/// medallion. It is the next step, and it should read like one.
+class _NextRow extends StatelessWidget {
+  final Achievement achievement;
+  final _Track track;
+
+  const _NextRow({required this.achievement, required this.track});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+          horizontal: spaceScreen, vertical: spaceMicro),
+      child: Container(
+        padding: const EdgeInsets.all(spaceStandard),
+        decoration: BoxDecoration(
+          color: context.insetSurface,
+          borderRadius: BorderRadius.circular(radiusCard),
+          border: Border.all(color: context.hairline),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            IconMedallion(icon: track.icon, tone: MedallionTone.ghost),
+            const SizedBox(width: spaceMedium),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Next  ·  ${achievement.name}',
+                    style: AppTextStyles.labelLarge
+                        .copyWith(color: context.textSecondary),
+                  ),
+                  if (achievement.description != null) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      achievement.description!,
+                      style: AppTextStyles.labelSmall
+                          .copyWith(color: context.textMuted, height: 1.5),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Standing — held, not collected.
+///
+/// One plaque holding every rank and title, rather than a row each. Rank is a
+/// single fact about a person; splitting it into cards would make it look like
+/// a collection, which is the exact confusion this screen exists to remove.
+class _StandingPlaque extends StatelessWidget {
+  final List<({String label, String detail, IconData icon})> entries;
+
+  const _StandingPlaque({required this.entries});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(spaceScreen, 0, spaceScreen, 0),
+      child: Container(
+        padding: const EdgeInsets.all(spaceLarge),
+        decoration: BoxDecoration(
+          // The gradient is used on exactly two things in this app: the
+          // dashboard header, and this. Standing gets the same treatment as
+          // the app's own identity because that is what it is.
+          gradient: context.headerGradient,
+          borderRadius: BorderRadius.circular(radiusCard),
+          boxShadow: shadowFloat,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (final (i, e) in entries.indexed) ...[
+              if (i > 0) const SizedBox(height: spaceStandard),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(e.icon, size: 22, color: colorAccentLight),
+                  const SizedBox(width: spaceMedium),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          e.label,
+                          // On the navy gradient, so the colours are fixed
+                          // rather than token-derived — this surface is the
+                          // same in both themes.
+                          style: AppTextStyles.headlineMedium
+                              .copyWith(color: colorWhite),
+                        ),
+                        Text(
+                          e.detail,
+                          style: AppTextStyles.labelSmall
+                              .copyWith(color: colorAccentLight),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Given for arriving. Small, quiet, and never shown before it is held.
+class _BelongingChip extends StatelessWidget {
+  final Achievement achievement;
+
+  const _BelongingChip({required this.achievement});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(
+          horizontal: spaceMedium, vertical: spaceSmall),
+      decoration: BoxDecoration(
+        color: context.cardSurface,
+        borderRadius: BorderRadius.circular(radiusPill),
+        border: Border.all(color: context.accent.withValues(alpha: 0.35)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.favorite_rounded, size: 14, color: context.accent),
+          const SizedBox(width: spaceSmall),
+          Text(
+            achievement.name,
+            style:
+                AppTextStyles.labelSmall.copyWith(color: context.textPrimary),
+          ),
         ],
       ),
     );
@@ -216,9 +533,10 @@ class _LeaderboardRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      // The member's own row is tinted so they can find themselves without
-      // reading every name.
-      color: isMe ? colorSkyLight : null,
+      // Was colorSkyLight — a near-white band across a dark screen. The
+      // member's own row is tinted from the accent so they can find themselves
+      // without reading every name, in either theme.
+      color: isMe ? context.accent.withValues(alpha: 0.12) : null,
       padding: const EdgeInsets.symmetric(
           horizontal: spaceScreen, vertical: spaceMedium),
       child: Row(
@@ -227,16 +545,14 @@ class _LeaderboardRow extends StatelessWidget {
             width: 32,
             child: Text('$position',
                 style: AppTextStyles.numberMedium.copyWith(
-                  color: isMe ? colorNavy : colorTextSecondary,
+                  color: isMe ? context.accent : context.textSecondary,
                 )),
           ),
           Expanded(
             child: Text(
               isMe ? '$name  (you)' : name,
               style: AppTextStyles.bodyLarge.copyWith(
-                color: isMe
-                    ? colorNavy
-                    : Theme.of(context).colorScheme.onSurface,
+                color: isMe ? context.textPrimary : context.textSecondary,
               ),
             ),
           ),

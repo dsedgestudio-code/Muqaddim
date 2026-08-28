@@ -77,7 +77,7 @@ final circlePrayerSupportProvider =
 
 typedef CirclePrayerSupportRef
     = AutoDisposeFutureProviderRef<List<PrayerSupportRow>>;
-String _$prayerActionsHash() => r'c5ffe2e58c9d0265f741bfe2f9d5bb1c764daa5f';
+String _$prayerActionsHash() => r'77eaeb14d8c34cfd17c724b937ab78925faabeb8';
 
 /// See also [PrayerActions].
 @ProviderFor(PrayerActions)
@@ -93,5 +93,32 @@ final prayerActionsProvider =
 );
 
 typedef _$PrayerActions = AutoDisposeNotifier<void>;
+String _$honoursActionsHash() => r'5908b8bf9be57ee936d3efd1301df3c1a00f8b72';
+
+/// Re-check the tracks the database does not watch continuously.
+///
+/// Attendance badges are granted by `recalculate_engagement()` on every
+/// attendance insert, so they are always current. Books and prayers are not
+/// watched by a trigger, so somebody who just returned a book would otherwise
+/// wait until their next prayer tick to see the badge.
+///
+/// One RPC rather than one per track: `refresh_my_achievements` (101 §3a) knows
+/// which routines exist, so adding a track later is a SQL change and not a Dart
+/// one.
+///
+/// Copied from [HonoursActions].
+@ProviderFor(HonoursActions)
+final honoursActionsProvider =
+    AutoDisposeNotifierProvider<HonoursActions, void>.internal(
+  HonoursActions.new,
+  name: r'honoursActionsProvider',
+  debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
+      ? null
+      : _$honoursActionsHash,
+  dependencies: null,
+  allTransitiveDependencies: null,
+);
+
+typedef _$HonoursActions = AutoDisposeNotifier<void>;
 // ignore_for_file: type=lint
 // ignore_for_file: subtype_of_sealed_class, invalid_use_of_internal_member, invalid_use_of_visible_for_testing_member

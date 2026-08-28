@@ -116,6 +116,27 @@ class PrayerActions extends _$PrayerActions {
   }
 }
 
+/// Re-check the tracks the database does not watch continuously.
+///
+/// Attendance badges are granted by `recalculate_engagement()` on every
+/// attendance insert, so they are always current. Books and prayers are not
+/// watched by a trigger, so somebody who just returned a book would otherwise
+/// wait until their next prayer tick to see the badge.
+///
+/// One RPC rather than one per track: `refresh_my_achievements` (101 §3a) knows
+/// which routines exist, so adding a track later is a SQL change and not a Dart
+/// one.
+@riverpod
+class HonoursActions extends _$HonoursActions {
+  @override
+  void build() {}
+
+  Future<void> refresh() async {
+    await supabase.rpc('refresh_my_achievements');
+    ref.invalidate(myAchievementsProvider);
+  }
+}
+
 /// Members whose prayer logging has gone quiet — the In-Charge's follow-up list.
 ///
 /// ⚠️ AGGREGATE ONLY, BY DESIGN. `circle_prayer_support()` returns a count of
