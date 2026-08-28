@@ -307,9 +307,10 @@ class _ProgramAttendanceProviderElement
   String get programId => (origin as ProgramAttendanceProvider).programId;
 }
 
-String _$pocketSummaryHash() => r'fe0ddc612da408955db855b368dfebed892047c5';
+String _$pocketSummaryHash() => r'dcc58d569d63a836c54b88edbd0f3919659ca67b';
 
-/// Dashboard numbers.
+/// One round trip. This awaited the whole roster and every programme the pocket
+/// has ever held, to produce two counts and the newest row.
 ///
 /// Copied from [pocketSummary].
 @ProviderFor(pocketSummary)

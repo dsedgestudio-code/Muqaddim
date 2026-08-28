@@ -6,7 +6,7 @@ part of 'nazim_provider.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$roofkaListHash() => r'9a390c7d22418b50b8b774fb2b0d6d512f5c9df7';
+String _$roofkaListHash() => r'0a464c60874acb84a46d63027793ccb000769949';
 
 /// The Nazim's Roufka list — PROMOTED people only.
 ///
@@ -234,12 +234,21 @@ class _CircleProfilesProviderElement
   String get circleId => (origin as CircleProfilesProvider).circleId;
 }
 
-String _$currentMonthRudadHash() => r'ceae7bc5be308a75efced5d67d7530409dd265c0';
+String _$currentMonthRudadHash() => r'38d6fc24b4552fa70d2450d959dacc0ded0ef653';
 
-/// Which in-charges have not filed this month's Rudad.
+/// This month's reports, asked for as this month's reports.
 ///
-/// Drives the red "OVERDUE RUDAD" section. A report counts as filed once it
-/// leaves draft — a draft is not a submission.
+/// Drives the red "OVERDUE RUDAD" section and the recent-activity list. A
+/// report counts as filed once it leaves draft — a draft is not a submission.
+///
+/// It used to await `rudadNotifierProvider` — EVERY Rudad ever filed, with
+/// three embeds — and then keep the dozen rows for the current month. That is
+/// an unbounded ledger download to render six activity rows, and it would have
+/// crossed PostgREST's silent 1000-row cap in a few years, at which point the
+/// oldest reports would start vanishing with no error anywhere.
+///
+/// Two integers in a WHERE clause instead. `idx_rudad_period` (102 §3b) covers
+/// it.
 ///
 /// Copied from [currentMonthRudad].
 @ProviderFor(currentMonthRudad)

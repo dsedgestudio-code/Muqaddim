@@ -2,9 +2,6 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../core/supabase_service.dart';
 import '../models/profile.dart';
 import '../models/rudad_report.dart';
-import 'pockets_provider.dart';
-import 'circles_provider.dart';
-import 'rudad_provider.dart';
 
 part 'nazim_provider.g.dart';
 
@@ -51,41 +48,25 @@ class RoofkaEntry {
 /// "who, where, doing what" without a second lookup.
 @riverpod
 Future<List<RoofkaEntry>> roofkaList(RoofkaListRef ref) async {
+  // ⚠️ THE NAMES COME BACK WITH THE ROW. This used to fetch every circle and
+  // every pocket in the organisation as two further round trips, then walk both
+  // lists linearly per profile to resolve two strings — an O(n·m) scan in Dart
+  // to do a join the database does for free.
+  //
+  // `profiles.circle_id` and `profiles.pocket_id` are real foreign keys, so
+  // PostgREST resolves both embeds. One query, one pass.
   final data = await supabase
       .from('profiles')
-      .select('*')
+      .select('*, circles(name), pockets(name)')
       .eq('role', 'roofka')
       .order('full_name');
 
-  final profiles = (data as List)
-      .map((e) => Profile.fromJson(e as Map<String, dynamic>))
-      .toList();
-
-  final circles = await ref.watch(circlesNotifierProvider.future);
-  final pockets = await ref.watch(pocketsNotifierProvider.future);
-
-  String? circleName(String? id) {
-    if (id == null) return null;
-    for (final c in circles) {
-      if (c.id == id) return c.name;
-    }
-    return null;
-  }
-
-  String? pocketName(String? id) {
-    if (id == null) return null;
-    for (final p in pockets) {
-      if (p.id == id) return p.name;
-    }
-    return null;
-  }
-
   return [
-    for (final p in profiles)
+    for (final row in (data as List).cast<Map<String, dynamic>>())
       RoofkaEntry(
-        profile: p,
-        circleName: circleName(p.circleId),
-        pocketName: pocketName(p.pocketId),
+        profile: Profile.fromJson(row),
+        circleName: (row['circles'] as Map?)?['name'] as String?,
+        pocketName: (row['pockets'] as Map?)?['name'] as String?,
       ),
   ];
 }
@@ -221,16 +202,32 @@ Future<List<Profile>> circleProfiles(
       .toList();
 }
 
-/// Which in-charges have not filed this month's Rudad.
+/// This month's reports, asked for as this month's reports.
 ///
-/// Drives the red "OVERDUE RUDAD" section. A report counts as filed once it
-/// leaves draft — a draft is not a submission.
+/// Drives the red "OVERDUE RUDAD" section and the recent-activity list. A
+/// report counts as filed once it leaves draft — a draft is not a submission.
+///
+/// It used to await `rudadNotifierProvider` — EVERY Rudad ever filed, with
+/// three embeds — and then keep the dozen rows for the current month. That is
+/// an unbounded ledger download to render six activity rows, and it would have
+/// crossed PostgREST's silent 1000-row cap in a few years, at which point the
+/// oldest reports would start vanishing with no error anywhere.
+///
+/// Two integers in a WHERE clause instead. `idx_rudad_period` (102 §3b) covers
+/// it.
 @riverpod
 Future<List<RudadReport>> currentMonthRudad(CurrentMonthRudadRef ref) async {
   final now = DateTime.now();
-  final all = await ref.watch(rudadNotifierProvider.future);
-  return all
-      .where((r) => r.month == now.month && r.year == now.year)
+
+  final data = await supabase
+      .from('rudad_reports')
+      .select('*, profiles(full_name), circles(name), pockets(name)')
+      .eq('month', now.month)
+      .eq('year', now.year)
+      .order('submitted_at', ascending: false);
+
+  return (data as List)
+      .map((e) => RudadReport.fromJson(e as Map<String, dynamic>))
       .toList();
 }
 

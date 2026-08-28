@@ -139,19 +139,24 @@ Future<Set<String>> programAttendance(
 
 /// Dashboard numbers.
 @riverpod
+/// One round trip. This awaited the whole roster and every programme the pocket
+/// has ever held, to produce two counts and the newest row.
 Future<PocketSummary> pocketSummary(PocketSummaryRef ref) async {
-  final members = await ref.watch(myPocketMemberListProvider.future);
-  final programs = await ref.watch(myPocketProgramsProvider.future);
+  final rows = await supabase.rpc('pocket_summary');
+  final r = (rows as List).cast<Map<String, dynamic>>().firstOrNull ?? const {};
 
-  final now = DateTime.now();
-  final thisMonth = programs
-      .where((p) => p.heldOn.month == now.month && p.heldOn.year == now.year)
-      .toList();
+  final lastId = r['last_program_id'] as String?;
 
   return PocketSummary(
-    memberCount: members.length,
-    programsThisMonth: thisMonth.length,
-    lastProgram: programs.isEmpty ? null : programs.first,
+    memberCount: (r['member_count'] as num?)?.toInt() ?? 0,
+    programsThisMonth: (r['programs_this_month'] as num?)?.toInt() ?? 0,
+    lastProgram: lastId == null
+        ? null
+        : (
+            id: lastId,
+            name: r['last_program_name'] as String? ?? 'Programme',
+            heldOn: DateTime.parse(r['last_program_on'] as String),
+          ),
   );
 }
 
@@ -159,9 +164,13 @@ class PocketSummary {
   final int memberCount;
   final int programsThisMonth;
 
-  /// Newest program, or null if none was ever logged. The dashboard's absent
+  /// Newest programme, or null if none was ever logged. The dashboard's absent
   /// list is computed against this one.
-  final Program? lastProgram;
+  ///
+  /// Three fields rather than a whole [Program]: the only things anybody asks
+  /// of it are its id, its name and its date, and returning a full row would
+  /// mean the summary carrying columns nothing reads.
+  final ({String id, String name, DateTime heldOn})? lastProgram;
 
   const PocketSummary({
     required this.memberCount,
