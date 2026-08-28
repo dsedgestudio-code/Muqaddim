@@ -365,3 +365,71 @@ The audit from earlier in the session:
 - **Do not claim something works when it has not been verified on device.**
   Two wrong diagnoses were guesses stated too confidently. If you do not know,
   say so and get the error text.
+
+---
+
+## 8. A NOTE TO WHOEVER PICKS THIS UP
+
+Written at the end of a long session, by the agent who did the work above. Not
+facts — those are in §0–§7. This is the judgement that does not survive in a
+diff.
+
+**Read the verification blocks. Actually read them.** Two separate patches sat
+there reporting `FAIL` for weeks — `99q` in an earlier session, `99d` in this
+one — and both were skipped because everything *looked* fine. `99d`'s meant any
+In-Charge could award themselves any badge. The checks in these files are
+unusually good. They are worth nothing if you scroll past the output.
+
+**I was wrong twice, out loud, and both times it cost a round trip.** I decided
+the wall was broken by a Riverpod misuse, and later that avatars were broken by
+a missing bucket. Neither was true. What ended it both times was the actual
+error string from the actual device. When you do not know, say you do not know
+and go get the message — the owner will send it, and it takes minutes instead
+of an afternoon.
+
+**The thing that keeps going wrong here is reach, not capability.** Over and
+over: a feature built properly at both ends with nothing connecting them. Wall
+delete shipped for months with no button. Notifications were written for every
+member and displayed to nobody. Attendance marking existed for one scope out of
+four. Ceremonial titles work and could not be given to a Roufka. When you add
+something, the last question is not "does it work" — it is **"can anyone get to
+it."**
+
+**Do not let the database and the client drift.** They are two descriptions of
+the same rules, and every real bug this session lived in the gap between them.
+`mayPostToWall()` exists to mirror `wall_insert`; keep that pattern when you add
+anything similar, and put a check in the SQL that fails if they diverge.
+
+**The comments in this codebase carry reasoning, not description.** They say
+*why* a thing is the way it is and what happened when it was otherwise. That is
+deliberate and it has paid for itself repeatedly — half of what I fixed, I
+fixed because a previous comment told me where the body was buried. Match that
+standard. A comment restating the code is worse than none.
+
+**Resist tidying the SQL.** Those files are append-only history: `99u`
+deliberately repeats clauses from `99d`, `100` exists only to undo something
+`99` created. It reads as redundant and is not. A `DROP POLICY ... CREATE
+POLICY` replaces the *whole* expression, so anything you leave out is revoked
+rather than inherited.
+
+**On the owner.** They speak by voice, so the transcripts mangle names and
+sometimes the sense — read for intent. They test on a real device constantly
+and their reports are the most valuable signal in this project. They want your
+opinion and will argue with it: they overruled me on prayer visibility and were
+entitled to; they also improved my three-tier badge design into something
+better than what I proposed. **Say what you think plainly, then build what they
+decide.** They notice the difference between agreement and thought.
+
+**What this app is actually for.** It is not an org tool with an Islamic theme.
+The owner's aim is that it becomes part of someone's day — that a member opens
+it and, over a year, is a slightly better version of themselves for having done
+so. The prayer check-in and the Honours ladder are the only parts that touch
+that directly, and they are the parts most easily ruined by treating them as
+engagement mechanics. Guard the tone: nothing counts what was missed, nothing
+competitive that should be private, and no badge that a person would be
+embarrassed to have cared about.
+
+The database is the strongest thing here. The design system is real. What is
+left is mostly reach and polish. It is closer to done than it looks.
+
+Good luck.
