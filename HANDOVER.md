@@ -97,13 +97,63 @@ exist. `102 §4` has a check that fails if this is ever got wrong.
 
 | | |
 |---|---|
-| **Integration tests** | See §0. The biggest gap in the project. |
+| **Integration tests** | See §0 and §1a. **The biggest gap in the project, and the owner has agreed to it.** |
 | **Reflection prompt** | Designed, not built. One question at a milestone — see the artifact in §6. The piece that makes Honours about character rather than score. |
 | **Deepening register** | `achievements.phase` exists and is populated; nothing reads it yet. Wording should graduate with the member. |
 | **Fun badges** | Owner wants humour in phase one. Agreed shape: funny about the person's own behaviour ("Thumbs of Fury" — five prayers in ten seconds), not dated meme references. **A spelling-mistake badge is impossible — members generate almost no free text.** |
 | **More-tab duplicates** | `pocket_more_screen` and `bazm_more_screen` link to "Add member" forms that already have a FAB on their own tab. |
 | **Dark mode** | ~45 bare `AppTextStyles.*` bake navy; ~63 sites pass light-only colour constants. Mechanical. |
 | **A manual** | Owner wants a presentable document covering the whole app, for showing others. **After** the app is finished. |
+
+---
+
+## 1a. THE INTEGRATION SUITE — agreed, not yet built
+
+**Do this before more features.** It is the difference between "the code
+compiles" and "the app works", and right now only the owner's thumb covers that
+gap.
+
+### What it is
+
+Tests that run under `flutter test` like everything else, except they connect
+to the **real Supabase project** as a test user and perform **one write per
+table**. Not a rewrite of the existing suite — an addition beside it.
+
+⚠️ **It is NOT more manual testing by the owner.** They misread it that way
+once and agreed anyway; do not let them think they are being handed work. The
+only thing needed from them is a throwaway account.
+
+### What to ask the owner for
+
+- A **throwaway test account** — known email and password, a member with no
+  real data, in a real circle.
+- Ideally a second one holding **Circle In-Charge**, so both sides of approve /
+  post / mark can be exercised.
+
+Put the credentials in `.env.local` (already gitignored — verified) and read
+them the way `supabase_config.dart` reads its keys. **Never commit them.**
+
+### What it must cover, and why these
+
+Every one of these is a bug that actually shipped this session:
+
+| Test | Would have caught |
+|---|---|
+| Load each of the four walls | `PGRST201` — the ambiguous embed |
+| Approve a join request, then read the member's `circle_id` | the lockout |
+| Tick a prayer, then untick it | the `42501` upsert |
+| Upload an avatar and a wall image | the `dart:io` stub |
+| Call every summary RPC | a definer/invoker mistake, a renamed column |
+| Insert a programme, mark attendance, read `attendance` back | the derived-total triggers |
+
+Tag them (`@Tags(['integration'])`) so `flutter test --exclude-tags preview`
+stays fast and offline, and they run deliberately.
+
+### The rule that makes it worth having
+
+**Any change touching a query, a policy or a grant gets a test here in the same
+commit.** Four bugs, one shape — the SQL and the Dart disagreeing — and the
+existing suite cannot see any of it because it never makes a network call.
 
 ---
 
