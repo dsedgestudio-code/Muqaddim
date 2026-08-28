@@ -87,7 +87,7 @@ final orgWallProvider =
 );
 
 typedef OrgWallRef = AutoDisposeFutureProviderRef<List<Map<String, dynamic>>>;
-String _$wallActionsHash() => r'37a7b721f5604041d4aa1c8759ebd5bbbf6a4060';
+String _$wallActionsHash() => r'6bd7d69644e8dff170d331ff9c277bf16b2425ac';
 
 /// See also [WallActions].
 @ProviderFor(WallActions)

@@ -59,9 +59,10 @@ class PocketDetailScreen extends ConsumerWidget {
         .toList();
 
     // The In-Charge is a profile whose pocket_id points here.
-    final incharge = (ref.watch(allProfilesProvider).valueOrNull ?? const [])
-        .where((p) => p.isPocketIncharge && p.pocketId == pocketId)
-        .firstOrNull;
+    // One row, asked for as one row. This read `allProfiles` — every profile in
+    // the organisation — and scanned it in Dart for the single person whose
+    // pocket matched.
+    final incharge = ref.watch(pocketInchargeProvider(pocketId)).valueOrNull;
 
     return Scaffold(
       appBar: AppHeader(

@@ -171,6 +171,29 @@ class ProfileAdmin extends _$ProfileAdmin {
   }
 }
 
+/// Who runs one pocket.
+///
+/// The Nazim's pocket screen used to read `allProfiles` — EVERY profile in the
+/// organisation — and then scan the list in Dart for the one person whose
+/// `pocket_id` matched. That is a whole-directory download to answer a question
+/// with a single row in it, and it grows with the organisation while the answer
+/// stays one row.
+///
+/// `uniq_one_pocket_incharge_per_pocket` (99 §5) makes at most one row
+/// possible, so `maybeSingle` is exact rather than optimistic.
+@riverpod
+Future<Profile?> pocketIncharge(
+    PocketInchargeRef ref, String pocketId) async {
+  final data = await supabase
+      .from('profiles')
+      .select('*')
+      .eq('pocket_id', pocketId)
+      .eq('is_pocket_incharge', true)
+      .maybeSingle();
+
+  return data == null ? null : Profile.fromJson(data);
+}
+
 /// Every profile the Nazim can see, unfiltered — for the role-assignment
 /// picker, which must be able to reach someone who holds nothing yet.
 @riverpod

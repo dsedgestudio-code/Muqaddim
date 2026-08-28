@@ -181,7 +181,7 @@ final myTitlesProvider = AutoDisposeFutureProvider<List<String>>.internal(
 
 typedef MyTitlesRef = AutoDisposeFutureProviderRef<List<String>>;
 String _$memberProfileActionsHash() =>
-    r'2b51444816e212c7d0d188f51bce9a533b3f9073';
+    r'1e5664d58a04df2b179152c029f99908d0cf0c56';
 
 /// The only thing a member may change about themselves.
 ///

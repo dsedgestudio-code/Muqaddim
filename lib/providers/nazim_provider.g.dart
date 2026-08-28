@@ -31,24 +31,7 @@ final roofkaListProvider =
 );
 
 typedef RoofkaListRef = AutoDisposeFutureProviderRef<List<RoofkaEntry>>;
-String _$allProfilesHash() => r'7a7db86b647de72602d0b1e95a95227cb2c5258f';
-
-/// Every profile the Nazim can see, unfiltered — for the role-assignment
-/// picker, which must be able to reach someone who holds nothing yet.
-///
-/// Copied from [allProfiles].
-@ProviderFor(allProfiles)
-final allProfilesProvider = AutoDisposeFutureProvider<List<Profile>>.internal(
-  allProfiles,
-  name: r'allProfilesProvider',
-  debugGetCreateSourceHash:
-      const bool.fromEnvironment('dart.vm.product') ? null : _$allProfilesHash,
-  dependencies: null,
-  allTransitiveDependencies: null,
-);
-
-typedef AllProfilesRef = AutoDisposeFutureProviderRef<List<Profile>>;
-String _$circleProfilesHash() => r'c77ec83b268679d9d471e98734b2eda5634791e9';
+String _$pocketInchargeHash() => r'b43d121591caf6560bd73e2f77a6959c418f67d5';
 
 /// Copied from Dart SDK
 class _SystemHash {
@@ -70,6 +53,217 @@ class _SystemHash {
     return 0x1fffffff & (hash + ((0x00003fff & hash) << 15));
   }
 }
+
+/// Who runs one pocket.
+///
+/// The Nazim's pocket screen used to read `allProfiles` — EVERY profile in the
+/// organisation — and then scan the list in Dart for the one person whose
+/// `pocket_id` matched. That is a whole-directory download to answer a question
+/// with a single row in it, and it grows with the organisation while the answer
+/// stays one row.
+///
+/// `uniq_one_pocket_incharge_per_pocket` (99 §5) makes at most one row
+/// possible, so `maybeSingle` is exact rather than optimistic.
+///
+/// Copied from [pocketIncharge].
+@ProviderFor(pocketIncharge)
+const pocketInchargeProvider = PocketInchargeFamily();
+
+/// Who runs one pocket.
+///
+/// The Nazim's pocket screen used to read `allProfiles` — EVERY profile in the
+/// organisation — and then scan the list in Dart for the one person whose
+/// `pocket_id` matched. That is a whole-directory download to answer a question
+/// with a single row in it, and it grows with the organisation while the answer
+/// stays one row.
+///
+/// `uniq_one_pocket_incharge_per_pocket` (99 §5) makes at most one row
+/// possible, so `maybeSingle` is exact rather than optimistic.
+///
+/// Copied from [pocketIncharge].
+class PocketInchargeFamily extends Family<AsyncValue<Profile?>> {
+  /// Who runs one pocket.
+  ///
+  /// The Nazim's pocket screen used to read `allProfiles` — EVERY profile in the
+  /// organisation — and then scan the list in Dart for the one person whose
+  /// `pocket_id` matched. That is a whole-directory download to answer a question
+  /// with a single row in it, and it grows with the organisation while the answer
+  /// stays one row.
+  ///
+  /// `uniq_one_pocket_incharge_per_pocket` (99 §5) makes at most one row
+  /// possible, so `maybeSingle` is exact rather than optimistic.
+  ///
+  /// Copied from [pocketIncharge].
+  const PocketInchargeFamily();
+
+  /// Who runs one pocket.
+  ///
+  /// The Nazim's pocket screen used to read `allProfiles` — EVERY profile in the
+  /// organisation — and then scan the list in Dart for the one person whose
+  /// `pocket_id` matched. That is a whole-directory download to answer a question
+  /// with a single row in it, and it grows with the organisation while the answer
+  /// stays one row.
+  ///
+  /// `uniq_one_pocket_incharge_per_pocket` (99 §5) makes at most one row
+  /// possible, so `maybeSingle` is exact rather than optimistic.
+  ///
+  /// Copied from [pocketIncharge].
+  PocketInchargeProvider call(
+    String pocketId,
+  ) {
+    return PocketInchargeProvider(
+      pocketId,
+    );
+  }
+
+  @override
+  PocketInchargeProvider getProviderOverride(
+    covariant PocketInchargeProvider provider,
+  ) {
+    return call(
+      provider.pocketId,
+    );
+  }
+
+  static const Iterable<ProviderOrFamily>? _dependencies = null;
+
+  @override
+  Iterable<ProviderOrFamily>? get dependencies => _dependencies;
+
+  static const Iterable<ProviderOrFamily>? _allTransitiveDependencies = null;
+
+  @override
+  Iterable<ProviderOrFamily>? get allTransitiveDependencies =>
+      _allTransitiveDependencies;
+
+  @override
+  String? get name => r'pocketInchargeProvider';
+}
+
+/// Who runs one pocket.
+///
+/// The Nazim's pocket screen used to read `allProfiles` — EVERY profile in the
+/// organisation — and then scan the list in Dart for the one person whose
+/// `pocket_id` matched. That is a whole-directory download to answer a question
+/// with a single row in it, and it grows with the organisation while the answer
+/// stays one row.
+///
+/// `uniq_one_pocket_incharge_per_pocket` (99 §5) makes at most one row
+/// possible, so `maybeSingle` is exact rather than optimistic.
+///
+/// Copied from [pocketIncharge].
+class PocketInchargeProvider extends AutoDisposeFutureProvider<Profile?> {
+  /// Who runs one pocket.
+  ///
+  /// The Nazim's pocket screen used to read `allProfiles` — EVERY profile in the
+  /// organisation — and then scan the list in Dart for the one person whose
+  /// `pocket_id` matched. That is a whole-directory download to answer a question
+  /// with a single row in it, and it grows with the organisation while the answer
+  /// stays one row.
+  ///
+  /// `uniq_one_pocket_incharge_per_pocket` (99 §5) makes at most one row
+  /// possible, so `maybeSingle` is exact rather than optimistic.
+  ///
+  /// Copied from [pocketIncharge].
+  PocketInchargeProvider(
+    String pocketId,
+  ) : this._internal(
+          (ref) => pocketIncharge(
+            ref as PocketInchargeRef,
+            pocketId,
+          ),
+          from: pocketInchargeProvider,
+          name: r'pocketInchargeProvider',
+          debugGetCreateSourceHash:
+              const bool.fromEnvironment('dart.vm.product')
+                  ? null
+                  : _$pocketInchargeHash,
+          dependencies: PocketInchargeFamily._dependencies,
+          allTransitiveDependencies:
+              PocketInchargeFamily._allTransitiveDependencies,
+          pocketId: pocketId,
+        );
+
+  PocketInchargeProvider._internal(
+    super._createNotifier, {
+    required super.name,
+    required super.dependencies,
+    required super.allTransitiveDependencies,
+    required super.debugGetCreateSourceHash,
+    required super.from,
+    required this.pocketId,
+  }) : super.internal();
+
+  final String pocketId;
+
+  @override
+  Override overrideWith(
+    FutureOr<Profile?> Function(PocketInchargeRef provider) create,
+  ) {
+    return ProviderOverride(
+      origin: this,
+      override: PocketInchargeProvider._internal(
+        (ref) => create(ref as PocketInchargeRef),
+        from: from,
+        name: null,
+        dependencies: null,
+        allTransitiveDependencies: null,
+        debugGetCreateSourceHash: null,
+        pocketId: pocketId,
+      ),
+    );
+  }
+
+  @override
+  AutoDisposeFutureProviderElement<Profile?> createElement() {
+    return _PocketInchargeProviderElement(this);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is PocketInchargeProvider && other.pocketId == pocketId;
+  }
+
+  @override
+  int get hashCode {
+    var hash = _SystemHash.combine(0, runtimeType.hashCode);
+    hash = _SystemHash.combine(hash, pocketId.hashCode);
+
+    return _SystemHash.finish(hash);
+  }
+}
+
+mixin PocketInchargeRef on AutoDisposeFutureProviderRef<Profile?> {
+  /// The parameter `pocketId` of this provider.
+  String get pocketId;
+}
+
+class _PocketInchargeProviderElement
+    extends AutoDisposeFutureProviderElement<Profile?> with PocketInchargeRef {
+  _PocketInchargeProviderElement(super.provider);
+
+  @override
+  String get pocketId => (origin as PocketInchargeProvider).pocketId;
+}
+
+String _$allProfilesHash() => r'7a7db86b647de72602d0b1e95a95227cb2c5258f';
+
+/// Every profile the Nazim can see, unfiltered — for the role-assignment
+/// picker, which must be able to reach someone who holds nothing yet.
+///
+/// Copied from [allProfiles].
+@ProviderFor(allProfiles)
+final allProfilesProvider = AutoDisposeFutureProvider<List<Profile>>.internal(
+  allProfiles,
+  name: r'allProfilesProvider',
+  debugGetCreateSourceHash:
+      const bool.fromEnvironment('dart.vm.product') ? null : _$allProfilesHash,
+  dependencies: null,
+  allTransitiveDependencies: null,
+);
+
+typedef AllProfilesRef = AutoDisposeFutureProviderRef<List<Profile>>;
+String _$circleProfilesHash() => r'c77ec83b268679d9d471e98734b2eda5634791e9';
 
 /// Everyone assigned to one circle, both ranks.
 ///
