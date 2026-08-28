@@ -83,8 +83,20 @@ CREATE POLICY "prayer_delete_own" ON prayer_log FOR DELETE
   USING (user_id = auth.uid());
 
 GRANT SELECT, INSERT, DELETE ON prayer_log TO authenticated;
--- No UPDATE at all: there is nothing to change about a row whose entire content
--- is its own key.
+
+-- ⚠️ NO UPDATE, AND DO NOT GRANT IT LATER. There is nothing to change about a
+-- row whose entire content IS its primary key — the only honest operations are
+-- "insert it" and "delete it".
+--
+-- The client WILL provoke a 42501 here if it ever calls a plain upsert, because
+-- PostgREST compiles that to `INSERT ... ON CONFLICT DO UPDATE`. Postgres then
+-- helpfully suggests:
+--
+--     GRANT UPDATE ON public.prayer_log TO authenticated;
+--
+-- That hint is wrong for this table. The fix is on the client: the Dart calls
+-- `upsert(..., ignoreDuplicates: true)`, which is `ON CONFLICT DO NOTHING` and
+-- needs INSERT alone. See `PrayerActions.setPrayer`.
 REVOKE UPDATE ON prayer_log FROM anon, authenticated;
 
 

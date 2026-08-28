@@ -73,9 +73,18 @@ class PrayerActions extends _$PrayerActions {
   /// trap, and an honest correction has to be possible or the record stops
   /// being honest.
   ///
-  /// Upsert rather than insert: the primary key is
-  /// `(user_id, prayed_on, prayer)`, so a double tap is the same statement made
-  /// twice rather than an error.
+  /// ⚠️ `ignoreDuplicates: true` IS LOAD-BEARING — this is not a normal upsert.
+  ///
+  /// A plain `.upsert()` compiles to `INSERT ... ON CONFLICT DO UPDATE`, which
+  /// requires the UPDATE privilege. `99z` §1 deliberately revokes UPDATE on this
+  /// table, so that call fails with 42501 and a hint suggesting you grant it.
+  /// DO NOT. There is nothing to update: the row's entire content IS its
+  /// primary key, so the only honest resolutions are "insert it" and "it is
+  /// already there".
+  ///
+  /// `ignoreDuplicates` maps to `ON CONFLICT DO NOTHING`, which needs INSERT
+  /// alone — so a double tap is the same statement made twice rather than an
+  /// error, and the table stays append-and-delete only.
   Future<void> setPrayer(Prayer prayer, {required bool prayed}) async {
     final me = currentUserId;
     if (me == null) return;
@@ -87,7 +96,7 @@ class PrayerActions extends _$PrayerActions {
         'user_id': me,
         'prayed_on': today,
         'prayer': prayer.value,
-      });
+      }, ignoreDuplicates: true);
       // Badges are granted server-side; `member_achievements` has no client
       // write path at all. Called after the write so a newly completed day is
       // recognised the moment it completes rather than on the next launch.
