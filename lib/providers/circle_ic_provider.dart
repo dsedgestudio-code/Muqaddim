@@ -235,7 +235,7 @@ Future<List<Map<String, dynamic>>> circleWall(CircleWallRef ref) async {
 
   final data = await supabase
       .from('wall_posts')
-      .select('*, profiles(full_name, avatar_url)')
+      .select('*, profiles!wall_posts_posted_by_fkey(full_name, avatar_url)')
       .eq('wall_type', 'circle')
       .order('created_at', ascending: false)
       // Ledger, not roster — bounded so it cannot silently truncate at 1000.

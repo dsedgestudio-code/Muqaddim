@@ -122,6 +122,15 @@ class NazimDashboard extends ConsumerWidget {
                       statusBadge: '${s.programsThisMonth} held',
                       onTap: () => context.go('${Routes.nazim}/heatmap'),
                     ),
+                    // The Nazim's OWN gatherings, as opposed to the heatmap of
+                    // everyone else's. Impossible to log until 99v §1 allowed a
+                    // programme that belongs to no circle and no pocket.
+                    CockpitCardData(
+                      label: 'Jamiyat\nProgrammes',
+                      icon: Icons.groups_2_rounded,
+                      statusBadge: 'log one',
+                      onTap: () => context.go('${Routes.nazim}/programs'),
+                    ),
                     CockpitCardData(
                       label: 'Library\n& Books',
                       icon: Icons.menu_book_rounded,

@@ -6,6 +6,26 @@ part of 'programs_provider.dart';
 // RiverpodGenerator
 // **************************************************************************
 
+String _$orgProgramsHash() => r'82c8f701df92bf5c4d96e289e963a8e72c86a00a';
+
+/// Programmes the Nazim holds for the whole Jamiyat.
+///
+/// Both scope columns NULL — the third case `programs_one_source` allows since
+/// 99v §1. Before that a CHECK required circle XOR pocket, so the Nazim could
+/// not log a gathering at all.
+///
+/// Copied from [orgPrograms].
+@ProviderFor(orgPrograms)
+final orgProgramsProvider = AutoDisposeFutureProvider<List<Program>>.internal(
+  orgPrograms,
+  name: r'orgProgramsProvider',
+  debugGetCreateSourceHash:
+      const bool.fromEnvironment('dart.vm.product') ? null : _$orgProgramsHash,
+  dependencies: null,
+  allTransitiveDependencies: null,
+);
+
+typedef OrgProgramsRef = AutoDisposeFutureProviderRef<List<Program>>;
 String _$programByIdHash() => r'c6a6abd7d696c2e62cf99ad116861bc8872dc5fa';
 
 /// Copied from Dart SDK
@@ -1133,7 +1153,7 @@ class _ProgramsByDayProviderElement
   String? get scope => (origin as ProgramsByDayProvider).scope;
 }
 
-String _$programsNotifierHash() => r'df1237dbf83311be9ca31669b44b9fe009fdfafc';
+String _$programsNotifierHash() => r'9074d31b3256bccf8a5b4e3894aa4fcaf4628e39';
 
 /// Programs, scoped by RLS.
 ///

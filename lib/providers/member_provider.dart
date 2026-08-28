@@ -173,7 +173,7 @@ Future<List<Map<String, dynamic>>> myCircleWall(MyCircleWallRef ref) async {
 
   final data = await supabase
       .from('wall_posts')
-      .select('*, profiles(full_name, avatar_url)')
+      .select('*, profiles!wall_posts_posted_by_fkey(full_name, avatar_url)')
       .eq('wall_type', 'circle')
       .eq('circle_id', profile.circleId!)
       .order('created_at', ascending: false)

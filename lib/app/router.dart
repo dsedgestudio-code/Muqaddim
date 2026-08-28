@@ -34,6 +34,7 @@ import '../features/nazim/nazim_circles_screen.dart';
 import '../features/nazim/nazim_dashboard.dart';
 import '../features/nazim/nazim_members_screen.dart';
 import '../features/nazim/nazim_more_screen.dart';
+import '../features/nazim/nazim_programs_screen.dart';
 import '../features/nazim/nazim_wall_screen.dart';
 import '../features/nazim/pocket_detail_screen.dart';
 import '../features/finance/collection_screen.dart';
@@ -324,6 +325,18 @@ GoRouter router(RouterRef ref) {
           GoRoute(
             path: 'wall',
             builder: (_, __) => const NazimWallScreen(),
+          ),
+          GoRoute(
+            path: 'programs',
+            builder: (_, __) => const NazimProgramsScreen(),
+          ),
+          // An organisation-wide programme is marked from every active
+          // profile — same screen as circle and pocket, different roster.
+          GoRoute(
+            path: 'attendance/:programId',
+            builder: (ctx, state) => AttendanceScreen(
+              programId: state.pathParameters['programId']!,
+            ),
           ),
           GoRoute(
             path: 'heatmap',

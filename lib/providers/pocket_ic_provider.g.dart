@@ -97,7 +97,7 @@ final myPocketExpensesProvider =
 );
 
 typedef MyPocketExpensesRef = AutoDisposeFutureProviderRef<List<Expense>>;
-String _$myPocketWallHash() => r'08e08f39e35aa2657f2a6f1f304919e8402c0869';
+String _$myPocketWallHash() => r'2befc143c5980af8b766e945712ca7df8ec92dff';
 
 /// This pocket's wall.
 ///

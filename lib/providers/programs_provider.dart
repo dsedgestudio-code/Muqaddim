@@ -1,6 +1,7 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../core/offline_queue_service.dart';
+import '../core/paged.dart';
 import '../core/supabase_service.dart';
 import '../models/program.dart';
 import 'auth_provider.dart';
@@ -208,6 +209,28 @@ class ProgramsNotifier extends _$ProgramsNotifier {
     await supabase.from('programs').delete().eq('id', id);
     ref.invalidateSelf();
   }
+}
+
+/// Programmes the Nazim holds for the whole Jamiyat.
+///
+/// Both scope columns NULL — the third case `programs_one_source` allows since
+/// 99v §1. Before that a CHECK required circle XOR pocket, so the Nazim could
+/// not log a gathering at all.
+@riverpod
+Future<List<Program>> orgPrograms(OrgProgramsRef ref) async {
+  final data = await supabase
+      .from('programs')
+      .select('*, profiles(full_name)')
+      .isFilter('circle_id', null)
+      .isFilter('pocket_id', null)
+      .order('held_on', ascending: false)
+      // Ledger, not roster. An organisation holds far fewer of these than a
+      // circle does, but the bound is what stops the silent 1000-row cap ever
+      // being the thing that decides what is shown.
+      .limit(kPageSize);
+  return (data as List)
+      .map((e) => Program.fromJson(e as Map<String, dynamic>))
+      .toList();
 }
 
 /// One programme, so a screen that was opened by id does not have to load

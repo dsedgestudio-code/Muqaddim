@@ -100,7 +100,7 @@ Future<List<Map<String, dynamic>>> myPocketWall(MyPocketWallRef ref) async {
 
   final data = await supabase
       .from('wall_posts')
-      .select('*, profiles(full_name, avatar_url)')
+      .select('*, profiles!wall_posts_posted_by_fkey(full_name, avatar_url)')
       .eq('wall_type', 'pocket')
       .eq('pocket_id', pocketId)
       .order('created_at', ascending: false)
