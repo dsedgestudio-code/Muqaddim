@@ -383,7 +383,8 @@ void main() {
               ),
               // Three digits each: a branch-wide gathering is the case where
               // the count line is longest.
-              tally: const RsvpTally(yes: 128, no: 46, maybe: 37),
+              tally: const RsvpTally(
+                  yes: 128, late: 14, maybe: 37, no: 46, callMe: 9),
               myResponse: 'yes',
               onRespond: (_) {},
             ),

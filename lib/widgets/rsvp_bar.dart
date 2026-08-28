@@ -33,16 +33,26 @@ class RsvpBar extends StatelessWidget {
     super.key,
   });
 
-  static const _options = [
-    ('yes', "I'll be there", Icons.check_rounded),
-    ('maybe', 'Maybe', Icons.help_outline_rounded),
-    ('no', "Can't make it", Icons.close_rounded),
-  ];
+  /// The tally, worded as the In-Charge would say it out loud.
+  ///
+  /// Never "0 coming" — the state every invitation starts in should not read as
+  /// a failed one. Zero counts are omitted rather than printed, so a line only
+  /// ever contains numbers that happened.
+  static String _summary(RsvpTally? t) {
+    if (t == null || t.total == 0) return 'No answers yet';
+    return [
+      '${t.expected} coming',
+      if (t.late > 0) '${t.late} late',
+      if (t.maybe > 0) '${t.maybe} unsure',
+      if (t.no > 0) '${t.no} cannot',
+      // Last, and always shown when non-zero: it is the only figure here that
+      // is a task rather than a headcount.
+      if (t.callMe > 0) '${t.callMe} asked for a call',
+    ].join('  ·  ');
+  }
 
   @override
   Widget build(BuildContext context) {
-    final t = tally;
-
     return Container(
       width: double.infinity,
       // A groove, not a hairline. `context.hairline` is a saturated blue in
@@ -58,40 +68,41 @@ class RsvpBar extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            // Never "0 coming". The state every invitation starts in should
-            // not read as a failed one.
-            t == null || t.total == 0
-                ? 'No answers yet'
-                : '${t.yes} coming'
-                    '${t.maybe > 0 ? '  ·  ${t.maybe} maybe' : ''}'
-                    '${t.no > 0 ? '  ·  ${t.no} cannot' : ''}',
+            _summary(tally),
             style: AppTextStyles.labelSmall
                 .copyWith(color: context.textSecondary),
           ),
           if (onRespond != null) ...[
             const SizedBox(height: spaceSmall),
+            // Wrap, not Row. Five chips with real labels do not fit one line on
+            // a 320dp phone, let alone at 1.6 text scale — a Row here would
+            // overflow rather than reflow. Covered by layout_overflow_test.
             Wrap(
               spacing: spaceSmall,
               runSpacing: spaceSmall,
               children: [
-                for (final (value, label, icon) in _options)
+                for (final a in RsvpAnswer.values)
                   ChoiceChip(
-                    selected: mine == value,
+                    selected: mine == a.value,
                     // Tapping your current answer withdraws it. Withdrawing is
                     // not the same as answering "no" — one is silence, the
                     // other is information the In-Charge can plan around.
                     onSelected: (_) =>
-                        onRespond!(mine == value ? null : value),
-                    avatar: Icon(icon,
+                        onRespond!(mine == a.value ? null : a.value),
+                    avatar: Icon(a.icon,
                         size: 16,
-                        color: mine == value
+                        color: mine == a.value
                             ? colorWhite
                             : context.textSecondary),
-                    label: Text(label),
+                    label: Text(a.label),
                     labelStyle: AppTextStyles.labelSmall.copyWith(
-                      color: mine == value ? colorWhite : context.textPrimary,
+                      color: mine == a.value ? colorWhite : context.textPrimary,
                     ),
-                    selectedColor: context.accent,
+                    // "Please call me" is a request, not an attendance answer,
+                    // so it carries the warning tone the rest of the app uses
+                    // for things that need somebody to act.
+                    selectedColor:
+                        a == RsvpAnswer.callMe ? colorWarning : context.accent,
                     backgroundColor: context.cardSurface,
                     showCheckmark: false,
                     side: BorderSide(color: context.hairline),

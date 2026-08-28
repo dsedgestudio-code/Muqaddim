@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/material.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../core/paged.dart';
@@ -110,20 +111,116 @@ class WallPost {
       authorId == viewerId || isNazim || isScopeIncharge;
 }
 
+/// The five things a member can say back, and what each one asks of the reader.
+///
+/// ── WHY A FIXED SET AND NOT FREE TEXT ─────────────────────────────────────
+/// This IS the app's whole reply mechanism. Free text would have meant a thread
+/// per post, a notification per reply, a moderation story for what people write
+/// about each other, and a screen to read it in — a messaging product bolted to
+/// a noticeboard. A fixed set needs none of that, and every answer aggregates,
+/// so twelve people become one number the In-Charge can act on.
+///
+/// Each option has to CHANGE WHAT THE IN-CHARGE DOES or it is decoration.
+/// [callMe] is the one a yes/no/maybe set cannot express: "I cannot come and
+/// there is a reason you should hear" is a different act from "no", and the
+/// difference is a person who would otherwise never get a phone call.
+enum RsvpAnswer {
+  yes('yes', "I'll be there", Icons.check_rounded),
+  late$('late', "I'll be late", Icons.schedule_rounded),
+  maybe('maybe', 'Not sure yet', Icons.help_outline_rounded),
+  no('no', "Can't make it", Icons.close_rounded),
+  callMe('call_me', 'Please call me', Icons.phone_in_talk_rounded);
+
+  /// The value stored in `wall_post_responses.response`. `yes`, `no` and
+  /// `maybe` keep their 99u spelling so answers already given still parse.
+  final String value;
+  final String label;
+  final IconData icon;
+
+  const RsvpAnswer(this.value, this.label, this.icon);
+
+  static RsvpAnswer? fromValue(String? v) =>
+      v == null ? null : values.where((a) => a.value == v).firstOrNull;
+}
+
 /// How a post has been answered so far.
 class RsvpTally {
   final int yes;
-  final int no;
+  final int late;
   final int maybe;
+  final int no;
+  final int callMe;
 
-  const RsvpTally({this.yes = 0, this.no = 0, this.maybe = 0});
+  const RsvpTally({
+    this.yes = 0,
+    this.late = 0,
+    this.maybe = 0,
+    this.no = 0,
+    this.callMe = 0,
+  });
 
-  int get total => yes + no + maybe;
+  /// The planning number. Someone arriving late is still someone to lay a place
+  /// for, so the two are one figure everywhere the In-Charge is counting heads.
+  int get expected => yes + late;
+
+  int get total => yes + late + maybe + no + callMe;
 
   factory RsvpTally.fromJson(Map<String, dynamic> j) => RsvpTally(
         yes: (j['yes_count'] as num?)?.toInt() ?? 0,
-        no: (j['no_count'] as num?)?.toInt() ?? 0,
+        late: (j['late_count'] as num?)?.toInt() ?? 0,
         maybe: (j['maybe_count'] as num?)?.toInt() ?? 0,
+        no: (j['no_count'] as num?)?.toInt() ?? 0,
+        callMe: (j['call_me_count'] as num?)?.toInt() ?? 0,
+      );
+}
+
+/// People who asked to be phoned, with the number already attached.
+///
+/// The only answer that is a JOB rather than a number. Without a list of its
+/// own, acting on it would mean opening every post, reading the answers and
+/// looking each person up — which is how a feature ends up unused.
+///
+/// `wall_callback_requests` (99x §3) is `security_invoker`, so RLS scopes it:
+/// an ordinary member sees only themselves, an In-Charge sees the people they
+/// are responsible for.
+@riverpod
+Future<List<CallbackRequest>> callbackRequests(CallbackRequestsRef ref) async {
+  final data = await supabase
+      .from('wall_callback_requests')
+      .select('*')
+      .order('created_at', ascending: false)
+      .limit(kPageSize);
+
+  return (data as List)
+      .cast<Map<String, dynamic>>()
+      .map(CallbackRequest.fromJson)
+      .toList();
+}
+
+class CallbackRequest {
+  final String postId;
+  final String postContent;
+  final String userId;
+  final String fullName;
+  final String? phone;
+  final DateTime askedAt;
+
+  const CallbackRequest({
+    required this.postId,
+    required this.postContent,
+    required this.userId,
+    required this.fullName,
+    required this.phone,
+    required this.askedAt,
+  });
+
+  factory CallbackRequest.fromJson(Map<String, dynamic> j) => CallbackRequest(
+        postId: j['post_id'] as String,
+        postContent: j['post_content'] as String? ?? '',
+        userId: j['user_id'] as String,
+        fullName: j['full_name'] as String? ?? 'Someone',
+        phone: j['phone'] as String?,
+        askedAt: DateTime.parse(j['created_at'] as String),
       );
 }
 

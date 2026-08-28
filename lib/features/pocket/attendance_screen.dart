@@ -79,7 +79,10 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
           // never overwrite a record.
           : {
               for (final e in (rsvps ?? const <String, String>{}).entries)
-                if (e.value == 'yes') e.key,
+                // Someone arriving late is still someone arriving, so both
+                // answers pre-tick. Taking only "yes" would leave the In-Charge
+                // hand-ticking the very people who told them they were coming.
+                if (e.value == 'yes' || e.value == 'late') e.key,
             };
     }
 
@@ -113,7 +116,7 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
 
               final expected = (rsvps ?? const <String, String>{})
                   .values
-                  .where((r) => r == 'yes')
+                  .where((r) => r == 'yes' || r == 'late')
                   .length;
 
               return Column(
@@ -189,6 +192,8 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
 
   static String _answer(String r) => switch (r) {
         'yes' => 'Said they would come',
+        'late' => 'Said they would be late',
+        'call_me' => 'Asked you to call',
         'no' => 'Said they could not',
         _ => 'Said maybe',
       };

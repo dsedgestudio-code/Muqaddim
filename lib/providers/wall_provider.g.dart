@@ -6,6 +6,33 @@ part of 'wall_provider.dart';
 // RiverpodGenerator
 // **************************************************************************
 
+String _$callbackRequestsHash() => r'dcd7d5e2fb185a7e326f7db4b571c9f6b505e5f4';
+
+/// People who asked to be phoned, with the number already attached.
+///
+/// The only answer that is a JOB rather than a number. Without a list of its
+/// own, acting on it would mean opening every post, reading the answers and
+/// looking each person up — which is how a feature ends up unused.
+///
+/// `wall_callback_requests` (99x §3) is `security_invoker`, so RLS scopes it:
+/// an ordinary member sees only themselves, an In-Charge sees the people they
+/// are responsible for.
+///
+/// Copied from [callbackRequests].
+@ProviderFor(callbackRequests)
+final callbackRequestsProvider =
+    AutoDisposeFutureProvider<List<CallbackRequest>>.internal(
+  callbackRequests,
+  name: r'callbackRequestsProvider',
+  debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
+      ? null
+      : _$callbackRequestsHash,
+  dependencies: null,
+  allTransitiveDependencies: null,
+);
+
+typedef CallbackRequestsRef
+    = AutoDisposeFutureProviderRef<List<CallbackRequest>>;
 String _$wallRsvpHash() => r'64478ccb6578fd34bdab35defa60773bcf166d86';
 
 /// Answers on the walls this viewer can see: the totals, and their own.
