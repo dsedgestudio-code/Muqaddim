@@ -1,4 +1,5 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/paged.dart';
 import '../core/offline_queue_service.dart';
@@ -107,20 +108,26 @@ Future<List<Pocket>> myCirclePockets(MyCirclePocketsRef ref) async {
   return all.where((p) => p.circleId == circleId).toList();
 }
 
-/// Dashboard numbers for the Circle In-Charge.
+/// Dashboard numbers for the Circle In-Charge — one round trip, counted in
+/// Postgres.
+///
+/// This awaited three providers in series — the whole member roster, every
+/// programme this circle has ever held, and every join request — then took
+/// three `.length`s off them. `circle_summary()` (102 §2) counts against an
+/// index and sends three integers.
+///
+/// SECURITY INVOKER, so the counts are still scoped by `om_select_*`,
+/// `prog_select_*` and `cjr_select_circle_ic` rather than by a filter written
+/// here that could drift from them.
 @riverpod
 Future<CircleSummary> circleSummary(CircleSummaryRef ref) async {
-  final members = await ref.watch(myCircleMembersProvider.future);
-  final programs = await ref.watch(myCircleProgramsProvider.future);
-  final requests = await ref.watch(circleJoinRequestsProvider.future);
+  final rows = await supabase.rpc('circle_summary');
+  final r = (rows as List).cast<Map<String, dynamic>>().firstOrNull ?? const {};
 
-  final now = DateTime.now();
   return CircleSummary(
-    memberCount: members.length,
-    programsThisMonth: programs
-        .where((p) => p.heldOn.month == now.month && p.heldOn.year == now.year)
-        .length,
-    pendingRequests: requests.where((r) => r.isPending).length,
+    memberCount: (r['member_count'] as num?)?.toInt() ?? 0,
+    programsThisMonth: (r['programs_this_month'] as num?)?.toInt() ?? 0,
+    pendingRequests: (r['pending_requests'] as num?)?.toInt() ?? 0,
   );
 }
 
@@ -230,8 +237,23 @@ class CircleIcActions extends _$CircleIcActions {
 /// Posts on this circle's wall.
 @riverpod
 Future<List<Map<String, dynamic>>> circleWall(CircleWallRef ref) async {
+  final circleId = ref.watch(currentProfileProvider).valueOrNull?.circleId;
+  if (circleId == null) return const [];
+
   // BUILD_16 §6 — new posts appear without a manual refresh.
-  refreshOnChange(ref, table: 'wall_posts');
+  //
+  // ⚠️ FILTERED. Unfiltered, every wall post anywhere in the organisation woke
+  // this subscriber and triggered a full re-query. RLS refused the DATA, so
+  // nothing leaked — but eight circles posting means eight needless refetches
+  // on every device, which is exactly the kind of background churn that makes
+  // an app feel slow for no visible reason.
+  refreshOnChange(ref,
+      table: 'wall_posts',
+      filter: PostgresChangeFilter(
+        type: PostgresChangeFilterType.eq,
+        column: 'circle_id',
+        value: circleId,
+      ));
 
   final data = await supabase
       .from('wall_posts')

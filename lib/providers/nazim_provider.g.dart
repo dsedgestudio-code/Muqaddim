@@ -255,9 +255,22 @@ final currentMonthRudadProvider =
 );
 
 typedef CurrentMonthRudadRef = AutoDisposeFutureProviderRef<List<RudadReport>>;
-String _$nazimSummaryHash() => r'15bffb60461a7dad889ace61974aab4f50675e5d';
+String _$nazimSummaryHash() => r'f63d8d1ff0178c21feba9facde1ce2c3ce2da74c';
 
-/// Everything the cockpit grid needs, in one place.
+/// ⚠️ ONE ROUND TRIP. THIS WAS THE LAG.
+///
+/// It awaited SEVEN providers in series, and each one is a whole table: every
+/// circle, every pocket, EVERY org_member, twelve months of programmes, every
+/// Roufka, the carry-forward chain, and every Rudad ever filed — then filtered
+/// them in Dart to produce seven integers.
+///
+/// Seven sequential round trips and megabytes of JSON decoded on the main
+/// isolate, for numbers Postgres can count against an index without sending a
+/// single row anywhere. `nazim_summary()` (102 §1) returns them as one row of
+/// about two hundred bytes.
+///
+/// The RPC is SECURITY INVOKER, so every count still runs under the caller's
+/// own RLS and reports exactly what this person may see.
 ///
 /// Copied from [nazimSummary].
 @ProviderFor(nazimSummary)

@@ -92,11 +92,19 @@ Future<List<Expense>> myPocketExpenses(MyPocketExpensesRef ref) async {
 /// This pocket's wall.
 @riverpod
 Future<List<Map<String, dynamic>>> myPocketWall(MyPocketWallRef ref) async {
-  // BUILD_16 §6 — new posts appear without a manual refresh.
-  refreshOnChange(ref, table: 'wall_posts');
-
   final pocketId = ref.watch(currentProfileProvider).valueOrNull?.pocketId;
   if (pocketId == null) return const [];
+
+  // BUILD_16 §6 — new posts appear without a manual refresh. Filtered to this
+  // pocket: unfiltered, every wall post in the organisation woke this
+  // subscriber and forced a re-query it would then throw away.
+  refreshOnChange(ref,
+      table: 'wall_posts',
+      filter: PostgresChangeFilter(
+        type: PostgresChangeFilterType.eq,
+        column: 'pocket_id',
+        value: pocketId,
+      ));
 
   final data = await supabase
       .from('wall_posts')

@@ -2,11 +2,8 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../core/supabase_service.dart';
 import '../models/profile.dart';
 import '../models/rudad_report.dart';
-import 'finance_provider.dart';
-import 'members_provider.dart';
 import 'pockets_provider.dart';
 import 'circles_provider.dart';
-import 'programs_provider.dart';
 import 'rudad_provider.dart';
 
 part 'nazim_provider.g.dart';
@@ -239,32 +236,35 @@ Future<List<RudadReport>> currentMonthRudad(CurrentMonthRudadRef ref) async {
 
 /// Everything the cockpit grid needs, in one place.
 @riverpod
+/// ⚠️ ONE ROUND TRIP. THIS WAS THE LAG.
+///
+/// It awaited SEVEN providers in series, and each one is a whole table: every
+/// circle, every pocket, EVERY org_member, twelve months of programmes, every
+/// Roufka, the carry-forward chain, and every Rudad ever filed — then filtered
+/// them in Dart to produce seven integers.
+///
+/// Seven sequential round trips and megabytes of JSON decoded on the main
+/// isolate, for numbers Postgres can count against an index without sending a
+/// single row anywhere. `nazim_summary()` (102 §1) returns them as one row of
+/// about two hundred bytes.
+///
+/// The RPC is SECURITY INVOKER, so every count still runs under the caller's
+/// own RLS and reports exactly what this person may see.
 Future<NazimSummary> nazimSummary(NazimSummaryRef ref) async {
-  final circles = await ref.watch(circlesNotifierProvider.future);
-  final pockets = await ref.watch(pocketsNotifierProvider.future);
-  final members = await ref.watch(membersNotifierProvider.future);
-  final programs = await ref.watch(programsNotifierProvider.future);
-  final roofka = await ref.watch(roofkaListProvider.future);
-  final finance = await ref.watch(financeNotifierProvider.future);
-  final thisMonth = await ref.watch(currentMonthRudadProvider.future);
+  final rows = await supabase.rpc('nazim_summary');
+  final r = (rows as List).cast<Map<String, dynamic>>().firstOrNull ?? const {};
 
-  final now = DateTime.now();
-  final programsThisMonth = programs
-      .where((p) => p.heldOn.month == now.month && p.heldOn.year == now.year)
-      .length;
-
-  // One Rudad is expected per circle and per pocket each month.
-  final expectedRudad = circles.length + pockets.length;
-  final filedRudad = thisMonth.where((r) => !r.isDraft).length;
+  final expected = (r['expected_rudad'] as num?)?.toInt() ?? 0;
+  final filed = (r['filed_rudad'] as num?)?.toInt() ?? 0;
 
   return NazimSummary(
-    circleCount: circles.length,
-    pocketCount: pockets.length,
-    memberCount: members.length,
-    roofkaCount: roofka.length,
-    programsThisMonth: programsThisMonth,
-    pendingRudad: (expectedRudad - filedRudad).clamp(0, expectedRudad),
-    financeBalance: finance.balance,
+    circleCount: (r['circle_count'] as num?)?.toInt() ?? 0,
+    pocketCount: (r['pocket_count'] as num?)?.toInt() ?? 0,
+    memberCount: (r['member_count'] as num?)?.toInt() ?? 0,
+    roofkaCount: (r['roofka_count'] as num?)?.toInt() ?? 0,
+    programsThisMonth: (r['programs_this_month'] as num?)?.toInt() ?? 0,
+    pendingRudad: (expected - filed).clamp(0, expected),
+    financeBalance: (r['finance_balance'] as num?)?.toDouble() ?? 0,
   );
 }
 

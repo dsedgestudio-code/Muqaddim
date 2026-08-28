@@ -92,9 +92,19 @@ final myCirclePocketsProvider =
 );
 
 typedef MyCirclePocketsRef = AutoDisposeFutureProviderRef<List<Pocket>>;
-String _$circleSummaryHash() => r'025b5e8ccfcd0068d1980a375d2e77c10137af5c';
+String _$circleSummaryHash() => r'cbb4d3573ac6d0c4aff17023a6068efe61e1e232';
 
-/// Dashboard numbers for the Circle In-Charge.
+/// Dashboard numbers for the Circle In-Charge — one round trip, counted in
+/// Postgres.
+///
+/// This awaited three providers in series — the whole member roster, every
+/// programme this circle has ever held, and every join request — then took
+/// three `.length`s off them. `circle_summary()` (102 §2) counts against an
+/// index and sends three integers.
+///
+/// SECURITY INVOKER, so the counts are still scoped by `om_select_*`,
+/// `prog_select_*` and `cjr_select_circle_ic` rather than by a filter written
+/// here that could drift from them.
 ///
 /// Copied from [circleSummary].
 @ProviderFor(circleSummary)
@@ -109,7 +119,7 @@ final circleSummaryProvider = AutoDisposeFutureProvider<CircleSummary>.internal(
 );
 
 typedef CircleSummaryRef = AutoDisposeFutureProviderRef<CircleSummary>;
-String _$circleWallHash() => r'bff43791d482287a68c742cc5e656fde105222b0';
+String _$circleWallHash() => r'd8c10532ecc9474e03f1595b34184f5509081953';
 
 /// Posts on this circle's wall.
 ///
