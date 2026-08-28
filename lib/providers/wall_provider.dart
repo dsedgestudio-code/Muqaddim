@@ -1,5 +1,5 @@
-import 'dart:io';
 
+import 'package:image_picker/image_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -325,15 +325,20 @@ class WallActions extends _$WallActions {
     required String wallType,
     String? scopeId,
     required String content,
-    File? image,
+    XFile? image,
     bool asksRsvp = false,
     String? programId,
   }) async {
     final me = currentUserId;
     if (me == null) return;
 
-    final imageUrl =
-        image == null ? null : await uploadWallImage(userId: me, file: image);
+    final imageUrl = image == null
+        ? null
+        : await uploadWallImage(
+            userId: me,
+            bytes: await image.readAsBytes(),
+            filename: image.name,
+          );
 
     await supabase.from('wall_posts').insert({
       'posted_by': me,
@@ -357,7 +362,7 @@ class WallActions extends _$WallActions {
   Future<void> edit({
     required String postId,
     required String content,
-    File? image,
+    XFile? image,
     bool removeImage = false,
     required bool asksRsvp,
   }) async {
@@ -372,7 +377,11 @@ class WallActions extends _$WallActions {
       'asks_rsvp': asksRsvp,
     };
     if (image != null) {
-      patch['image_url'] = await uploadWallImage(userId: me, file: image);
+      patch['image_url'] = await uploadWallImage(
+        userId: me,
+        bytes: await image.readAsBytes(),
+        filename: image.name,
+      );
     } else if (removeImage) {
       patch['image_url'] = null;
     }

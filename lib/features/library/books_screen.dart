@@ -1,4 +1,3 @@
-import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -350,9 +349,9 @@ class BookDraft {
   final int totalCopies;
   final String? description;
   final String format;
-  final File? coverFile;
+  final XFile? coverFile;
   final bool removeCover;
-  final File? pdfFile;
+  final PlatformFile? pdfFile;
   final bool removePdf;
 
   const BookDraft({
@@ -389,11 +388,11 @@ class _BookFormSheetState extends State<BookFormSheet> {
   late final _description =
       TextEditingController(text: widget.existing?.description ?? '');
 
-  File? _cover;
+  XFile? _cover;
   bool _removeCover = false;
 
   late String _format = widget.existing?.format ?? 'physical';
-  File? _pdf;
+  PlatformFile? _pdf;
   bool _removePdf = false;
 
   bool get _isPdf => _format == 'pdf';
@@ -462,7 +461,9 @@ class _BookFormSheetState extends State<BookFormSheet> {
                   if (_cover != null)
                     ClipRRect(
                       borderRadius: BorderRadius.circular(4),
-                      child: Image.file(_cover!,
+                      // network, not file: an XFile's path is a blob URL on
+                      // web, which Image.file cannot open.
+                      child: Image.network(_cover!.path,
                           width: 60, height: 82, fit: BoxFit.cover),
                     )
                   else
@@ -576,7 +577,7 @@ class _BookFormSheetState extends State<BookFormSheet> {
     );
     if (picked == null || !mounted) return;
     setState(() {
-      _cover = File(picked.path);
+      _cover = picked;
       _removeCover = false;
     });
   }
@@ -585,16 +586,18 @@ class _BookFormSheetState extends State<BookFormSheet> {
     final result = await FilePicker.platform.pickFiles(
       type: FileType.custom,
       allowedExtensions: const ['pdf'],
-      // The file is uploaded from disk, so the bytes are not needed in memory
-      // — a 40MB book read into RAM to then write it straight out again is
-      // wasted on the phones this runs on.
-      withData: false,
+      // ⚠️ withData: true, and it is not optional. On the web there is no
+      // path to upload FROM — a picked file exists only as bytes in the
+      // page. Reading a 40MB book into memory costs something on a phone,
+      // but the alternative is a feature that cannot work at all on half
+      // the platforms this ships to.
+      withData: true,
     );
-    final path = result?.files.single.path;
-    if (path == null || !mounted) return;
+    final file = result?.files.singleOrNull;
+    if (file == null || file.bytes == null || !mounted) return;
 
     setState(() {
-      _pdf = File(path);
+      _pdf = file;
       _removePdf = false;
     });
   }
@@ -622,7 +625,7 @@ class _BookFormSheetState extends State<BookFormSheet> {
 
 /// Pick, replace or clear the PDF file itself.
 class _PdfField extends StatelessWidget {
-  final File? picked;
+  final PlatformFile? picked;
   final String? existingUrl;
   final VoidCallback onPick;
   final VoidCallback onRemove;
@@ -656,8 +659,11 @@ class _PdfField extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
+                  // `name` rather than parsing `path`: on web a picked file has
+                  // no path at all, and the name is the only thing that reads
+                  // back as what the person chose.
                   picked != null
-                      ? picked!.path.split(RegExp(r'[/\\]')).last
+                      ? picked!.name
                       : (existingUrl != null ? 'File uploaded' : 'No file yet'),
                   style: AppTextStyles.bodyMedium.copyWith(
                     color: has ? colorNavy : colorTextSecondary,

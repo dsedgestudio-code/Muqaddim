@@ -1,10 +1,27 @@
-import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'supabase_service.dart';
+
+/// ⚠️ EVERY UPLOAD TAKES BYTES, NEVER A `dart:io` FILE. THIS IS WHY:
+///
+/// This app builds for the WEB as well as mobile, and on the web `dart:io` is
+/// a stub. It COMPILES — which is the trap — and then throws the moment
+/// anything reads it. `image_picker` on web returns a blob URL,
+/// `File(picked.path)` cannot open it, and the upload fails with an error that
+/// looks like a permissions or a network problem and is neither.
+///
+/// It took every file feature down at once on web — profile pictures, wall
+/// images, book covers and book PDFs — one cause wearing four symptoms, and
+/// none of them visible to `flutter analyze` or to a test suite that never
+/// touches a file.
+///
+/// `XFile.readAsBytes()` behaves identically on every platform and
+/// `uploadBinary` accepts the result. The filename travels separately because
+/// it is only ever wanted for its extension: on web the "path" is a blob URL
+/// and carries none, so callers pass `XFile.name`.
 
 /// The two Supabase Storage buckets.
 ///
@@ -35,13 +52,14 @@ abstract final class Buckets {
 /// orphans nobody will ever clean up. `upsert: true` is what makes that work.
 Future<String> uploadBookCover({
   required String bookId,
-  required File file,
+  required Uint8List bytes,
+  required String filename,
 }) async {
-  final path = '$bookId${_extensionOf(file.path)}';
+  final path = '$bookId${_extensionOf(filename)}';
 
-  await supabase.storage.from(Buckets.libraryBooks).upload(
+  await supabase.storage.from(Buckets.libraryBooks).uploadBinary(
         path,
-        file,
+        bytes,
         fileOptions: const FileOptions(upsert: true),
       );
 
@@ -67,14 +85,14 @@ Future<String> uploadBookCover({
 /// sitting there, still public, still reachable by its old link.
 Future<String> uploadBookPdf({
   required String bookId,
-  required File file,
+  required Uint8List bytes,
   String? previousUrl,
 }) async {
   final path = '$bookId-${_randomSuffix()}.pdf';
 
-  await supabase.storage.from(Buckets.libraryBooks).upload(
+  await supabase.storage.from(Buckets.libraryBooks).uploadBinary(
         path,
-        file,
+        bytes,
         fileOptions: const FileOptions(contentType: 'application/pdf'),
       );
 
@@ -200,12 +218,13 @@ Future<String> signedRudadUrl(String path) =>
 /// sitting in a public bucket, still reachable by its old link, forever.
 Future<String> uploadAvatar({
   required String userId,
-  required File file,
+  required Uint8List bytes,
+  required String filename,
   String? previousUrl,
 }) async {
-  final path = '$userId/${_randomSuffix()}${_extensionOf(file.path)}';
+  final path = '$userId/${_randomSuffix()}${_extensionOf(filename)}';
 
-  await supabase.storage.from(Buckets.avatars).upload(path, file);
+  await supabase.storage.from(Buckets.avatars).uploadBinary(path, bytes);
   final url = supabase.storage.from(Buckets.avatars).getPublicUrl(path);
 
   // AFTER the upload, never before: if the new one fails, the member still has
@@ -247,9 +266,10 @@ Future<void> deleteAvatar(String? url) async {
 /// never fail because a storage delete was refused.
 Future<String> uploadWallImage({
   required String userId,
-  required File file,
+  required Uint8List bytes,
+  required String filename,
 }) async {
-  final path = '$userId/${_randomSuffix()}${_extensionOf(file.path)}';
-  await supabase.storage.from(Buckets.wallImages).upload(path, file);
+  final path = '$userId/${_randomSuffix()}${_extensionOf(filename)}';
+  await supabase.storage.from(Buckets.wallImages).uploadBinary(path, bytes);
   return supabase.storage.from(Buckets.wallImages).getPublicUrl(path);
 }

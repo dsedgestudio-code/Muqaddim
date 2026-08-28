@@ -1,4 +1,3 @@
-import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -48,10 +47,10 @@ class _MemberProfileScreenState extends ConsumerState<MemberProfileScreen> {
       imageQuality: 85,
     );
     if (picked == null) return;
-    await _setAvatar(File(picked.path));
+    await _setAvatar(picked);
   }
 
-  Future<void> _setAvatar(File? file) async {
+  Future<void> _setAvatar(XFile? file) async {
     // Read from the shell's own helper rather than importing the auth
     // provider — same source, and it is what every other screen here uses.
     final previous = watchProfile(ref)?.avatarUrl;

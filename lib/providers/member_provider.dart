@@ -1,5 +1,5 @@
-import 'dart:io';
 
+import 'package:image_picker/image_picker.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -273,13 +273,18 @@ class MemberProfileActions extends _$MemberProfileActions {
   /// `profiles` is granted UPDATE column by column, not table-wide. If this
   /// starts failing with a permission error, a replay of 99 or 99g has reset
   /// that grant to `(full_name, phone)`; re-run 99s.
-  Future<void> setOwnAvatar(File? file, {String? previousUrl}) async {
+  Future<void> setOwnAvatar(XFile? file, {String? previousUrl}) async {
     final id = currentUserId;
     if (id == null) return;
 
     final url = file == null
         ? null
-        : await uploadAvatar(userId: id, file: file, previousUrl: previousUrl);
+        : await uploadAvatar(
+            userId: id,
+            bytes: await file.readAsBytes(),
+            filename: file.name,
+            previousUrl: previousUrl,
+          );
 
     // Removing: drop the object too, or a "deleted" photo stays public forever
     // at a URL somebody may already have.

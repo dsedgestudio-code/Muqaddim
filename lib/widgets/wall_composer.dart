@@ -1,4 +1,3 @@
-import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
@@ -13,7 +12,7 @@ class WallDraft {
 
   /// A newly picked file. Null means "no new picture" — which on an EDIT means
   /// leave the existing one alone, not remove it.
-  final File? image;
+  final XFile? image;
 
   /// Explicitly take the existing picture off. Distinct from `image == null`,
   /// because otherwise every text-only edit would strip the photo.
@@ -70,7 +69,7 @@ class _WallComposerState extends State<_WallComposer> {
   late final _controller =
       TextEditingController(text: widget.initialContent ?? '');
 
-  File? _picked;
+  XFile? _picked;
   late bool _keepExisting = widget.initialImageUrl != null;
   late bool _asksRsvp = widget.initialAsksRsvp;
 
@@ -98,7 +97,7 @@ class _WallComposerState extends State<_WallComposer> {
     );
     if (file == null) return;
     setState(() {
-      _picked = File(file.path);
+      _picked = file;
       _keepExisting = false;
     });
   }
@@ -164,7 +163,10 @@ class _WallComposerState extends State<_WallComposer> {
                     alignment: Alignment.topRight,
                     children: [
                       _picked != null
-                          ? Image.file(_picked!,
+                          // network, not file: on web an XFile's path is a
+                          // blob URL, which Image.network reads and
+                          // Image.file cannot.
+                          ? Image.network(_picked!.path,
                               height: 180,
                               width: double.infinity,
                               fit: BoxFit.cover)

@@ -1,5 +1,6 @@
-import 'dart:io';
 
+import 'package:file_picker/file_picker.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../core/paged.dart';
@@ -68,10 +69,10 @@ class BooksNotifier extends _$BooksNotifier {
   /// The previous file is removed only after the new one is up: the object
   /// name carries a random suffix, so a failed upload must not leave the book
   /// pointing at a file that has already been deleted.
-  Future<void> setPdf(String bookId, File file, {String? previousUrl}) async {
+  Future<void> setPdf(String bookId, PlatformFile file, {String? previousUrl}) async {
     final url = await uploadBookPdf(
       bookId: bookId,
-      file: file,
+      bytes: file.bytes!,
       previousUrl: previousUrl,
     );
     await updateBook(bookId, {'pdf_url': url});
@@ -91,8 +92,12 @@ class BooksNotifier extends _$BooksNotifier {
   }
 
   /// Attach a cover, replacing any existing one.
-  Future<void> setCover(String bookId, File file) async {
-    final url = await uploadBookCover(bookId: bookId, file: file);
+  Future<void> setCover(String bookId, XFile file) async {
+    final url = await uploadBookCover(
+      bookId: bookId,
+      bytes: await file.readAsBytes(),
+      filename: file.name,
+    );
     await updateBook(bookId, {'cover_url': url});
   }
 
