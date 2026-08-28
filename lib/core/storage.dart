@@ -1,6 +1,8 @@
+import 'dart:io' as io;
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'supabase_service.dart';
@@ -83,18 +85,38 @@ Future<String> uploadBookCover({
 /// [previousUrl] is deleted after a successful upload — because the suffix
 /// changes each time, replacing a PDF would otherwise leave the old file
 /// sitting there, still public, still reachable by its old link.
+/// ⚠️ THE ONE UPLOAD THAT STILL STREAMS ON MOBILE, AND IT HAS TO.
+///
+/// Every other upload here takes bytes, because the web has no other option.
+/// A book PDF is different in kind: images are capped at 1600px and land
+/// around a few hundred KB, but a scanned book runs to tens of megabytes, and
+/// the floor this app targets is **the cheapest Android on the market**.
+/// Reading 40MB into a 1GB device to hand it straight back out is not a
+/// slowdown, it is an out-of-memory kill.
+///
+/// So: [sourcePath] on mobile, where `file_picker` gives a real path and
+/// `upload` streams from disk. [bytes] on web, where there is no path and no
+/// choice. Exactly one of the two is used, decided by `kIsWeb` rather than by
+/// which argument happens to be null — a device that somehow supplied both
+/// should still take the cheap route.
 Future<String> uploadBookPdf({
   required String bookId,
-  required Uint8List bytes,
+  Uint8List? bytes,
+  String? sourcePath,
   String? previousUrl,
 }) async {
   final path = '$bookId-${_randomSuffix()}.pdf';
+  const opts = FileOptions(contentType: 'application/pdf');
+  final store = supabase.storage.from(Buckets.libraryBooks);
 
-  await supabase.storage.from(Buckets.libraryBooks).uploadBinary(
-        path,
-        bytes,
-        fileOptions: const FileOptions(contentType: 'application/pdf'),
-      );
+  if (!kIsWeb && sourcePath != null) {
+    await store.upload(path, io.File(sourcePath), fileOptions: opts);
+  } else if (bytes != null) {
+    await store.uploadBinary(path, bytes, fileOptions: opts);
+  } else {
+    throw ArgumentError(
+        'uploadBookPdf needs a sourcePath on mobile or bytes on web');
+  }
 
   if (previousUrl != null) await _deleteByUrl(previousUrl);
   return supabase.storage.from(Buckets.libraryBooks).getPublicUrl(path);

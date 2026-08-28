@@ -1,4 +1,5 @@
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -586,15 +587,20 @@ class _BookFormSheetState extends State<BookFormSheet> {
     final result = await FilePicker.platform.pickFiles(
       type: FileType.custom,
       allowedExtensions: const ['pdf'],
-      // ⚠️ withData: true, and it is not optional. On the web there is no
-      // path to upload FROM — a picked file exists only as bytes in the
-      // page. Reading a 40MB book into memory costs something on a phone,
-      // but the alternative is a feature that cannot work at all on half
-      // the platforms this ships to.
-      withData: true,
+      // ⚠️ ON WEB ONLY. A picked file on the web exists solely as bytes in the
+      // page, so there is nothing to stream from and no choice.
+      //
+      // On mobile this stays FALSE, deliberately: the floor here is the
+      // cheapest Android on the market, and pulling a 40MB scanned book into
+      // RAM to hand it straight back out is an out-of-memory kill rather than
+      // a slow moment. `uploadBookPdf` streams from `path` there instead.
+      withData: kIsWeb,
     );
     final file = result?.files.singleOrNull;
-    if (file == null || file.bytes == null || !mounted) return;
+    // Whichever half this platform provides.
+    if (file == null || (file.bytes == null && file.path == null) || !mounted) {
+      return;
+    }
 
     setState(() {
       _pdf = file;

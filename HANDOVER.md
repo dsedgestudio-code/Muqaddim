@@ -49,10 +49,11 @@ their Android emulator is broken. Web-only failures are acceptable and should
 NOT be chased — `csv_export.dart` and `finance_report.dart` still use
 `dart:io` and will fail on web. That is fine and the owner has said so.
 
-⚠️ One open question the owner has not answered: uploads were converted from
-`File` to bytes to make web work. On mobile that means a 40MB book PDF is read
-into RAM rather than streamed. **Offer to make the PDF path conditional so
-mobile keeps streaming.**
+Uploads take bytes because the web has no alternative. The ONE exception is the
+book PDF, which streams from disk on mobile (`kIsWeb` decides) — the floor here
+is the cheapest Android on the market, and pulling a 40MB scanned book into RAM
+is an out-of-memory kill rather than a slow moment. **Keep it that way.** Images
+are capped at 1600px and stay on the bytes path.
 
 ---
 

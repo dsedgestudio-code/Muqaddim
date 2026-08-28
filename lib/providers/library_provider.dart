@@ -70,9 +70,13 @@ class BooksNotifier extends _$BooksNotifier {
   /// name carries a random suffix, so a failed upload must not leave the book
   /// pointing at a file that has already been deleted.
   Future<void> setPdf(String bookId, PlatformFile file, {String? previousUrl}) async {
+    // Both handed straight through: `uploadBookPdf` decides which to use from
+    // `kIsWeb`, because only it knows that streaming from disk is the whole
+    // point on a low-end phone.
     final url = await uploadBookPdf(
       bookId: bookId,
-      bytes: file.bytes!,
+      bytes: file.bytes,
+      sourcePath: file.path,
       previousUrl: previousUrl,
     );
     await updateBook(bookId, {'pdf_url': url});
