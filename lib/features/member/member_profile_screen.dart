@@ -66,11 +66,33 @@ class _MemberProfileScreenState extends ConsumerState<MemberProfileScreen> {
           message: file == null
               ? 'Photo removed. Your initial is back.'
               : 'Looking good. Your circle will see this on the wall.');
-    } catch (_) {
+    } catch (e) {
       if (!mounted) return;
+      // ⚠️ DO NOT BLAME THE CONNECTION FOR A SERVER SETTING. This used to say
+      // "check your connection" for every failure, including the two that have
+      // nothing to do with the network and cannot be retried away:
+      //
+      //   * the `avatars` bucket does not exist — SQL cannot always create one
+      //     on a hosted project, so 99s falls back to a warning and the bucket
+      //     has to be made by hand (99y §3 reports which state it is in)
+      //   * `avatar_url` fell out of the column-list GRANT on `profiles`,
+      //     which any replay of 99 or 99g does silently (99s §3a)
+      //
+      // Telling someone to check their signal for either of those sends them
+      // to retry forever. Naming it is what gets it fixed.
+      final s = e.toString().toLowerCase();
+      final serverSide = s.contains('bucket') ||
+          s.contains('not found') ||
+          s.contains('permission') ||
+          s.contains('42501') ||
+          s.contains('violates row-level security');
+
       AppFeedback.showError(context,
-          message: 'That photo would not upload. Check your connection and '
-              'try again — nothing was changed.');
+          message: serverSide
+              ? 'Photos are not set up on the server yet, so this could not '
+                  'save. Nothing was changed — tell your Nazim.'
+              : 'That photo would not upload. Check your connection and try '
+                  'again — nothing was changed.');
     } finally {
       if (mounted) setState(() => _uploading = false);
     }

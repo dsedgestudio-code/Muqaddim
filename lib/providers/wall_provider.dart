@@ -31,6 +31,27 @@ part 'wall_provider.g.dart';
 /// screens ever passed it. The capability was built at both ends and connected
 /// at neither.
 
+/// ⚠️ EVERY WALL QUERY MUST HINT ITS `profiles` EMBED.
+///
+///     .select('*, profiles!wall_posts_posted_by_fkey(full_name, avatar_url)')
+///
+/// A bare `profiles(...)` fails the WHOLE query with PGRST201:
+///
+///     Could not embed because more than one relationship was found
+///     for 'wall_posts' and 'profiles'
+///
+/// The second relationship is `wall_post_responses`, which 99u added. It holds
+/// an FK to `wall_posts` AND an FK to `profiles`, so PostgREST reads it as a
+/// many-to-many bridge between the two — on top of the plain many-to-one
+/// through `posted_by`. Two paths, so the name is ambiguous and the request is
+/// rejected rather than guessed at.
+///
+/// This is the same trap already documented for `expenses`, `tasks`,
+/// `circle_join_requests` and `pocket_to_circle_requests` — with one twist
+/// worth remembering: those have two DIRECT foreign keys, whereas here a
+/// perfectly innocent junction table made a one-FK table ambiguous. Adding any
+/// table that references both ends of an existing embed does the same thing.
+
 /// One post, as the wall screens read it.
 class WallPost {
   final String id;
