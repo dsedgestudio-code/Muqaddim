@@ -1,0 +1,74 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../core/supabase_service.dart';
+
+part 'settings_provider.g.dart';
+
+/// Organisation-level settings, stored in `org_settings` rather than hardcoded.
+///
+/// ⚠️ REPLACES EVERY HARDCODED VALUE. The area name was `'Muqaddim'` in
+/// `month_close_provider.dart`, stamped directly into official PDFs and CSVs.
+/// If the org deployed a second branch or changed its name, a mobile app update
+/// would have been required. Now it reads from the database, and the Nazim can
+/// change it from a settings screen without involving a developer.
+///
+/// Settings are fetched once and cached for the app session. They change so
+/// rarely (the org name is not exactly volatile) that a keepAlive provider is
+/// the right trade — no stale-while-revalidate complexity for data that moves
+/// once a year at most.
+
+@Riverpod(keepAlive: true)
+Future<Map<String, String>> orgSettings(Ref ref) async {
+  final data = await supabase.from('org_settings').select('key, value');
+  final rows = (data as List).cast<Map<String, dynamic>>();
+  return {
+    for (final row in rows) row['key'] as String: row['value'] as String,
+  };
+}
+
+/// The organisation's display name — what appears on reports, PDFs, and the
+/// app bar greeting. Falls back to `'Muqaddim'` if the setting has not been
+/// seeded (defensive, never expected in production).
+@riverpod
+String orgName(Ref ref) {
+  final settings = ref.watch(orgSettingsProvider).valueOrNull;
+  return settings?['area_name'] ?? 'Muqaddim';
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// DEVICE SETTINGS
+// ═══════════════════════════════════════════════════════════════════════════
+
+/// The `SharedPreferences` instance `main()` already awaits before `runApp`.
+///
+/// Held here so a synchronous `build()` can read a preference without turning
+/// the whole theme into an `AsyncValue` and flashing the wrong palette on the
+/// first frame. Nullable rather than `late` so a widget test that never runs
+/// `main()` gets the default instead of a crash.
+SharedPreferences? appPrefs;
+
+/// Light or dark, and the switch that changes it.
+///
+/// ⚠️ ADDED — `main()` read `dark_mode` into an `App` constructor field and
+/// nothing ever wrote it back, so `buildDarkTheme()` was unreachable at runtime
+/// and BUILD_00's "dark mode toggle works" could not be true. The preference is
+/// now owned here: `App` watches it, and every More screen can set it.
+@Riverpod(keepAlive: true)
+class ThemeModeSetting extends _$ThemeModeSetting {
+  static const _key = 'dark_mode';
+
+  @override
+  ThemeMode build() =>
+      (appPrefs?.getBool(_key) ?? false) ? ThemeMode.dark : ThemeMode.light;
+
+  /// Flip the theme and remember it. The write is fire-and-forget on purpose —
+  /// the UI has already changed, and a failed preference write should not undo
+  /// a change the user can see.
+  Future<void> setDark(bool dark) async {
+    state = dark ? ThemeMode.dark : ThemeMode.light;
+    await appPrefs?.setBool(_key, dark);
+  }
+}

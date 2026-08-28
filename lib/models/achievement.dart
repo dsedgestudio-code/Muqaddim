@@ -1,0 +1,46 @@
+/// Maps to the `achievements` table — the catalogue of earnable achievements.
+///
+/// [isMajor] drives which celebration plays, and CLAUDE.md rule 8 says only one
+/// animation runs at a time, so these queue rather than overlap:
+///   * true  → full-screen overlay with the radiating pattern
+///             (assets/lottie/leaderboard_champion.json)
+///   * false → banner sliding in from the top for 3s
+///             (assets/lottie/achievement_badge.json)
+///
+/// The catalogue is read-only to clients; rows are seeded via SQL. Awards live
+/// in `member_achievements`, where `member_ach_insert_staff` blocks
+/// self-awarding — staff cannot grant achievements to themselves.
+class Achievement {
+  final String id;
+  final String code;
+  final String name;
+  final String? description;
+  final String? icon;
+  final int points;
+  final bool isMajor;        // TRUE = full-screen overlay; FALSE = banner
+
+  const Achievement({
+    required this.id,
+    required this.code,
+    required this.name,
+    this.description,
+    this.icon,
+    required this.points,
+    required this.isMajor,
+  });
+
+  /// Which Lottie file celebrates this achievement.
+  String get lottieAsset => isMajor
+      ? 'assets/lottie/leaderboard_champion.json'
+      : 'assets/lottie/achievement_badge.json';
+
+  factory Achievement.fromJson(Map<String, dynamic> json) => Achievement(
+    id:          json['id'] as String,
+    code:        json['code'] as String,
+    name:        json['name'] as String,
+    description: json['description'] as String?,
+    icon:        json['icon'] as String?,
+    points:      (json['points'] as int?) ?? 0,
+    isMajor:     (json['is_major'] as bool?) ?? false,
+  );
+}

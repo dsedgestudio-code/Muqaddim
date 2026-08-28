@@ -1,0 +1,752 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
+
+import '../features/auth/login_screen.dart';
+import '../features/auth/onboarding/announcement_screen.dart';
+import '../features/auth/onboarding/find_circle_screen.dart';
+import '../features/auth/onboarding/hadith_screen.dart';
+import '../features/auth/onboarding/register_account_screen.dart';
+import '../features/auth/onboarding/register_name_screen.dart';
+import '../features/auth/onboarding/welcome_screen.dart';
+import '../features/bazm/add_pocket_member_screen.dart';
+import '../features/bazm/bazm_dashboard.dart';
+import '../features/bazm/bazm_expense_review.dart';
+import '../features/bazm/bazm_more_screen.dart';
+import '../features/bazm/bazm_pocket_detail.dart';
+import '../features/bazm/bazm_pockets_screen.dart';
+import '../features/circle/circle_dashboard.dart';
+import '../features/circle/circle_join_requests_screen.dart';
+import '../features/circle/circle_more_screen.dart';
+import '../features/circle/circle_members_screen.dart';
+import '../features/circle/circle_promotion_requests_screen.dart';
+import '../features/circle/circle_programs_screen.dart';
+import '../features/circle/circle_wall_screen.dart';
+import '../features/nazim/budgets_screen.dart';
+import '../features/nazim/audit_log_screen.dart';
+import '../features/nazim/circle_detail_screen.dart';
+import '../features/nazim/heatmap_screen.dart';
+import '../features/nazim/nazim_finance_screen.dart';
+import '../features/nazim/nazim_library_screen.dart';
+import '../features/nazim/nazim_bazm_screen.dart';
+import '../features/nazim/nazim_circles_screen.dart';
+import '../features/nazim/nazim_dashboard.dart';
+import '../features/nazim/nazim_members_screen.dart';
+import '../features/nazim/nazim_more_screen.dart';
+import '../features/nazim/nazim_wall_screen.dart';
+import '../features/nazim/pocket_detail_screen.dart';
+import '../features/finance/collection_screen.dart';
+import '../features/finance/expense_detail_screen.dart';
+import '../features/finance/finance_breakdown_screen.dart';
+import '../features/finance/finance_budgets_screen.dart';
+import '../features/finance/finance_statement_screen.dart';
+import '../features/finance/muawein_history_screen.dart';
+import '../features/finance/finance_dashboard.dart';
+import '../features/finance/finance_expenses_screen.dart';
+import '../features/finance/finance_more_screen.dart';
+import '../features/finance/month_close_screen.dart';
+import '../features/finance/markaz_screen.dart';
+import '../features/finance/zakat_screen.dart';
+import '../features/finance/manage_collection_people.dart';
+import '../features/library/book_detail_screen.dart';
+import '../features/library/books_screen.dart';
+import '../features/library/library_dashboard.dart';
+import '../features/library/library_more_screen.dart';
+import '../features/library/loans_screen.dart';
+import '../features/member/member_badges_screen.dart';
+import '../features/member/member_dashboard.dart';
+import '../features/member/member_more_screen.dart';
+import '../features/member/member_profile_screen.dart';
+import '../features/member/member_wall_screen.dart';
+import '../features/nazim/role_assignment_screen.dart';
+import '../features/pocket/attendance_screen.dart';
+import '../features/pocket/pocket_dashboard.dart';
+import '../features/pocket/pocket_expenses_screen.dart';
+import '../features/pocket/pocket_members_screen.dart';
+import '../features/pocket/pocket_more_screen.dart';
+import '../features/pocket/pocket_programs_screen.dart';
+import '../features/pocket/pocket_wall_screen.dart';
+import '../features/rudad/nazim_rudad_screen.dart';
+import '../features/rudad/rudad_calibration_screen.dart';
+import '../features/rudad/rudad_screen.dart';
+import '../features/shared/role_placeholder_screen.dart';
+import '../features/shared/my_budget_screen.dart';
+import '../features/shared/search_screen.dart';
+import '../features/shared/tasks_screen.dart';
+import '../features/utilities/islamic_date_screen.dart';
+import '../features/utilities/prayer_times_screen.dart';
+import '../features/utilities/qibla_screen.dart';
+import '../features/utilities/utilities_screen.dart';
+import '../features/waiting/waiting_dashboard.dart';
+import '../models/profile.dart';
+import '../providers/auth_provider.dart';
+
+part 'router.g.dart';
+
+/// Route roots, one per role. Also the guard boundary: a signed-in user may
+/// only enter their own root plus the shared routes in [_sharedPrefixes].
+abstract final class Routes {
+  static const login = '/login';
+  static const onboarding = '/onboarding';
+  static const waiting = '/waiting';
+
+  static const nazim = '/nazim';
+  static const circle = '/circle';
+  static const bazm = '/bazm';
+  static const pocket = '/pocket';
+  static const member = '/member';
+  static const finance = '/finance';
+  static const library = '/library';
+
+  static const utilities = '/utilities';
+  static const search = '/search';
+  static const tasks = '/tasks';
+
+  /// Your own profile. Shared, not under `/member`.
+  ///
+  /// It lived at `/member/profile`, which made it unreachable for anybody whose
+  /// dashboard is not `/member` — including the newly registered member on
+  /// `/waiting`, whose profile picture and phone number are among the few
+  /// things they CAN set while their request is pending. Editing your own name
+  /// is not a member-role capability; `profiles` grants exactly
+  /// `(full_name, phone, avatar_url)` on your own row and nothing else.
+  static const profile = '/profile';
+}
+
+/// Reachable by any signed-in user regardless of role.
+const _sharedPrefixes = <String>[
+  Routes.utilities,
+  Routes.waiting,
+  Routes.profile,
+  // BUILD_16 §1. Shared because every role searches, and safe because the
+  // search providers scope their own results by role — see search_provider.
+  Routes.search,
+  // BUILD_16 §4. Shared for the same reason: `tasks_select` scopes what comes
+  // back, so a member reaching this path sees only their own.
+  Routes.tasks,
+];
+
+/// Where a profile belongs.
+///
+/// Order mirrors [AppBottomNav.itemsFor] — Nazim outranks everything, and the
+/// In-Charge flags are mutually exclusive at the database level
+/// (`one_incharge_role`), so at most one can match after the first.
+String dashboardFor(Profile profile) {
+  if (profile.isNazim) return Routes.nazim;
+  if (profile.isCircleIncharge) return Routes.circle;
+  if (profile.isBazmIncharge) return Routes.bazm;
+  if (profile.isPocketIncharge) return Routes.pocket;
+  if (profile.isFinanceRoofka) return Routes.finance;
+  if (profile.isLibraryRoofka) return Routes.library;
+
+  // ⚠️ NOT YET PLACED → THE WAITING SCREEN, and the reasoning has moved twice.
+  //
+  // Originally `/waiting` was a dead end: no nav, nothing to do, no way to join
+  // anything, and it still said "your In-Charge will approve your request"
+  // after the request had been REJECTED. That is why an earlier pass sent
+  // unplaced members to `/member` instead, with a status band on the dashboard.
+  //
+  // The owner's call is that waiting deserves its own screen — it should read
+  // as a waiting room, not as a locked door. So this routes back to `/waiting`,
+  // and the screen itself now has to earn it: the request's real status,
+  // a way to pick a circle (or pick a different one after a rejection), and
+  // everything that works with no membership and no signal — Hadith, prayer
+  // times, Qibla, the Hijri date, their own profile. See [WaitingDashboard].
+  //
+  // Pocket members are placed too: they have no circle, but they belong
+  // somewhere, so they get the member dashboard.
+  if (profile.circleId == null && profile.pocketId == null) {
+    return Routes.waiting;
+  }
+  return Routes.member;
+}
+
+/// True when [location] is inside the area this profile may use.
+///
+/// ⚠️ ADDED — BUILD_05's redirect only distinguishes signed-in from signed-out,
+/// yet its own acceptance criteria require that Nazim cannot open `/circle`,
+/// Circle IC cannot open `/bazm` or `/pocket`, and Finance cannot open any of
+/// them. Without this, typing a path or following a stale deep link walked
+/// straight into another role's screens.
+///
+/// This is defence in depth, not the defence. RLS is what actually stops the
+/// data being read; this stops the app rendering a screen it has no business
+/// showing — which would otherwise appear as a page of permission errors.
+bool isRouteAllowed(Profile profile, String location) {
+  for (final p in _sharedPrefixes) {
+    if (_isUnder(location, p)) return true;
+  }
+  // The circle picker, for the same reason the redirect exempts it: an unplaced
+  // member's dashboard is `/waiting`, so without this the guard refuses the one
+  // screen that would place them.
+  if (location == '${Routes.onboarding}/circle') return true;
+  return _isUnder(location, dashboardFor(profile));
+}
+
+/// True when [location] is [root] itself or a path segment below it.
+///
+/// A bare `startsWith` would let `/circles` through the `/circle` guard, and
+/// `/memberships` through `/member`. No such route exists today, which is
+/// exactly why this is worth fixing now rather than after someone adds one.
+bool _isUnder(String location, String root) =>
+    location == root || location.startsWith('$root/');
+
+@Riverpod(keepAlive: true)
+GoRouter router(RouterRef ref) {
+  // The router is built ONCE and refreshed through a listenable.
+  //
+  // BUILD_05 watches currentProfileProvider directly, which rebuilds the whole
+  // GoRouter on every profile refresh and throws away the navigation stack —
+  // so a background refresh would bounce the user back to their dashboard
+  // mid-task. Reading inside `redirect` keeps the router stable.
+  final refresh = _ProfileRefresh(ref);
+  ref.onDispose(refresh.dispose);
+
+  return GoRouter(
+    initialLocation: Routes.login,
+    refreshListenable: refresh,
+    debugLogDiagnostics: kDebugMode,
+
+    redirect: (context, state) {
+      final async = ref.read(currentProfileProvider);
+
+      // Say nothing until the profile resolves, or the first frame bounces
+      // through /login before landing on the dashboard.
+      if (async.isLoading) return null;
+
+      final profile = async.valueOrNull;
+      final loc = state.matchedLocation;
+
+      // ⚠️ THE CIRCLE PICKER IS NOT AN AUTH ROUTE, even though it sits under
+      // `/onboarding`. It REQUIRES a session — `cjr_insert_own` needs
+      // `auth.uid()` — and it is the only way an unplaced member ever joins a
+      // circle. Treating it as an auth route bounced every signed-in visitor
+      // straight back to their dashboard, so both buttons that lead here
+      // (the waiting screen's tile, and MembershipBanner's "Find my circle")
+      // were dead links that looked live.
+      const circlePicker = '${Routes.onboarding}/circle';
+      final isAuthRoute = loc != circlePicker &&
+          (loc.startsWith(Routes.login) || loc.startsWith(Routes.onboarding));
+
+      // Signed out.
+      if (profile == null) return isAuthRoute ? null : Routes.login;
+
+      // Signed in but sitting on login/onboarding.
+      if (isAuthRoute) return dashboardFor(profile);
+
+      // Signed in and out of bounds.
+      if (!isRouteAllowed(profile, loc)) return dashboardFor(profile);
+
+      return null;
+    },
+
+    routes: [
+      GoRoute(
+        path: Routes.login,
+        // `extra` carries the just-registered email when Supabase returned no
+        // session, so the screen can say the account exists rather than
+        // silently presenting a sign-in form.
+        builder: (_, state) =>
+            LoginScreen(justRegistered: state.extra as String?),
+      ),
+
+      GoRoute(
+        path: Routes.onboarding,
+        builder: (_, __) => const WelcomeScreen(),
+        routes: [
+          GoRoute(path: 'name', builder: (_, __) => const RegisterNameScreen()),
+          GoRoute(path: 'hadith', builder: (_, __) => const HadithScreen()),
+          GoRoute(
+              path: 'account',
+              builder: (_, __) => const RegisterAccountScreen()),
+          GoRoute(path: 'circle', builder: (_, __) => const FindCircleScreen()),
+          GoRoute(path: 'done', builder: (_, __) => const OnboardingAnnouncementScreen()),
+        ],
+      ),
+
+      GoRoute(
+        path: Routes.profile,
+        builder: (_, __) => const MemberProfileScreen(),
+      ),
+
+      GoRoute(
+        path: Routes.waiting,
+        builder: (_, __) => const WaitingDashboard(),
+      ),
+
+      GoRoute(
+        path: Routes.search,
+        builder: (_, __) => const SearchScreen(),
+      ),
+
+      GoRoute(
+        path: Routes.tasks,
+        builder: (_, __) => const TasksScreen(),
+      ),
+
+      // ── Role dashboards ───────────────────────────────────────────────────
+      // Placeholders until BUILD_06–12 land. Each is registered now so the
+      // guard above has real destinations to redirect to; swapping in the real
+      // screen is a one-line change per route.
+      //
+      // Note there is deliberately NO route to join requests outside /circle:
+      // CLAUDE.md rule 16 says Nazim never sees them, and the cleanest way to
+      // guarantee that is for no such path to exist in his subtree at all.
+      GoRoute(
+        path: Routes.nazim,
+        builder: (_, __) => const NazimDashboard(),
+        routes: [
+          GoRoute(
+            path: 'circles',
+            builder: (_, __) => const NazimCirclesScreen(),
+            routes: [
+              // The promotion screen: unpromoted members live here, and this
+              // is the only place they can be raised to Roufka.
+              GoRoute(
+                path: ':id',
+                builder: (_, state) =>
+                    CircleDetailScreen(circleId: state.pathParameters['id']!),
+              ),
+            ],
+          ),
+          GoRoute(
+            path: 'bazm',
+            builder: (_, __) => const NazimBazmScreen(),
+            routes: [
+              GoRoute(
+                path: ':id',
+                builder: (_, state) =>
+                    PocketDetailScreen(pocketId: state.pathParameters['id']!),
+              ),
+            ],
+          ),
+          GoRoute(
+            path: 'wall',
+            builder: (_, __) => const NazimWallScreen(),
+          ),
+          GoRoute(
+            path: 'heatmap',
+            builder: (_, __) => const HeatmapScreen(),
+          ),
+          // BUILD_16 §2. Nazim only, and structurally so: no other role's
+          // subtree contains this path, and  is is_nazim() only.
+          GoRoute(
+            path: 'audit',
+            builder: (_, __) => const AuditLogScreen(),
+          ),
+          // Surveys where each Rudad box sits on its form scan and exports
+          // the coordinates. Nazim-only: it rewrites the geometry every
+          // report on the system renders against.
+          GoRoute(
+            path: 'rudad-calibration',
+            builder: (_, __) => const RudadCalibrationScreen(),
+          ),
+          GoRoute(
+            path: 'members',
+            builder: (_, __) => const NazimMembersScreen(),
+          ),
+          GoRoute(
+            path: 'roles',
+            builder: (_, state) {
+              final id = state.uri.queryParameters['profile'];
+              // Reached without a target: send them back to pick someone
+              // rather than rendering a form with nothing to assign to.
+              if (id == null) return const NazimMembersScreen();
+              return RoleAssignmentScreen(profileId: id);
+            },
+          ),
+          // BUILD_06's read-only overlays. They live under /nazim rather than
+          // letting the Nazim into /finance and /library, because those roots
+          // carry the Finance and Library bottom navs — a Nazim standing in one
+          // would see tabs that lead nowhere they are allowed to go.
+          //
+          // Both REUSE the department's own widgets rather than copying them.
+          // Two implementations of a balance is two numbers that can disagree.
+          GoRoute(
+            path: 'finance',
+            builder: (_, __) => const NazimFinanceScreen(),
+            routes: [
+              // The one thing the Nazim may WRITE here: BUILD_06 gives them
+              // full edit access to expenses to fix what Finance missed, and
+              // `exp_update_scoped` already agrees.
+              GoRoute(
+                path: 'expenses',
+                builder: (_, __) =>
+                    const FinanceExpensesScreen(asOverlay: true),
+              ),
+            ],
+          ),
+          GoRoute(
+            path: 'library',
+            builder: (_, __) => const NazimLibraryScreen(),
+          ),
+          // Finance spec, "Budget per Circle/Pocket". The Nazim sets every
+          // ceiling and decides every extension request; nobody else can.
+          GoRoute(
+            path: 'budgets',
+            builder: (_, __) => const BudgetsScreen(),
+          ),
+          GoRoute(
+            path: 'more',
+            builder: (_, __) => const NazimMoreScreen(),
+          ),
+          // The Nazim receives Rudad rather than filing one, so their view is
+          // bundled by month: a bundle holds every circle report, every pocket
+          // report and the Bazm summary for that month.
+          GoRoute(
+            path: 'rudad',
+            builder: (_, __) => const NazimRudadScreen(),
+            routes: [
+              GoRoute(
+                path: ':year/:month',
+                builder: (_, state) {
+                  // tryParse, not parse: these come off the URL, and a stale
+                  // link or a typo threw inside the builder — which is a red
+                  // screen, not a not-found. Fall back to the month list.
+                  final year = int.tryParse(state.pathParameters['year'] ?? '');
+                  final month =
+                      int.tryParse(state.pathParameters['month'] ?? '');
+                  if (year == null || month == null || month < 1 || month > 12) {
+                    return const NazimRudadScreen();
+                  }
+                  return NazimRudadBundleScreen(year: year, month: month);
+                },
+              ),
+            ],
+          ),
+        ],
+      ),
+      GoRoute(
+        path: Routes.circle,
+        builder: (_, __) => const CircleDashboard(),
+        routes: [
+          GoRoute(
+            path: 'members',
+            builder: (_, __) => const CircleMembersScreen(),
+          ),
+          // Join requests live ONLY under /circle. The route guard keeps every
+          // other role out of this subtree, which is how rule 16 is enforced
+          // structurally rather than by hiding a button.
+          GoRoute(
+            path: 'requests',
+            builder: (_, __) => const CircleJoinRequestsScreen(),
+          ),
+          GoRoute(
+            path: 'programs',
+            builder: (_, __) => const CircleProgramsScreen(),
+          ),
+          // A circle could not mark attendance at all before 99v — the screen
+          // was pocket-only and the In-Charge typed a headcount instead. Same
+          // screen, same shape as the pocket route below.
+          GoRoute(
+            path: 'attendance/:programId',
+            builder: (ctx, state) => AttendanceScreen(
+              programId: state.pathParameters['programId']!,
+            ),
+          ),
+          GoRoute(
+            path: 'wall',
+            builder: (_, __) => const CircleWallScreen(),
+          ),
+          // The receiving half of the pocket → circle promotion flow. It sits
+          // under /circle because only the Circle In-Charge can decide one —
+          // the Bazm In-Charge who proposed it has no route here.
+          GoRoute(
+            path: 'promotions',
+            builder: (_, __) => const CirclePromotionRequestsScreen(),
+          ),
+          GoRoute(
+            path: 'rudad',
+            builder: (_, __) => const RudadScreen(
+              currentIndex: 3,
+              onTabSelected: circleTab,
+            ),
+          ),
+          // The In-Charge side of the budget: their own ceiling, and the
+          // request that asks the Nazim to raise it.
+          GoRoute(
+            path: 'budget',
+            builder: (_, __) => const MyBudgetScreen(),
+          ),
+          GoRoute(
+            path: 'more',
+            builder: (_, __) => const CircleMoreScreen(),
+          ),
+        ],
+      ),
+      GoRoute(
+        path: Routes.bazm,
+        builder: (_, __) => const BazmDashboard(),
+        routes: [
+          GoRoute(
+            path: 'pockets',
+            builder: (_, __) => const BazmPocketsScreen(),
+            routes: [
+              GoRoute(
+                path: ':id',
+                builder: (_, state) =>
+                    BazmPocketDetail(pocketId: state.pathParameters['id']!),
+              ),
+            ],
+          ),
+          GoRoute(
+            path: 'members/add',
+            builder: (_, state) => AddPocketMemberScreen(
+              // Pre-selects the pocket when opened from its detail screen.
+              initialPocketId: state.uri.queryParameters['pocket'],
+            ),
+          ),
+          GoRoute(
+            path: 'expenses',
+            builder: (_, __) => const BazmExpenseReview(),
+          ),
+          GoRoute(
+            path: 'rudad',
+            builder: (_, __) => const RudadScreen(
+              currentIndex: 3,
+              onTabSelected: bazmTab,
+            ),
+          ),
+          // The In-Charge side of the budget: their own ceiling, and the
+          // request that asks the Nazim to raise it.
+          GoRoute(
+            path: 'budget',
+            builder: (_, __) => const MyBudgetScreen(),
+          ),
+          GoRoute(
+            path: 'more',
+            builder: (_, __) => const BazmMoreScreen(),
+          ),
+        ],
+      ),
+      GoRoute(
+        path: Routes.pocket,
+        builder: (_, __) => const PocketDashboard(),
+        routes: [
+          GoRoute(
+            path: 'members',
+            builder: (_, __) => const PocketMembersScreen(),
+            routes: [
+              // The Bazm In-Charge's form, reached from the pocket side. Safe
+              // to share: `om_insert_scoped` lets a Pocket In-Charge write only
+              // `pocket_id = my_pocket_id()`, so the query parameter cannot be
+              // edited into a way of filing someone into another pocket.
+              GoRoute(
+                path: 'add',
+                builder: (_, state) => AddPocketMemberScreen(
+                  initialPocketId: state.uri.queryParameters['pocket'],
+                ),
+              ),
+            ],
+          ),
+          GoRoute(
+            path: 'programs',
+            builder: (_, __) => const PocketProgramsScreen(),
+          ),
+          // Attendance hangs off the program, not the programs list — logging a
+          // program deep-links straight here with the new id.
+          GoRoute(
+            path: 'attendance/:programId',
+            builder: (_, state) => AttendanceScreen(
+              programId: state.pathParameters['programId']!,
+            ),
+          ),
+          GoRoute(
+            path: 'expenses',
+            builder: (_, __) => const PocketExpensesScreen(),
+          ),
+          GoRoute(
+            path: 'wall',
+            builder: (_, __) => const PocketWallScreen(),
+          ),
+          GoRoute(
+            path: 'rudad',
+            builder: (_, __) => const RudadScreen(
+              currentIndex: 3,
+              onTabSelected: pocketTab,
+            ),
+          ),
+          // The In-Charge side of the budget: their own ceiling, and the
+          // request that asks the Nazim to raise it.
+          GoRoute(
+            path: 'budget',
+            builder: (_, __) => const MyBudgetScreen(),
+          ),
+          GoRoute(
+            path: 'more',
+            builder: (_, __) => const PocketMoreScreen(),
+          ),
+        ],
+      ),
+      // Four tabs, not five — a member has no Rudad to file and no register to
+      // keep. There is deliberately no route from here to members, programs or
+      // expenses; the guard refuses those paths and RLS refuses the data.
+      GoRoute(
+        path: Routes.member,
+        builder: (_, __) => const MemberDashboard(),
+        routes: [
+          GoRoute(
+            path: 'badges',
+            builder: (_, __) => const MemberBadgesScreen(),
+          ),
+          GoRoute(
+            path: 'wall',
+            builder: (_, __) => const MemberWallScreen(),
+          ),
+          GoRoute(
+            path: 'more',
+            builder: (_, __) => const MemberMoreScreen(),
+          ),
+        ],
+      ),
+      // Finance follows 06_SCREENS_FINANCE.md, which supersedes BUILD_11.
+      // Zakat and Markaz are two of the spec's four tabs but sit under More —
+      // six bottom-nav items do not fit a phone.
+      GoRoute(
+        path: Routes.finance,
+        builder: (_, __) => const FinanceDashboard(),
+        routes: [
+          GoRoute(
+            path: 'collection',
+            builder: (_, __) => const CollectionScreen(),
+            routes: [
+              GoRoute(
+                path: 'muawineen',
+                builder: (_, __) => const ManageMuawineenScreen(),
+              ),
+              GoRoute(
+                path: 'members',
+                builder: (_, __) => const ManageFinanceMembersScreen(),
+              ),
+            ],
+          ),
+          GoRoute(
+            path: 'expenses',
+            builder: (_, __) => const FinanceExpensesScreen(),
+            routes: [
+              // By id, not by `extra`: a detail screen reached from a
+              // notification or after a process restart has no `extra`.
+              GoRoute(
+                path: ':id',
+                builder: (_, state) => ExpenseDetailScreen(
+                    expenseId: state.pathParameters['id']!),
+              ),
+            ],
+          ),
+          // The monthly summary that used to sit open on the dashboard. It is
+          // a document, so it is produced on request rather than rendered on
+          // every app open.
+          GoRoute(
+            path: 'statement',
+            builder: (_, __) => const FinanceStatementScreen(),
+          ),
+          // Circle is the org's real unit — pockets roll up into it. This is
+          // the axis the finance UI never had.
+          GoRoute(
+            path: 'breakdown',
+            builder: (_, __) => const FinanceBreakdownScreen(),
+          ),
+          GoRoute(
+            path: 'muawein/:id',
+            builder: (_, state) => MuaweinHistoryScreen(
+                muaweinId: state.pathParameters['id']!),
+          ),
+          GoRoute(
+            path: 'zakat',
+            builder: (_, __) => const ZakatScreen(),
+          ),
+          // Read-only for Finance: they are accountable for the books and must
+          // see every ceiling, but the ceilings belong to the Nazim.
+          GoRoute(
+            path: 'budgets',
+            builder: (_, __) => const FinanceBudgetsScreen(),
+          ),
+          GoRoute(
+            path: 'markaz',
+            builder: (_, __) => const MarkazScreen(),
+          ),
+          GoRoute(
+            path: 'close',
+            builder: (_, __) => const MonthCloseScreen(),
+          ),
+          GoRoute(
+            path: 'more',
+            builder: (_, __) => const FinanceMoreScreen(),
+          ),
+        ],
+      ),
+      GoRoute(
+        path: Routes.library,
+        builder: (_, __) => const LibraryDashboard(),
+        routes: [
+          GoRoute(
+            path: 'books',
+            builder: (_, __) => const BooksScreen(),
+            routes: [
+              GoRoute(
+                path: ':id',
+                builder: (_, state) =>
+                    BookDetailScreen(bookId: state.pathParameters['id']!),
+              ),
+            ],
+          ),
+          GoRoute(
+            path: 'loans',
+            builder: (_, __) => const LoansScreen(),
+          ),
+          GoRoute(
+            path: 'more',
+            builder: (_, __) => const LibraryMoreScreen(),
+          ),
+        ],
+      ),
+      // BUILD_14. Shared by every role — see `_sharedPrefixes` above, which
+      // is what lets a librarian and a Nazim both reach it without a role
+      // guard bouncing them home. Nothing here reads organisation data.
+      GoRoute(
+        path: Routes.utilities,
+        builder: (_, __) => const UtilitiesScreen(),
+        routes: [
+          GoRoute(
+            path: 'prayer',
+            builder: (_, __) => const PrayerTimesScreen(),
+          ),
+          GoRoute(
+            path: 'qibla',
+            builder: (_, __) => const QiblaScreen(),
+          ),
+          GoRoute(
+            path: 'date',
+            builder: (_, __) => const IslamicDateScreen(),
+          ),
+        ],
+      ),
+    ],
+
+    errorBuilder: (_, state) => RolePlaceholderScreen(
+      roleLabel: 'Not found',
+      buildStep: state.uri.toString(),
+    ),
+  );
+}
+
+/// Bridges the profile provider to GoRouter's [Listenable] so the router
+/// re-evaluates its redirect on sign-in and sign-out without being rebuilt.
+class _ProfileRefresh extends ChangeNotifier {
+  late final ProviderSubscription<AsyncValue<Profile?>> _sub;
+
+  _ProfileRefresh(RouterRef ref) {
+    _sub = ref.listen<AsyncValue<Profile?>>(
+      currentProfileProvider,
+      (_, __) => notifyListeners(),
+      fireImmediately: false,
+    );
+  }
+
+  @override
+  void dispose() {
+    _sub.close();
+    super.dispose();
+  }
+}

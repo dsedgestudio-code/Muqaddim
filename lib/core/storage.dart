@@ -1,0 +1,255 @@
+import 'dart:io';
+import 'dart:math';
+import 'dart:typed_data';
+
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import 'supabase_service.dart';
+
+/// The two Supabase Storage buckets.
+///
+/// ⚠️ THESE IDS MUST MATCH THE DASHBOARD EXACTLY. A wrong id does not throw a
+/// helpful error — the upload fails RLS, because the policies in
+/// `99i_library.sql` are written against these names. `99i` §4 prints the real
+/// bucket ids; if they differ, change them here and in that file together.
+abstract final class Buckets {
+  /// PUBLIC. Book covers, served straight to anyone who can see the catalogue.
+  static const libraryBooks = 'library-books';
+
+  /// PRIVATE. Yearly Rudad PDFs. Read is the Nazim plus whoever filed it.
+  static const rudadReports = 'rudad-reports';
+
+  /// PUBLIC. Profile pictures, shown wherever the person's name already is.
+  /// Objects live at `<uid>/<random>.jpg` — the first path segment IS the
+  /// owner, which is exactly what `99s` §3's write policy checks.
+  static const avatars = 'avatars';
+
+  /// PUBLIC. Images attached to wall posts. Same per-uploader folder shape as
+  /// avatars — see `99t_wall.sql` §3.
+  static const wallImages = 'wall-images';
+}
+
+/// Upload a book cover and return its public URL.
+///
+/// Named by book id, so replacing a cover overwrites rather than accumulating
+/// orphans nobody will ever clean up. `upsert: true` is what makes that work.
+Future<String> uploadBookCover({
+  required String bookId,
+  required File file,
+}) async {
+  final path = '$bookId${_extensionOf(file.path)}';
+
+  await supabase.storage.from(Buckets.libraryBooks).upload(
+        path,
+        file,
+        fileOptions: const FileOptions(upsert: true),
+      );
+
+  // A cache-buster: the path is stable by design, so without it a replaced
+  // cover keeps showing the old image until the CDN entry expires.
+  final url = supabase.storage.from(Buckets.libraryBooks).getPublicUrl(path);
+  return '$url?v=${DateTime.now().millisecondsSinceEpoch}';
+}
+
+/// Upload a book's PDF and return its public URL.
+///
+/// ⚠️ THE NAME CARRIES A RANDOM SUFFIX, ON PURPOSE. The bucket is public, so
+/// anyone holding a URL can read the file — which is the point, because a lent
+/// PDF has to be openable without signing in. But a name of `<book_id>.pdf`
+/// would let a stranger walk the catalogue's ids and pull down every book. The
+/// suffix makes each object findable only if you were given the link.
+///
+/// It is NOT security: whoever you send it to can forward it. It stops the
+/// library being scraped, which is the part that is actually avoidable.
+///
+/// [previousUrl] is deleted after a successful upload — because the suffix
+/// changes each time, replacing a PDF would otherwise leave the old file
+/// sitting there, still public, still reachable by its old link.
+Future<String> uploadBookPdf({
+  required String bookId,
+  required File file,
+  String? previousUrl,
+}) async {
+  final path = '$bookId-${_randomSuffix()}.pdf';
+
+  await supabase.storage.from(Buckets.libraryBooks).upload(
+        path,
+        file,
+        fileOptions: const FileOptions(contentType: 'application/pdf'),
+      );
+
+  if (previousUrl != null) await _deleteByUrl(previousUrl);
+  return supabase.storage.from(Buckets.libraryBooks).getPublicUrl(path);
+}
+
+/// Remove a book's PDF, given the URL stored on the row.
+Future<void> deleteBookPdf(String? url) => _deleteByUrl(url);
+
+Future<void> _deleteByUrl(String? url) async {
+  if (url == null || url.isEmpty) return;
+  // The public URL ends `/object/public/<bucket>/<path>`; the object key is
+  // everything after the bucket name. Query strings are stripped first, since
+  // covers append a cache-buster.
+  final clean = url.split('?').first;
+  // Literal rather than interpolating Buckets.libraryBooks so it can be const;
+  // the verification in 99i §4 is what keeps the two in step.
+  const marker = '/library-books/';
+  final at = clean.indexOf(marker);
+  if (at < 0) return;
+
+  final key = Uri.decodeComponent(clean.substring(at + marker.length));
+  if (key.isEmpty) return;
+  await supabase.storage.from(Buckets.libraryBooks).remove([key]);
+}
+
+/// Ten hex characters from the platform's secure generator.
+///
+/// `Random()` would not do: it is seeded from the clock, so two PDFs uploaded
+/// in the same session would get adjacent suffixes and the whole point — that
+/// a name cannot be guessed from another name — would be lost.
+String _randomSuffix() {
+  final r = Random.secure();
+  return List.generate(5, (_) => r.nextInt(256).toRadixString(16).padLeft(2, '0'))
+      .join();
+}
+
+/// `.jpg` from `/some/dir/photo.JPG`, lower-cased, and `.jpg` when there is no
+/// extension at all.
+///
+/// Hand-rolled rather than pulling in `package:path`, which is only a
+/// transitive dependency here. Guards against a filename whose only dot is in
+/// a directory name — `/my.photos/image` has no extension, and slicing at the
+/// last dot would produce `.photos/image`.
+String _extensionOf(String filePath) {
+  final name = filePath.split(RegExp(r'[/\\]')).last;
+  final dot = name.lastIndexOf('.');
+  if (dot <= 0 || dot == name.length - 1) return '.jpg';
+
+  final ext = name.substring(dot).toLowerCase();
+  // Only what the bucket is meant to hold, so an odd extension cannot become
+  // an odd object key.
+  const allowed = {'.jpg', '.jpeg', '.png', '.webp'};
+  return allowed.contains(ext) ? ext : '.jpg';
+}
+
+/// Remove a book's cover. Safe to call when there is none.
+Future<void> deleteBookCover(String bookId) async {
+  // The extension is not knowable from the id alone, so every candidate is
+  // named. Storage ignores paths that do not exist, which makes this a no-op
+  // rather than an error for a book that never had a cover.
+  await supabase.storage.from(Buckets.libraryBooks).remove([
+    '$bookId.jpg',
+    '$bookId.jpeg',
+    '$bookId.png',
+    '$bookId.webp',
+  ]);
+}
+
+/// Store a yearly Rudad PDF and return its storage path.
+///
+/// ⚠️ THE PATH IS THE PERMISSION. `rudad_reports_read` compares the first
+/// folder segment against `auth.uid()`, so the uid MUST lead — a report filed
+/// under any other prefix becomes unreadable to the person who filed it, and
+/// only the Nazim could ever open it again.
+///
+/// Returns the path, not a URL: the bucket is private, so a link has to be
+/// signed at the moment someone asks for it.
+Future<String> uploadRudadPdf({
+  required String userId,
+  required int year,
+  required String reportType,
+  required Uint8List bytes,
+}) async {
+  final path = '$userId/$year-$reportType.pdf';
+
+  await supabase.storage.from(Buckets.rudadReports).uploadBinary(
+        path,
+        bytes,
+        fileOptions: const FileOptions(
+          upsert: true,
+          contentType: 'application/pdf',
+        ),
+      );
+
+  return path;
+}
+
+/// A time-limited link to a stored Rudad PDF.
+///
+/// One hour is long enough to open or forward the file and short enough that a
+/// link pasted somewhere it should not be stops working on its own.
+Future<String> signedRudadUrl(String path) =>
+    supabase.storage.from(Buckets.rudadReports).createSignedUrl(path, 3600);
+
+/// Upload a profile picture and return its public URL.
+///
+/// ⚠️ THE PATH IS `<uid>/<random>.jpg`, AND BOTH HALVES ARE LOAD-BEARING.
+///
+/// The FOLDER must be the uploader's own id, because that is literally what
+/// `99s` §3 checks — `(storage.foldername(name))[1] = auth.uid()::text`. Put
+/// the file anywhere else and the insert is refused by RLS, not by this code.
+///
+/// The RANDOM half is for the same reason book PDFs carry one: the bucket is
+/// public, so a predictable `<uid>.jpg` would let anyone holding a user id
+/// pull that person's photo straight out of storage without ever being allowed
+/// to see them in the app. A member's face is not a secret, but it should not
+/// be enumerable either.
+///
+/// [previousUrl] is deleted after a successful upload. Because the suffix
+/// changes every time, replacing a photo would otherwise leave the old one
+/// sitting in a public bucket, still reachable by its old link, forever.
+Future<String> uploadAvatar({
+  required String userId,
+  required File file,
+  String? previousUrl,
+}) async {
+  final path = '$userId/${_randomSuffix()}${_extensionOf(file.path)}';
+
+  await supabase.storage.from(Buckets.avatars).upload(path, file);
+  final url = supabase.storage.from(Buckets.avatars).getPublicUrl(path);
+
+  // AFTER the upload, never before: if the new one fails, the member still has
+  // the old photo rather than having silently lost both.
+  await deleteAvatar(previousUrl);
+  return url;
+}
+
+/// Remove an avatar object, given the URL stored on the row.
+Future<void> deleteAvatar(String? url) async {
+  if (url == null || url.isEmpty) return;
+  final clean = url.split('?').first;
+  const marker = '/avatars/';
+  final at = clean.indexOf(marker);
+  if (at < 0) return;
+
+  final key = Uri.decodeComponent(clean.substring(at + marker.length));
+  if (key.isEmpty) return;
+  try {
+    await supabase.storage.from(Buckets.avatars).remove([key]);
+  } catch (_) {
+    // A failed cleanup must never fail the upload that already succeeded. The
+    // member has their new picture; an orphaned old object is a housekeeping
+    // problem, not something to show them an error about.
+  }
+}
+
+/// Upload a wall-post image and return its public URL.
+///
+/// Same `<uid>/<random>` shape as avatars, for the same two reasons: `99t` §3's
+/// write policy checks that the first path segment is the uploader, and a
+/// public bucket with predictable names would let anyone walk the org's photos
+/// without ever opening the app.
+///
+/// No `previousUrl` cleanup here, unlike avatars. A wall image belongs to a
+/// POST, and posts are deleted through RLS by people who may not own the
+/// object — an In-Charge moderating someone else's post cannot delete their
+/// file. Orphaning the object is the safe direction: a moderation action must
+/// never fail because a storage delete was refused.
+Future<String> uploadWallImage({
+  required String userId,
+  required File file,
+}) async {
+  final path = '$userId/${_randomSuffix()}${_extensionOf(file.path)}';
+  await supabase.storage.from(Buckets.wallImages).upload(path, file);
+  return supabase.storage.from(Buckets.wallImages).getPublicUrl(path);
+}

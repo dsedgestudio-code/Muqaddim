@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     viewBox="0 0 400 400" width="400" height="400" fill="none">
+  <!--
+    Muqaddim — octagon-and-square tessellation, for hero cards at 8% opacity.
+
+    Deliberately finer and calmer than pattern_geo: it sits behind the greeting,
+    name and stat numbers on the navy hero card, so it must never compete with
+    text.
+
+    Geometry: regular octagons on a 100-unit lattice, sized to touch flat-to-
+    flat. Octagon side s = 100/(1+sqrt2) = 41.421, across-flats = s(1+sqrt2) =
+    100 exactly, circumradius = 50/cos(22.5) = 54.12, giving vertices at
+    (+-50, +-20.71) and (+-20.71, +-50). The residual gaps between four
+    octagons are squares on their diagonal, half-diagonal 29.29.
+
+    Stroke #FFFFFF is the correct default over navy. Tint with a ColorFilter
+    for light backgrounds. Opacity comes from GeometricPatternOverlay.
+  -->
+  <defs>
+    <path id="octa"
+          d="M 50,20.71 L 20.71,50 L -20.71,50 L -50,20.71
+             L -50,-20.71 L -20.71,-50 L 20.71,-50 L 50,-20.71 Z"/>
+    <path id="diam"
+          d="M 29.29,0 L 0,29.29 L -29.29,0 L 0,-29.29 Z"/>
+  </defs>
+
+  <g stroke="#FFFFFF" stroke-width="1.4" stroke-linejoin="round" fill="none">
+
+    <!-- octagons on cell centres -->
+    <use xlink:href="#octa" x="50"  y="50"/>
+    <use xlink:href="#octa" x="150" y="50"/>
+    <use xlink:href="#octa" x="250" y="50"/>
+    <use xlink:href="#octa" x="350" y="50"/>
+
+    <use xlink:href="#octa" x="50"  y="150"/>
+    <use xlink:href="#octa" x="150" y="150"/>
+    <use xlink:href="#octa" x="250" y="150"/>
+    <use xlink:href="#octa" x="350" y="150"/>
+
+    <use xlink:href="#octa" x="50"  y="250"/>
+    <use xlink:href="#octa" x="150" y="250"/>
+    <use xlink:href="#octa" x="250" y="250"/>
+    <use xlink:href="#octa" x="350" y="250"/>
+
+    <use xlink:href="#octa" x="50"  y="350"/>
+    <use xlink:href="#octa" x="150" y="350"/>
+    <use xlink:href="#octa" x="250" y="350"/>
+    <use xlink:href="#octa" x="350" y="350"/>
+
+    <!-- squares filling the interstices, on lattice corners -->
+    <use xlink:href="#diam" x="0"   y="0"/>
+    <use xlink:href="#diam" x="100" y="0"/>
+    <use xlink:href="#diam" x="200" y="0"/>
+    <use xlink:href="#diam" x="300" y="0"/>
+    <use xlink:href="#diam" x="400" y="0"/>
+
+    <use xlink:href="#diam" x="0"   y="100"/>
+    <use xlink:href="#diam" x="100" y="100"/>
+    <use xlink:href="#diam" x="200" y="100"/>
+    <use xlink:href="#diam" x="300" y="100"/>
+    <use xlink:href="#diam" x="400" y="100"/>
+
+    <use xlink:href="#diam" x="0"   y="200"/>
+    <use xlink:href="#diam" x="100" y="200"/>
+    <use xlink:href="#diam" x="200" y="200"/>
+    <use xlink:href="#diam" x="300" y="200"/>
+    <use xlink:href="#diam" x="400" y="200"/>
+
+    <use xlink:href="#diam" x="0"   y="300"/>
+    <use xlink:href="#diam" x="100" y="300"/>
+    <use xlink:href="#diam" x="200" y="300"/>
+    <use xlink:href="#diam" x="300" y="300"/>
+    <use xlink:href="#diam" x="400" y="300"/>
+
+    <use xlink:href="#diam" x="0"   y="400"/>
+    <use xlink:href="#diam" x="100" y="400"/>
+    <use xlink:href="#diam" x="200" y="400"/>
+    <use xlink:href="#diam" x="300" y="400"/>
+    <use xlink:href="#diam" x="400" y="400"/>
+  </g>
+</svg>

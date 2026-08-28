@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     viewBox="0 0 400 400" width="400" height="400" fill="none">
+  <!--
+    Muqaddim — 8-fold khatam star lattice.
+
+    Construction: two superimposed squares (a {8/2} star polygon). Outer points
+    lie at every 45 deg at radius R=25; the inner vertices fall where the two
+    squares' edges cross, at 22.5 deg offsets and radius r = R*0.76537, giving
+    cos(22.5)*r = 17.678 and sin(22.5)*r = 7.322.
+
+    Stars are placed on a 100-unit lattice at BOTH corners and cell centres, so
+    the artwork is seamless: edge stars are clipped exactly in half and the
+    neighbouring tile completes them.
+
+    Stroke is #FFFFFF so the default (no tint) is correct over the navy hero
+    card. Tint per use with:
+        SvgPicture.asset(..., colorFilter: ColorFilter.mode(c, BlendMode.srcIn))
+    Opacity is applied by GeometricPatternOverlay, not baked in here.
+  -->
+  <defs>
+    <path id="khatam"
+          d="M 25,0 L 17.678,7.322 L 17.678,17.678 L 7.322,17.678
+             L 0,25 L -7.322,17.678 L -17.678,17.678 L -17.678,7.322
+             L -25,0 L -17.678,-7.322 L -17.678,-17.678 L -7.322,-17.678
+             L 0,-25 L 7.322,-17.678 L 17.678,-17.678 L 17.678,-7.322 Z"/>
+  </defs>
+
+  <g stroke="#FFFFFF" stroke-width="1.6" stroke-linejoin="round" fill="none">
+
+    <!-- lattice corners: x,y in {0,100,200,300,400} -->
+    <use xlink:href="#khatam" x="0"   y="0"/>
+    <use xlink:href="#khatam" x="100" y="0"/>
+    <use xlink:href="#khatam" x="200" y="0"/>
+    <use xlink:href="#khatam" x="300" y="0"/>
+    <use xlink:href="#khatam" x="400" y="0"/>
+
+    <use xlink:href="#khatam" x="0"   y="100"/>
+    <use xlink:href="#khatam" x="100" y="100"/>
+    <use xlink:href="#khatam" x="200" y="100"/>
+    <use xlink:href="#khatam" x="300" y="100"/>
+    <use xlink:href="#khatam" x="400" y="100"/>
+
+    <use xlink:href="#khatam" x="0"   y="200"/>
+    <use xlink:href="#khatam" x="100" y="200"/>
+    <use xlink:href="#khatam" x="200" y="200"/>
+    <use xlink:href="#khatam" x="300" y="200"/>
+    <use xlink:href="#khatam" x="400" y="200"/>
+
+    <use xlink:href="#khatam" x="0"   y="300"/>
+    <use xlink:href="#khatam" x="100" y="300"/>
+    <use xlink:href="#khatam" x="200" y="300"/>
+    <use xlink:href="#khatam" x="300" y="300"/>
+    <use xlink:href="#khatam" x="400" y="300"/>
+
+    <use xlink:href="#khatam" x="0"   y="400"/>
+    <use xlink:href="#khatam" x="100" y="400"/>
+    <use xlink:href="#khatam" x="200" y="400"/>
+    <use xlink:href="#khatam" x="300" y="400"/>
+    <use xlink:href="#khatam" x="400" y="400"/>
+
+    <!-- cell centres: x,y in {50,150,250,350} -->
+    <use xlink:href="#khatam" x="50"  y="50"/>
+    <use xlink:href="#khatam" x="150" y="50"/>
+    <use xlink:href="#khatam" x="250" y="50"/>
+    <use xlink:href="#khatam" x="350" y="50"/>
+
+    <use xlink:href="#khatam" x="50"  y="150"/>
+    <use xlink:href="#khatam" x="150" y="150"/>
+    <use xlink:href="#khatam" x="250" y="150"/>
+    <use xlink:href="#khatam" x="350" y="150"/>
+
+    <use xlink:href="#khatam" x="50"  y="250"/>
+    <use xlink:href="#khatam" x="150" y="250"/>
+    <use xlink:href="#khatam" x="250" y="250"/>
+    <use xlink:href="#khatam" x="350" y="250"/>
+
+    <use xlink:href="#khatam" x="50"  y="350"/>
+    <use xlink:href="#khatam" x="150" y="350"/>
+    <use xlink:href="#khatam" x="250" y="350"/>
+    <use xlink:href="#khatam" x="350" y="350"/>
+  </g>
+</svg>

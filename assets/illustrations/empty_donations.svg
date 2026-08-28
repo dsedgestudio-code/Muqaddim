@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     viewBox="0 0 240 180" width="240" height="180" fill="none">
+  <!-- Empty state: no donations recorded. Sadaqah box with a falling coin. -->
+  <defs>
+    <path id="khatam60"
+          d="M 60,0 L 42.43,17.57 L 42.43,42.43 L 17.57,42.43
+             L 0,60 L -17.57,42.43 L -42.43,42.43 L -42.43,17.57
+             L -60,0 L -42.43,-17.57 L -42.43,-42.43 L -17.57,-42.43
+             L 0,-60 L 17.57,-42.43 L 42.43,-42.43 L 42.43,-17.57 Z"/>
+    <path id="khatam12"
+          d="M 12,0 L 8.49,3.51 L 8.49,8.49 L 3.51,8.49
+             L 0,12 L -3.51,8.49 L -8.49,8.49 L -8.49,3.51
+             L -12,0 L -8.49,-3.51 L -8.49,-8.49 L -3.51,-8.49
+             L 0,-12 L 3.51,-8.49 L 8.49,-8.49 L 8.49,-3.51 Z"/>
+  </defs>
+  <g stroke="#6B7B8D" fill="none" stroke-width="2"
+     stroke-linecap="round" stroke-linejoin="round">
+
+    <use xlink:href="#khatam60" x="120" y="94" opacity="0.15" stroke-width="1.5"/>
+
+    <!-- falling coin with a khatam face -->
+    <circle cx="120" cy="42" r="18" opacity="0.9"/>
+    <use xlink:href="#khatam12" x="120" y="42" opacity="0.7" stroke-width="1.5"/>
+
+    <!-- motion ticks -->
+    <g opacity="0.35">
+      <path d="M 96,30 L 90,24"/>
+      <path d="M 144,30 L 150,24"/>
+    </g>
+
+    <!-- box: slightly tapered, wider at the base -->
+    <path d="M 68,92 L 172,92 L 182,150 L 58,150 Z"/>
+    <path d="M 68,92 L 172,92" />
+    <!-- slot -->
+    <path d="M 104,104 L 136,104" stroke-width="3"/>
+    <!-- band -->
+    <path d="M 63,124 L 177,124" opacity="0.4"/>
+  </g>
+</svg>

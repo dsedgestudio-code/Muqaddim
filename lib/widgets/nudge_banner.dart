@@ -1,0 +1,65 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../app/theme.dart';
+import '../providers/nudge_provider.dart';
+
+/// Shows Nazim's message with a dismiss button.
+class NudgeBanner extends ConsumerWidget {
+  final NudgeEntry nudge;
+
+  const NudgeBanner({
+    required this.nudge,
+    super.key,
+  });
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: spaceScreen),
+      child: Material(
+        color: colorNavy,
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          padding: const EdgeInsets.all(spaceStandard),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Icon(Icons.notifications_active, color: colorWhite, size: 22),
+              const SizedBox(width: spaceMedium),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      nudge.senderName,
+                      style: AppTextStyles.labelLarge.copyWith(color: colorWhite),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: spaceMicro),
+                    Text(
+                      nudge.message,
+                      style: AppTextStyles.bodyMedium.copyWith(color: colorSkyLight),
+                    ),
+                  ],
+                ),
+              ),
+              IconButton(
+                icon: const Icon(Icons.close, size: 18),
+                color: colorSkyLight,
+                tooltip: 'Dismiss',
+                onPressed: () {
+                  ref.read(nudgeActionsProvider.notifier).markRead(nudge.id);
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

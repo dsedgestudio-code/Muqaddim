@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     viewBox="0 0 240 180" width="240" height="180" fill="none">
+  <!-- Empty state: no members yet. Monochrome so one ColorFilter tints it. -->
+  <defs>
+    <path id="khatam60"
+          d="M 60,0 L 42.43,17.57 L 42.43,42.43 L 17.57,42.43
+             L 0,60 L -17.57,42.43 L -42.43,42.43 L -42.43,17.57
+             L -60,0 L -42.43,-17.57 L -42.43,-42.43 L -17.57,-42.43
+             L 0,-60 L 17.57,-42.43 L 42.43,-42.43 L 42.43,-17.57 Z"/>
+  </defs>
+  <g stroke="#6B7B8D" fill="none" stroke-width="2"
+     stroke-linecap="round" stroke-linejoin="round">
+
+    <use xlink:href="#khatam60" x="120" y="86" opacity="0.18" stroke-width="1.5"/>
+
+    <!-- flanking figures -->
+    <g opacity="0.45">
+      <circle cx="72" cy="82" r="11"/>
+      <path d="M 52,126 C 52,110 92,110 92,126"/>
+      <circle cx="168" cy="82" r="11"/>
+      <path d="M 148,126 C 148,110 188,110 188,126"/>
+    </g>
+
+    <!-- centre figure -->
+    <circle cx="120" cy="70" r="15"/>
+    <path d="M 94,128 C 94,106 146,106 146,128"/>
+
+    <!-- ground -->
+    <path d="M 56,142 L 184,142" opacity="0.35"/>
+  </g>
+</svg>

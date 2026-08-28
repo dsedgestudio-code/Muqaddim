@@ -1,0 +1,331 @@
+import 'package:riverpod_annotation/riverpod_annotation.dart';
+import '../core/supabase_service.dart';
+import '../models/profile.dart';
+import '../models/rudad_report.dart';
+import 'finance_provider.dart';
+import 'members_provider.dart';
+import 'pockets_provider.dart';
+import 'circles_provider.dart';
+import 'programs_provider.dart';
+import 'rudad_provider.dart';
+
+part 'nazim_provider.g.dart';
+
+/// A Roufka plus the circle they came from, for the Nazim's list.
+class RoofkaEntry {
+  final Profile profile;
+
+  /// Circle the person belongs to. Null when they belong to none yet.
+  final String? circleName;
+
+  /// Pocket, when the responsibility is pocket-scoped.
+  final String? pocketName;
+
+  const RoofkaEntry({
+    required this.profile,
+    this.circleName,
+    this.pocketName,
+  });
+
+  /// What they do. Empty when promoted but not yet given anything.
+  List<String> get responsibilities => [
+        if (profile.isCircleIncharge) 'Circle In-Charge',
+        if (profile.isBazmIncharge) 'Bazm In-Charge',
+        if (profile.isPocketIncharge) 'Pocket In-Charge',
+        if (profile.isFinanceRoofka) 'Finance',
+        if (profile.isLibraryRoofka) 'Library',
+      ];
+
+  bool get isUnassigned => responsibilities.isEmpty;
+
+  /// Where they sit — the pocket if pocket-scoped, otherwise the circle.
+  String get scopeLabel =>
+      pocketName ?? circleName ?? 'No circle';
+}
+
+/// The Nazim's Roufka list — PROMOTED people only.
+///
+/// Deliberately excludes `role = 'member'`. An unpromoted member belongs to
+/// their circle and is managed from the circle drill-down; they appear here
+/// only once the Nazim promotes them. That is the whole point of the three
+/// ranks — see [Profile.role].
+///
+/// Each entry carries its circle (and pocket where relevant) so the list reads
+/// "who, where, doing what" without a second lookup.
+@riverpod
+Future<List<RoofkaEntry>> roofkaList(RoofkaListRef ref) async {
+  final data = await supabase
+      .from('profiles')
+      .select('*')
+      .eq('role', 'roofka')
+      .order('full_name');
+
+  final profiles = (data as List)
+      .map((e) => Profile.fromJson(e as Map<String, dynamic>))
+      .toList();
+
+  final circles = await ref.watch(circlesNotifierProvider.future);
+  final pockets = await ref.watch(pocketsNotifierProvider.future);
+
+  String? circleName(String? id) {
+    if (id == null) return null;
+    for (final c in circles) {
+      if (c.id == id) return c.name;
+    }
+    return null;
+  }
+
+  String? pocketName(String? id) {
+    if (id == null) return null;
+    for (final p in pockets) {
+      if (p.id == id) return p.name;
+    }
+    return null;
+  }
+
+  return [
+    for (final p in profiles)
+      RoofkaEntry(
+        profile: p,
+        circleName: circleName(p.circleId),
+        pocketName: pocketName(p.pocketId),
+      ),
+  ];
+}
+
+/// Nazim CRUD over Roufka profiles.
+///
+/// ⚠️ WHAT THE DATABASE ACTUALLY PERMITS — this is narrower than "CRUD", by
+/// design, and the limits are not enforceable from here:
+///
+///   CREATE — impossible from the client. A profile row is created by the
+///     `handle_new_user()` trigger when an account signs up. There is no INSERT
+///     policy on `profiles`, so people join by registering, and the Nazim then
+///     assigns them a role.
+///
+///   READ   — [roofkaList].
+///
+///   UPDATE — full_name and phone only. Every privilege field (role, the
+///     In-Charge flags, department, circle_id, pocket_id, handover_until) is
+///     unwritable even for the Nazim; those go through `assign_role()`
+///     (CLAUDE.md rule 10).
+///
+///   DELETE — no policy exists, so it is denied. That is deliberate: deleting a
+///     profile would leave its `auth.users` row orphaned, which is exactly the
+///     state that broke this project once already. Removing someone means
+///     deleting the auth account, which needs the admin API and a service_role
+///     key — a server-side job, never the client's.
+@riverpod
+class ProfileAdmin extends _$ProfileAdmin {
+  @override
+  void build() {}
+
+  /// Correct someone's name or phone. Nothing else is writable.
+  Future<void> updateDetails({
+    required String profileId,
+    String? fullName,
+    String? phone,
+  }) async {
+    final patch = <String, dynamic>{
+      if (fullName != null) 'full_name': fullName.trim(),
+      if (phone != null) 'phone': phone.trim().isEmpty ? null : phone.trim(),
+    };
+    if (patch.isEmpty) return;
+
+    await supabase.from('profiles').update(patch).eq('id', profileId);
+    ref.invalidate(roofkaListProvider);
+    ref.invalidate(allProfilesProvider);
+  }
+
+  /// Strip every responsibility, leaving them a Roufka with nothing assigned.
+  ///
+  /// Goes through `assign_role()` like any other role change — there is no
+  /// other path the database accepts.
+  Future<void> clearRole(String profileId) async {
+    await supabase.rpc('assign_role', params: {
+      'p_profile_id': profileId,
+      'p_new_role': 'roofka',
+      'p_circle_id': null,
+      'p_pocket_id': null,
+    });
+    _refresh();
+  }
+
+  /// Promote a circle member to Roufka.
+  ///
+  /// This is how someone ENTERS the Nazim's list. Until it happens they are a
+  /// `member`, visible only inside their circle.
+  Future<void> promoteToRoofka(String profileId) =>
+      _setRank(profileId, 'roofka');
+
+  /// Return a Roufka to plain member.
+  ///
+  /// The RPC also clears every responsibility — someone who is no longer a
+  /// Roufka cannot remain a Circle In-Charge.
+  Future<void> demoteToMember(String profileId) =>
+      _setRank(profileId, 'member');
+
+  Future<void> _setRank(String profileId, String rank) async {
+    await supabase.rpc('set_member_rank', params: {
+      'p_profile_id': profileId,
+      'p_rank': rank,
+    });
+    _refresh();
+  }
+
+  /// Deactivate or restore an account.
+  ///
+  /// Replaces deletion: the auth account survives, so nothing is orphaned, and
+  /// every `is_*()` check in the database requires `is_active` — so an
+  /// inactive profile loses its powers the moment this returns.
+  Future<void> setActive(String profileId, bool isActive) async {
+    await supabase.rpc('set_profile_active', params: {
+      'p_profile_id': profileId,
+      'p_active': isActive,
+    });
+    _refresh();
+  }
+
+  void _refresh() {
+    ref.invalidate(roofkaListProvider);
+    ref.invalidate(allProfilesProvider);
+    ref.invalidate(nazimSummaryProvider);
+  }
+}
+
+/// Every profile the Nazim can see, unfiltered — for the role-assignment
+/// picker, which must be able to reach someone who holds nothing yet.
+@riverpod
+Future<List<Profile>> allProfiles(AllProfilesRef ref) async {
+  final data =
+      await supabase.from('profiles').select('*').order('full_name');
+  return (data as List)
+      .map((e) => Profile.fromJson(e as Map<String, dynamic>))
+      .toList();
+}
+
+/// Everyone assigned to one circle, both ranks.
+///
+/// The circle drill-down splits these into Roufka (promoted) and members (the
+/// promotion pool). Unpromoted members exist ONLY here — they never reach the
+/// Nazim's Roufka list until promoted.
+@riverpod
+Future<List<Profile>> circleProfiles(
+    CircleProfilesRef ref, String circleId) async {
+  final data = await supabase
+      .from('profiles')
+      .select('*')
+      .eq('circle_id', circleId)
+      .neq('role', 'nazim')
+      .order('full_name');
+
+  return (data as List)
+      .map((e) => Profile.fromJson(e as Map<String, dynamic>))
+      .toList();
+}
+
+/// Which in-charges have not filed this month's Rudad.
+///
+/// Drives the red "OVERDUE RUDAD" section. A report counts as filed once it
+/// leaves draft — a draft is not a submission.
+@riverpod
+Future<List<RudadReport>> currentMonthRudad(CurrentMonthRudadRef ref) async {
+  final now = DateTime.now();
+  final all = await ref.watch(rudadNotifierProvider.future);
+  return all
+      .where((r) => r.month == now.month && r.year == now.year)
+      .toList();
+}
+
+/// Everything the cockpit grid needs, in one place.
+@riverpod
+Future<NazimSummary> nazimSummary(NazimSummaryRef ref) async {
+  final circles = await ref.watch(circlesNotifierProvider.future);
+  final pockets = await ref.watch(pocketsNotifierProvider.future);
+  final members = await ref.watch(membersNotifierProvider.future);
+  final programs = await ref.watch(programsNotifierProvider.future);
+  final roofka = await ref.watch(roofkaListProvider.future);
+  final finance = await ref.watch(financeNotifierProvider.future);
+  final thisMonth = await ref.watch(currentMonthRudadProvider.future);
+
+  final now = DateTime.now();
+  final programsThisMonth = programs
+      .where((p) => p.heldOn.month == now.month && p.heldOn.year == now.year)
+      .length;
+
+  // One Rudad is expected per circle and per pocket each month.
+  final expectedRudad = circles.length + pockets.length;
+  final filedRudad = thisMonth.where((r) => !r.isDraft).length;
+
+  return NazimSummary(
+    circleCount: circles.length,
+    pocketCount: pockets.length,
+    memberCount: members.length,
+    roofkaCount: roofka.length,
+    programsThisMonth: programsThisMonth,
+    pendingRudad: (expectedRudad - filedRudad).clamp(0, expectedRudad),
+    financeBalance: finance.balance,
+  );
+}
+
+class NazimSummary {
+  final int circleCount;
+  final int pocketCount;
+  final int memberCount;
+  final int roofkaCount;
+  final int programsThisMonth;
+  final int pendingRudad;
+  final double financeBalance;
+
+  const NazimSummary({
+    required this.circleCount,
+    required this.pocketCount,
+    required this.memberCount,
+    required this.roofkaCount,
+    required this.programsThisMonth,
+    required this.pendingRudad,
+    required this.financeBalance,
+  });
+
+  bool get hasOverdueRudad => pendingRudad > 0;
+}
+
+/// Role changes.
+///
+/// ⚠️ ALWAYS through the `assign_role()` RPC, never a direct profile update
+/// (CLAUDE.md rule 10). The database enforces this independently: UPDATE on
+/// `profiles` is granted only on full_name and phone, and a trigger rejects any
+/// privilege change that did not come from this function. A direct write here
+/// would not merely be wrong style — it would fail.
+@riverpod
+class RoleAssignment extends _$RoleAssignment {
+  @override
+  void build() {}
+
+  /// Assigns [newRole] to [profileId].
+  ///
+  /// The RPC is atomic: it demotes the outgoing holder and promotes the new one
+  /// in a single transaction, with row locks, so the role is never held by two
+  /// people or by nobody. The outgoing holder's 24-hour handover window is
+  /// stamped from the DATABASE clock, not the device's.
+  ///
+  /// Valid roles: circle_incharge, bazm_incharge, pocket_incharge, finance,
+  /// library, roofka. Anything else is rejected server-side.
+  Future<void> assign({
+    required String profileId,
+    required String newRole,
+    String? circleId,
+    String? pocketId,
+  }) async {
+    await supabase.rpc('assign_role', params: {
+      'p_profile_id': profileId,
+      'p_new_role': newRole,
+      'p_circle_id': circleId,
+      'p_pocket_id': pocketId,
+    });
+
+    ref.invalidate(roofkaListProvider);
+    ref.invalidate(allProfilesProvider);
+    ref.invalidate(nazimSummaryProvider);
+  }
+}

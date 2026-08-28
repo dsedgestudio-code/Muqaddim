@@ -1,0 +1,166 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../app/router.dart';
+import '../../app/theme.dart';
+import '../../widgets/app_header.dart';
+import '../../core/debounce.dart';
+import '../../core/money.dart';
+import '../../providers/auth_provider.dart';
+import '../../providers/search_provider.dart';
+import '../../widgets/app_card.dart';
+import '../../widgets/empty_state.dart';
+import '../../widgets/section_header.dart';
+import '../../widgets/shimmer_list.dart';
+
+/// Global search — BUILD_16 §1.
+///
+/// ⚠️ THE PROVIDERS EXISTED AND NO SCREEN USED THEM. `search_provider.dart` was
+/// written in BUILD_03 and imported by nothing, so the app shipped with a search
+/// engine and no search box.
+///
+/// Results are grouped by type and SCOPED BY ROLE, which is enforced by what
+/// each provider watches rather than by hiding sections here: a Circle
+/// In-Charge's `filteredBooks` returns empty because it never subscribes to the
+/// catalogue at all.
+///
+/// Filtering runs in Dart over already-loaded lists (see `SearchQuery`), so
+/// this works with no signal and costs nothing per keystroke.
+class SearchScreen extends ConsumerStatefulWidget {
+  const SearchScreen({super.key});
+
+  @override
+  ConsumerState<SearchScreen> createState() => _SearchScreenState();
+}
+
+class _SearchScreenState extends ConsumerState<SearchScreen> {
+  final _controller = TextEditingController();
+
+  // Debounced so a fast typist does not rebuild four filtered lists on every
+  // keystroke. The filtering itself is local, but the rebuild is not free on
+  // the phones this runs on.
+  final _debounce = Debouncer();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    _debounce.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final profile = ref.watch(currentProfileProvider).valueOrNull;
+    if (profile == null) return const Scaffold(body: ShimmerList());
+
+    final query = ref.watch(searchNotifierProvider);
+    final members = ref.watch(filteredMembersProvider);
+    final programs = ref.watch(filteredProgramsProvider);
+    final books = ref.watch(filteredBooksProvider);
+    final donations = ref.watch(filteredDonationsProvider);
+
+    final hasQuery = query.trim().isNotEmpty;
+    final total =
+        members.length + programs.length + books.length + donations.length;
+
+    return Scaffold(
+      // This screen wore a bare Material `AppBar` with the field as its title —
+      // the only screen in the app with no gradient band at all, which is
+      // exactly the "shoved together" seam. The field belongs in the header's
+      // bottom slot like every other search in the app.
+      appBar: AppHeader(
+        title: 'Search',
+        bottomHeight: HeaderSearchField.height,
+        bottom: HeaderSearchField(
+          controller: _controller,
+          autofocus: true,
+          hint: 'Members, programmes, books…',
+          onChanged: (v) => _debounce(
+              () => ref.read(searchNotifierProvider.notifier).setQuery(v)),
+          onClear: hasQuery
+              ? () {
+                  _controller.clear();
+                  // Cancel first: the empty state must appear on the tap,
+                  // not one debounce later.
+                  _debounce.cancel();
+                  ref.read(searchNotifierProvider.notifier).clear();
+                }
+              : null,
+        ),
+      ),
+      body: !hasQuery
+          ? const EmptyState(
+              illustration: EmptyStateArt.members,
+              title: 'Search the organisation',
+              subtitle: 'Members and programmes. Books and donations too, if '
+                  'your role covers them.',
+            )
+          : total == 0
+              ? EmptyState(
+                  illustration: EmptyStateArt.members,
+                  title: 'Nothing matches "${query.trim()}"',
+                  subtitle: 'Try a shorter query, or part of a phone number.',
+                )
+              : ListView(
+                  padding: const EdgeInsets.only(bottom: spaceXL),
+                  children: [
+                    if (members.isNotEmpty) ...[
+                      SectionHeader(title: 'Members  ·  ${members.length}'),
+                      for (final m in members)
+                        AppCard(
+                          title: m.fullName,
+                          subtitle: m.phone ?? 'No phone on file',
+                          leading: const Icon(Icons.person_outline,
+                              color: colorPrimary),
+                        ),
+                    ],
+                    if (programs.isNotEmpty) ...[
+                      SectionHeader(title: 'Programmes  ·  ${programs.length}'),
+                      for (final p in programs)
+                        AppCard(
+                          title: p.name,
+                          subtitle: '${p.heldOn.day}/${p.heldOn.month}/'
+                              '${p.heldOn.year}  ·  ${p.attendance} attended',
+                          leading: const Icon(Icons.event_note_outlined,
+                              color: colorPrimary),
+                        ),
+                    ],
+                    if (books.isNotEmpty) ...[
+                      SectionHeader(title: 'Books  ·  ${books.length}'),
+                      for (final b in books)
+                        AppCard(
+                          title: b.title,
+                          subtitle: b.author ?? 'Unknown author',
+                          leading: const Icon(Icons.menu_book_outlined,
+                              color: colorPrimary),
+                          // Search is a SHARED route, so this list is rendered
+                          // for every role — but `/library/...` belongs to the
+                          // Library Roufka, and the router guard bounces
+                          // anyone else straight to their dashboard. Only the
+                          // holder gets a tappable row; for everyone else the
+                          // result still shows, it just does not pretend to
+                          // lead somewhere.
+                          onTap: profile.isLibraryRoofka
+                              ? () => context
+                                  .go('${Routes.library}/books/${b.id}')
+                              : null,
+                        ),
+                    ],
+                    if (donations.isNotEmpty) ...[
+                      SectionHeader(
+                          title: 'Fund this month  ·  ${donations.length}'),
+                      for (final d in donations)
+                        AppCard(
+                          title: d.donorName,
+                          subtitle: d.description ?? 'Fund donation',
+                          trailingText: pkr(d.amount),
+                          leading: const Icon(Icons.volunteer_activism_outlined,
+                              color: colorPrimary),
+                        ),
+                    ],
+                  ],
+                ),
+    );
+  }
+}

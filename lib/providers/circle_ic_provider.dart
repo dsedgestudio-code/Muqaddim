@@ -1,0 +1,285 @@
+import 'package:riverpod_annotation/riverpod_annotation.dart';
+
+import '../core/paged.dart';
+import '../core/offline_queue_service.dart';
+import '../core/realtime.dart';
+import '../core/supabase_service.dart';
+import '../models/org_member.dart';
+import '../models/pocket.dart';
+import '../models/program.dart';
+import 'auth_provider.dart';
+import 'members_provider.dart';
+import 'pockets_provider.dart';
+import 'programs_provider.dart';
+
+part 'circle_ic_provider.g.dart';
+
+/// A pending or decided request to join a circle.
+///
+/// Kept as a light record rather than a full model — BUILD_02 defines none, and
+/// this shape is used on exactly one screen.
+class JoinRequest {
+  final String id;
+  final String requesterId;
+  final String requesterName;
+  final String? requesterPhone;
+  final String circleId;
+  final String status; // pending | approved | rejected
+  final DateTime createdAt;
+
+  const JoinRequest({
+    required this.id,
+    required this.requesterId,
+    required this.requesterName,
+    this.requesterPhone,
+    required this.circleId,
+    required this.status,
+    required this.createdAt,
+  });
+
+  bool get isPending => status == 'pending';
+
+  factory JoinRequest.fromJson(Map<String, dynamic> json) {
+    final profile = json['profiles'] as Map?;
+    return JoinRequest(
+      id: json['id'] as String,
+      requesterId: json['requester_id'] as String,
+      requesterName: profile?['full_name'] as String? ?? 'Unknown',
+      requesterPhone: profile?['phone'] as String?,
+      circleId: json['circle_id'] as String,
+      status: json['status'] as String,
+      createdAt: DateTime.parse(json['created_at'] as String),
+    );
+  }
+}
+
+/// Join requests for the signed-in Circle In-Charge's circle.
+///
+/// No circle filter is applied here and none is needed: `cjr_select_circle_ic`
+/// restricts rows to `circle_id = my_circle_id()`, so another circle's requests
+/// never arrive. Filtering again in Dart would duplicate that rule somewhere it
+/// can drift.
+///
+/// The Nazim receives NOTHING from this table — there is deliberately no policy
+/// granting it (CLAUDE.md rule 16).
+@riverpod
+Future<List<JoinRequest>> circleJoinRequests(CircleJoinRequestsRef ref) async {
+  final data = await supabase
+      .from('circle_join_requests')
+      .select('*, profiles!circle_join_requests_requester_id_fkey(full_name, phone)')
+      .order('created_at', ascending: false);
+
+  return (data as List)
+      .map((e) => JoinRequest.fromJson(e as Map<String, dynamic>))
+      .toList();
+}
+
+/// Members of the signed-in In-Charge's circle.
+@riverpod
+Future<List<OrgMember>> myCircleMembers(MyCircleMembersRef ref) async {
+  final profile = ref.watch(currentProfileProvider).valueOrNull;
+  final circleId = profile?.circleId;
+  if (circleId == null) return const [];
+  return ref.read(membersNotifierProvider.notifier).forCircle(circleId);
+}
+
+/// Programs logged by this circle.
+@riverpod
+Future<List<Program>> myCirclePrograms(MyCircleProgramsRef ref) async {
+  final profile = ref.watch(currentProfileProvider).valueOrNull;
+  final circleId = profile?.circleId;
+  if (circleId == null) return const [];
+  return ref.read(programsNotifierProvider.notifier).forCircle(circleId);
+}
+
+/// Pockets sitting inside this circle — NAME AND COUNT ONLY.
+///
+/// CLAUDE.md rule 17: the Circle In-Charge has zero authority over pockets.
+/// This exists for orientation, and the screen must not offer a drill-down.
+/// RLS backs that up: `om_select_circle_ic_pocket_readonly` grants read access
+/// to those members and nothing else — no insert, update or delete path exists.
+@riverpod
+Future<List<Pocket>> myCirclePockets(MyCirclePocketsRef ref) async {
+  final profile = ref.watch(currentProfileProvider).valueOrNull;
+  final circleId = profile?.circleId;
+  if (circleId == null) return const [];
+  final all = await ref.watch(pocketsNotifierProvider.future);
+  return all.where((p) => p.circleId == circleId).toList();
+}
+
+/// Dashboard numbers for the Circle In-Charge.
+@riverpod
+Future<CircleSummary> circleSummary(CircleSummaryRef ref) async {
+  final members = await ref.watch(myCircleMembersProvider.future);
+  final programs = await ref.watch(myCircleProgramsProvider.future);
+  final requests = await ref.watch(circleJoinRequestsProvider.future);
+
+  final now = DateTime.now();
+  return CircleSummary(
+    memberCount: members.length,
+    programsThisMonth: programs
+        .where((p) => p.heldOn.month == now.month && p.heldOn.year == now.year)
+        .length,
+    pendingRequests: requests.where((r) => r.isPending).length,
+  );
+}
+
+class CircleSummary {
+  final int memberCount;
+  final int programsThisMonth;
+  final int pendingRequests;
+
+  const CircleSummary({
+    required this.memberCount,
+    required this.programsThisMonth,
+    required this.pendingRequests,
+  });
+
+  bool get hasPendingRequests => pendingRequests > 0;
+}
+
+/// Circle In-Charge actions.
+@riverpod
+class CircleIcActions extends _$CircleIcActions {
+  @override
+  void build() {}
+
+  /// Approve a join request. One RPC, one transaction (`99w` §1).
+  ///
+  /// ⚠️ THIS USED TO LOCK THE MEMBER OUT. It did two client writes — insert the
+  /// `org_members` row, mark the request approved — and never set
+  /// `profiles.circle_id`. It could not: 99 §3 revokes table-wide UPDATE on
+  /// `profiles` and grants back only `(full_name, phone, avatar_url)`, because
+  /// `circle_id` decides what a person can see and must not be client-writable.
+  ///
+  /// So an approved member kept a NULL circle. `my_circle_id()` returned
+  /// nothing, their wall and programme list came back empty, and `dashboardFor`
+  /// parked them on the waiting screen — which went on saying their request was
+  /// pending, forever, for a request that had already been approved.
+  ///
+  /// The placement is privileged, so it happens where the client cannot reach,
+  /// with the same authorisation `cjr_update_circle_ic` names checked inside.
+  /// That also collapses the old two-write hazard into one transaction.
+  Future<void> approve(JoinRequest request) async {
+    await supabase.rpc('approve_join_request',
+        params: {'p_request_id': request.id});
+    _refresh();
+  }
+
+  Future<void> reject(JoinRequest request) async {
+    await supabase.rpc('reject_join_request',
+        params: {'p_request_id': request.id});
+    _refresh();
+  }
+
+  /// Log a circle expense.
+  ///
+  /// ⚠️ CHANGED — `submitted_to_finance` is now FALSE at insert.
+  ///
+  /// It used to be true, on the reading that circle expenses skip the Bazm
+  /// review that pocket ones need. `06_SCREENS_FINANCE.md` says otherwise:
+  /// "On save: expense inserted with `expense_source = 'circle'`,
+  /// `submitted_to_finance = FALSE`".
+  ///
+  /// Finance still sees it immediately — `exp_select_finance` (99e §6.1) hides
+  /// only UNSUBMITTED POCKET expenses, which is what CLAUDE.md rule 19 actually
+  /// says. So nothing is delayed by this; what changes is that the flag now
+  /// means "the Bazm In-Charge passed it on" rather than "Finance may look",
+  /// and it stays honest for pocket rows.
+  ///
+  /// The welcome side effect: `exp_update_scoped` lets an author edit their own
+  /// row only while it is NOT submitted, so a Circle In-Charge can now correct
+  /// a typo instead of living with it.
+  Future<void> logExpense({
+    required double amount,
+    required String description,
+    String? category,
+    DateTime? date,
+    String? notes,
+  }) async {
+    final profile = ref.read(currentProfileProvider).valueOrNull;
+    if (profile == null || profile.circleId == null) return;
+
+    await OfflineQueueService.insertOrQueue('expenses', {
+      'expense_source': 'circle',
+      'logged_by': profile.id,
+      'circle_id': profile.circleId,
+      'amount': amount,
+      'description': description,
+      'category': category,
+      'expense_date':
+          (date ?? DateTime.now()).toIso8601String().split('T').first,
+      'submitted_to_finance': false,
+      'notes': notes,
+    });
+  }
+
+  // `postToWall` used to live here AND in pocket_ic_provider, differing only in
+  // which two columns they set. Both were dead — every wall screen goes through
+  // `WallActions` — and neither knew about images or `asks_rsvp`, so wiring
+  // either one up again would have silently posted an invitation nobody could
+  // answer. Deleted rather than updated twice.
+
+  void _refresh() {
+    ref.invalidate(circleJoinRequestsProvider);
+    ref.invalidate(myCircleMembersProvider);
+    ref.invalidate(circleSummaryProvider);
+  }
+}
+
+/// Posts on this circle's wall.
+@riverpod
+Future<List<Map<String, dynamic>>> circleWall(CircleWallRef ref) async {
+  // BUILD_16 §6 — new posts appear without a manual refresh.
+  refreshOnChange(ref, table: 'wall_posts');
+
+  final data = await supabase
+      .from('wall_posts')
+      .select('*, profiles(full_name, avatar_url)')
+      .eq('wall_type', 'circle')
+      .order('created_at', ascending: false)
+      // Ledger, not roster — bounded so it cannot silently truncate at 1000.
+      .limit(kPageSize);
+  return (data as List).cast<Map<String, dynamic>>();
+}
+
+/// The signed-in member's OWN join request, if they have one.
+///
+/// The member side of `circle_join_requests`. It exists so the member dashboard
+/// can say where a request stands instead of parking the person on a dead-end
+/// waiting screen — see MembershipBanner and `dashboardFor`.
+///
+/// No status filter: a rejected request is exactly the case worth showing, and
+/// filtering it out here is how someone ends up staring at "pending" forever.
+/// Newest first, because re-applying after a rejection creates a second row and
+/// the latest one is the live answer.
+///
+/// Returns null when they have never asked — a genuinely different state from
+/// "asked and waiting", and the banner words them differently.
+@riverpod
+Future<JoinRequest?> myJoinRequest(MyJoinRequestRef ref) async {
+  final uid = currentUserId;
+  if (uid == null) return null;
+
+  final rows = await supabase
+      .from('circle_join_requests')
+      .select()
+      .eq('requester_id', uid)
+      .order('created_at', ascending: false)
+      .limit(1);
+
+  if (rows.isEmpty) return null;
+
+  // `fromJson` expects the joined `profiles` shape the In-Charge query selects;
+  // this one does not join, and does not need to — the requester is the person
+  // reading the screen.
+  final r = rows.first;
+  return JoinRequest(
+    id: r['id'] as String,
+    requesterId: r['requester_id'] as String,
+    requesterName: '',
+    circleId: r['circle_id'] as String,
+    status: r['status'] as String,
+    createdAt: DateTime.parse(r['created_at'] as String),
+  );
+}

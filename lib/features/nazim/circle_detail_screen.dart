@@ -1,0 +1,353 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../app/router.dart';
+import '../../app/theme.dart';
+import '../../models/circle.dart';
+import '../../models/profile.dart';
+import '../../providers/circles_provider.dart';
+import '../../providers/nazim_provider.dart';
+import '../../providers/pockets_provider.dart';
+import '../../widgets/app_card.dart';
+import '../../widgets/app_header.dart';
+import '../../widgets/avatar.dart';
+import '../../widgets/icon_medallion.dart';
+import '../../widgets/empty_state.dart';
+import '../../widgets/error_state.dart';
+import '../../widgets/rename_sheet.dart';
+import '../../models/budget.dart';
+import '../../widgets/budget_section.dart';
+import '../../widgets/section_header.dart';
+import '../../widgets/shimmer_list.dart';
+import '../../widgets/status_badge.dart';
+
+/// One circle, as the Nazim sees it.
+///
+/// This is where promotion happens. Unpromoted members (`role = 'member'`) live
+/// here and nowhere else — they are absent from the Roufka list until the Nazim
+/// promotes one, at which point they appear there with this circle's name
+/// beside them. Demotion sends them back here.
+///
+/// The pocket section is READ-ONLY and says so. A circle groups pockets
+/// geographically and grants no authority over them (CLAUDE.md rules 17, 29) —
+/// even for the Nazim this list is here for orientation, with management under
+/// the Bazm tab.
+class CircleDetailScreen extends ConsumerWidget {
+  final String circleId;
+
+  const CircleDetailScreen({required this.circleId, super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final circleAsync = ref.watch(circleByIdProvider(circleId));
+    final peopleAsync = ref.watch(circleProfilesProvider(circleId));
+    final pockets = (ref.watch(pocketsNotifierProvider).valueOrNull ?? const [])
+        .where((p) => p.circleId == circleId)
+        .toList();
+
+    final circle = circleAsync.valueOrNull;
+
+    return Scaffold(
+      appBar: AppHeader(
+        title: circle?.name ?? 'Circle',
+        // Says what this screen is FOR. Promotion happens here and nowhere
+        // else, and the owner could not find it — it was a bare AppBar with a
+        // circle's name on it and the action buried under two other sections.
+        subtitle: 'Promote members to Roufka',
+        actions: [
+          // Nazim only, and the database says the same: `circles_update_nazim`
+          // is the sole UPDATE policy, and `set_circle_active()` checks
+          // is_nazim(). Hidden until the circle loads — nothing to act on yet.
+          if (circle != null)
+            PopupMenuButton<String>(
+              onSelected: (choice) => switch (choice) {
+                'rename' => _rename(context, ref, circle),
+                _ => _setActive(context, ref, circle),
+              },
+              itemBuilder: (_) => [
+                const PopupMenuItem(value: 'rename', child: Text('Rename')),
+                PopupMenuItem(
+                  value: 'active',
+                  child: Text(circle.isActive ? 'Retire circle' : 'Restore circle'),
+                ),
+              ],
+            ),
+        ],
+      ),
+      body: peopleAsync.when(
+        loading: () => const ShimmerList(),
+        error: (e, _) => ErrorState.fromError(
+            e, () => ref.invalidate(circleProfilesProvider(circleId))),
+        data: (people) {
+          final roofka = people.where((p) => p.isRoofka).toList();
+          final members = people.where((p) => p.isMember).toList();
+
+          return ListView(
+            padding: const EdgeInsets.only(bottom: spaceXL),
+            children: [
+              // ── Who runs it ────────────────────────────────────────────
+              SectionHeader(
+                title: 'Circle In-Charge',
+                actionLabel: 'Assign',
+                onAction: () => context.go('${Routes.nazim}/members'),
+              ),
+              if (roofka.where((p) => p.isCircleIncharge).isEmpty)
+                const AppCard(
+                  title: 'No In-Charge assigned',
+                  subtitle: 'Promote someone to Roufka, then assign the role.',
+                  isAlert: true,
+                )
+              else
+                for (final ic in roofka.where((p) => p.isCircleIncharge))
+                  AppCard(
+                    title: ic.fullName,
+                    subtitle: 'Circle In-Charge',
+                    leading: const Icon(Icons.shield_outlined,
+                        color: colorPrimary),
+                  ),
+
+              // ── Roufka from this circle ────────────────────────────────
+              SectionHeader(
+                title: 'Roufka  ·  ${roofka.length}',
+                actionLabel: roofka.isEmpty ? null : 'See all',
+                onAction: roofka.isEmpty
+                    ? null
+                    : () => context.go('${Routes.nazim}/members'),
+              ),
+              if (roofka.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: spaceScreen),
+                  child: Text(
+                    'Nobody from this circle has been promoted yet.',
+                    style: AppTextStyles.bodyMedium,
+                  ),
+                )
+              else
+                for (final p in roofka)
+                  AppCard(
+                    title: p.fullName,
+                    subtitle: _duty(p),
+                    trailing: p.isActive
+                        ? null
+                        : const StatusBadge(
+                            status: BadgeStatus.rejected,
+                            customLabel: 'Inactive'),
+                  ),
+
+              // ── The promotion pool ─────────────────────────────────────
+              BudgetSection(
+                scope: BudgetScope.circle,
+                scopeId: circleId,
+                scopeName: 'this circle',
+              ),
+
+              SectionHeader(title: 'Members  ·  ${members.length}'),
+              if (members.isEmpty)
+                const EmptyState(
+                  illustration: EmptyStateArt.members,
+                  title: 'No members yet',
+                  subtitle:
+                      'People appear here after the Circle In-Charge approves '
+                      'their join request.',
+                )
+              else
+                for (final p in members)
+                  AppCard(
+                    title: p.fullName,
+                    subtitle: p.phone ?? 'Member',
+                    // Was a raw CircleAvatar on `colorSurface` with `colorNavy`
+                    // text — both light-mode constants, so in dark mode this
+                    // was a near-white disc with navy initials on a #000521
+                    // canvas. `Avatar` is the design system's medallion and
+                    // shows their real photo when they have set one.
+                    leading: Avatar(
+                      url: p.avatarUrl,
+                      name: p.fullName,
+                      size: MedallionSize.small,
+                    ),
+                    trailing: FilledButton.tonal(
+                      onPressed: () => _promote(context, ref, p),
+                      child: const Text('Make Roufka'),
+                    ),
+                  ),
+
+              // ── Read-only pockets ──────────────────────────────────────
+              SectionHeader(title: 'Pockets  ·  ${pockets.length}'),
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: spaceScreen),
+                child: Text(
+                  'Geographic grouping only. Pockets are managed under Bazm.',
+                  style: AppTextStyles.labelSmall,
+                ),
+              ),
+              const SizedBox(height: spaceSmall),
+              for (final pk in pockets)
+                AppCard(
+                  title: pk.name,
+                  subtitle:
+                      '${pk.memberCount} member${pk.memberCount == 1 ? '' : 's'}',
+                ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  static String _duty(Profile p) {
+    final parts = [
+      if (p.isCircleIncharge) 'Circle In-Charge',
+      if (p.isBazmIncharge) 'Bazm In-Charge',
+      if (p.isPocketIncharge) 'Pocket In-Charge',
+      if (p.isFinanceRoofka) 'Finance',
+      if (p.isLibraryRoofka) 'Library',
+    ];
+    return parts.isEmpty ? 'Roufka · unassigned' : parts.join(' · ');
+  }
+
+  Future<void> _promote(
+      BuildContext context, WidgetRef ref, Profile p) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Promote to Roufka?'),
+        content: Text(
+          '${p.fullName} becomes a Roufka and joins your Roufka list. '
+          'You can then give them a responsibility, or leave them unassigned.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Promote'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+
+    try {
+      await ref.read(profileAdminProvider.notifier).promoteToRoofka(p.id);
+      ref.invalidate(circleProfilesProvider(circleId));
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('${p.fullName} is now a Roufka.')),
+      );
+    } catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(e.toString().contains('Only Nazim')
+            ? 'Only the Nazim can promote someone.'
+            : 'Could not promote them.'),
+        backgroundColor: colorRed,
+      ));
+    }
+  }
+
+  /// Retire the circle, or bring it back.
+  ///
+  /// The app's only delete. Nothing is removed — members, programs, Rudad and
+  /// attendance all stay exactly where they are, and the circle simply leaves
+  /// the lists and the registration picker. That is the whole point: a real
+  /// DELETE cascades through pockets into `org_members` and takes the
+  /// attendance history streaks are built from.
+  ///
+  /// The confirmation names the member count, because retiring a circle with
+  /// people still in it is usually a mistake and the number is the fastest way
+  /// to notice.
+  Future<void> _setActive(
+      BuildContext context, WidgetRef ref, Circle circle) async {
+    final retiring = circle.isActive;
+    final people =
+        ref.read(circleProfilesProvider(circleId)).valueOrNull ?? const [];
+
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(retiring
+            ? 'Retire ${circle.name}?'
+            : 'Restore ${circle.name}?'),
+        content: Text(
+          retiring
+              ? 'It disappears from lists and from the registration picker, so '
+                  'nobody new can join it. Its ${people.length} '
+                  '${people.length == 1 ? "person" : "people"}, programs and '
+                  'Rudad are all kept, and you can restore it at any time.\n\n'
+                  'Pockets grouped under it are NOT retired — they belong to '
+                  'the Bazm In-Charge.'
+              : 'It reappears in lists and in the registration picker.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            style: retiring
+                ? FilledButton.styleFrom(backgroundColor: colorRed)
+                : null,
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(retiring ? 'Retire' : 'Restore'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+
+    try {
+      await ref
+          .read(circlesNotifierProvider.notifier)
+          .setActive(circle.id, !retiring);
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(retiring
+            ? '${circle.name} retired. Restore it from the circles list.'
+            : '${circle.name} is active again.'),
+      ));
+    } catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(e.toString().contains('Only the Nazim')
+            ? 'Only the Nazim can retire a circle.'
+            : 'Could not update the circle.'),
+        backgroundColor: colorRed,
+      ));
+    }
+  }
+
+  /// Rename the circle. The description is passed through untouched —
+  /// `updateCircle` writes both columns, so omitting it would blank it.
+  Future<void> _rename(
+      BuildContext context, WidgetRef ref, Circle circle) async {
+    final name = await showRenameSheet(
+      context: context,
+      title: 'Rename circle',
+      label: 'Circle name',
+      initial: circle.name,
+    );
+    if (name == null) return;
+
+    try {
+      await ref
+          .read(circlesNotifierProvider.notifier)
+          .updateCircle(circle.id, name, circle.description);
+      // circleById is a separate family provider — updateCircle invalidates the
+      // list it lives beside, not this screen's own read.
+      ref.invalidate(circleByIdProvider(circleId));
+    } catch (e) {
+      if (!context.mounted) return;
+      // `circles.name` is UNIQUE — a clash is a normal mistake, not a fault.
+      final dup = e.toString().contains('23505');
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(dup
+            ? 'A circle with that name already exists.'
+            : 'Could not rename the circle.'),
+        backgroundColor: colorRed,
+      ));
+    }
+  }
+}

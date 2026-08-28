@@ -1,0 +1,315 @@
+import 'dart:io';
+
+import 'package:riverpod_annotation/riverpod_annotation.dart';
+
+import '../core/paged.dart';
+import '../core/realtime.dart';
+import '../core/storage.dart';
+import '../core/supabase_service.dart';
+import 'circle_ic_provider.dart';
+import 'member_provider.dart';
+import 'pocket_ic_provider.dart';
+
+part 'wall_provider.g.dart';
+
+/// Writing to a circle or pocket wall: post, edit, delete.
+///
+/// ── WHY ONE FILE FOR BOTH SCOPES ──────────────────────────────────────────
+/// `postToWall` existed twice — once in `circle_ic_provider`, once in
+/// `pocket_ic_provider` — differing only in which two columns they set. Edit
+/// and delete existed in NEITHER, so adding them would have meant writing each
+/// of them twice as well, and a wall is one feature whichever wall it is.
+///
+/// ── WHAT WAS ACTUALLY MISSING ─────────────────────────────────────────────
+/// Editing was impossible at the DATABASE level: `wall_posts` had no UPDATE
+/// policy at all, and RLS denies by default. `99t` §2 adds one, scoped to the
+/// author and the Nazim.
+///
+/// Deleting was possible — `wall_delete_scoped` has existed since 99 — and
+/// `WallPostCard` even had an `onDelete` hook. Not one of the three wall
+/// screens ever passed it. The capability was built at both ends and connected
+/// at neither.
+
+/// One post, as the wall screens read it.
+class WallPost {
+  final String id;
+  final String content;
+  final String? imageUrl;
+  final String authorId;
+  final String authorName;
+  final String? authorAvatarUrl;
+  final DateTime postedAt;
+
+  /// Null until someone edits it — `99t` §1's trigger only fires on UPDATE, so
+  /// the column itself is the "edited" flag and no timestamp comparison is
+  /// needed to decide whether to show the badge.
+  final DateTime? editedAt;
+
+  /// The programme this post announces, if it announces one (`99v` §3).
+  ///
+  /// What turns "twelve people said yes" into a pre-ticked attendance roster.
+  /// Null on an ordinary announcement.
+  final String? programId;
+
+  /// Whether this post invites an answer (`99u` §1).
+  ///
+  /// Defaults FALSE, and that default is the point: "Aanat is due on the 5th"
+  /// with an *I'll attend* button under it teaches people that the control is
+  /// decoration. The In-Charge ticks the box when the post is an invitation.
+  final bool asksRsvp;
+
+  const WallPost({
+    required this.id,
+    required this.content,
+    required this.imageUrl,
+    required this.authorId,
+    required this.authorName,
+    required this.authorAvatarUrl,
+    required this.postedAt,
+    required this.editedAt,
+    required this.asksRsvp,
+    this.programId,
+  });
+
+  factory WallPost.fromJson(Map<String, dynamic> j) {
+    final author = j['profiles'] as Map<String, dynamic>?;
+    return WallPost(
+      id: j['id'] as String,
+      content: j['content'] as String? ?? '',
+      imageUrl: j['image_url'] as String?,
+      authorId: j['posted_by'] as String? ?? '',
+      authorName: author?['full_name'] as String? ?? 'Unknown',
+      authorAvatarUrl: author?['avatar_url'] as String?,
+      postedAt: DateTime.parse(j['created_at'] as String),
+      editedAt: j['updated_at'] == null
+          ? null
+          : DateTime.parse(j['updated_at'] as String),
+      // Null-safe rather than a cast: a client running against a database
+      // where 99u has not been applied yet reads every post as an ordinary
+      // announcement instead of throwing on a missing column.
+      asksRsvp: (j['asks_rsvp'] as bool?) ?? false,
+      programId: j['program_id'] as String?,
+    );
+  }
+
+  /// Whether [viewer] may rewrite this post.
+  ///
+  /// Mirrors `wall_update_scoped` exactly. An In-Charge may DELETE another
+  /// member's post — that is moderation — but may not edit it, because that
+  /// would leave their name on words they did not write. The database is what
+  /// enforces this; the app agreeing is what keeps the buttons honest.
+  bool canEdit({required String viewerId, required bool isNazim}) =>
+      authorId == viewerId || isNazim;
+
+  /// Whether [viewer] may remove this post. Mirrors `wall_delete_scoped`.
+  bool canDelete({
+    required String viewerId,
+    required bool isNazim,
+    required bool isScopeIncharge,
+  }) =>
+      authorId == viewerId || isNazim || isScopeIncharge;
+}
+
+/// How a post has been answered so far.
+class RsvpTally {
+  final int yes;
+  final int no;
+  final int maybe;
+
+  const RsvpTally({this.yes = 0, this.no = 0, this.maybe = 0});
+
+  int get total => yes + no + maybe;
+
+  factory RsvpTally.fromJson(Map<String, dynamic> j) => RsvpTally(
+        yes: (j['yes_count'] as num?)?.toInt() ?? 0,
+        no: (j['no_count'] as num?)?.toInt() ?? 0,
+        maybe: (j['maybe_count'] as num?)?.toInt() ?? 0,
+      );
+}
+
+/// Answers on the walls this viewer can see: the totals, and their own.
+///
+/// ── WHY TWO FLAT QUERIES AND NOT AN EMBED ─────────────────────────────────
+/// The obvious shape is `wall_posts(..., wall_post_responses(...))`. It does
+/// not survive contact with this organisation: a 200-member circle answering
+/// 50 posts is 10,000 rows, and PostgREST truncates a request at 1000 WITHOUT
+/// SAYING SO. The wall would quietly under-report attendance on exactly the
+/// busiest walls, which is the only case where anyone is counting.
+///
+/// So the counts come from `wall_rsvp_counts` (99u §4) already grouped — one
+/// row per answered post — and the viewer's own answers come back separately.
+/// Both are narrowed by RLS to walls this person can see, so neither needs a
+/// scope filter that could drift from `wall_select_circle`.
+@riverpod
+Future<({Map<String, RsvpTally> counts, Map<String, String> mine})> wallRsvp(
+    WallRsvpRef ref) async {
+  final me = currentUserId;
+  if (me == null) return (counts: <String, RsvpTally>{}, mine: <String, String>{});
+
+  final results = await Future.wait([
+    supabase.from('wall_rsvp_counts').select('*').limit(kPageSize),
+    supabase
+        .from('wall_post_responses')
+        .select('post_id, response')
+        .eq('user_id', me)
+        // ponytail: most-recent page only, which matches the page of posts the
+        // wall itself loads. Scroll far enough back and an old answer of your
+        // own stops being highlighted — page it alongside the wall if walls
+        // ever grow past one page.
+        .order('created_at', ascending: false)
+        .limit(kPageSize),
+  ]);
+
+  return (
+    counts: {
+      for (final r in (results[0] as List).cast<Map<String, dynamic>>())
+        r['post_id'] as String: RsvpTally.fromJson(r),
+    },
+    mine: {
+      for (final r in (results[1] as List).cast<Map<String, dynamic>>())
+        r['post_id'] as String: r['response'] as String,
+    },
+  );
+}
+
+/// The Nazim's wall — one noticeboard for the whole Jamiyat.
+///
+/// ⚠️ ROUFKA AND IN-CHARGES ONLY, the owner's decision. `wall_select_org`
+/// (99v §4) enforces it; every In-Charge holds the Roufka rank plus a flag, so
+/// the rank alone covers them, and ordinary members are reached through their
+/// own Circle In-Charge instead.
+///
+/// Ledger, not roster — bounded so it cannot silently truncate at 1000.
+@riverpod
+Future<List<Map<String, dynamic>>> orgWall(OrgWallRef ref) async {
+  refreshOnChange(ref, table: 'wall_posts');
+
+  final data = await supabase
+      .from('wall_posts')
+      .select('*, profiles(full_name, avatar_url)')
+      .eq('wall_type', 'org')
+      .order('created_at', ascending: false)
+      .limit(kPageSize);
+  return (data as List).cast<Map<String, dynamic>>();
+}
+
+@riverpod
+class WallActions extends _$WallActions {
+  @override
+  void build() {}
+
+  /// Create a post. [image] is uploaded first, so a failed upload means no
+  /// post rather than a post with a broken picture.
+  /// [scopeId] is null for an `org` wall — an organisation-wide post belongs to
+  /// no circle and no pocket, and `wall_posts_one_scope` (99v §3) requires both
+  /// columns to be NULL for that type.
+  Future<void> post({
+    required String wallType,
+    String? scopeId,
+    required String content,
+    File? image,
+    bool asksRsvp = false,
+    String? programId,
+  }) async {
+    final me = currentUserId;
+    if (me == null) return;
+
+    final imageUrl =
+        image == null ? null : await uploadWallImage(userId: me, file: image);
+
+    await supabase.from('wall_posts').insert({
+      'posted_by': me,
+      'wall_type': wallType,
+      if (wallType == 'circle') 'circle_id': scopeId,
+      if (wallType == 'pocket') 'pocket_id': scopeId,
+      'content': content,
+      'image_url': imageUrl,
+      'asks_rsvp': asksRsvp,
+      'program_id': programId,
+    });
+    _refresh();
+  }
+
+  /// Rewrite a post's text, and optionally its image.
+  ///
+  /// [removeImage] is separate from `image == null` because those are two
+  /// different intentions: null means "leave the picture alone", true means
+  /// "take it off". Collapsing them would make every text-only edit silently
+  /// strip the photo.
+  Future<void> edit({
+    required String postId,
+    required String content,
+    File? image,
+    bool removeImage = false,
+    required bool asksRsvp,
+  }) async {
+    final me = currentUserId;
+    if (me == null) return;
+
+    final patch = <String, dynamic>{
+      'content': content,
+      // Editable, but nobody is re-notified — `wall_posts_notify` is AFTER
+      // INSERT only. So turning this ON after the fact only helps people who
+      // come back to the wall; the composer says as much.
+      'asks_rsvp': asksRsvp,
+    };
+    if (image != null) {
+      patch['image_url'] = await uploadWallImage(userId: me, file: image);
+    } else if (removeImage) {
+      patch['image_url'] = null;
+    }
+
+    await supabase.from('wall_posts').update(patch).eq('id', postId);
+    _refresh();
+  }
+
+  Future<void> remove(String postId) async {
+    await supabase.from('wall_posts').delete().eq('id', postId);
+    _refresh();
+  }
+
+  /// Answer an invitation, change that answer, or withdraw it.
+  ///
+  /// [response] null WITHDRAWS. That is deliberately not the same as answering
+  /// 'no': "I cannot come" is something the In-Charge can plan around, and
+  /// collapsing the two would turn every accidental tap into a head count.
+  ///
+  /// Upsert rather than insert-then-update: the primary key is
+  /// `(post_id, user_id)`, so changing your mind is one round trip and cannot
+  /// race with itself into a duplicate-key error.
+  Future<void> respond({
+    required String postId,
+    required String? response,
+  }) async {
+    final me = currentUserId;
+    if (me == null) return;
+
+    if (response == null) {
+      await supabase
+          .from('wall_post_responses')
+          .delete()
+          .eq('post_id', postId)
+          .eq('user_id', me);
+    } else {
+      await supabase.from('wall_post_responses').upsert({
+        'post_id': postId,
+        'user_id': me,
+        'response': response,
+      });
+    }
+    ref.invalidate(wallRsvpProvider);
+  }
+
+  /// Every wall query, because a post can be visible on more than one of them
+  /// at once — a Circle In-Charge's own wall screen and a member's view of the
+  /// same circle are two different providers over one table.
+  void _refresh() {
+    ref.invalidate(circleWallProvider);
+    ref.invalidate(myPocketWallProvider);
+    ref.invalidate(myCircleWallProvider);
+    ref.invalidate(orgWallProvider);
+    // A deleted post takes its answers with it (ON DELETE CASCADE), and a new
+    // one starts with none — either way the tallies on screen are stale.
+    ref.invalidate(wallRsvpProvider);
+  }
+}

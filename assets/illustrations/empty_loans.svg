@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     viewBox="0 0 240 180" width="240" height="180" fill="none">
+  <!-- Empty state: no books on loan. Open book with a return arrow. -->
+  <defs>
+    <path id="khatam60"
+          d="M 60,0 L 42.43,17.57 L 42.43,42.43 L 17.57,42.43
+             L 0,60 L -17.57,42.43 L -42.43,42.43 L -42.43,17.57
+             L -60,0 L -42.43,-17.57 L -42.43,-42.43 L -17.57,-42.43
+             L 0,-60 L 17.57,-42.43 L 42.43,-42.43 L 42.43,-17.57 Z"/>
+  </defs>
+  <g stroke="#6B7B8D" fill="none" stroke-width="2"
+     stroke-linecap="round" stroke-linejoin="round">
+
+    <use xlink:href="#khatam60" x="120" y="92" opacity="0.15" stroke-width="1.5"/>
+
+    <!-- open book: two leaves meeting at the spine -->
+    <path d="M 120,110 C 108,98 88,94 66,96 L 66,140 C 88,138 108,142 120,152"/>
+    <path d="M 120,110 C 132,98 152,94 174,96 L 174,140 C 152,138 132,142 120,152"/>
+    <path d="M 120,110 L 120,152" opacity="0.6"/>
+
+    <!-- page lines -->
+    <g opacity="0.4">
+      <path d="M 78,110 L 104,112"/>
+      <path d="M 78,122 L 104,124"/>
+      <path d="M 136,112 L 162,110"/>
+      <path d="M 136,124 L 162,122"/>
+    </g>
+
+    <!-- return arrow arcing over the book -->
+    <path d="M 74,74 A 52,34 0 0,1 166,74" opacity="0.8"/>
+    <path d="M 166,74 L 158,60" opacity="0.8"/>
+    <path d="M 166,74 L 152,78" opacity="0.8"/>
+  </g>
+</svg>

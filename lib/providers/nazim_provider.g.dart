@@ -1,0 +1,337 @@
+// GENERATED CODE - DO NOT MODIFY BY HAND
+
+part of 'nazim_provider.dart';
+
+// **************************************************************************
+// RiverpodGenerator
+// **************************************************************************
+
+String _$roofkaListHash() => r'9a390c7d22418b50b8b774fb2b0d6d512f5c9df7';
+
+/// The Nazim's Roufka list — PROMOTED people only.
+///
+/// Deliberately excludes `role = 'member'`. An unpromoted member belongs to
+/// their circle and is managed from the circle drill-down; they appear here
+/// only once the Nazim promotes them. That is the whole point of the three
+/// ranks — see [Profile.role].
+///
+/// Each entry carries its circle (and pocket where relevant) so the list reads
+/// "who, where, doing what" without a second lookup.
+///
+/// Copied from [roofkaList].
+@ProviderFor(roofkaList)
+final roofkaListProvider =
+    AutoDisposeFutureProvider<List<RoofkaEntry>>.internal(
+  roofkaList,
+  name: r'roofkaListProvider',
+  debugGetCreateSourceHash:
+      const bool.fromEnvironment('dart.vm.product') ? null : _$roofkaListHash,
+  dependencies: null,
+  allTransitiveDependencies: null,
+);
+
+typedef RoofkaListRef = AutoDisposeFutureProviderRef<List<RoofkaEntry>>;
+String _$allProfilesHash() => r'7a7db86b647de72602d0b1e95a95227cb2c5258f';
+
+/// Every profile the Nazim can see, unfiltered — for the role-assignment
+/// picker, which must be able to reach someone who holds nothing yet.
+///
+/// Copied from [allProfiles].
+@ProviderFor(allProfiles)
+final allProfilesProvider = AutoDisposeFutureProvider<List<Profile>>.internal(
+  allProfiles,
+  name: r'allProfilesProvider',
+  debugGetCreateSourceHash:
+      const bool.fromEnvironment('dart.vm.product') ? null : _$allProfilesHash,
+  dependencies: null,
+  allTransitiveDependencies: null,
+);
+
+typedef AllProfilesRef = AutoDisposeFutureProviderRef<List<Profile>>;
+String _$circleProfilesHash() => r'c77ec83b268679d9d471e98734b2eda5634791e9';
+
+/// Copied from Dart SDK
+class _SystemHash {
+  _SystemHash._();
+
+  static int combine(int hash, int value) {
+    // ignore: parameter_assignments
+    hash = 0x1fffffff & (hash + value);
+    // ignore: parameter_assignments
+    hash = 0x1fffffff & (hash + ((0x0007ffff & hash) << 10));
+    return hash ^ (hash >> 6);
+  }
+
+  static int finish(int hash) {
+    // ignore: parameter_assignments
+    hash = 0x1fffffff & (hash + ((0x03ffffff & hash) << 3));
+    // ignore: parameter_assignments
+    hash = hash ^ (hash >> 11);
+    return 0x1fffffff & (hash + ((0x00003fff & hash) << 15));
+  }
+}
+
+/// Everyone assigned to one circle, both ranks.
+///
+/// The circle drill-down splits these into Roufka (promoted) and members (the
+/// promotion pool). Unpromoted members exist ONLY here — they never reach the
+/// Nazim's Roufka list until promoted.
+///
+/// Copied from [circleProfiles].
+@ProviderFor(circleProfiles)
+const circleProfilesProvider = CircleProfilesFamily();
+
+/// Everyone assigned to one circle, both ranks.
+///
+/// The circle drill-down splits these into Roufka (promoted) and members (the
+/// promotion pool). Unpromoted members exist ONLY here — they never reach the
+/// Nazim's Roufka list until promoted.
+///
+/// Copied from [circleProfiles].
+class CircleProfilesFamily extends Family<AsyncValue<List<Profile>>> {
+  /// Everyone assigned to one circle, both ranks.
+  ///
+  /// The circle drill-down splits these into Roufka (promoted) and members (the
+  /// promotion pool). Unpromoted members exist ONLY here — they never reach the
+  /// Nazim's Roufka list until promoted.
+  ///
+  /// Copied from [circleProfiles].
+  const CircleProfilesFamily();
+
+  /// Everyone assigned to one circle, both ranks.
+  ///
+  /// The circle drill-down splits these into Roufka (promoted) and members (the
+  /// promotion pool). Unpromoted members exist ONLY here — they never reach the
+  /// Nazim's Roufka list until promoted.
+  ///
+  /// Copied from [circleProfiles].
+  CircleProfilesProvider call(
+    String circleId,
+  ) {
+    return CircleProfilesProvider(
+      circleId,
+    );
+  }
+
+  @override
+  CircleProfilesProvider getProviderOverride(
+    covariant CircleProfilesProvider provider,
+  ) {
+    return call(
+      provider.circleId,
+    );
+  }
+
+  static const Iterable<ProviderOrFamily>? _dependencies = null;
+
+  @override
+  Iterable<ProviderOrFamily>? get dependencies => _dependencies;
+
+  static const Iterable<ProviderOrFamily>? _allTransitiveDependencies = null;
+
+  @override
+  Iterable<ProviderOrFamily>? get allTransitiveDependencies =>
+      _allTransitiveDependencies;
+
+  @override
+  String? get name => r'circleProfilesProvider';
+}
+
+/// Everyone assigned to one circle, both ranks.
+///
+/// The circle drill-down splits these into Roufka (promoted) and members (the
+/// promotion pool). Unpromoted members exist ONLY here — they never reach the
+/// Nazim's Roufka list until promoted.
+///
+/// Copied from [circleProfiles].
+class CircleProfilesProvider extends AutoDisposeFutureProvider<List<Profile>> {
+  /// Everyone assigned to one circle, both ranks.
+  ///
+  /// The circle drill-down splits these into Roufka (promoted) and members (the
+  /// promotion pool). Unpromoted members exist ONLY here — they never reach the
+  /// Nazim's Roufka list until promoted.
+  ///
+  /// Copied from [circleProfiles].
+  CircleProfilesProvider(
+    String circleId,
+  ) : this._internal(
+          (ref) => circleProfiles(
+            ref as CircleProfilesRef,
+            circleId,
+          ),
+          from: circleProfilesProvider,
+          name: r'circleProfilesProvider',
+          debugGetCreateSourceHash:
+              const bool.fromEnvironment('dart.vm.product')
+                  ? null
+                  : _$circleProfilesHash,
+          dependencies: CircleProfilesFamily._dependencies,
+          allTransitiveDependencies:
+              CircleProfilesFamily._allTransitiveDependencies,
+          circleId: circleId,
+        );
+
+  CircleProfilesProvider._internal(
+    super._createNotifier, {
+    required super.name,
+    required super.dependencies,
+    required super.allTransitiveDependencies,
+    required super.debugGetCreateSourceHash,
+    required super.from,
+    required this.circleId,
+  }) : super.internal();
+
+  final String circleId;
+
+  @override
+  Override overrideWith(
+    FutureOr<List<Profile>> Function(CircleProfilesRef provider) create,
+  ) {
+    return ProviderOverride(
+      origin: this,
+      override: CircleProfilesProvider._internal(
+        (ref) => create(ref as CircleProfilesRef),
+        from: from,
+        name: null,
+        dependencies: null,
+        allTransitiveDependencies: null,
+        debugGetCreateSourceHash: null,
+        circleId: circleId,
+      ),
+    );
+  }
+
+  @override
+  AutoDisposeFutureProviderElement<List<Profile>> createElement() {
+    return _CircleProfilesProviderElement(this);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is CircleProfilesProvider && other.circleId == circleId;
+  }
+
+  @override
+  int get hashCode {
+    var hash = _SystemHash.combine(0, runtimeType.hashCode);
+    hash = _SystemHash.combine(hash, circleId.hashCode);
+
+    return _SystemHash.finish(hash);
+  }
+}
+
+mixin CircleProfilesRef on AutoDisposeFutureProviderRef<List<Profile>> {
+  /// The parameter `circleId` of this provider.
+  String get circleId;
+}
+
+class _CircleProfilesProviderElement
+    extends AutoDisposeFutureProviderElement<List<Profile>>
+    with CircleProfilesRef {
+  _CircleProfilesProviderElement(super.provider);
+
+  @override
+  String get circleId => (origin as CircleProfilesProvider).circleId;
+}
+
+String _$currentMonthRudadHash() => r'ceae7bc5be308a75efced5d67d7530409dd265c0';
+
+/// Which in-charges have not filed this month's Rudad.
+///
+/// Drives the red "OVERDUE RUDAD" section. A report counts as filed once it
+/// leaves draft — a draft is not a submission.
+///
+/// Copied from [currentMonthRudad].
+@ProviderFor(currentMonthRudad)
+final currentMonthRudadProvider =
+    AutoDisposeFutureProvider<List<RudadReport>>.internal(
+  currentMonthRudad,
+  name: r'currentMonthRudadProvider',
+  debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
+      ? null
+      : _$currentMonthRudadHash,
+  dependencies: null,
+  allTransitiveDependencies: null,
+);
+
+typedef CurrentMonthRudadRef = AutoDisposeFutureProviderRef<List<RudadReport>>;
+String _$nazimSummaryHash() => r'15bffb60461a7dad889ace61974aab4f50675e5d';
+
+/// Everything the cockpit grid needs, in one place.
+///
+/// Copied from [nazimSummary].
+@ProviderFor(nazimSummary)
+final nazimSummaryProvider = AutoDisposeFutureProvider<NazimSummary>.internal(
+  nazimSummary,
+  name: r'nazimSummaryProvider',
+  debugGetCreateSourceHash:
+      const bool.fromEnvironment('dart.vm.product') ? null : _$nazimSummaryHash,
+  dependencies: null,
+  allTransitiveDependencies: null,
+);
+
+typedef NazimSummaryRef = AutoDisposeFutureProviderRef<NazimSummary>;
+String _$profileAdminHash() => r'57dc4c2e6704981bcb8e1b11e55cda4cbc0b9212';
+
+/// Nazim CRUD over Roufka profiles.
+///
+/// ⚠️ WHAT THE DATABASE ACTUALLY PERMITS — this is narrower than "CRUD", by
+/// design, and the limits are not enforceable from here:
+///
+///   CREATE — impossible from the client. A profile row is created by the
+///     `handle_new_user()` trigger when an account signs up. There is no INSERT
+///     policy on `profiles`, so people join by registering, and the Nazim then
+///     assigns them a role.
+///
+///   READ   — [roofkaList].
+///
+///   UPDATE — full_name and phone only. Every privilege field (role, the
+///     In-Charge flags, department, circle_id, pocket_id, handover_until) is
+///     unwritable even for the Nazim; those go through `assign_role()`
+///     (CLAUDE.md rule 10).
+///
+///   DELETE — no policy exists, so it is denied. That is deliberate: deleting a
+///     profile would leave its `auth.users` row orphaned, which is exactly the
+///     state that broke this project once already. Removing someone means
+///     deleting the auth account, which needs the admin API and a service_role
+///     key — a server-side job, never the client's.
+///
+/// Copied from [ProfileAdmin].
+@ProviderFor(ProfileAdmin)
+final profileAdminProvider =
+    AutoDisposeNotifierProvider<ProfileAdmin, void>.internal(
+  ProfileAdmin.new,
+  name: r'profileAdminProvider',
+  debugGetCreateSourceHash:
+      const bool.fromEnvironment('dart.vm.product') ? null : _$profileAdminHash,
+  dependencies: null,
+  allTransitiveDependencies: null,
+);
+
+typedef _$ProfileAdmin = AutoDisposeNotifier<void>;
+String _$roleAssignmentHash() => r'e65ccd8a27ffb514cea249767ad64d108eb27164';
+
+/// Role changes.
+///
+/// ⚠️ ALWAYS through the `assign_role()` RPC, never a direct profile update
+/// (CLAUDE.md rule 10). The database enforces this independently: UPDATE on
+/// `profiles` is granted only on full_name and phone, and a trigger rejects any
+/// privilege change that did not come from this function. A direct write here
+/// would not merely be wrong style — it would fail.
+///
+/// Copied from [RoleAssignment].
+@ProviderFor(RoleAssignment)
+final roleAssignmentProvider =
+    AutoDisposeNotifierProvider<RoleAssignment, void>.internal(
+  RoleAssignment.new,
+  name: r'roleAssignmentProvider',
+  debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
+      ? null
+      : _$roleAssignmentHash,
+  dependencies: null,
+  allTransitiveDependencies: null,
+);
+
+typedef _$RoleAssignment = AutoDisposeNotifier<void>;
+// ignore_for_file: type=lint
+// ignore_for_file: subtype_of_sealed_class, invalid_use_of_internal_member, invalid_use_of_visible_for_testing_member

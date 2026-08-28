@@ -1,0 +1,89 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../app/router.dart';
+import '../../app/theme.dart';
+import '../../widgets/app_header.dart';
+import '../../core/money.dart';
+import '../../providers/finance_provider.dart';
+import '../../widgets/app_card.dart';
+import '../../widgets/section_header.dart';
+import '../finance/aanat_tab.dart';
+import '../finance/fund_tab.dart';
+import '../finance/special_causes_tab.dart';
+import '../finance/zaati_aanat_tab.dart';
+
+/// The Nazim's Finance overlay — BUILD_06, "View all Finance data (read-only)".
+///
+/// ⚠️ THIS WAS A PLACEHOLDER. `/nazim/finance` rendered `RolePlaceholderScreen`,
+/// so the Nazim — who by rule is full admin — could see none of the books.
+///
+/// It REUSES the Finance department's own tabs with `readOnly: true` rather
+/// than duplicating them. Two copies of a collection grid is two places for the
+/// totals to disagree, and the Nazim is the person who would notice.
+///
+/// Read-only is about the COLLECTION side only, which is what BUILD_06 asks
+/// for: Finance keeps the books, the Nazim reads them. Expenses stay editable
+/// and live on their own screen — RLS (`exp_update_scoped`) already lets the
+/// Nazim fix what Finance missed.
+///
+/// No bottom nav: this is a drill-down from the Nazim's More tab, like the
+/// circle and pocket detail screens, so it keeps a back button instead.
+class NazimFinanceScreen extends ConsumerWidget {
+  const NazimFinanceScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final carry = ref.watch(carryForwardProvider).valueOrNull;
+
+    return DefaultTabController(
+      length: 4,
+      child: Scaffold(
+        appBar: const AppHeader(
+          title: 'Finance',
+          bottom: TabBar(
+            isScrollable: true,
+            tabAlignment: TabAlignment.start,
+            tabs: [
+              Tab(text: 'Aanat'),
+              Tab(text: 'Fund'),
+              Tab(text: 'Zaati Aanat'),
+              Tab(text: 'Special Causes'),
+            ],
+          ),
+        ),
+        body: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                  spaceScreen, spaceMedium, spaceScreen, 0),
+              child: AppCard(
+                title: pkr(carry?.currentBalance),
+                subtitle: 'Current balance  ·  '
+                    'in ${pkr(carry?.inflowToDate)}  ·  '
+                    'out ${pkr(carry?.outflowToDate)}',
+                leading: const Icon(Icons.account_balance_wallet_outlined,
+                    color: colorPrimary),
+                trailing: const Icon(Icons.chevron_right,
+                    color: colorTextSecondary),
+                onTap: () => context.go('${Routes.nazim}/finance/expenses'),
+              ),
+            ),
+            const SectionHeader(title: 'Collection  ·  read-only'),
+            const Expanded(
+              child: TabBarView(
+                children: [
+                  AanatTab(readOnly: true),
+                  FundTab(readOnly: true),
+                  ZaatiAanatTab(readOnly: true),
+                  SpecialCausesTab(readOnly: true),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

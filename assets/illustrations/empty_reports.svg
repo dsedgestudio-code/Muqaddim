@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     viewBox="0 0 240 180" width="240" height="180" fill="none">
+  <!-- Empty state: no Rudad submitted. Document sheet with a khatam seal. -->
+  <defs>
+    <path id="khatam60"
+          d="M 60,0 L 42.43,17.57 L 42.43,42.43 L 17.57,42.43
+             L 0,60 L -17.57,42.43 L -42.43,42.43 L -42.43,17.57
+             L -60,0 L -42.43,-17.57 L -42.43,-42.43 L -17.57,-42.43
+             L 0,-60 L 17.57,-42.43 L 42.43,-42.43 L 42.43,-17.57 Z"/>
+    <path id="khatam18"
+          d="M 18,0 L 12.73,5.27 L 12.73,12.73 L 5.27,12.73
+             L 0,18 L -5.27,12.73 L -12.73,12.73 L -12.73,5.27
+             L -18,0 L -12.73,-5.27 L -12.73,-12.73 L -5.27,-12.73
+             L 0,-18 L 5.27,-12.73 L 12.73,-12.73 L 12.73,-5.27 Z"/>
+  </defs>
+  <g stroke="#6B7B8D" fill="none" stroke-width="2"
+     stroke-linecap="round" stroke-linejoin="round">
+
+    <use xlink:href="#khatam60" x="120" y="90" opacity="0.15" stroke-width="1.5"/>
+
+    <!-- back sheet -->
+    <path d="M 92,34 L 152,34 L 168,50 L 168,138 L 92,138 Z" opacity="0.3"/>
+
+    <!-- front sheet with folded corner -->
+    <path d="M 74,44 L 134,44 L 152,62 L 152,150 L 74,150 Z"/>
+    <path d="M 134,44 L 134,62 L 152,62"/>
+
+    <!-- ruled lines -->
+    <g opacity="0.55">
+      <path d="M 90,82 L 136,82"/>
+      <path d="M 90,98 L 136,98"/>
+      <path d="M 90,114 L 118,114"/>
+    </g>
+
+    <!-- seal -->
+    <use xlink:href="#khatam18" x="146" y="132" opacity="0.85" stroke-width="1.8"/>
+  </g>
+</svg>

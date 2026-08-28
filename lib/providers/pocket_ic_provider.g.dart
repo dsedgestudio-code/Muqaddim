@@ -1,0 +1,393 @@
+// GENERATED CODE - DO NOT MODIFY BY HAND
+
+part of 'pocket_ic_provider.dart';
+
+// **************************************************************************
+// RiverpodGenerator
+// **************************************************************************
+
+String _$myPocketHash() => r'6d28ac7bc61a022bf34ede6053d12b2ba657b0a7';
+
+/// Everything the Pocket In-Charge sees and does.
+///
+/// The boundary is narrow and worth stating: ONE pocket. Not the circle it sits
+/// in, not the other pockets, not Finance. `my_pocket_id()` appears in every
+/// relevant policy, so a Pocket In-Charge asking for another pocket's rows gets
+/// an empty list rather than an error — which is why nothing here re-filters in
+/// Dart. Doing so would put the rule in a second place where it can drift.
+///
+/// Two things the spec asks for that are NOT here:
+///  * Offline queueing. BUILD_09 says attendance and programs save to Hive
+///    first (CLAUDE.md rule 13). The queue itself is BUILD_15 — these are the
+///    direct writes it will wrap, and the call sites are already the only two
+///    places that need wrapping.
+///  * Any path to Finance. Pocket expenses insert with
+///    `submitted_to_finance = FALSE` and stay there until the Bazm In-Charge
+///    forwards them (rule 19).
+/// The pocket this person runs, or null if they run none.
+///
+/// Copied from [myPocket].
+@ProviderFor(myPocket)
+final myPocketProvider = AutoDisposeFutureProvider<Pocket?>.internal(
+  myPocket,
+  name: r'myPocketProvider',
+  debugGetCreateSourceHash:
+      const bool.fromEnvironment('dart.vm.product') ? null : _$myPocketHash,
+  dependencies: null,
+  allTransitiveDependencies: null,
+);
+
+typedef MyPocketRef = AutoDisposeFutureProviderRef<Pocket?>;
+String _$myPocketMemberListHash() =>
+    r'608d74f8548f5fca756818a98b9711ffbc900285';
+
+/// Members of this person's pocket.
+///
+/// Copied from [myPocketMemberList].
+@ProviderFor(myPocketMemberList)
+final myPocketMemberListProvider =
+    AutoDisposeFutureProvider<List<OrgMember>>.internal(
+  myPocketMemberList,
+  name: r'myPocketMemberListProvider',
+  debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
+      ? null
+      : _$myPocketMemberListHash,
+  dependencies: null,
+  allTransitiveDependencies: null,
+);
+
+typedef MyPocketMemberListRef = AutoDisposeFutureProviderRef<List<OrgMember>>;
+String _$myPocketProgramsHash() => r'38277dcf47ef4dad587faa9db78c34ab0a6ae9d0';
+
+/// Programs logged for this pocket, newest first.
+///
+/// Copied from [myPocketPrograms].
+@ProviderFor(myPocketPrograms)
+final myPocketProgramsProvider =
+    AutoDisposeFutureProvider<List<Program>>.internal(
+  myPocketPrograms,
+  name: r'myPocketProgramsProvider',
+  debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
+      ? null
+      : _$myPocketProgramsHash,
+  dependencies: null,
+  allTransitiveDependencies: null,
+);
+
+typedef MyPocketProgramsRef = AutoDisposeFutureProviderRef<List<Program>>;
+String _$myPocketExpensesHash() => r'da998ecac121cbc08a320877522ccafa4188d40c';
+
+/// Expenses this pocket has logged.
+///
+/// Shows both states deliberately: still awaiting the Bazm In-Charge's review,
+/// and already forwarded. The Pocket In-Charge cannot send one to Finance, so
+/// seeing where each stands is the only visibility they get.
+///
+/// Copied from [myPocketExpenses].
+@ProviderFor(myPocketExpenses)
+final myPocketExpensesProvider =
+    AutoDisposeFutureProvider<List<Expense>>.internal(
+  myPocketExpenses,
+  name: r'myPocketExpensesProvider',
+  debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
+      ? null
+      : _$myPocketExpensesHash,
+  dependencies: null,
+  allTransitiveDependencies: null,
+);
+
+typedef MyPocketExpensesRef = AutoDisposeFutureProviderRef<List<Expense>>;
+String _$myPocketWallHash() => r'08e08f39e35aa2657f2a6f1f304919e8402c0869';
+
+/// This pocket's wall.
+///
+/// Copied from [myPocketWall].
+@ProviderFor(myPocketWall)
+final myPocketWallProvider =
+    AutoDisposeFutureProvider<List<Map<String, dynamic>>>.internal(
+  myPocketWall,
+  name: r'myPocketWallProvider',
+  debugGetCreateSourceHash:
+      const bool.fromEnvironment('dart.vm.product') ? null : _$myPocketWallHash,
+  dependencies: null,
+  allTransitiveDependencies: null,
+);
+
+typedef MyPocketWallRef
+    = AutoDisposeFutureProviderRef<List<Map<String, dynamic>>>;
+String _$programAttendanceHash() => r'4a6bd02cb3180addc02e6a468327da172963d060';
+
+/// Copied from Dart SDK
+class _SystemHash {
+  _SystemHash._();
+
+  static int combine(int hash, int value) {
+    // ignore: parameter_assignments
+    hash = 0x1fffffff & (hash + value);
+    // ignore: parameter_assignments
+    hash = 0x1fffffff & (hash + ((0x0007ffff & hash) << 10));
+    return hash ^ (hash >> 6);
+  }
+
+  static int finish(int hash) {
+    // ignore: parameter_assignments
+    hash = 0x1fffffff & (hash + ((0x03ffffff & hash) << 3));
+    // ignore: parameter_assignments
+    hash = hash ^ (hash >> 11);
+    return 0x1fffffff & (hash + ((0x00003fff & hash) << 15));
+  }
+}
+
+/// Who was marked present at one program.
+///
+/// Returned as a set of `entity_id`, which is what the attendance screen
+/// toggles against. Pocket members are `org_members`, so `entity_type` is
+/// always 'org_member' here — the polymorphic pair also covers profiles, but a
+/// pocket roster has none.
+///
+/// Copied from [programAttendance].
+@ProviderFor(programAttendance)
+const programAttendanceProvider = ProgramAttendanceFamily();
+
+/// Who was marked present at one program.
+///
+/// Returned as a set of `entity_id`, which is what the attendance screen
+/// toggles against. Pocket members are `org_members`, so `entity_type` is
+/// always 'org_member' here — the polymorphic pair also covers profiles, but a
+/// pocket roster has none.
+///
+/// Copied from [programAttendance].
+class ProgramAttendanceFamily extends Family<AsyncValue<Set<String>>> {
+  /// Who was marked present at one program.
+  ///
+  /// Returned as a set of `entity_id`, which is what the attendance screen
+  /// toggles against. Pocket members are `org_members`, so `entity_type` is
+  /// always 'org_member' here — the polymorphic pair also covers profiles, but a
+  /// pocket roster has none.
+  ///
+  /// Copied from [programAttendance].
+  const ProgramAttendanceFamily();
+
+  /// Who was marked present at one program.
+  ///
+  /// Returned as a set of `entity_id`, which is what the attendance screen
+  /// toggles against. Pocket members are `org_members`, so `entity_type` is
+  /// always 'org_member' here — the polymorphic pair also covers profiles, but a
+  /// pocket roster has none.
+  ///
+  /// Copied from [programAttendance].
+  ProgramAttendanceProvider call(
+    String programId,
+  ) {
+    return ProgramAttendanceProvider(
+      programId,
+    );
+  }
+
+  @override
+  ProgramAttendanceProvider getProviderOverride(
+    covariant ProgramAttendanceProvider provider,
+  ) {
+    return call(
+      provider.programId,
+    );
+  }
+
+  static const Iterable<ProviderOrFamily>? _dependencies = null;
+
+  @override
+  Iterable<ProviderOrFamily>? get dependencies => _dependencies;
+
+  static const Iterable<ProviderOrFamily>? _allTransitiveDependencies = null;
+
+  @override
+  Iterable<ProviderOrFamily>? get allTransitiveDependencies =>
+      _allTransitiveDependencies;
+
+  @override
+  String? get name => r'programAttendanceProvider';
+}
+
+/// Who was marked present at one program.
+///
+/// Returned as a set of `entity_id`, which is what the attendance screen
+/// toggles against. Pocket members are `org_members`, so `entity_type` is
+/// always 'org_member' here — the polymorphic pair also covers profiles, but a
+/// pocket roster has none.
+///
+/// Copied from [programAttendance].
+class ProgramAttendanceProvider extends AutoDisposeFutureProvider<Set<String>> {
+  /// Who was marked present at one program.
+  ///
+  /// Returned as a set of `entity_id`, which is what the attendance screen
+  /// toggles against. Pocket members are `org_members`, so `entity_type` is
+  /// always 'org_member' here — the polymorphic pair also covers profiles, but a
+  /// pocket roster has none.
+  ///
+  /// Copied from [programAttendance].
+  ProgramAttendanceProvider(
+    String programId,
+  ) : this._internal(
+          (ref) => programAttendance(
+            ref as ProgramAttendanceRef,
+            programId,
+          ),
+          from: programAttendanceProvider,
+          name: r'programAttendanceProvider',
+          debugGetCreateSourceHash:
+              const bool.fromEnvironment('dart.vm.product')
+                  ? null
+                  : _$programAttendanceHash,
+          dependencies: ProgramAttendanceFamily._dependencies,
+          allTransitiveDependencies:
+              ProgramAttendanceFamily._allTransitiveDependencies,
+          programId: programId,
+        );
+
+  ProgramAttendanceProvider._internal(
+    super._createNotifier, {
+    required super.name,
+    required super.dependencies,
+    required super.allTransitiveDependencies,
+    required super.debugGetCreateSourceHash,
+    required super.from,
+    required this.programId,
+  }) : super.internal();
+
+  final String programId;
+
+  @override
+  Override overrideWith(
+    FutureOr<Set<String>> Function(ProgramAttendanceRef provider) create,
+  ) {
+    return ProviderOverride(
+      origin: this,
+      override: ProgramAttendanceProvider._internal(
+        (ref) => create(ref as ProgramAttendanceRef),
+        from: from,
+        name: null,
+        dependencies: null,
+        allTransitiveDependencies: null,
+        debugGetCreateSourceHash: null,
+        programId: programId,
+      ),
+    );
+  }
+
+  @override
+  AutoDisposeFutureProviderElement<Set<String>> createElement() {
+    return _ProgramAttendanceProviderElement(this);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is ProgramAttendanceProvider && other.programId == programId;
+  }
+
+  @override
+  int get hashCode {
+    var hash = _SystemHash.combine(0, runtimeType.hashCode);
+    hash = _SystemHash.combine(hash, programId.hashCode);
+
+    return _SystemHash.finish(hash);
+  }
+}
+
+mixin ProgramAttendanceRef on AutoDisposeFutureProviderRef<Set<String>> {
+  /// The parameter `programId` of this provider.
+  String get programId;
+}
+
+class _ProgramAttendanceProviderElement
+    extends AutoDisposeFutureProviderElement<Set<String>>
+    with ProgramAttendanceRef {
+  _ProgramAttendanceProviderElement(super.provider);
+
+  @override
+  String get programId => (origin as ProgramAttendanceProvider).programId;
+}
+
+String _$pocketSummaryHash() => r'fe0ddc612da408955db855b368dfebed892047c5';
+
+/// Dashboard numbers.
+///
+/// Copied from [pocketSummary].
+@ProviderFor(pocketSummary)
+final pocketSummaryProvider = AutoDisposeFutureProvider<PocketSummary>.internal(
+  pocketSummary,
+  name: r'pocketSummaryProvider',
+  debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
+      ? null
+      : _$pocketSummaryHash,
+  dependencies: null,
+  allTransitiveDependencies: null,
+);
+
+typedef PocketSummaryRef = AutoDisposeFutureProviderRef<PocketSummary>;
+String _$absentFromLastProgramHash() =>
+    r'c90c39026cbb9cffb2b0f081d5c36a77ccae094d';
+
+/// Members who missed the most recent program — the follow-up list.
+///
+/// Empty when no program has been logged yet: nobody can be absent from an
+/// event that never happened, and showing the whole roster as "absent" on day
+/// one would be a screen full of false alarms.
+///
+/// Copied from [absentFromLastProgram].
+@ProviderFor(absentFromLastProgram)
+final absentFromLastProgramProvider =
+    AutoDisposeFutureProvider<List<OrgMember>>.internal(
+  absentFromLastProgram,
+  name: r'absentFromLastProgramProvider',
+  debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
+      ? null
+      : _$absentFromLastProgramHash,
+  dependencies: null,
+  allTransitiveDependencies: null,
+);
+
+typedef AbsentFromLastProgramRef
+    = AutoDisposeFutureProviderRef<List<OrgMember>>;
+String _$pocketStreakLeadersHash() =>
+    r'75d39f42a52f768115c288c579c716fc462484dd';
+
+/// Streak leaders in this pocket.
+///
+/// Rank and streak ONLY (CLAUDE.md rule 21). Necki points are private and are
+/// not even selected — `org_members_view` omits the column entirely, so there
+/// is nothing here to leak.
+///
+/// Copied from [pocketStreakLeaders].
+@ProviderFor(pocketStreakLeaders)
+final pocketStreakLeadersProvider =
+    AutoDisposeFutureProvider<List<OrgMember>>.internal(
+  pocketStreakLeaders,
+  name: r'pocketStreakLeadersProvider',
+  debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
+      ? null
+      : _$pocketStreakLeadersHash,
+  dependencies: null,
+  allTransitiveDependencies: null,
+);
+
+typedef PocketStreakLeadersRef = AutoDisposeFutureProviderRef<List<OrgMember>>;
+String _$pocketIcActionsHash() => r'3c8bfb2ae56f9133687b8a8c2beadcb890c03022';
+
+/// The Pocket In-Charge's writes.
+///
+/// Copied from [PocketIcActions].
+@ProviderFor(PocketIcActions)
+final pocketIcActionsProvider =
+    AutoDisposeNotifierProvider<PocketIcActions, void>.internal(
+  PocketIcActions.new,
+  name: r'pocketIcActionsProvider',
+  debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
+      ? null
+      : _$pocketIcActionsHash,
+  dependencies: null,
+  allTransitiveDependencies: null,
+);
+
+typedef _$PocketIcActions = AutoDisposeNotifier<void>;
+// ignore_for_file: type=lint
+// ignore_for_file: subtype_of_sealed_class, invalid_use_of_internal_member, invalid_use_of_visible_for_testing_member

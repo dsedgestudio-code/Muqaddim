@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     viewBox="0 0 240 180" width="240" height="180" fill="none">
+  <!-- Empty state: no tasks assigned. Clipboard with a checklist. -->
+  <defs>
+    <path id="khatam60"
+          d="M 60,0 L 42.43,17.57 L 42.43,42.43 L 17.57,42.43
+             L 0,60 L -17.57,42.43 L -42.43,42.43 L -42.43,17.57
+             L -60,0 L -42.43,-17.57 L -42.43,-42.43 L -17.57,-42.43
+             L 0,-60 L 17.57,-42.43 L 42.43,-42.43 L 42.43,-17.57 Z"/>
+  </defs>
+  <g stroke="#6B7B8D" fill="none" stroke-width="2"
+     stroke-linecap="round" stroke-linejoin="round">
+
+    <use xlink:href="#khatam60" x="120" y="92" opacity="0.15" stroke-width="1.5"/>
+
+    <!-- board -->
+    <rect x="64" y="40" width="112" height="126" rx="10"/>
+    <!-- clip -->
+    <path d="M 104,40 L 104,32 A 6,6 0 0,1 110,26 L 130,26 A 6,6 0 0,1 136,32 L 136,40"/>
+    <path d="M 100,40 L 140,40" stroke-width="3"/>
+
+    <!-- completed item -->
+    <rect x="80" y="70" width="16" height="16" rx="4" opacity="0.9"/>
+    <path d="M 84,78 L 88,82 L 93,73" opacity="0.9"/>
+    <path d="M 106,78 L 158,78" opacity="0.45"/>
+
+    <!-- pending items -->
+    <g opacity="0.55">
+      <rect x="80" y="100" width="16" height="16" rx="4"/>
+      <path d="M 106,108 L 158,108"/>
+      <rect x="80" y="130" width="16" height="16" rx="4"/>
+      <path d="M 106,138 L 140,138"/>
+    </g>
+  </g>
+</svg>

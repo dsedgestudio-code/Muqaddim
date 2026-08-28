@@ -1,0 +1,362 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../app/router.dart';
+import '../../app/theme.dart';
+import '../../widgets/app_header.dart';
+import '../../core/finance_report.dart';
+import '../../core/money.dart';
+import '../../providers/finance_provider.dart';
+import '../../providers/month_close_provider.dart';
+import '../../providers/zakat_provider.dart';
+import '../../widgets/app_card.dart';
+import '../../widgets/more_tile.dart';
+import '../../widgets/month_chips.dart';
+import '../../widgets/primary_button.dart';
+import '../../widgets/section_header.dart';
+import '../../widgets/shimmer_list.dart';
+import '../shared/role_shell.dart';
+import 'finance_dashboard.dart';
+
+/// Finance's fifth surface: Zakat, Markaz, past reports, the opening balance,
+/// and the handover briefing.
+class FinanceMoreScreen extends ConsumerStatefulWidget {
+  const FinanceMoreScreen({super.key});
+
+  @override
+  ConsumerState<FinanceMoreScreen> createState() => _FinanceMoreScreenState();
+}
+
+class _FinanceMoreScreenState extends ConsumerState<FinanceMoreScreen> {
+  bool _sharing = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final profile = watchProfile(ref);
+    if (profile == null) return const Scaffold(body: ShimmerList());
+
+    final year = DateTime.now().year;
+    final opening = ref.watch(openingBalanceForProvider(year)).valueOrNull;
+    final closed = ref.watch(closedMonthsProvider).valueOrNull ?? const [];
+    final zakat = ref.watch(zakatBalanceProvider(year)).valueOrNull;
+
+    return RoleShell(
+      profile: profile,
+      currentIndex: 3,
+      onTabSelected: (i) => financeTab(context, i),
+      appBar: const AppHeader(title: 'More'),
+      body: ListView(
+        // ⚠️ MUST clear the floating nav capsule. RoleShell sets
+        // ⚠️ MUST clear the floating nav capsule. RoleShell sets
+        // extendBody: true, so the capsule hovers OVER the last 76pt of this
+        // list — and Sign out is the final row. Padding only spaceXL left it
+        // permanently underneath the bar, for every role, which is why nobody
+        // could find it. The dashboards all got this right; the More screens
+        // did not.
+        padding: const EdgeInsets.only(bottom: navCapsuleHeight + spaceXL),
+        children: [
+          const SectionHeader(title: 'Ledgers'),
+          MoreTile(
+            icon: Icons.volunteer_activism_outlined,
+            label: 'Zakat',
+            subtitle: zakat == null
+                ? 'Received and submitted.'
+                : zakat.hasOutstanding
+                    ? '${pkr(zakat.outstanding)} not yet sent to Markaz.'
+                    : 'Settled — nothing outstanding.',
+            alert: zakat?.hasOutstanding ?? false,
+            onTap: () => context.go('${Routes.finance}/zakat'),
+          ),
+          MoreTile(
+            icon: Icons.account_balance_outlined,
+            label: 'Markaz',
+            subtitle: 'Every submission ever made.',
+            onTap: () => context.go('${Routes.finance}/markaz'),
+          ),
+
+          MoreTile(
+            icon: Icons.savings_outlined,
+            label: 'Budgets',
+            subtitle: 'Ceiling, spent and remaining per circle and pocket.',
+            onTap: () => context.go('${Routes.finance}/budgets'),
+          ),
+
+          const SectionHeader(title: 'Setup'),
+          MoreTile(
+            icon: Icons.savings_outlined,
+            label: 'Opening balance',
+            subtitle: opening == null
+                ? 'Not set for $year — the carry-forward starts from zero.'
+                : '${pkr(opening)} for $year.',
+            alert: opening == null,
+            onTap: () => _setOpening(year, opening),
+          ),
+
+          // ── Closed months ────────────────────────────────────────────
+          SectionHeader(title: 'Closed months  ·  ${closed.length}'),
+          if (closed.isEmpty)
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: spaceScreen),
+              child: Text(
+                'None yet. Closing a month locks its entries and produces the '
+                'report for the Nazim.',
+                style: AppTextStyles.bodyMedium,
+              ),
+            )
+          else
+            for (final m in closed)
+              AppCard(
+                title: '${MonthChips.nameOf(m.month)} ${m.year}',
+                subtitle: 'Closed ${m.closedAt.day}/${m.closedAt.month}/'
+                    '${m.closedAt.year}  ·  ${pkr(m.closingBalance)}',
+                leading: const Icon(Icons.lock_outline, color: colorTextSecondary),
+                trailing: const Icon(Icons.download_outlined,
+                    color: colorTextSecondary),
+                // Reports are regenerated on demand rather than stored — there
+                // is no Storage bucket, and the figures are frozen by the lock
+                // anyway, so a rebuild is identical to what was sent.
+                onTap: _sharing ? null : () => _resend(m.year, m.month),
+              ),
+
+          const SectionHeader(title: 'Handover'),
+          _HandoverCard(
+            balance: ref.watch(carryForwardProvider).valueOrNull?.currentBalance,
+            zakatOutstanding: zakat?.outstanding ?? 0,
+            closedCount: closed.length,
+          ),
+
+          MoreTile(
+            icon: Icons.search,
+            label: 'Search',
+            subtitle: 'Members, programmes and whatever else your role covers.',
+            onTap: () => context.go(Routes.search),
+          ),
+
+          const MoreAppSection(),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _resend(int year, int month) async {
+    setState(() => _sharing = true);
+    try {
+      final data =
+          await ref.read(monthlyReportDataProvider(year, month).future);
+      await shareMonthlyReport(data);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('Could not build that report.'),
+        backgroundColor: colorRed,
+      ));
+    } finally {
+      if (mounted) setState(() => _sharing = false);
+    }
+  }
+
+  Future<void> _setOpening(int year, double? current) async {
+    final result = await showModalBottomSheet<({double amount, String? note})>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => _OpeningSheet(year: year, current: current),
+    );
+    if (result == null || !mounted) return;
+
+    try {
+      await ref.read(monthCloseActionsProvider.notifier).setOpeningBalance(
+            year: year,
+            amount: result.amount,
+            description: result.note,
+          );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('Could not save the opening balance.'),
+        backgroundColor: colorRed,
+      ));
+    }
+  }
+}
+
+/// What an incoming Finance Roufka needs to know on day one.
+///
+/// Built from live figures rather than a stored note, so it cannot be
+/// out of date. The outgoing person's own note belongs on top of this, not
+/// instead of it.
+class _HandoverCard extends StatelessWidget {
+  final double? balance;
+  final double zakatOutstanding;
+  final int closedCount;
+
+  const _HandoverCard({
+    required this.balance,
+    required this.zakatOutstanding,
+    required this.closedCount,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final onSurface = Theme.of(context).colorScheme.onSurface;
+    final zakatClear = zakatOutstanding <= 0;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: spaceScreen),
+      child: Container(
+        padding: const EdgeInsets.all(spaceStandard),
+        decoration: BoxDecoration(
+          color: Theme.of(context).cardTheme.color,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: Theme.of(context).dividerColor),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Briefing', style: AppTextStyles.headlineMedium.copyWith(
+                  color: onSurface,
+                )),
+            const SizedBox(height: spaceSmall),
+            const Text(
+              'What the next Finance Roufka inherits. Everything here is live — '
+              'it is never a stale note.',
+              style: AppTextStyles.labelSmall,
+            ),
+            const SizedBox(height: spaceMedium),
+            _line(context, 'Current balance',
+                balance == null ? '—' : pkr(balance)),
+            _line(
+              context,
+              'Zakat outstanding',
+              zakatClear ? '${pkr(0)}  ✓' : pkr(zakatOutstanding),
+              alert: !zakatClear,
+            ),
+            _line(context, 'Months closed', '$closedCount'),
+            if (!zakatClear) ...[
+              const SizedBox(height: spaceSmall),
+              const Text(
+                'Zakat must reach zero before a handover. It is money held for '
+                'others, and it cannot be left as someone else\'s problem.',
+                style: AppTextStyles.labelSmall,
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _line(BuildContext context, String label, String value,
+          {bool alert = false}) =>
+      Padding(
+        padding: const EdgeInsets.symmetric(vertical: spaceMicro),
+        child: Row(
+          children: [
+            Expanded(child: Text(label, style: AppTextStyles.bodyMedium)),
+            Text(
+              value,
+              style: AppTextStyles.bodyLarge.copyWith(
+                color: alert
+                    ? colorRed
+                    : Theme.of(context).colorScheme.onSurface,
+              ),
+            ),
+          ],
+        ),
+      );
+}
+
+
+/// Opening balance entry — Finance spec, "Opening Balance Entry".
+///
+/// One row per year: the funds carried in from the previous system or from the
+/// outgoing Finance Roufka. Everything the carry-forward balance is built on
+/// starts here, which is why the More screen flags it red until it is set.
+class _OpeningSheet extends StatefulWidget {
+  final int year;
+  final double? current;
+
+  const _OpeningSheet({required this.year, this.current});
+
+  @override
+  State<_OpeningSheet> createState() => _OpeningSheetState();
+}
+
+class _OpeningSheetState extends State<_OpeningSheet> {
+  final _formKey = GlobalKey<FormState>();
+  late final _amount = TextEditingController(
+      text: widget.current == null ? '' : amountOnly(widget.current).replaceAll(',', ''));
+  final _note = TextEditingController();
+
+  @override
+  void dispose() {
+    _amount.dispose();
+    _note.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.only(
+        left: spaceScreen,
+        right: spaceScreen,
+        top: spaceLarge,
+        bottom: MediaQuery.of(context).viewInsets.bottom + spaceLarge,
+      ),
+      child: Form(
+        key: _formKey,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('Opening balance ${widget.year}',
+                style: AppTextStyles.headlineLarge),
+            const SizedBox(height: spaceSmall),
+            const Text(
+              'Funds carried in from the previous system or handover. Every '
+              'carry-forward figure for the year is measured from this.',
+              style: AppTextStyles.bodyMedium,
+            ),
+            const SizedBox(height: spaceLarge),
+            TextFormField(
+              controller: _amount,
+              autofocus: true,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              decoration: const InputDecoration(
+                labelText: 'Amount (PKR)',
+                prefixIcon: Icon(Icons.savings_outlined, size: 18),
+              ),
+              validator: (v) {
+                final n = double.tryParse((v ?? '').trim());
+                if (n == null || n < 0) return 'Enter an amount, 0 or more';
+                return null;
+              },
+            ),
+            const SizedBox(height: spaceStandard),
+            TextFormField(
+              controller: _note,
+              maxLength: 500,
+              decoration: const InputDecoration(
+                labelText: 'Where it came from (optional)',
+                hintText: 'e.g. Remaining funds from the previous Roufka',
+              ),
+            ),
+            const SizedBox(height: spaceLarge),
+            PrimaryButton(
+              label: 'Save',
+              onPressed: () {
+                if (!(_formKey.currentState?.validate() ?? false)) return;
+                final note = _note.text.trim();
+                Navigator.of(context).pop((
+                  amount: double.parse(_amount.text.trim()),
+                  note: note.isEmpty ? null : note,
+                ));
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
