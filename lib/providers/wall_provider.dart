@@ -33,7 +33,7 @@ part 'wall_provider.g.dart';
 
 /// ⚠️ EVERY WALL QUERY MUST HINT ITS `profiles` EMBED.
 ///
-///     .select('*, profiles!wall_posts_posted_by_fkey(full_name, avatar_url)')
+///     .select('*, profiles!wall_posts_posted_by_fkey(full_name, avatar_url), programs(name)')
 ///
 /// A bare `profiles(...)` fails the WHOLE query with PGRST201:
 ///
@@ -73,6 +73,9 @@ class WallPost {
   /// Null on an ordinary announcement.
   final String? programId;
 
+  /// The programme's name, when the reader may see the programme row.
+  final String? programName;
+
   /// Whether this post invites an answer (`99u` §1).
   ///
   /// Defaults FALSE, and that default is the point: "Aanat is due on the 5th"
@@ -91,6 +94,7 @@ class WallPost {
     required this.editedAt,
     required this.asksRsvp,
     this.programId,
+    this.programName,
   });
 
   factory WallPost.fromJson(Map<String, dynamic> j) {
@@ -111,6 +115,12 @@ class WallPost {
       // announcement instead of throwing on a missing column.
       asksRsvp: (j['asks_rsvp'] as bool?) ?? false,
       programId: j['program_id'] as String?,
+      // BUILD_18 item 10b — the RSVP strip has to name what is being answered.
+      // Null-safe like `asksRsvp` above, and for a second reason too: the
+      // embed is subject to the reader's own RLS on `programs`, so somebody
+      // who can see the POST but not the programme row gets a null here rather
+      // than a failed query. The strip falls back to counts alone.
+      programName: (j['programs'] as Map<String, dynamic>?)?['name'] as String?,
     );
   }
 
@@ -265,7 +275,16 @@ Future<({Map<String, RsvpTally> counts, Map<String, String> mine})> wallRsvp(
   if (me == null) return (counts: <String, RsvpTally>{}, mine: <String, String>{});
 
   final results = await Future.wait([
-    supabase.from('wall_rsvp_counts').select('*').limit(kPageSize),
+    // ⚠️ ORDERED, NOT JUST LIMITED. A `LIMIT` with no `ORDER BY` lets Postgres
+    // return ANY 50 rows, so on a wall with more than 50 answered posts the
+    // tallies belonged to an arbitrary subset — some visible posts showed no
+    // count at all, and counts were fetched for posts that were not on screen.
+    // Newest-first matches the page of posts the wall itself loads.
+    supabase
+        .from('wall_rsvp_counts')
+        .select('*')
+        .order('post_id', ascending: false)
+        .limit(kPageSize),
     supabase
         .from('wall_post_responses')
         .select('post_id, response')
@@ -304,7 +323,7 @@ Future<List<Map<String, dynamic>>> orgWall(OrgWallRef ref) async {
 
   final data = await supabase
       .from('wall_posts')
-      .select('*, profiles!wall_posts_posted_by_fkey(full_name, avatar_url)')
+      .select('*, profiles!wall_posts_posted_by_fkey(full_name, avatar_url), programs(name)')
       .eq('wall_type', 'org')
       .order('created_at', ascending: false)
       .limit(kPageSize);
@@ -401,9 +420,41 @@ class WallActions extends _$WallActions {
   /// 'no': "I cannot come" is something the In-Charge can plan around, and
   /// collapsing the two would turn every accidental tap into a head count.
   ///
-  /// Upsert rather than insert-then-update: the primary key is
-  /// `(post_id, user_id)`, so changing your mind is one round trip and cannot
-  /// race with itself into a duplicate-key error.
+  /// ⚠️ INSERT, THEN UPDATE ON CLASH — NOT `.upsert()`. THIS WAS BROKEN.
+  ///
+  /// Every RSVP a member tapped came back "You do not have permission to save
+  /// your answer on this wall", including the very first one on a post with no
+  /// answers at all.
+  ///
+  /// `.upsert()` compiles to `INSERT ... ON CONFLICT DO UPDATE SET post_id=…,
+  /// user_id=…, response=…` — every column of the payload, not just the one
+  /// that changes. And `99u` deliberately revoked table-wide UPDATE here,
+  /// granting back only `(response)`, so that nobody can rewrite `post_id` and
+  /// move their answer onto a different post. Two of the three columns in that
+  /// SET list are therefore forbidden, and Postgres checks column privileges
+  /// when it PLANS the statement — not when a conflict actually occurs. So the
+  /// refusal did not need an existing row. There never was a first answer.
+  ///
+  /// This is the second time this exact trap has been sprung: `prayer_log`
+  /// failed the same way with `42501` and was fixed with
+  /// `.upsert(ignoreDuplicates: true)`. That answer does not work here.
+  /// `ON CONFLICT DO NOTHING` needs no UPDATE, but it also does nothing —
+  /// changing your mind is the whole point of an RSVP, and it would have
+  /// swapped a loud failure for a silent one, which is worse.
+  ///
+  /// The rule behind both: **a plain `.upsert()` is unusable on any table
+  /// whose UPDATE privilege is restricted at all**, whether revoked outright
+  /// or narrowed to a column list. Of the nine upserts in this app, the only
+  /// two against such tables are the only two that have ever failed.
+  ///
+  /// So: insert, and fall back to updating the ONE column that may be written.
+  /// A first answer stays a single round trip; changing one costs a second.
+  /// The clash is also what makes this safe against a double tap — two inserts
+  /// race, the loser gets `23505`, and it becomes the update it meant to be.
+  ///
+  /// The SQL is right and must not be relaxed to suit the client. Granting
+  /// table-wide UPDATE back would make `.upsert()` work and would reopen
+  /// exactly the hole the column list was written to close.
   Future<void> respond({
     required String postId,
     required String? response,
@@ -417,12 +468,27 @@ class WallActions extends _$WallActions {
           .delete()
           .eq('post_id', postId)
           .eq('user_id', me);
-    } else {
-      await supabase.from('wall_post_responses').upsert({
+      ref.invalidate(wallRsvpProvider);
+      return;
+    }
+
+    try {
+      await supabase.from('wall_post_responses').insert({
         'post_id': postId,
         'user_id': me,
         'response': response,
       });
+    } catch (e) {
+      if (!isDuplicateError(e)) rethrow;
+
+      // Only `response`, and only my own row. Both halves matter: the column
+      // list is all the grant allows, and the two filters are what
+      // `wall_rsvp_update` checks.
+      await supabase
+          .from('wall_post_responses')
+          .update({'response': response})
+          .eq('post_id', postId)
+          .eq('user_id', me);
     }
     ref.invalidate(wallRsvpProvider);
   }
@@ -439,4 +505,115 @@ class WallActions extends _$WallActions {
     // one starts with none — either way the tallies on screen are stale.
     ref.invalidate(wallRsvpProvider);
   }
+}
+
+/// One circle's wall, summarised — BUILD_18 item 29.
+///
+/// A circle that has posted nothing still gets a row, with [postId] null. That
+/// is the row the Nazim is actually looking for: a wall that has been silent
+/// for a month is the finding, and a query that only returned circles WITH a
+/// post would hide exactly it.
+class CircleWallDigest {
+  final String circleId;
+  final String circleName;
+  final String? postId;
+  final String? content;
+  final String? authorName;
+  final DateTime? postedAt;
+  final int replies;
+
+  const CircleWallDigest({
+    required this.circleId,
+    required this.circleName,
+    required this.replies,
+    this.postId,
+    this.content,
+    this.authorName,
+    this.postedAt,
+  });
+
+  bool get isSilent => postId == null;
+
+  factory CircleWallDigest.fromJson(Map<String, dynamic> json) =>
+      CircleWallDigest(
+        circleId: json['circle_id'] as String,
+        circleName: json['circle_name'] as String? ?? 'Circle',
+        postId: json['post_id'] as String?,
+        content: json['content'] as String?,
+        authorName: json['author_name'] as String?,
+        postedAt: json['created_at'] == null
+            ? null
+            : DateTime.parse(json['created_at'] as String),
+        replies: (json['replies'] as num?)?.toInt() ?? 0,
+      );
+}
+
+/// Every circle's wall in one call — the Nazim's look across the org.
+///
+/// ⚠️ `circle_wall_overview()` IS SECURITY INVOKER (114 §2). It is a
+/// convenience over rows the caller may already read, not a way past RLS —
+/// which is why no role guard is needed here and why a Circle In-Charge
+/// calling it simply gets their own circle back.
+@riverpod
+Future<List<CircleWallDigest>> circleWallOverview(
+    CircleWallOverviewRef ref) async {
+  final data = await supabase.rpc('circle_wall_overview');
+  return (data as List)
+      .map((e) => CircleWallDigest.fromJson(e as Map<String, dynamic>))
+      .toList()
+    // Newest first, and the silent circles last rather than first: the Nazim
+    // opens this to read what is happening, and sorting by "nothing" would put
+    // the empty rows at the top of the screen.
+    ..sort((a, b) {
+      if (a.postedAt == null && b.postedAt == null) {
+        return a.circleName.compareTo(b.circleName);
+      }
+      if (a.postedAt == null) return 1;
+      if (b.postedAt == null) return -1;
+      return b.postedAt!.compareTo(a.postedAt!);
+    });
+}
+
+/// One person's answer to one post — BUILD_18 item 10b.
+class RsvpResponder {
+  final String userId;
+  final String name;
+  final String response;
+
+  const RsvpResponder({
+    required this.userId,
+    required this.name,
+    required this.response,
+  });
+
+  factory RsvpResponder.fromJson(Map<String, dynamic> j) => RsvpResponder(
+        userId: j['user_id'] as String,
+        name: (j['profiles'] as Map<String, dynamic>?)?['full_name'] as String?
+            ?? 'Someone',
+        response: j['response'] as String,
+      );
+}
+
+/// Who answered one post, by name.
+///
+/// ⚠️ NOT PRIVATE, AND DELIBERATELY SO. `wall_rsvp_select` (99u) is
+/// `USING (EXISTS (SELECT 1 FROM wall_posts w WHERE w.id = post_id))` — anyone
+/// who can see the post can see its answers, because an RSVP is a public
+/// commitment to the people you are meeting and seeing who else is coming is
+/// most of the point.
+///
+/// Family-scoped by post id, so opening one post's list does not hold every
+/// other post's list alive behind it.
+@riverpod
+Future<List<RsvpResponder>> rsvpResponders(
+    RsvpRespondersRef ref, String postId) async {
+  final data = await supabase
+      .from('wall_post_responses')
+      .select('user_id, response, profiles(full_name)')
+      .eq('post_id', postId);
+
+  return (data as List)
+      .map((e) => RsvpResponder.fromJson(e as Map<String, dynamic>))
+      .toList()
+    ..sort((a, b) => a.name.compareTo(b.name));
 }

@@ -6,7 +6,7 @@ part of 'finance_attention_provider.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$financeAttentionHash() => r'6771d83d17c4823e540fc4737694188fec3f87b7';
+String _$financeAttentionHash() => r'2f5928064943fd7202b786c5cbfc4a1b86619ba5';
 
 /// See also [financeAttention].
 @ProviderFor(financeAttention)

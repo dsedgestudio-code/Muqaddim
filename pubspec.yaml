@@ -57,15 +57,14 @@ dependencies:
   url_launcher: ^6.3.0
 
   # Islamic Utilities
-  flutter_qiblah: ^2.1.1
-  geolocator: ^10.1.0
+  flutter_qiblah: ^3.2.0
+  geolocator: ^14.0.2
   hijri: ^3.0.1
   adhan: ^2.0.0
 
   # CSV Export
   csv: ^6.0.0
-  path_provider: ^2.1.2
-  share_plus: ^9.0.0
+  share_plus: ^10.1.4
 
   # PDF — monthly finance report only. WRITES pdfs; this is not `pdfx` or
   # `pdf_render`, which READ them and are still ruled out (Rudad is a native
@@ -77,6 +76,19 @@ dependencies:
   hive: ^2.2.3
   hive_flutter: ^1.1.0
   connectivity_plus: ^5.0.0
+
+  # ── The adhan alarm ──────────────────────────────────────────────────────
+  #
+  # ⚠️ ADDED FOR BUILD_18 ITEM 40. Before this the app could not ring at all:
+  # the per-prayer switches wrote to Hive and NOTHING READ THEM, because there
+  # was no scheduler and no audio player in the project. The screen's own
+  # comment said so. This is the pair that makes the switch mean something.
+  #
+  # "timezone" is not optional alongside it: zonedSchedule needs a real tz
+  # database to place a prayer time correctly across a DST boundary, and
+  # Pakistan not observing DST is a fact about today, not about the library.
+  flutter_local_notifications: ^17.2.3
+  timezone: ^0.9.4
   shared_preferences: ^2.2.2
 
   # Push Notifications — handled by Supabase Realtime (supabase_flutter, above).

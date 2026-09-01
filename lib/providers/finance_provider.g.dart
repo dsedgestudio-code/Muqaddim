@@ -24,7 +24,7 @@ final monthlySummaryProvider =
 );
 
 typedef MonthlySummaryRef = AutoDisposeFutureProviderRef<MonthlySummary>;
-String _$yearFlowHash() => r'804729a983580fb6fb0bd016d205d62fa9c1230a';
+String _$yearFlowHash() => r'23183abd9ed9a9cf108b4cead1c72b0109d0edd0';
 
 /// Copied from Dart SDK
 class _SystemHash {
@@ -214,7 +214,7 @@ class _YearFlowProviderElement
   int get year => (origin as YearFlowProvider).year;
 }
 
-String _$carryForwardHash() => r'b982849e6f0bfefe3651f5b82843f360cfc5df62';
+String _$carryForwardHash() => r'6083be06ecf73ac127a4d76a8ce24c51b26189c2';
 
 /// See also [carryForward].
 @ProviderFor(carryForward)
@@ -228,7 +228,7 @@ final carryForwardProvider = AutoDisposeFutureProvider<CarryForward>.internal(
 );
 
 typedef CarryForwardRef = AutoDisposeFutureProviderRef<CarryForward>;
-String _$yearToDateHash() => r'becf6801db2944ccd41ebbd0ad5ad273a09af246';
+String _$yearToDateHash() => r'11a933984ee252ab86b393cc7ec47fd8da37cd99';
 
 /// See also [yearToDate].
 @ProviderFor(yearToDate)

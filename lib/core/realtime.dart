@@ -42,3 +42,13 @@ void refreshOnChange(
 
   ref.onDispose(() => supabase.removeChannel(channel));
 }
+
+/// `column=eq.value`, the only filter shape this app uses.
+///
+/// The long-hand constructor is four lines and reads the same every time, and
+/// a subscription quietly watching the wrong column looks exactly like one
+/// that works — nothing errors, the screen simply never updates. Naming the
+/// column once at the call site is harder to get wrong.
+PostgresChangeFilter eqFilter(String column, String value) =>
+    PostgresChangeFilter(
+        type: PostgresChangeFilterType.eq, column: column, value: value);

@@ -4,6 +4,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../core/supabase_service.dart';
 import '../models/expense.dart';
 import '../models/program.dart';
+import 'zakat_provider.dart';
 
 part 'expense_admin_provider.g.dart';
 
@@ -200,7 +201,23 @@ class ExpenseAdminActions extends _$ExpenseAdminActions {
           'notes': notes,
         })
         .select('id')
-        .single();
+        // ⚠️ maybeSingle, NOT single. `105`'s BEFORE INSERT trigger redirects a
+        // Markaz-category expense into `markaz_submissions` and returns NULL,
+        // so NO expense row is written and PostgREST returns nothing.
+        // `.single()` treats that as a fault and throws PGRST116, which would
+        // have shown the Finance Roofka an error for a save that had in fact
+        // succeeded — the same shape as the RSVP `.upsert()` bug: a database
+        // behaviour the client was never told about.
+        .maybeSingle();
+
+    if (row == null) {
+      // Redirected. There is no expense to attach splits to, and a submission
+      // to the centre is a single payment rather than something split across
+      // categories — the form disables splitting for this category.
+      ref.invalidate(markazSubmissionsProvider);
+      ref.invalidate(expensesForPeriodProvider(year, month));
+      return;
+    }
 
     await _writeSplits(row['id'] as String, splits);
     ref.invalidate(expensesForPeriodProvider(year, month));
@@ -273,4 +290,31 @@ class ExpenseAdminActions extends _$ExpenseAdminActions {
         },
     ]);
   }
+}
+
+/// Every expense Finance has flagged for the Nazim's attention.
+///
+/// ⚠️ BUILD_18 item 36 — THE FLAG WAS WRITE-ONLY. `flagged_for_nazim` is set
+/// from the expense form and the expense card, rendered on the expense detail
+/// screen, and **read by no screen the Nazim has**. So the answer to "how does
+/// the Nazim flag for the Nazim" is that they never did: Finance raises the
+/// flag, and until this provider existed nobody was on the other end of it.
+/// Built at one end and connected at neither — the same shape as the audit log
+/// that shipped on no route.
+///
+/// Unbounded is safe here and nowhere else in `expenses`: this is filtered to
+/// flagged rows, which are by nature a handful, and a Nazim with a hundred of
+/// them has a problem no pagination would fix. Ordered newest first because a
+/// flag is a request for a decision.
+@riverpod
+Future<List<Expense>> flaggedExpenses(Ref ref) async {
+  final data = await supabase
+      .from('expenses')
+      .select('*, profiles!expenses_logged_by_fkey(full_name), programs(name)')
+      .eq('flagged_for_nazim', true)
+      .order('expense_date', ascending: false)
+      .limit(200);
+  return (data as List)
+      .map((e) => Expense.fromJson(e as Map<String, dynamic>))
+      .toList();
 }

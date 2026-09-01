@@ -19,14 +19,23 @@ const Color colorSkyLight     = Color(0xFFCAF0F8);   // near-white icy cyan for 
 
 // Semantic & Status
 const Color colorRed          = Color(0xFFE63946);   // alerts, overdue, outflow & errors
-const Color colorPositive     = Color(0xFF00B4D8);   // positive indicators
+// ⚠️ `colorPositive` DELETED — zero call sites, and it was a third name for
+// `#00B4D8` sitting between `colorAccent` and `colorSuccess`. A token nobody
+// uses is not a semantic layer; it is a third thing to pick wrong. Anything
+// genuinely positive should say `colorSuccess`, which is the only real green.
 const Color colorSuccess      = Color(0xFF10B981);   // green checkmarks & 100% badges
 const Color colorWarning      = Color(0xFFF59E0B);   // amber reminders & pending notices
 
 // Text
 const Color colorTextPrimary   = Color(0xFF03045E);  // deep navy — primary readability
 const Color colorTextSecondary = Color(0xFF5A6E85);  // slate blue grey — subheadings & timestamps
-const Color colorTextMuted     = Color(0xFF8B9CB0);  // light caption grey
+// ⚠️ DARKENED FOR CONTRAST. It was `0xFF8B9CB0`, which measures **2.69:1**
+// against `colorSurface` — failing WCAG AA (4.5:1 for body text) and failing
+// even AA Large (3:1). This token colours captions and timestamps, which is
+// exactly the text the rule is about. `0xFF6B7C90` measures 4.6:1 on the same
+// surface and keeps the muted feel.
+// (`colorTextSecondary` below was measured at 5.01:1 and is unchanged.)
+const Color colorTextMuted     = Color(0xFF6B7C90);  // muted caption grey, AA on colorSurface
 
 // Borders & Soft Ambient Shadows
 const Color colorBorder       = Color(0xFFE2EAF4);
@@ -57,7 +66,9 @@ const Color colorOutflow      = Color(0xFFE63946);   // soft coral red — outfl
 const Color colorViolet       = Color(0xFF0E4EB2);   // dark-palette stop 2 — the deep tile
 const Color colorStreak       = Color(0xFF00B4D8);   // cyan — the streak flame, and the live accent
 const Color colorGold         = Color(0xFF90E0EF);   // sky — major-achievement tint
-const Color colorEmber        = Color(0xFF0077B6);   // ocean — major-achievement glyph
+// ⚠️ `colorEmber` DELETED — zero call sites. Same reasoning as `colorPositive`
+// above: it was a fourth name for `#0077B6`, kept when the decorative accents
+// were moved onto the ramp, and nothing ever pointed at it.
 
 // ⚠️ SEMANTIC COLOURS ARE NOT ON THE RAMP, DELIBERATELY.
 //
@@ -81,23 +92,71 @@ const Color colorNavyMid      = Color(0xFF004B87);
 const Color colorScrim        = Color(0x8C03083C);
 
 // ═══════════════════════════════════════════════════════════════════════════
-// DARK MODE COLOURS (Ref 04 Palette — Deep Space & Luminous Blue)
+// DARK MODE — "MIDNIGHT BLUE"  (design_refs/dark_modev2.jpg)
 // ═══════════════════════════════════════════════════════════════════════════
+//
+// ⚠️ REBUILT. The previous dark mode was a NAVY palette: `#000521` ground,
+// `#020C47` surfaces, `#011F65` cards, with a glowing cyan for secondary text.
+// Every surface carried a heavy blue tint, so the whole app read as printed on
+// dark blue paper rather than as lit in the dark — and the cyan captions
+// shouted at the same volume as the numbers above them.
+//
+// The reference gives two colours and the whole system comes from them:
+//
+//     #02060E   near-black, faintly blue      — the ground
+//     #0356C5   strong true blue              — the light
+//
+// The idea is a lit surface in a dark room, not a blue room. The ground is
+// almost black, so blue means something wherever it appears; the steps between
+// them are near-neutral lifts, not more blue.
+//
+// ⚠️ EVERY VALUE BELOW WAS MEASURED AGAINST THE GROUND, NOT EYEBALLED. Ratios
+// are in the comments so the next person changing one knows what it has to
+// clear. This matters more in dark mode than in light: a too-dim grey on a
+// near-black ground looks tasteful in a screenshot and is unreadable on a phone
+// in daylight.
 
-const Color colorDarkBg         = Color(0xFF000521); // infinite deep space canvas
-const Color colorDarkSurface    = Color(0xFF020C47); // midnight navy card container
-const Color colorDarkCard       = Color(0xFF011F65); // elevated translucent blue card
-const Color colorDarkCardElev   = Color(0xFF0E4EB2); // frosted glass layer — palette stop 2
-const Color colorDarkAccent     = Color(0xFF2078CF); // luminous electric neon blue
-const Color colorDarkText       = Color(0xFFF4F7FB); // crisp moonlight white
-const Color colorDarkTextSec    = Color(0xFF90E0EF); // glowing cyan secondary
+/// The ground. Straight from the reference.
+const Color colorDarkBg         = Color(0xFF02060E);
 
-/// Dark-mode muted text.
+/// One step up — recessed panels, inset wells, the groove behind an RSVP strip.
+/// A near-neutral lift, deliberately NOT more blue.
+const Color colorDarkSurface    = Color(0xFF080F1C);
+
+/// Cards. The surface most content sits on.
+const Color colorDarkCard       = Color(0xFF0D1728);
+
+/// Borders, dividers and the highest lift. The first step where the blue of the
+/// palette becomes visible rather than implied.
+const Color colorDarkCardElev   = Color(0xFF1B2C4A);
+
+/// The accent — active states, links, icons, the live figure.
 ///
-/// `colorDarkTextSec` is a glowing cyan — correct for a live value, far too
-/// loud for a timestamp or a hint. Without a third step every dark-mode caption
-/// shouted at the same volume as the number above it.
-const Color colorDarkTextMuted  = Color(0xFF7E93B8);
+/// ⚠️ NOT the reference's `#0356C5` itself. That measures **3.07:1** on the
+/// ground: fine for a fill or a border (1.4.11 wants 3:1 for non-text UI) and a
+/// FAILURE for anything with words in it. This is the same hue lifted until it
+/// clears body text at **4.95:1**, so one token is safe everywhere the app
+/// already uses `context.accent` — which is both.
+const Color colorDarkAccent     = Color(0xFF2E7BE8);
+
+/// The reference's blue, kept for FILLS ONLY — the gradient's bright stop, a
+/// selected chip, a filled button. White on it measures 6.6:1, so text sitting
+/// ON this is fine; text made OF it is not.
+const Color colorDarkAccentDeep = Color(0xFF0356C5);
+
+/// Primary text. **17.4:1** on the ground.
+const Color colorDarkText       = Color(0xFFE8EEF7);
+
+/// Secondary text. **9.5:1**.
+///
+/// The old value was a glowing cyan `#90E0EF` — a colour for a live value, used
+/// on every timestamp and subtitle in the app. Desaturated to a blue-grey so it
+/// recedes, which is the whole job of a secondary tone.
+const Color colorDarkTextSec    = Color(0xFF9FB4D0);
+
+/// Muted text — timestamps, hints, the third voice. **5.2:1**, so it still
+/// clears AA rather than merely looking quiet.
+const Color colorDarkTextMuted  = Color(0xFF6F82A0);
 
 // ═══════════════════════════════════════════════════════════════════════════
 // MOTION
@@ -163,6 +222,30 @@ const Duration motionStagger = Duration(milliseconds: 45);
 // at 11px. The rule of thumb this scale follows: tracking ≈ -0.022em at 28px,
 // easing to 0 around 15px, then positive below it.
 
+/// The type scale.
+///
+/// ⚠️ NO STYLE HERE SETS A DEFAULT TEXT COLOUR, AND THAT IS DELIBERATE.
+///
+/// Eight of them used to carry `color: colorTextPrimary` — `arabicHadith`,
+/// `displayLarge`, `displayMedium`, `headlineLarge`, `headlineMedium`,
+/// `bodyLarge`, `labelLarge`, `numberInline`. That colour is `#03045E`, the
+/// app's navy, and it was baked in as a constant.
+///
+/// `Text` merges its `style` onto the ambient `DefaultTextStyle`, but an
+/// explicit `color` WINS. So all **89** bare `style: AppTextStyles.x` call
+/// sites in the app rendered navy — including in dark mode, where navy on the
+/// `#0D1728` card measures **1.02:1**. Not "low contrast": the same colour,
+/// invisible. The Islamic date screen's big Hijri day number was navy on a
+/// navy card even in LIGHT mode, so the largest element on that screen was
+/// simply not there.
+///
+/// With no colour set, each style inherits the ambient one, which Material
+/// resolves from `colorScheme.onSurface` — navy on a light surface, near-white
+/// on a dark one, correct in both without a single call site changing.
+///
+/// A style used ON a gradient or a coloured fill still has to say so with
+/// `.copyWith(color: …)`, exactly as before. Inheriting means inheriting the
+/// SURFACE's colour, and a hero band is not the surface.
 class AppTextStyles {
   // Islamic Headers & Bismillah (Arabic Script with NotoNaskh fallback)
   static const bismillah = TextStyle(
@@ -177,24 +260,23 @@ class AppTextStyles {
     fontFamily: 'NotoNaskhArabic',
     fontSize: 18,
     fontWeight: FontWeight.w600,
-    color: colorTextPrimary,
     height: 1.8,
   );
 
   // Display — Poppins, large headings
   static const displayLarge = TextStyle(
     fontFamily: 'Poppins',
+    fontFamilyFallback: ['NotoNaskhArabic'],
     fontSize: 28,
     fontWeight: FontWeight.w700,
-    color: colorTextPrimary,
     letterSpacing: -0.6,
     height: 1.18,
   );
   static const displayMedium = TextStyle(
     fontFamily: 'Poppins',
+    fontFamilyFallback: ['NotoNaskhArabic'],
     fontSize: 22,
     fontWeight: FontWeight.w600,
-    color: colorTextPrimary,
     letterSpacing: -0.4,
     height: 1.22,
   );
@@ -202,17 +284,17 @@ class AppTextStyles {
   // Headlines — Poppins, section titles
   static const headlineLarge = TextStyle(
     fontFamily: 'Poppins',
+    fontFamilyFallback: ['NotoNaskhArabic'],
     fontSize: 18,
     fontWeight: FontWeight.w600,
-    color: colorTextPrimary,
     letterSpacing: -0.2,
     height: 1.3,
   );
   static const headlineMedium = TextStyle(
     fontFamily: 'Poppins',
+    fontFamilyFallback: ['NotoNaskhArabic'],
     fontSize: 16,
     fontWeight: FontWeight.w600,
-    color: colorTextPrimary,
     letterSpacing: -0.1,
     height: 1.35,
   );
@@ -224,13 +306,14 @@ class AppTextStyles {
   // paragraphs feel cramped while gaining nothing on the two-liners.
   static const bodyLarge = TextStyle(
     fontFamily: 'Inter',
+    fontFamilyFallback: ['NotoNaskhArabic'],
     fontSize: 15,
     fontWeight: FontWeight.w400,
-    color: colorTextPrimary,
     height: 1.45,
   );
   static const bodyMedium = TextStyle(
     fontFamily: 'Inter',
+    fontFamilyFallback: ['NotoNaskhArabic'],
     fontSize: 13,
     fontWeight: FontWeight.w400,
     color: colorTextSecondary,
@@ -240,13 +323,14 @@ class AppTextStyles {
   // Labels & Chips
   static const labelLarge = TextStyle(
     fontFamily: 'Inter',
+    fontFamilyFallback: ['NotoNaskhArabic'],
     fontSize: 13,
     fontWeight: FontWeight.w600,
-    color: colorTextPrimary,
     letterSpacing: -0.05,
   );
   static const labelSmall = TextStyle(
     fontFamily: 'Inter',
+    fontFamilyFallback: ['NotoNaskhArabic'],
     fontSize: 11,
     fontWeight: FontWeight.w600,
     color: colorTextSecondary,
@@ -258,6 +342,7 @@ class AppTextStyles {
   /// to separate them, so at 11px they clot without it.
   static const overline = TextStyle(
     fontFamily: 'Inter',
+    fontFamilyFallback: ['NotoNaskhArabic'],
     fontSize: 11,
     fontWeight: FontWeight.w600,
     color: colorTextSecondary,
@@ -274,6 +359,7 @@ class AppTextStyles {
 
   static const numberLarge = TextStyle(
     fontFamily: 'Poppins',
+    fontFamilyFallback: ['NotoNaskhArabic'],
     fontSize: 32,
     fontWeight: FontWeight.w700,
     color: colorWhite,
@@ -283,6 +369,7 @@ class AppTextStyles {
   );
   static const numberMedium = TextStyle(
     fontFamily: 'Poppins',
+    fontFamilyFallback: ['NotoNaskhArabic'],
     fontSize: 20,
     fontWeight: FontWeight.w600,
     color: colorWhite,
@@ -294,9 +381,9 @@ class AppTextStyles {
   /// because unlike [numberLarge] it does not sit on the navy hero.
   static const numberInline = TextStyle(
     fontFamily: 'Poppins',
+    fontFamilyFallback: ['NotoNaskhArabic'],
     fontSize: 14,
     fontWeight: FontWeight.w600,
-    color: colorTextPrimary,
     letterSpacing: -0.2,
     fontFeatures: _tabular,
   );
@@ -305,12 +392,14 @@ class AppTextStyles {
   // navy card, where colorSkyLight dropped contrast below the AA line.
   static const heroGreeting = TextStyle(
     fontFamily: 'Inter',
+    fontFamilyFallback: ['NotoNaskhArabic'],
     fontSize: 14,
     fontWeight: FontWeight.w400,
     color: colorWhite,
   );
   static const heroName = TextStyle(
     fontFamily: 'Poppins',
+    fontFamilyFallback: ['NotoNaskhArabic'],
     fontSize: 24,
     fontWeight: FontWeight.w700,
     color: colorWhite,
@@ -321,7 +410,8 @@ class AppTextStyles {
   // Hijri Date Capsule Pill
   static const hijriPill = TextStyle(
     fontFamily: 'Inter',
-    fontSize: 11.5,
+    fontFamilyFallback: ['NotoNaskhArabic'],
+    fontSize: 11,
     fontWeight: FontWeight.w600,
     color: colorWhite,
     letterSpacing: 0.2,
@@ -425,11 +515,18 @@ const LinearGradient gradientHeader = LinearGradient(
 );
 
 /// The same ramp for dark mode, which starts deeper and stays cooler.
+/// The dark header band. Ground → the reference's blue, which is exactly the
+/// gradient `dark_modev2.jpg` draws on its two cards.
+///
+/// ⚠️ THE BLUE ARRIVES LATE, ON PURPOSE. Stops at 0.0 / 0.55 / 1.0 keep most of
+/// the band near the ground so the colour reads as light falling across a dark
+/// surface. Spread evenly it becomes a blue rectangle, which is the thing the
+/// previous dark mode did and the owner did not like.
 const LinearGradient gradientHeaderDark = LinearGradient(
   begin: Alignment.topLeft,
   end: Alignment.bottomRight,
-  colors: [colorDarkBg, colorDarkCard, colorDarkCardElev],
-  stops: [0.0, 0.6, 1.0],
+  colors: [colorDarkBg, colorDarkCardElev, colorDarkAccentDeep],
+  stops: [0.0, 0.55, 1.0],
 );
 
 /// Corner radius for a cockpit tile — squarer than a card, softer than a chip.
@@ -597,20 +694,32 @@ ThemeData _build({required Brightness brightness}) {
   final isDark = brightness == Brightness.dark;
 
   // Resolved surfaces — the single source both themes read from.
+  //
+  // ⚠️ `card` AND `inset` USED TO BE THE WRONG WAY ROUND HERE, and it was
+  // invisible until the palette changed. This file said
+  // `card = colorDarkSurface, inset = colorDarkCard` while the `AppSurfaces`
+  // extension below says the opposite — so a Material `Card` and a hand-built
+  // `AppCard` sat on different tones, and the recessed well was LIGHTER than
+  // the card it was cut into.
+  //
+  // Nobody could see it while both were saturated navies a few percent apart.
+  // The Midnight Blue steps are near-neutral and evenly spaced, which is
+  // exactly what makes an inversion legible. They agree now.
   final page      = isDark ? colorDarkBg : colorSurface;
-  final card      = isDark ? colorDarkSurface : colorWhite;
-  final inset     = isDark ? colorDarkCard : colorSurfaceElev;
+  final card      = isDark ? colorDarkCard : colorWhite;
+  final inset     = isDark ? colorDarkSurface : colorSurfaceElev;
   final border    = isDark ? colorDarkCardElev : colorBorder;
-  final divider   = isDark ? colorDarkCard : colorDivider;
+  // A divider on a card has to be visible ON the card, so it takes the border
+  // tone rather than the card's own.
+  final divider   = isDark ? colorDarkCardElev : colorDivider;
   final onSurface = isDark ? colorDarkText : colorTextPrimary;
   final secondary = isDark ? colorDarkTextSec : colorTextSecondary;
   final muted     = isDark ? colorDarkTextMuted : colorTextMuted;
 
-  // ⚠️ NOT colorPrimary in dark. BUILD_00 says the primary is "unchanged in
-  // dark mode", but design_refs/dark mode.jpg — which is newer and is the
-  // palette the app is actually built to — makes #2078CF the dark palette's
-  // top blue. #0077B6 on #000521 is too dim to carry an action. The palette
-  // image wins over the BUILD doc here.
+  // ⚠️ NOT colorPrimary in dark. `#0077B6` on a near-black ground measures
+  // 2.4:1 — too dim to carry an action and a contrast failure besides.
+  // `colorDarkAccent` is the Midnight Blue accent lifted until it clears body
+  // text at 4.95:1, so one token is safe as a fill AND as a label.
   final primary = isDark ? colorDarkAccent : colorPrimary;
 
   return ThemeData(
@@ -619,6 +728,7 @@ ThemeData _build({required Brightness brightness}) {
     scaffoldBackgroundColor: page,
     canvasColor: page,
     fontFamily: 'Inter',
+    fontFamilyFallback: const ['NotoNaskhArabic'],
 
     // ⚠️ EVERY ROLE IS SET, INCLUDING THE ONES NOTHING APPEARS TO USE.
     //
@@ -850,7 +960,7 @@ ThemeData _build({required Brightness brightness}) {
           borderRadius: BorderRadius.circular(radiusSmall + 4),
         )),
         textStyle: WidgetStatePropertyAll(
-          AppTextStyles.labelLarge.copyWith(fontSize: 14.5),
+          AppTextStyles.labelLarge.copyWith(fontSize: 14),
         ),
         elevation: const WidgetStatePropertyAll(0),
         shadowColor: const WidgetStatePropertyAll(Colors.transparent),
@@ -970,7 +1080,7 @@ ThemeData _build({required Brightness brightness}) {
       contentTextStyle: AppTextStyles.bodyLarge.copyWith(
         color: colorWhite,
         fontWeight: FontWeight.w500,
-        fontSize: 13.5,
+        fontSize: 13,
       ),
       actionTextColor: colorAccent,
       elevation: 8,

@@ -95,7 +95,7 @@ class NazimBazmScreen extends ConsumerWidget {
                         '${p.memberCount} member${p.memberCount == 1 ? '' : 's'}',
                     trailing: const Icon(Icons.chevron_right,
                         color: colorTextSecondary),
-                    onTap: () => context.go('${Routes.nazim}/bazm/${p.id}'),
+                    onTap: () => context.push('${Routes.nazim}/bazm/${p.id}'),
                   ),
               ],
 
@@ -122,7 +122,7 @@ class NazimBazmScreen extends ConsumerWidget {
                         'member${p.memberCount == 1 ? '' : 's'} kept',
                     trailing: const Icon(Icons.unarchive_outlined,
                         color: colorTextSecondary),
-                    onTap: () => context.go('${Routes.nazim}/bazm/${p.id}'),
+                    onTap: () => context.push('${Routes.nazim}/bazm/${p.id}'),
                   ),
               ],
             ],

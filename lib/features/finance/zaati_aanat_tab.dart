@@ -43,8 +43,8 @@ class _ZaatiAanatTabState extends ConsumerState<ZaatiAanatTab> {
     // Same two-role situation as aanat_tab: the Nazim sees this embedded in
     // their read-only overlay, and the router guard refuses them /finance.
     // Hide the action rather than offer a trapdoor. See the note there.
-    //  is the signal the screen already had for exactly this — the
-    // Nazim overlay constructs these tabs with . Using it here
+    // `readOnly` is the signal the screen already had for exactly this — the
+    // Nazim overlay constructs these tabs with `readOnly: true`. Using it here
     // rather than re-deriving the role keeps one source of truth.
     final canManage = !widget.readOnly;
 
@@ -62,7 +62,7 @@ class _ZaatiAanatTabState extends ConsumerState<ZaatiAanatTab> {
               if (canManage)
                 TextButton.icon(
                   onPressed: () =>
-                      context.go('${Routes.finance}/collection/members'),
+                      context.push('${Routes.finance}/collection/members'),
                   icon: const Icon(Icons.group_outlined, size: 18),
                   label: const Text('Manage Members'),
                 ),
@@ -90,7 +90,7 @@ class _ZaatiAanatTabState extends ConsumerState<ZaatiAanatTab> {
                             label: 'Manage Members',
                             icon: Icons.group_outlined,
                             onPressed: () => context
-                                .go('${Routes.finance}/collection/members'),
+                                .push('${Routes.finance}/collection/members'),
                           ),
                         )
                       : null,

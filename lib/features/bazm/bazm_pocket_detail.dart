@@ -6,13 +6,13 @@ import '../../app/router.dart';
 import '../../app/theme.dart';
 import '../../widgets/app_header.dart';
 import '../../widgets/icon_medallion.dart';
+import '../../core/paged.dart';
 import '../../core/supabase_service.dart';
 import '../../models/org_member.dart';
 import '../../providers/bazm_provider.dart';
 import '../../providers/circles_provider.dart';
 import '../../providers/members_provider.dart';
 import '../../providers/pockets_provider.dart';
-import '../../providers/programs_provider.dart';
 import '../../providers/promotions_provider.dart';
 import '../../providers/titles_provider.dart';
 import '../../widgets/app_card.dart';
@@ -22,6 +22,7 @@ import '../../widgets/shimmer_list.dart';
 import '../../widgets/streak_badge.dart';
 import '../../providers/wall_provider.dart';
 import '../../widgets/wall_post_card.dart';
+import '../shared/program_period_screen.dart';
 import '../shared/rename_pocket.dart';
 
 /// One pocket, with everything the Bazm In-Charge manages for it.
@@ -37,9 +38,9 @@ class BazmPocketDetail extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final pocket = (ref.watch(pocketsNotifierProvider).valueOrNull ?? const [])
-        .where((p) => p.id == pocketId)
-        .firstOrNull;
+    // One row, asked for as one row — see `pocketById`. This scanned the whole
+    // org's pocket list for a primary key.
+    final pocket = ref.watch(pocketByIdProvider(pocketId)).valueOrNull;
 
     return DefaultTabController(
       length: 4,
@@ -69,7 +70,7 @@ class BazmPocketDetail extends ConsumerWidget {
         ),
         floatingActionButton: FloatingActionButton.extended(
           onPressed: () =>
-              context.go('${Routes.bazm}/members/add?pocket=$pocketId'),
+              context.push('${Routes.bazm}/members/add?pocket=$pocketId'),
           icon: const Icon(Icons.person_add_alt),
           label: const Text('Add Member'),
         ),
@@ -424,43 +425,22 @@ Future<void> _proposePromotion(
   }
 }
 
-class _ProgramsTab extends ConsumerWidget {
+/// This pocket's programmes, a month at a time.
+///
+/// ⚠️ THIS LOADED THE POCKET'S ENTIRE HISTORY into one scrolling list — the
+/// pattern `paged.dart` calls a correctness bug, since `programs` is a ledger
+/// PostgREST truncates at 1000 rows without saying so. It was also the worse
+/// reading experience: a pocket two years in is a wall of undifferentiated
+/// cards, and "what did we do last Ramadan" means scrolling for it.
+///
+/// The tab IS the browser now — no push, no second header over the tab bar.
+class _ProgramsTab extends StatelessWidget {
   final String pocketId;
   const _ProgramsTab({required this.pocketId});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final programsAsync = ref.watch(pocketProgramsProvider(pocketId));
-
-    return programsAsync.when(
-      loading: () => const ShimmerList(),
-      error: (e, _) => ErrorState.fromError(
-          e, () => ref.invalidate(pocketProgramsProvider(pocketId))),
-      data: (programs) {
-        if (programs.isEmpty) {
-          return const EmptyState(
-            illustration: EmptyStateArt.programs,
-            title: 'Nothing logged',
-            subtitle: 'The Pocket In-Charge logs programs as they happen.',
-          );
-        }
-
-        return ListView.builder(
-          padding: const EdgeInsets.only(top: spaceSmall, bottom: 96),
-          itemCount: programs.length,
-          itemBuilder: (_, i) {
-            final p = programs[i];
-            return AppCard(
-              title: p.name,
-              subtitle: '${p.heldOn.day}/${p.heldOn.month}/${p.heldOn.year}'
-                  '  ·  by ${p.loggedByName}',
-              trailingText: '${p.attendance}',
-            );
-          },
-        );
-      },
-    );
-  }
+  Widget build(BuildContext context) =>
+      ProgramPeriodView(pocketId: pocketId);
 }
 
 /// Read-only view of the pocket's wall.
@@ -530,7 +510,7 @@ class _ExpensesTab extends ConsumerWidget {
                 '${e.expenseDate.day}/${e.expenseDate.month}  ·  by ${e.loggedByName}',
             trailingText: e.amount.toStringAsFixed(0),
             isAlert: true,
-            onTap: () => context.go('${Routes.bazm}/expenses'),
+            onTap: () => context.push('${Routes.bazm}/expenses'),
           ),
       ],
     );
@@ -538,13 +518,33 @@ class _ExpensesTab extends ConsumerWidget {
 }
 
 /// Posts on one pocket's wall.
+///
+/// ⚠️ THIS TAB WAS BROKEN, AND NOTHING SAID SO.
+///
+/// The embed was a bare `profiles(...)`, which is the query shape `99u` made
+/// ambiguous: `wall_post_responses` holds a foreign key to BOTH `wall_posts`
+/// and `profiles`, and its primary key is exactly those two columns, so
+/// PostgREST reads it as a many-to-many bridge and refuses the whole request
+/// with `PGRST201` rather than guessing which path was meant.
+///
+/// Every other wall query in the app was hinted when that bug was found. This
+/// one was missed because it lives in a screen file instead of
+/// `wall_provider.dart`, so a search of the provider turned it up empty — and
+/// the Bazm In-Charge's wall tab has been showing "That did not load" ever
+/// since, for a reason nothing on screen could explain.
+///
+/// `test/providers/embed_ambiguity_test.dart` now fails on any unhinted embed
+/// that PostgREST could read two ways, wherever it is written.
 final pocketWallProvider = FutureProvider.family<
     List<Map<String, dynamic>>, String>((ref, pocketId) async {
   final data = await supabase
       .from('wall_posts')
-      .select('*, profiles(full_name, avatar_url)')
+      .select('*, profiles!wall_posts_posted_by_fkey(full_name, avatar_url), programs(name)')
       .eq('wall_type', 'pocket')
       .eq('pocket_id', pocketId)
-      .order('created_at', ascending: false);
+      .order('created_at', ascending: false)
+      // Ledger, not roster — bounded so it cannot silently truncate at 1000,
+      // matching every other wall query.
+      .limit(kPageSize);
   return (data as List).cast<Map<String, dynamic>>();
 });

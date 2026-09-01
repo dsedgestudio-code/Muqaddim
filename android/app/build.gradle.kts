@@ -13,6 +13,17 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+
+        // ⚠️ REQUIRED BY flutter_local_notifications 17+, AND THE BUILD FAILS
+        // WITHOUT IT WITH AN ERROR THAT NAMES NEITHER.
+        //
+        // The plugin's scheduling code uses `java.time`, which does not exist
+        // below API 26. Desugaring back-ports it. Leave this off and the app
+        // compiles until the linker reaches the plugin, then dies with a
+        // "Default interface methods are only supported starting with Android
+        // N" or a missing `java.time.*` class — neither of which mentions
+        // notifications, desugaring, or this file.
+        isCoreLibraryDesugaringEnabled = true
     }
 
     kotlinOptions {
@@ -41,4 +52,10 @@ android {
 
 flutter {
     source = "../.."
+}
+
+dependencies {
+    // The other half of `isCoreLibraryDesugaringEnabled` above. Both or
+    // neither — the flag alone is a build error.
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
 }

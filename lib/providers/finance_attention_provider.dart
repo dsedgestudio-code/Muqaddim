@@ -62,10 +62,26 @@ Future<List<AttentionItem>> financeAttention(Ref ref) async {
   final year = now.year;
   final month = now.month;
 
-  final checks = await ref.watch(preCloseChecksProvider(year, month).future);
-  final closed = await ref.watch(isMonthClosedProvider(year, month).future);
-  final budgets = await ref.watch(budgetsForMonthProvider(year, month).future);
-  final rate = await ref.watch(aanatRateProvider.future);
+  // ⚠️ FOUR ROUND TRIPS, IN PARALLEL. These were four `await`s on consecutive
+  // lines, so the dashboard paid for them one after another — and the first of
+  // them, `preCloseChecks`, was itself four serial round trips, which made the
+  // Finance dashboard's cold open a chain of seven waits deep for four answers
+  // that have nothing to do with each other.
+  //
+  // Nothing here reads anything above it. The record's `.wait` starts all four
+  // at once and costs the slowest rather than the sum, and unlike four bare
+  // futures awaited in turn it still collects the errors of the ones that were
+  // not reached first.
+  //
+  // Every `ref.watch` is called synchronously before the await, which is what
+  // keeps Riverpod's dependency tracking intact — moving one inside the await
+  // would silently stop this provider rebuilding when that one changes.
+  final (checks, closed, budgets, rate) = await (
+    ref.watch(preCloseChecksProvider(year, month).future),
+    ref.watch(isMonthClosedProvider(year, month).future),
+    ref.watch(budgetsForMonthProvider(year, month).future),
+    ref.watch(aanatRateProvider.future),
+  ).wait;
 
   final items = <AttentionItem>[];
 

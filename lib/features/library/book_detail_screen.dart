@@ -4,6 +4,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../app/theme.dart';
+import '../../core/book_download.dart';
 import '../../models/book.dart';
 import '../../providers/library_provider.dart';
 import '../../widgets/app_header.dart';
@@ -146,6 +147,11 @@ class _BookDetailScreenState extends ConsumerState<BookDetailScreen> {
                               label: const Text('Read'),
                             ),
                             OutlinedButton.icon(
+                              onPressed: () => _downloadPdf(book),
+                              icon: const Icon(Icons.download_rounded, size: 18),
+                              label: const Text('Download'),
+                            ),
+                            OutlinedButton.icon(
                               onPressed: () => _sharePdf(book),
                               icon: const Icon(Icons.ios_share, size: 18),
                               label: const Text('Send'),
@@ -240,6 +246,28 @@ class _BookDetailScreenState extends ConsumerState<BookDetailScreen> {
       content: const Text('Nothing on this device opens PDFs. Sending it '
           'instead.'),
       action: SnackBarAction(label: 'Send', onPressed: () => _sharePdf(book)),
+    ));
+  }
+
+  /// Keep the file, rather than read it in place.
+  ///
+  /// The catalogue offers this to every reader, so the librarian's own screen
+  /// has to behave the same way — a book that downloads for a member and only
+  /// previews for the person who added it is the kind of split that makes
+  /// someone doubt their own testing.
+  Future<void> _downloadPdf(Book book) async {
+    final url = book.pdfUrl;
+    if (url == null) return;
+
+    final ok = await launchUrl(bookDownloadUri(url, book.title),
+        mode: LaunchMode.externalApplication);
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(ok
+          ? 'Saving ${downloadFileName(book.title)} to your downloads.'
+          : 'Nothing on this device can open that file.'),
+      backgroundColor: ok ? null : colorRed,
     ));
   }
 

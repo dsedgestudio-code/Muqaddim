@@ -413,14 +413,14 @@ class _YearlyCard extends StatelessWidget {
           children: [
             Text('All 12 months filed',
                 style: AppTextStyles.headlineMedium
-                    .copyWith(color: colorNavy)),
+                    .copyWith(color: context.textPrimary)),
             const SizedBox(height: spaceMicro),
             Text(
               existing == null
                   ? 'The yearly report starts as a roll-up of the twelve. '
                       'Review it before filing.'
                   : 'A draft yearly report is waiting. Reopen it to finish.',
-              style: AppTextStyles.bodyMedium.copyWith(color: colorNavy),
+              style: AppTextStyles.bodyMedium.copyWith(color: context.textPrimary),
             ),
             const SizedBox(height: spaceMedium),
             PrimaryButton(

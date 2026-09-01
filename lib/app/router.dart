@@ -33,14 +33,18 @@ import '../features/nazim/nazim_bazm_screen.dart';
 import '../features/nazim/nazim_circles_screen.dart';
 import '../features/nazim/nazim_dashboard.dart';
 import '../features/nazim/nazim_members_screen.dart';
+import '../features/nazim/circle_walls_screen.dart';
+import '../features/nazim/flagged_expenses_screen.dart';
 import '../features/nazim/nazim_more_screen.dart';
 import '../features/nazim/nazim_programs_screen.dart';
+import '../features/nazim/nazim_statements_screen.dart';
 import '../features/nazim/nazim_wall_screen.dart';
 import '../features/nazim/pocket_detail_screen.dart';
 import '../features/finance/collection_screen.dart';
 import '../features/finance/expense_detail_screen.dart';
 import '../features/finance/finance_breakdown_screen.dart';
 import '../features/finance/finance_budgets_screen.dart';
+import '../features/finance/finance_charts_screen.dart';
 import '../features/finance/finance_statement_screen.dart';
 import '../features/finance/muawein_history_screen.dart';
 import '../features/finance/finance_dashboard.dart';
@@ -54,7 +58,9 @@ import '../features/library/book_detail_screen.dart';
 import '../features/library/books_screen.dart';
 import '../features/library/library_dashboard.dart';
 import '../features/library/library_more_screen.dart';
+import '../features/library/book_requests_screen.dart';
 import '../features/library/loans_screen.dart';
+import '../features/library/stock_screen.dart';
 import '../features/member/member_honours_screen.dart';
 import '../features/member/member_dashboard.dart';
 import '../features/member/member_more_screen.dart';
@@ -74,11 +80,14 @@ import '../features/rudad/rudad_screen.dart';
 import '../features/shared/role_placeholder_screen.dart';
 import '../features/shared/my_budget_screen.dart';
 import '../features/shared/search_screen.dart';
+import '../features/splash/splash_screen.dart';
 import '../features/shared/tasks_screen.dart';
 import '../features/utilities/islamic_date_screen.dart';
 import '../features/utilities/prayer_times_screen.dart';
 import '../features/utilities/qibla_screen.dart';
 import '../features/utilities/utilities_screen.dart';
+import '../features/guest/guest_dashboard.dart';
+import '../features/shared/catalogue_screen.dart';
 import '../features/waiting/waiting_dashboard.dart';
 import '../models/profile.dart';
 import '../providers/auth_provider.dart';
@@ -88,9 +97,16 @@ part 'router.g.dart';
 /// Route roots, one per role. Also the guard boundary: a signed-in user may
 /// only enter their own root plus the shared routes in [_sharedPrefixes].
 abstract final class Routes {
+  /// The first two and a half seconds — S1.1. Held by the guard until the
+  /// animation finishes, then unreachable for the rest of the process.
+  static const splash = '/splash';
+
   static const login = '/login';
   static const onboarding = '/onboarding';
   static const waiting = '/waiting';
+
+  /// The guest's home. Signed up, no circle wanted, never asked for one.
+  static const guest   = '/guest';
 
   static const nazim = '/nazim';
   static const circle = '/circle';
@@ -104,6 +120,9 @@ abstract final class Routes {
   static const search = '/search';
   static const tasks = '/tasks';
 
+  /// The catalogue, shared by every signed-in person. 103 opened it.
+  static const books = '/books';
+
   /// Your own profile. Shared, not under `/member`.
   ///
   /// It lived at `/member/profile`, which made it unreachable for anybody whose
@@ -113,12 +132,21 @@ abstract final class Routes {
   /// is not a member-role capability; `profiles` grants exactly
   /// `(full_name, phone, avatar_url)` on your own row and nothing else.
   static const profile = '/profile';
+
+  /// Your own honours. Shared, and NOT under `/member` — SUGGESTIONS S9.2.
+  ///
+  /// A Circle In-Charge attends the programmes they run and earns the same
+  /// badges for it, but `/member/honours` was refused to them by the guard, so
+  /// the only role that could see its own record was the one without a
+  /// responsibility. Everything on the screen is the viewer's own.
+  static const honours = '/honours';
 }
 
 /// Reachable by any signed-in user regardless of role.
 const _sharedPrefixes = <String>[
   Routes.utilities,
   Routes.waiting,
+  Routes.guest,
   Routes.profile,
   // BUILD_16 §1. Shared because every role searches, and safe because the
   // search providers scope their own results by role — see search_provider.
@@ -126,6 +154,10 @@ const _sharedPrefixes = <String>[
   // BUILD_16 §4. Shared for the same reason: `tasks_select` scopes what comes
   // back, so a member reaching this path sees only their own.
   Routes.tasks,
+  // 103 — a book is not a privilege of membership.
+  Routes.books,
+  // S9.2 — your own badges are yours whatever you hold.
+  Routes.honours,
 ];
 
 /// Where a profile belongs.
@@ -140,6 +172,15 @@ String dashboardFor(Profile profile) {
   if (profile.isPocketIncharge) return Routes.pocket;
   if (profile.isFinanceRoofka) return Routes.finance;
   if (profile.isLibraryRoofka) return Routes.library;
+
+  // ⚠️ GUEST IS TESTED BEFORE THE UNPLACED CHECK, AND MUST STAY THERE.
+  //
+  // A guest has no circle and no pocket by definition, so the check below
+  // would park every one of them on the waiting screen — waiting for an
+  // approval of a request they deliberately never made, forever. This is the
+  // same shape as the bug that stranded approved members on `/waiting`, and it
+  // would be permanent rather than temporary.
+  if (profile.isGuest) return Routes.guest;
 
   // ⚠️ NOT YET PLACED → THE WAITING SCREEN, and the reasoning has moved twice.
   //
@@ -205,11 +246,33 @@ GoRouter router(RouterRef ref) {
   ref.onDispose(refresh.dispose);
 
   return GoRouter(
-    initialLocation: Routes.login,
+    initialLocation: Routes.splash,
     refreshListenable: refresh,
     debugLogDiagnostics: kDebugMode,
 
     redirect: (context, state) {
+      final loc0 = state.matchedLocation;
+
+      // ⚠️ THE SPLASH GATE COMES FIRST — SUGGESTIONS S1.1.
+      //
+      // While it has not played, every route is held at `/splash`. Reading the
+      // flag here rather than navigating from inside the splash screen keeps
+      // every routing decision in this one function — a screen that pushes
+      // itself onward is the one that fights this guard on a cold start from a
+      // notification or a deep link.
+      //
+      // `splashCompleteProvider` is `keepAlive`, so this is true for the rest
+      // of the process once the animation finishes and the gate costs nothing
+      // on every later redirect.
+      if (!ref.read(splashCompleteProvider)) {
+        return loc0 == Routes.splash ? null : Routes.splash;
+      }
+      // Played already: nobody has any business sitting on it.
+      if (loc0 == Routes.splash) {
+        final p = ref.read(currentProfileProvider).valueOrNull;
+        return p == null ? Routes.login : dashboardFor(p);
+      }
+
       final async = ref.read(currentProfileProvider);
 
       // Say nothing until the profile resolves, or the first frame bounces
@@ -244,6 +307,11 @@ GoRouter router(RouterRef ref) {
 
     routes: [
       GoRoute(
+        path: Routes.splash,
+        builder: (_, __) => const SplashScreen(),
+      ),
+
+      GoRoute(
         path: Routes.login,
         // `extra` carries the just-registered email when Supabase returned no
         // session, so the screen can say the account exists rather than
@@ -277,8 +345,50 @@ GoRouter router(RouterRef ref) {
       ),
 
       GoRoute(
+        path: Routes.guest,
+        builder: (_, __) => const GuestDashboard(),
+      ),
+
+      // The catalogue, shared like `/profile` and `/utilities` rather than
+      // living under `/library` — that root carries the Library In-Charge's
+      // bottom nav and the guard keeps everyone else out of it. A reader is
+      // not visiting the department; they are looking for a book.
+      //
+      // `canBorrow` is the ONLY thing that varies, and it changes what the
+      // card offers, never what it shows: a physical book is visible to a
+      // guest, worded honestly, because hiding the shelf makes the library
+      // look emptier than it is.
+      GoRoute(
+        path: Routes.books,
+        builder: (ctx, __) {
+          final p = ProviderScope.containerOf(ctx)
+              .read(currentProfileProvider)
+              .valueOrNull;
+          return CatalogueScreen(
+            canBorrow: p != null && !p.isGuest && p.circleId != null,
+          );
+        },
+      ),
+
+      GoRoute(
         path: Routes.search,
         builder: (_, __) => const SearchScreen(),
+      ),
+
+      // ⚠️ TOP-LEVEL AND SHARED, NOT NESTED UNDER `/member` — SUGGESTIONS S9.2.
+      //
+      // It lived at `/member/honours`, which meant the guard refused it to
+      // everybody except a member: `isRouteAllowed` tests the path against
+      // `dashboardFor(profile)`, and an In-Charge's root is not `/member`. So
+      // "add a My Honours tile to the In-Charge More screens" was not a tile —
+      // the tile would have been a trapdoor, bouncing them to their dashboard.
+      //
+      // Staff attend programmes and earn badges like anyone else, and honours
+      // are entirely about the viewer's own record, so the route belongs
+      // alongside `/profile` rather than inside one role's subtree.
+      GoRoute(
+        path: Routes.honours,
+        builder: (_, __) => const MemberHonoursScreen(),
       ),
 
       GoRoute(
@@ -325,6 +435,13 @@ GoRouter router(RouterRef ref) {
           GoRoute(
             path: 'wall',
             builder: (_, __) => const NazimWallScreen(),
+          ),
+          // BUILD_18 item 29 — read-only, and a sibling of the Nazim's own
+          // wall rather than a tab inside it: posting and looking over other
+          // people's walls are different acts.
+          GoRoute(
+            path: 'circle-walls',
+            builder: (_, __) => const CircleWallsScreen(),
           ),
           GoRoute(
             path: 'programs',
@@ -380,6 +497,12 @@ GoRouter router(RouterRef ref) {
             path: 'finance',
             builder: (_, __) => const NazimFinanceScreen(),
             routes: [
+              // 106. Where a filed monthly statement is read and acknowledged
+              // — the finance equivalent of `/nazim/rudad`.
+              GoRoute(
+                path: 'statements',
+                builder: (_, __) => const NazimStatementsScreen(),
+              ),
               // The one thing the Nazim may WRITE here: BUILD_06 gives them
               // full edit access to expenses to fix what Finance missed, and
               // `exp_update_scoped` already agrees.
@@ -387,6 +510,23 @@ GoRouter router(RouterRef ref) {
                 path: 'expenses',
                 builder: (_, __) =>
                     const FinanceExpensesScreen(asOverlay: true),
+                routes: [
+                  // The Nazim's own copy of the expense record. `/finance/...`
+                  // is a department root the guard refuses them, so without
+                  // this path a row on their side of the app could only lead
+                  // somewhere they get bounced out of.
+                  GoRoute(
+                    path: ':id',
+                    builder: (_, state) => ExpenseDetailScreen(
+                        expenseId: state.pathParameters['id']!),
+                  ),
+                ],
+              ),
+              // BUILD_18 item 36 — the read side of "Flag for the Nazim",
+              // which had a writer and no reader.
+              GoRoute(
+                path: 'flagged',
+                builder: (_, __) => const FlaggedExpensesScreen(),
               ),
             ],
           ),
@@ -600,10 +740,6 @@ GoRouter router(RouterRef ref) {
         builder: (_, __) => const MemberDashboard(),
         routes: [
           GoRoute(
-            path: 'honours',
-            builder: (_, __) => const MemberHonoursScreen(),
-          ),
-          GoRoute(
             path: 'wall',
             builder: (_, __) => const MemberWallScreen(),
           ),
@@ -675,6 +811,12 @@ GoRouter router(RouterRef ref) {
             path: 'budgets',
             builder: (_, __) => const FinanceBudgetsScreen(),
           ),
+          // BUILD_18 items 25 and 46 — the year's shape, and the ceilings that
+          // broke to produce it.
+          GoRoute(
+            path: 'charts',
+            builder: (_, __) => const FinanceChartsScreen(),
+          ),
           GoRoute(
             path: 'markaz',
             builder: (_, __) => const MarkazScreen(),
@@ -707,6 +849,16 @@ GoRouter router(RouterRef ref) {
           GoRoute(
             path: 'loans',
             builder: (_, __) => const LoansScreen(),
+          ),
+          // BUILD_18 items 13, 38 and 42 — the queue of readers waiting on an
+          // answer, and the breakdown behind the "Available Stock" figure.
+          GoRoute(
+            path: 'requests',
+            builder: (_, __) => const BookRequestsScreen(),
+          ),
+          GoRoute(
+            path: 'stock',
+            builder: (_, __) => const StockScreen(),
           ),
           GoRoute(
             path: 'more',
@@ -748,10 +900,27 @@ GoRouter router(RouterRef ref) {
 /// re-evaluates its redirect on sign-in and sign-out without being rebuilt.
 class _ProfileRefresh extends ChangeNotifier {
   late final ProviderSubscription<AsyncValue<Profile?>> _sub;
+  late final ProviderSubscription<bool> _splashSub;
 
   _ProfileRefresh(RouterRef ref) {
     _sub = ref.listen<AsyncValue<Profile?>>(
       currentProfileProvider,
+      (_, __) => notifyListeners(),
+      fireImmediately: false,
+    );
+
+    // ⚠️ WITHOUT THIS THE SPLASH NEVER ENDS. `redirect` reads
+    // `splashCompleteProvider` with `ref.read`, which does not subscribe — so
+    // flipping the flag when the animation finishes changed nothing and
+    // GoRouter had no reason to re-evaluate. The app sat on the splash
+    // forever.
+    //
+    // `read` in `redirect` is still correct: a `watch` there would rebuild the
+    // whole router and throw away the navigation stack. Re-evaluation is this
+    // listenable's job, and it now has both of the things the redirect
+    // actually branches on.
+    _splashSub = ref.listen<bool>(
+      splashCompleteProvider,
       (_, __) => notifyListeners(),
       fireImmediately: false,
     );
@@ -760,6 +929,7 @@ class _ProfileRefresh extends ChangeNotifier {
   @override
   void dispose() {
     _sub.close();
+    _splashSub.close();
     super.dispose();
   }
 }

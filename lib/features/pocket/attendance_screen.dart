@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/theme.dart';
+import '../../models/program.dart';
 import '../../providers/programs_provider.dart';
 import '../../widgets/app_header.dart';
 import '../../widgets/empty_state.dart';
@@ -58,6 +59,38 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
   bool _busy = false;
   bool _showSuccess = false;
 
+  /// BUILD_18 item 37 — the owner's question: what happens when attendance is
+  /// saved and the programme is over?
+  ///
+  /// It stayed fully editable, with a live Save button, forever. A finished
+  /// programme's roster IS the record — it feeds the Rudad, the streaks and
+  /// the leaderboard — and a screen that invites a stray tap on a checkbox is
+  /// a screen that silently rewrites history.
+  ///
+  /// So: locked on arrival when the programme has been held AND somebody has
+  /// already marked it, and unlocked by a deliberate act. Never locked on a
+  /// programme nobody has marked — that is not a record yet, it is work
+  /// outstanding, and locking it would be locking the In-Charge out of the
+  /// only thing this screen is for.
+  ///
+  /// Null until the programme and its marks load, so the first build cannot
+  /// decide the wrong way round.
+  bool? _locked;
+
+  /// Whether this roster is a RECORD rather than work outstanding: the
+  /// programme has been held and somebody has marked it.
+  ///
+  /// Shared by the initial lock decision and by whether the lock button is
+  /// offered at all — two answers to one question would drift, and the drift
+  /// would show up as an unlock button that locks nothing.
+  static bool _isRecord(Program? program, Set<String>? marks) {
+    if (program == null || marks == null || marks.isEmpty) return false;
+    final held = DateTime(
+        program.heldOn.year, program.heldOn.month, program.heldOn.day);
+    final today = DateTime.now();
+    return held.isBefore(DateTime(today.year, today.month, today.day));
+  }
+
   @override
   Widget build(BuildContext context) {
     final programAsync = ref.watch(programByIdProvider(widget.programId));
@@ -86,7 +119,15 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
             };
     }
 
+    // Decided once, alongside the roster seed above and for the same reason:
+    // re-deciding on every rebuild would slam the lock shut under the thumb of
+    // somebody who had just opened it.
+    if (program != null && marks != null && _locked == null) {
+      _locked = _isRecord(program, marks);
+    }
+
     final present = _present;
+    final locked = _locked ?? false;
 
     return Stack(
       children: [
@@ -97,6 +138,20 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
                 ? null
                 : '${program.name}  ·  ${program.heldOn.day}/'
                     '${program.heldOn.month}/${program.heldOn.year}',
+            actions: [
+              // Only on a locked-eligible screen: an unlock button on a
+              // programme that was never locked is a control with nothing to
+              // do, and the app's rule is that an action which cannot act is
+              // not shown.
+              if (_locked != null && _isRecord(program, marks))
+                IconButton(
+                  icon: Icon(locked
+                      ? Icons.lock_outline_rounded
+                      : Icons.lock_open_rounded),
+                  tooltip: locked ? 'Edit this record' : 'Finish editing',
+                  onPressed: () => setState(() => _locked = !locked),
+                ),
+            ],
           ),
           body: rosterAsync.when(
             loading: () => const ShimmerList(),
@@ -126,9 +181,12 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
                     guests: _guests!,
                     roster: roster.length,
                     expected: expected,
-                    onAll: () => setState(
-                        () => _present = roster.map((m) => m.id).toSet()),
-                    onNone: () => setState(() => _present = <String>{}),
+                    onAll: locked
+                        ? null
+                        : () => setState(
+                            () => _present = roster.map((m) => m.id).toSet()),
+                    onNone:
+                        locked ? null : () => setState(() => _present = <String>{}),
                   ),
                   Expanded(
                     child: ListView.builder(
@@ -138,7 +196,9 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
                         if (i == roster.length) {
                           return _GuestRow(
                             count: _guests!,
-                            onChanged: (v) => setState(() => _guests = v),
+                            onChanged: locked
+                                ? null
+                                : (v) => setState(() => _guests = v),
                           );
                         }
                         final m = roster[i];
@@ -153,11 +213,17 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
                             style: AppTextStyles.labelSmall
                                 .copyWith(color: context.textSecondary),
                           ),
-                          onChanged: (on) => setState(() {
-                            (on ?? false)
-                                ? _present!.add(m.id)
-                                : _present!.remove(m.id);
-                          }),
+                          // Null disables the row outright rather than
+                          // swallowing the tap — a checkbox that moves and
+                          // then does not save is worse than one that does not
+                          // move.
+                          onChanged: locked
+                              ? null
+                              : (on) => setState(() {
+                                    (on ?? false)
+                                        ? _present!.add(m.id)
+                                        : _present!.remove(m.id);
+                                  }),
                         );
                       },
                     ),
@@ -165,11 +231,28 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
                   SafeArea(
                     child: Padding(
                       padding: const EdgeInsets.all(spaceScreen),
-                      child: PrimaryButton(
-                        label: 'Save attendance',
-                        isLoading: _busy,
-                        onPressed: () => _save(roster, present),
-                      ),
+                      child: locked
+                          ? Row(
+                              children: [
+                                Icon(Icons.lock_outline_rounded,
+                                    size: 18, color: context.textSecondary),
+                                const SizedBox(width: spaceSmall),
+                                Expanded(
+                                  child: Text(
+                                    'This programme is over and its attendance '
+                                    'is recorded. Unlock it above to change '
+                                    'anything.',
+                                    style: AppTextStyles.labelSmall.copyWith(
+                                        color: context.textSecondary),
+                                  ),
+                                ),
+                              ],
+                            )
+                          : PrimaryButton(
+                              label: 'Save attendance',
+                              isLoading: _busy,
+                              onPressed: () => _save(roster, present),
+                            ),
                     ),
                   ),
                 ],
@@ -236,8 +319,10 @@ class _Total extends StatelessWidget {
   final int guests;
   final int roster;
   final int expected;
-  final VoidCallback onAll;
-  final VoidCallback onNone;
+  /// Null while the record is locked (item 37) — the buttons disable rather
+  /// than disappear, so the row does not reflow when it is unlocked again.
+  final VoidCallback? onAll;
+  final VoidCallback? onNone;
 
   const _Total({
     required this.marked,
@@ -293,7 +378,8 @@ class _Total extends StatelessWidget {
 /// "4" is the kind of friction that gets the whole step skipped.
 class _GuestRow extends StatelessWidget {
   final int count;
-  final ValueChanged<int> onChanged;
+  /// Null while the record is locked (item 37).
+  final ValueChanged<int>? onChanged;
 
   const _GuestRow({required this.count, required this.onChanged});
 
@@ -334,7 +420,9 @@ class _GuestRow extends StatelessWidget {
             IconButton(
               icon: const Icon(Icons.remove_circle_outline),
               tooltip: 'One fewer',
-              onPressed: count == 0 ? null : () => onChanged(count - 1),
+              onPressed: count == 0 || onChanged == null
+                  ? null
+                  : () => onChanged!(count - 1),
             ),
             SizedBox(
               width: 28,
@@ -348,7 +436,8 @@ class _GuestRow extends StatelessWidget {
             IconButton(
               icon: const Icon(Icons.add_circle_outline),
               tooltip: 'One more',
-              onPressed: () => onChanged(count + 1),
+              onPressed:
+                  onChanged == null ? null : () => onChanged!(count + 1),
             ),
           ],
         ),

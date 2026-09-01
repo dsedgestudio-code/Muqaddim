@@ -37,7 +37,7 @@ class FinanceRepository {
   Future<Map<String, dynamic>> fetchCarryForward(int year) async {
     final result =
         await _client.rpc('carry_forward_summary', params: {'p_year': year});
-    return result as Map<String, dynamic>;
+    return _asMap(result);
   }
 
   // ── Year-to-Date (RPC) ───────────────────────────────────────────────────
@@ -46,7 +46,7 @@ class FinanceRepository {
   Future<Map<String, dynamic>> fetchYearToDate(int year) async {
     final result =
         await _client.rpc('year_to_date_summary', params: {'p_year': year});
-    return result as Map<String, dynamic>;
+    return _asMap(result);
   }
 
   // ── Donation Velocity (RPC) ──────────────────────────────────────────────
@@ -55,7 +55,7 @@ class FinanceRepository {
   Future<Map<String, dynamic>> fetchDonationVelocity({int days = 14}) async {
     final result =
         await _client.rpc('donation_velocity', params: {'p_days': days});
-    return result as Map<String, dynamic>;
+    return _asMap(result);
   }
 
   // ── Aanat Collection Rate ────────────────────────────────────────────────
@@ -83,7 +83,7 @@ class FinanceRepository {
   /// Returns `[{id, name, total}]`.
   Future<List<Map<String, dynamic>>> fetchSpecialCauseTotals() async {
     final result = await _client.rpc('special_cause_totals_v');
-    return (result as List).cast<Map<String, dynamic>>();
+    return result is List ? result.cast<Map<String, dynamic>>() : const [];
   }
 
   // ── Is Month Closed ──────────────────────────────────────────────────────
@@ -104,9 +104,15 @@ class FinanceRepository {
   /// months with no activity simply do not come back, which is why the caller
   /// fills the gaps rather than trusting the row count.
   Future<List<Map<String, dynamic>>> fetchYearMonths(int year) async {
+    // The Zakat and Markaz columns come back so the caller can net them out.
+    // `total_inflow`/`total_outflow` include both (`99e` §342-344) and the
+    // database is deliberately not being changed, so the year strip has to
+    // subtract them itself or it would draw bars for money the branch never
+    // owned.
     final data = await _client
         .from('finance_monthly_summary')
-        .select('month, total_inflow, total_outflow')
+        .select('month, total_inflow, total_outflow, '
+            'total_zakat_received, total_zakat_submitted, total_markaz')
         .eq('year', year)
         .order('month');
     return (data as List).cast<Map<String, dynamic>>();
@@ -126,7 +132,7 @@ class FinanceRepository {
   Future<List<Map<String, dynamic>>> fetchClosedMonths() async {
     final data = await _client
         .from('month_closes')
-        .select('year, month, closing_balance, closed_at')
+        .select('year, month, closing_balance, closed_at, report_pdf_url, seen_at')
         .order('year', ascending: false)
         .order('month', ascending: false);
     return (data as List).cast<Map<String, dynamic>>();
@@ -190,10 +196,22 @@ class FinanceRepository {
       int year, int month) async {
     final result = await _client
         .rpc('monthly_report_full', params: {'p_year': year, 'p_month': month});
-    return result as Map<String, dynamic>;
+    return _asMap(result);
   }
 }
 
 @Riverpod(keepAlive: true)
 FinanceRepository financeRepository(Ref ref) =>
     FinanceRepository(ref.watch(supabaseClientProvider));
+
+/// An RPC's JSON object, or an empty map.
+///
+/// ⚠️ A `RETURNS json` FUNCTION YIELDS SQL NULL WHENEVER ITS QUERY MATCHES
+/// NOTHING. Six call sites cast the result straight to `Map<String, dynamic>`,
+/// so an empty month or an unseeded year threw
+/// `type 'Null' is not a subtype of type 'Map<String, dynamic>'` into the
+/// provider — a red screen where the honest answer is zeroes. Every reader
+/// below already defaults each field with `_num()` or `?? 0`, so an empty map
+/// renders exactly the "nothing yet" state they were written for.
+Map<String, dynamic> _asMap(dynamic result) =>
+    result is Map<String, dynamic> ? result : const {};

@@ -1,6 +1,7 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../core/repositories/finance_repository.dart';
+import 'zakat_provider.dart';
 
 part 'finance_provider.g.dart';
 
@@ -45,10 +46,40 @@ class MonthlySummary {
     this.markaz = 0,
   });
 
-  double get totalInflow => aanat + fund + zaatiAanat + zakatReceived;
-  double get totalOutflow => expenses + zakatSubmitted + markaz;
+  /// ⚠️ ZAKAT AND MARKAZ ARE BOTH RING-FENCED. NEITHER IS IN ANY TOTAL.
+  ///
+  /// This is the same treatment special causes already get (see the header):
+  /// money that passes through the branch's hands without ever being the
+  /// branch's own is reported on its own lines and left out of the balance.
+  ///
+  /// **Zakat** is held on trust — every rupee received has to reach Markaz.
+  /// Counting the receipt as inflow made the balance read higher than the
+  /// branch actually has, and counting the submission as outflow only cancelled
+  /// that out in months where the money arrived and left in the same period.
+  /// Held across a month boundary — the normal case — the balance was
+  /// overstated by exactly the amount being held for somebody else.
+  ///
+  /// **Markaz** is the branch's obligation to the centre, and the owner's call
+  /// is that it belongs beside Zakat rather than inside general outflow: both
+  /// are money owed onward rather than money spent, and mixing them into
+  /// expenses made "what did we spend this month" unanswerable.
+  ///
+  /// ⚠️ THE SQL STILL COUNTS BOTH. `finance_monthly_summary.total_inflow`
+  /// includes `zakat_received`, and `total_outflow` includes `zakat_submitted`
+  /// AND `markaz` (`99e` §342-344). The database is deliberately left alone, so
+  /// every figure derived from those columns is netted on this side — see
+  /// [carryForward], [yearToDate] and [yearFlow].
+  double get totalInflow => aanat + fund + zaatiAanat;
+  double get totalOutflow => expenses;
   double get netBalance => totalInflow - totalOutflow;
   bool get isPositive => netBalance >= 0;
+
+  /// What arrived as Zakat this month and has not yet gone on to Markaz.
+  ///
+  /// Month-scoped, so it can be negative when a previous month's Zakat is sent
+  /// on. The cumulative figure — "how much do we still owe" — is
+  /// `zakatOutstandingAllTime`, which is what the statement reports.
+  double get zakatHeldThisMonth => zakatReceived - zakatSubmitted;
 
   /// A month with no rows at all — rendered as zeroes rather than an error,
   /// because a month that has not started yet is empty, not broken.
@@ -115,12 +146,17 @@ Future<List<MonthFlow>> yearFlow(YearFlowRef ref, int year) async {
   final repo = ref.watch(financeRepositoryProvider);
   final rows = await repo.fetchYearMonths(year);
 
+  // Zakat and Markaz netted out per month, for the same reason the balance
+  // nets them out: a bar drawn from money the branch was only holding tells
+  // the reader the month was busier than it was.
   final byMonth = {
     for (final r in rows)
       (r['month'] as num).toInt(): MonthFlow(
         month: (r['month'] as num).toInt(),
-        inflow: _num(r['total_inflow']),
-        outflow: _num(r['total_outflow']),
+        inflow: _num(r['total_inflow']) - _num(r['total_zakat_received']),
+        outflow: _num(r['total_outflow']) -
+            _num(r['total_zakat_submitted']) -
+            _num(r['total_markaz']),
       ),
   };
 
@@ -148,12 +184,35 @@ class CarryForward {
 @riverpod
 Future<CarryForward> carryForward(CarryForwardRef ref) async {
   final repo = ref.watch(financeRepositoryProvider);
-  final data = await repo.fetchCarryForward(DateTime.now().year);
+  final year = DateTime.now().year;
+
+  // ⚠️ ZAKAT IS SUBTRACTED HERE, NOT IN SQL.
+  //
+  // `carry_forward_summary` sums `finance_monthly_summary`, whose totals
+  // include Zakat both ways — so the balance it returns is the branch's money
+  // PLUS whatever Zakat is currently being held. The database is deliberately
+  // left alone, so the netting happens on this side.
+  //
+  // Netting per YEAR is correct even when a receipt and its submission fall in
+  // different years: Zakat received in December and sent on in January reduces
+  // January's outflow by an amount that never entered January's inflow, and
+  // subtracting the same figure from both sides leaves that year's branch
+  // balance untouched — which is the right answer, because none of it was ever
+  // the branch's money.
+  final (data, zakat, markaz) = await (
+    repo.fetchCarryForward(year),
+    ref.watch(zakatBalanceProvider(year).future),
+    ref.watch(markazSubmissionsProvider.future),
+  ).wait;
+
+  final markazThisYear = markaz
+      .where((m) => m.year == year)
+      .fold<double>(0, (t, m) => t + m.amount);
 
   return CarryForward(
     openingBalance: _num(data['opening_balance']),
-    inflowToDate: _num(data['total_inflow']),
-    outflowToDate: _num(data['total_outflow']),
+    inflowToDate: _num(data['total_inflow']) - zakat.received,
+    outflowToDate: _num(data['total_outflow']) - zakat.submitted - markazThisYear,
   );
 }
 
@@ -178,18 +237,28 @@ class YearToDate {
 @riverpod
 Future<YearToDate> yearToDate(YearToDateRef ref) async {
   final repo = ref.watch(financeRepositoryProvider);
-  final data = await repo.fetchYearToDate(DateTime.now().year);
+  final year = DateTime.now().year;
 
-  final collected = _num(data['collected']);
+  final (data, zakat) = await (
+    repo.fetchYearToDate(year),
+    ref.watch(zakatBalanceProvider(year).future),
+  ).wait;
+
+  // `collected` is `SUM(total_inflow)`, which includes Zakat received, so it is
+  // netted the same way the carry-forward is.
+  //
+  // The balance is then `collected - spent` and nothing else. Zakat and Markaz
+  // are both ring-fenced, so subtracting either here would remove it from a
+  // figure it was never in. `toMarkaz` is still carried because the screen
+  // reports it on its own line.
+  final collected = _num(data['collected']) - zakat.received;
   final spent = _num(data['spent']);
-  final markaz = _num(data['markaz']);
-  final zakatOut = _num(data['zakat_out']);
 
   return YearToDate(
     collected: collected,
     spent: spent,
-    toMarkaz: markaz,
-    balance: collected - spent - markaz - zakatOut,
+    toMarkaz: _num(data['markaz']),
+    balance: collected - spent,
   );
 }
 

@@ -97,7 +97,7 @@ class _NazimCirclesScreenState extends ConsumerState<NazimCirclesScreen> {
                       : _pocketLine(pockets, c.id),
                   trailing: const Icon(Icons.chevron_right,
                       color: colorTextSecondary),
-                  onTap: () => context.go('${Routes.nazim}/circles/${c.id}'),
+                  onTap: () => context.push('${Routes.nazim}/circles/${c.id}'),
                 ),
 
               // ── Retired ────────────────────────────────────────────────
@@ -121,7 +121,7 @@ class _NazimCirclesScreenState extends ConsumerState<NazimCirclesScreen> {
                     subtitle: 'Retired',
                     trailing: const Icon(Icons.unarchive_outlined,
                         color: colorTextSecondary),
-                    onTap: () => context.go('${Routes.nazim}/circles/${c.id}'),
+                    onTap: () => context.push('${Routes.nazim}/circles/${c.id}'),
                   ),
               ],
             ],

@@ -8,12 +8,12 @@ import '../../widgets/app_header.dart';
 import '../../core/csv_export.dart';
 import '../../core/search_query.dart';
 import '../../providers/nazim_provider.dart';
+import 'roofka_detail_screen.dart';
 import '../../widgets/app_card.dart';
 import '../../widgets/csv_export_button.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/error_state.dart';
 import '../../widgets/icon_medallion.dart';
-import '../../widgets/primary_button.dart';
 import '../../widgets/shimmer_list.dart';
 import '../../widgets/status_badge.dart';
 import '../shared/role_shell.dart';
@@ -248,7 +248,23 @@ class _RoofkaRow extends ConsumerWidget {
                   ? const StatusBadge(
                       status: BadgeStatus.pending, customLabel: 'Unassigned')
                   : const Icon(Icons.more_vert, color: colorTextSecondary),
-      onTap: () => _showActions(context, ref),
+      // ⚠️ THE ROW OPENS THE PERSON, NOT A MENU.
+      //
+      // It used to open the actions sheet directly, which meant the Nazim
+      // decided somebody's responsibility with none of the evidence on screen
+      // — no attendance, no streak, no titles, no programmes. All of it
+      // existed in `MemberDetailScreen`, which the Circle In-Charge's roster
+      // has always drilled into and this list never did.
+      //
+      // The actions did not move far: they are behind the ⋮ on the detail's
+      // own app bar, one tap deeper and next to the facts they depend on.
+      onTap: () => RoofkaDetailScreen.open(
+        context,
+        profile: p,
+        scopeLabel: entry.scopeLabel,
+        dutyLabel: duty,
+        onActions: () => _showActions(context, ref),
+      ),
     );
   }
 
@@ -278,17 +294,22 @@ class _RoofkaRow extends ConsumerWidget {
                   : 'Change responsibility'),
               onTap: () {
                 Navigator.of(ctx).pop();
-                context.go('${Routes.nazim}/roles?profile=${p.id}');
+                context.push('${Routes.nazim}/roles?profile=${p.id}');
               },
             ),
-            ListTile(
-              leading: const Icon(Icons.edit_outlined),
-              title: const Text('Edit name and phone'),
-              onTap: () {
-                Navigator.of(ctx).pop();
-                _editDetails(context, ref);
-              },
-            ),
+            // ⚠️ "Edit name and phone" HAS BEEN REMOVED. BUILD_18 item 8.
+            //
+            // A person's name is their own. It was editable here because
+            // `profiles_update_nazim` (`00_schema.sql:834`) admitted the Nazim
+            // to anybody's row and `full_name` sits inside the column grant —
+            // so this sheet quietly had the power to rewrite anyone's identity.
+            // `111` drops that policy, which means this control would now fail
+            // silently, affecting zero rows and reporting success.
+            //
+            // Everyone edits their own name and phone from their own profile
+            // screen, which is reachable by every role since the shared More
+            // tiles went in. Correcting somebody else's typo is a conversation,
+            // not a permission.
             if (!entry.isUnassigned)
               ListTile(
                 leading: const Icon(Icons.remove_circle_outline),
@@ -409,74 +430,4 @@ class _RoofkaRow extends ConsumerWidget {
     }
   }
 
-  Future<void> _editDetails(BuildContext context, WidgetRef ref) async {
-    final p = entry.profile;
-    // No TextEditingControllers: disposing them after the sheet's future
-    // resolves is a use-after-dispose, because the subtree is still mounted
-    // for the dismiss animation. TextFormField owns its own and disposes it at
-    // the right time. See nazim_circles_screen._addCircle for the full note.
-    var name = p.fullName;
-    var phone = p.phone ?? '';
-
-    final save = await showModalBottomSheet<bool>(
-      context: context,
-      isScrollControlled: true,
-      builder: (ctx) => Padding(
-        padding: EdgeInsets.only(
-          left: spaceScreen,
-          right: spaceScreen,
-          top: spaceLarge,
-          bottom: MediaQuery.viewInsetsOf(ctx).bottom + spaceLarge,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text('Edit details', style: AppTextStyles.headlineLarge),
-            const SizedBox(height: spaceSmall),
-            const Text(
-              'Rank, responsibility and circle are not editable here — they '
-              'move through promotion and role assignment.',
-              style: AppTextStyles.bodyMedium,
-            ),
-            const SizedBox(height: spaceLarge),
-            TextFormField(
-              initialValue: name,
-              textCapitalization: TextCapitalization.words,
-              maxLength: 120,
-              onChanged: (v) => name = v,
-              decoration: const InputDecoration(labelText: 'Full name'),
-            ),
-            TextFormField(
-              initialValue: phone,
-              keyboardType: TextInputType.phone,
-              onChanged: (v) => phone = v,
-              decoration: const InputDecoration(labelText: 'Phone (optional)'),
-            ),
-            const SizedBox(height: spaceLarge),
-            PrimaryButton(
-              label: 'Save',
-              onPressed: () => Navigator.of(ctx).pop(true),
-            ),
-          ],
-        ),
-      ),
-    );
-
-    if (save != true || name.trim().isEmpty) return;
-
-    try {
-      await ref.read(profileAdminProvider.notifier).updateDetails(
-            profileId: p.id,
-            fullName: name,
-            phone: phone,
-          );
-    } catch (_) {
-      if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('Could not save those details.'),
-        backgroundColor: colorRed,
-      ));
-    }
-  }
 }

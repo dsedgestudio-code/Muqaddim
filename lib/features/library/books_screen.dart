@@ -108,7 +108,7 @@ class _BooksScreenState extends ConsumerState<BooksScreen> {
                       itemBuilder: (_, i) => _BookRow(
                         book: shown[i],
                         onTap: () => context
-                            .go('${Routes.library}/books/${shown[i].id}'),
+                            .push('${Routes.library}/books/${shown[i].id}'),
                       ),
                     );
                   },

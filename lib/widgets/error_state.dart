@@ -162,16 +162,42 @@ class ErrorState extends StatelessWidget {
       ],
     );
 
-    return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(spaceXL),
-        child: context.reducedMotion
-            ? content
-            : content
-                .animate()
-                .fadeIn(duration: motionSlow, curve: curveEmphasized)
-                .slideY(begin: 0.05, end: 0, curve: curveEmphasized),
-      ),
+    final animated = context.reducedMotion
+        ? content
+        : content
+            .animate()
+            .fadeIn(duration: motionSlow, curve: curveEmphasized)
+            .slideY(begin: 0.05, end: 0, curve: curveEmphasized);
+
+    // ⚠️ THIS WIDGET IS USED BOTH WAYS, AND ONLY ONE OF THEM WAS SAFE.
+    //
+    // Most screens hand it straight to `Scaffold.body`, where centring it in
+    // the viewport and letting it scroll on a short phone is exactly right.
+    // But several put it INSIDE a ListView — `finance_statement_screen` does,
+    // because only part of that page fails — and a vertical
+    // `SingleChildScrollView` inside a vertical scroll view is given infinite
+    // height. Flutter asserts on it (`box.dart:2251`), repeatedly, and the
+    // console fills with the same failure while the screen still half-draws.
+    //
+    // So it adapts instead: scroll and centre where there is a viewport to
+    // centre in, lay out plainly where the caller is already the scroller.
+    // Doing this here rather than at each call site means the next screen to
+    // use it cannot get it wrong.
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (!constraints.hasBoundedHeight) {
+          return Padding(
+            padding: const EdgeInsets.all(spaceXL),
+            child: animated,
+          );
+        }
+        return Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(spaceXL),
+            child: animated,
+          ),
+        );
+      },
     );
   }
 }

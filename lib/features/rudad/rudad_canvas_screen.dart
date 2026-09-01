@@ -408,7 +408,7 @@ class _ReviewBanner extends StatelessWidget {
               child: Text(
                 '$count box${count == 1 ? '' : 'es'} filled in from your '
                 'records — tinted below. Check each one before submitting.',
-                style: AppTextStyles.bodyMedium.copyWith(color: colorNavy),
+                style: AppTextStyles.bodyMedium.copyWith(color: context.textPrimary),
               ),
             ),
           ],

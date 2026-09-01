@@ -22,6 +22,36 @@
         android:name="android.hardware.sensor.compass"
         android:required="false"/>
 
+    <!-- ══ The adhan alarm. BUILD_18 item 40. ══════════════════════════════
+
+         Every one of these is load-bearing, and the failure mode of a missing
+         one is SILENCE rather than an error:
+
+         POST_NOTIFICATIONS  Android 13+. Without it the schedule succeeds and
+                             nothing is ever shown. Requested at runtime, on
+                             the prayer screen, when a switch is first turned
+                             on — never at launch.
+
+         SCHEDULE_EXACT_ALARM / USE_EXACT_ALARM
+                             Android 12+ downgrades an inexact alarm by up to
+                             an hour, which for a prayer time is not a
+                             reminder, it is a wrong one. USE_EXACT_ALARM is
+                             granted automatically to alarm-and-reminder apps;
+                             SCHEDULE_EXACT_ALARM is the fallback the user can
+                             grant in settings.
+
+         RECEIVE_BOOT_COMPLETED
+                             Scheduled alarms do NOT survive a reboot. Without
+                             this the adhan works until the first restart and
+                             then stops forever, with nothing to notice.
+
+         VIBRATE             For the vibrate-only choice. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM"/>
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+    <uses-permission android:name="android.permission.VIBRATE"/>
+
     <application
         android:label="Muqaddim"
         android:name="${applicationName}"
@@ -48,6 +78,32 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <!-- ══ The adhan alarm's receivers ═════════════════════════════════
+
+             ⚠️ SCHEDULED ALARMS DO NOT SURVIVE A REBOOT, and Android gives no
+             hint that they were dropped. Without this receiver the adhan works
+             perfectly until the phone is next restarted and is then silent for
+             good — which is exactly the shape of "I turned it on and it didn't
+             ring", reported days later with nothing to point at.
+
+             `ScheduledNotificationBootReceiver` re-arms everything the plugin
+             had pending. `ScheduledNotificationReceiver` is what actually
+             fires one. -->
+        <receiver
+            android:exported="false"
+            android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED"/>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
+                <action android:name="android.intent.action.QUICKBOOT_POWERON"/>
+                <!-- Some HTC and Huawei builds send only this one. -->
+                <action android:name="com.htc.intent.action.QUICKBOOT_POWERON"/>
+            </intent-filter>
+        </receiver>
+        <receiver
+            android:exported="false"
+            android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" />
+
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data
@@ -63,6 +119,21 @@
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
+        </intent>
+
+        <!-- ⚠️ REQUIRED FROM ANDROID 11 (API 30), AND ITS ABSENCE IS SILENT.
+             Package visibility means an app can no longer see which activities
+             handle a URL unless it declares the intent here. Without this,
+             `url_launcher` finds no handler: `canLaunchUrl` returns false and
+             `launchUrl` returns false rather than throwing.
+
+             That is every outward link in the app — reading a book PDF,
+             downloading one, and opening a filed monthly statement from the
+             Nazim's statements screen. All of them would report "nothing on
+             this device can open that file" on a phone that opens PDFs fine. -->
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="https"/>
         </intent>
     </queries>
 </manifest>

@@ -607,16 +607,84 @@ class _ZaatiForYearProviderElement
 
 String _$causeEntriesHash() => r'6812b0c8c846fe9db518be871438d3d2740bd9f8';
 
-/// See also [causeEntries].
+/// ⚠️ DELIBERATELY UNBOUNDED, and do not "fix" it with a `.limit()`.
+///
+/// This is the one ledger read in Finance with no period scope, so a sweep for
+/// unbounded selects will land on it. A limit would make it worse, not better:
+/// the same list feeds `_export` in `special_causes_tab`, and a CSV of a
+/// cause's donations that is quietly missing rows is a wrong financial record
+/// handed to somebody as a right one. Fifty donors shown instead of two
+/// hundred is a visible bug; fifty EXPORTED instead of two hundred is not.
+///
+/// The ceiling is PostgREST's 1000, which one cause reaches only with a
+/// thousand separate donations. When a drive gets that big the answer is a
+/// pager with the export moved server-side — not a cap bolted on here.
+///
+/// Nothing is totalled off this list: the cause's figure comes from
+/// `special_cause_totals_v`, so a truncation would shorten a list rather than
+/// silently understate money.
+///
+/// Copied from [causeEntries].
 @ProviderFor(causeEntries)
 const causeEntriesProvider = CauseEntriesFamily();
 
-/// See also [causeEntries].
+/// ⚠️ DELIBERATELY UNBOUNDED, and do not "fix" it with a `.limit()`.
+///
+/// This is the one ledger read in Finance with no period scope, so a sweep for
+/// unbounded selects will land on it. A limit would make it worse, not better:
+/// the same list feeds `_export` in `special_causes_tab`, and a CSV of a
+/// cause's donations that is quietly missing rows is a wrong financial record
+/// handed to somebody as a right one. Fifty donors shown instead of two
+/// hundred is a visible bug; fifty EXPORTED instead of two hundred is not.
+///
+/// The ceiling is PostgREST's 1000, which one cause reaches only with a
+/// thousand separate donations. When a drive gets that big the answer is a
+/// pager with the export moved server-side — not a cap bolted on here.
+///
+/// Nothing is totalled off this list: the cause's figure comes from
+/// `special_cause_totals_v`, so a truncation would shorten a list rather than
+/// silently understate money.
+///
+/// Copied from [causeEntries].
 class CauseEntriesFamily extends Family<AsyncValue<List<CauseEntry>>> {
-  /// See also [causeEntries].
+  /// ⚠️ DELIBERATELY UNBOUNDED, and do not "fix" it with a `.limit()`.
+  ///
+  /// This is the one ledger read in Finance with no period scope, so a sweep for
+  /// unbounded selects will land on it. A limit would make it worse, not better:
+  /// the same list feeds `_export` in `special_causes_tab`, and a CSV of a
+  /// cause's donations that is quietly missing rows is a wrong financial record
+  /// handed to somebody as a right one. Fifty donors shown instead of two
+  /// hundred is a visible bug; fifty EXPORTED instead of two hundred is not.
+  ///
+  /// The ceiling is PostgREST's 1000, which one cause reaches only with a
+  /// thousand separate donations. When a drive gets that big the answer is a
+  /// pager with the export moved server-side — not a cap bolted on here.
+  ///
+  /// Nothing is totalled off this list: the cause's figure comes from
+  /// `special_cause_totals_v`, so a truncation would shorten a list rather than
+  /// silently understate money.
+  ///
+  /// Copied from [causeEntries].
   const CauseEntriesFamily();
 
-  /// See also [causeEntries].
+  /// ⚠️ DELIBERATELY UNBOUNDED, and do not "fix" it with a `.limit()`.
+  ///
+  /// This is the one ledger read in Finance with no period scope, so a sweep for
+  /// unbounded selects will land on it. A limit would make it worse, not better:
+  /// the same list feeds `_export` in `special_causes_tab`, and a CSV of a
+  /// cause's donations that is quietly missing rows is a wrong financial record
+  /// handed to somebody as a right one. Fifty donors shown instead of two
+  /// hundred is a visible bug; fifty EXPORTED instead of two hundred is not.
+  ///
+  /// The ceiling is PostgREST's 1000, which one cause reaches only with a
+  /// thousand separate donations. When a drive gets that big the answer is a
+  /// pager with the export moved server-side — not a cap bolted on here.
+  ///
+  /// Nothing is totalled off this list: the cause's figure comes from
+  /// `special_cause_totals_v`, so a truncation would shorten a list rather than
+  /// silently understate money.
+  ///
+  /// Copied from [causeEntries].
   CauseEntriesProvider call(
     String causeId,
   ) {
@@ -649,9 +717,43 @@ class CauseEntriesFamily extends Family<AsyncValue<List<CauseEntry>>> {
   String? get name => r'causeEntriesProvider';
 }
 
-/// See also [causeEntries].
+/// ⚠️ DELIBERATELY UNBOUNDED, and do not "fix" it with a `.limit()`.
+///
+/// This is the one ledger read in Finance with no period scope, so a sweep for
+/// unbounded selects will land on it. A limit would make it worse, not better:
+/// the same list feeds `_export` in `special_causes_tab`, and a CSV of a
+/// cause's donations that is quietly missing rows is a wrong financial record
+/// handed to somebody as a right one. Fifty donors shown instead of two
+/// hundred is a visible bug; fifty EXPORTED instead of two hundred is not.
+///
+/// The ceiling is PostgREST's 1000, which one cause reaches only with a
+/// thousand separate donations. When a drive gets that big the answer is a
+/// pager with the export moved server-side — not a cap bolted on here.
+///
+/// Nothing is totalled off this list: the cause's figure comes from
+/// `special_cause_totals_v`, so a truncation would shorten a list rather than
+/// silently understate money.
+///
+/// Copied from [causeEntries].
 class CauseEntriesProvider extends AutoDisposeFutureProvider<List<CauseEntry>> {
-  /// See also [causeEntries].
+  /// ⚠️ DELIBERATELY UNBOUNDED, and do not "fix" it with a `.limit()`.
+  ///
+  /// This is the one ledger read in Finance with no period scope, so a sweep for
+  /// unbounded selects will land on it. A limit would make it worse, not better:
+  /// the same list feeds `_export` in `special_causes_tab`, and a CSV of a
+  /// cause's donations that is quietly missing rows is a wrong financial record
+  /// handed to somebody as a right one. Fifty donors shown instead of two
+  /// hundred is a visible bug; fifty EXPORTED instead of two hundred is not.
+  ///
+  /// The ceiling is PostgREST's 1000, which one cause reaches only with a
+  /// thousand separate donations. When a drive gets that big the answer is a
+  /// pager with the export moved server-side — not a cap bolted on here.
+  ///
+  /// Nothing is totalled off this list: the cause's figure comes from
+  /// `special_cause_totals_v`, so a truncation would shorten a list rather than
+  /// silently understate money.
+  ///
+  /// Copied from [causeEntries].
   CauseEntriesProvider(
     String causeId,
   ) : this._internal(
@@ -734,7 +836,7 @@ class _CauseEntriesProviderElement
   String get causeId => (origin as CauseEntriesProvider).causeId;
 }
 
-String _$collectionActionsHash() => r'40bd872cfcc7a5c24a627ccf4b84a7d4a0fff72c';
+String _$collectionActionsHash() => r'1369d24574e48fe226aaaf7015a4bdd1422ae362';
 
 /// See also [CollectionActions].
 @ProviderFor(CollectionActions)

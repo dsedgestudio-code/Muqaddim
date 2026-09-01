@@ -635,7 +635,7 @@ class _AllLoansForExportProviderElement
   LoanFilter get filter => (origin as AllLoansForExportProvider).filter;
 }
 
-String _$booksNotifierHash() => r'c88c3cfa64c017f3ac3f7e220c69045e80685846';
+String _$booksNotifierHash() => r'89a8af3390a6c1e9765e398b5af84107a1a399ea';
 
 /// The library: a catalogue, who has what, and who is late.
 ///

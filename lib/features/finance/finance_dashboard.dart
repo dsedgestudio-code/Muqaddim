@@ -67,6 +67,22 @@ class FinanceDashboard extends ConsumerWidget {
         .where((a) => a.level == AttentionLevel.blocking)
         .toList();
 
+    // This month against last, from the twelve months the charts page already
+    // reads — no new query. `yearFlow` has Zakat and Markaz netted out, which
+    // is what makes the comparison the branch's own money on both sides.
+    final months = ref.watch(yearFlowProvider(now.year)).valueOrNull ?? const [];
+    final thisMonth =
+        months.where((m) => m.month == now.month).firstOrNull;
+    final lastMonth =
+        months.where((m) => m.month == now.month - 1).firstOrNull;
+
+    final inflowTrend = (thisMonth == null || lastMonth == null)
+        ? null
+        : trend(thisMonth.inflow, lastMonth.inflow);
+    final outflowTrend = (thisMonth == null || lastMonth == null)
+        ? null
+        : trend(thisMonth.outflow, lastMonth.outflow);
+
     return RoleShell(
       profile: profile,
       currentIndex: 0,
@@ -129,44 +145,63 @@ class FinanceDashboard extends ConsumerWidget {
               CockpitGrid(
                 crossAxisCount: 2,
                 cards: [
+                  // ⚠️ THE BADGE IS THE DELTA NOW, NOT THE WORD "Inflow" —
+                  // SUGGESTIONS S3.1.
+                  //
+                  // A cockpit card showed a figure with no direction: PKR
+                  // 82,000 is meaningless without last month beside it, and
+                  // "Inflow" was already said by the label, the icon and the
+                  // screen it opens. The badge slot is the one place on this
+                  // tile with room, so it carries the fact that changes.
+                  //
+                  // Null when there is no comparable previous month — `trend`
+                  // refuses to invent a percentage against zero, and an empty
+                  // badge is better than "+100%" on a branch's first month.
                   CockpitCardData(
                     label: 'Collection',
                     subtitle: pkr(s.aanat + s.fund + s.zaatiAanat),
                     icon: Icons.volunteer_activism_rounded,
-                    statusBadge: 'Inflow',
-                    onTap: () => context.go('${Routes.finance}/collection'),
+                    statusBadge: _deltaLabel(inflowTrend),
+                    statusColor: _deltaColour(inflowTrend, higherIsBetter: true),
+                    onTap: () => context.push('${Routes.finance}/collection'),
                   ),
                   CockpitCardData(
                     label: 'Expenses',
                     subtitle: pkr(s.expenses),
                     icon: Icons.receipt_long_rounded,
-                    statusBadge: 'Outflow',
-                    onTap: () => context.go('${Routes.finance}/expenses'),
+                    // ⚠️ INVERTED. Spending more than last month is not a win,
+                    // so the same green-for-up rule would colour a rising
+                    // outflow as good news on the one screen where that
+                    // matters most.
+                    statusBadge: _deltaLabel(outflowTrend),
+                    statusColor:
+                        _deltaColour(outflowTrend, higherIsBetter: false),
+                    onTap: () => context.push('${Routes.finance}/expenses'),
                   ),
                   CockpitCardData(
                     label: 'By Circle',
                     subtitle: 'Who brings in, who spends',
                     icon: Icons.donut_small_rounded,
-                    onTap: () => context.go('${Routes.finance}/breakdown'),
+                    onTap: () => context.push('${Routes.finance}/breakdown'),
                   ),
                   CockpitCardData(
                     label: 'Zakat',
                     subtitle: pkr(s.zakatReceived),
                     icon: Icons.shield_moon_rounded,
                     statusBadge: 'Held',
-                    onTap: () => context.go('${Routes.finance}/zakat'),
+                    onTap: () => context.push('${Routes.finance}/zakat'),
                   ),
                   CockpitCardData(
                     label: 'Markaz',
                     subtitle: pkr(s.markaz),
                     icon: Icons.account_balance_rounded,
-                    onTap: () => context.go('${Routes.finance}/markaz'),
+                    onTap: () => context.push('${Routes.finance}/markaz'),
                   ),
                   CockpitCardData(
                     label: 'Budgets',
                     subtitle: 'Ceilings and spend',
                     icon: Icons.speed_rounded,
-                    onTap: () => context.go('${Routes.finance}/budgets'),
+                    onTap: () => context.push('${Routes.finance}/budgets'),
                   ),
                 ],
               ),
@@ -408,7 +443,7 @@ class _StatementAction extends StatelessWidget {
           child: InkWell(
             onTap: () {
               AppFeedback.tap();
-              context.go('${Routes.finance}/statement');
+              context.push('${Routes.finance}/statement');
             },
             borderRadius: BorderRadius.circular(radiusCard),
             child: Ink(
@@ -583,11 +618,35 @@ class FinanceAttentionRow extends StatelessWidget {
       child: InkWell(
         onTap: () {
           AppFeedback.tap();
-          context.go(item.route!);
+          context.push(item.route!);
         },
         borderRadius: BorderRadius.circular(radiusCard),
         child: body,
       ),
     );
   }
+}
+
+/// "+12%" / "−8%" / "level", or null when there is nothing to compare against.
+///
+/// Kept as two small functions rather than folded into the card so the
+/// higher-is-better inversion for expenses is stated at the call site, where a
+/// reader can see which way round it is.
+String? _deltaLabel(({String label, bool? isUp})? t) {
+  if (t == null) return null;
+  if (t.isUp == null) return 'level';
+  return '${t.isUp! ? '+' : '−'}${t.label}';
+}
+
+/// ⚠️ NOT `colorPositive` FOR "level". A flat month is neither good nor bad,
+/// and the token that used to be reached for here is cyan — which reads as
+/// approval. Muted is the honest colour for "no change".
+Color? _deltaColour(
+  ({String label, bool? isUp})? t, {
+  required bool higherIsBetter,
+}) {
+  if (t == null) return null;
+  if (t.isUp == null) return colorTextMuted;
+  final good = t.isUp! == higherIsBetter;
+  return good ? colorSuccess : colorRed;
 }

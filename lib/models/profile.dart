@@ -69,6 +69,17 @@ class Profile {
   /// absent from the Nazim's list until promoted.
   bool get isMember => role == 'member';
 
+  /// Signed up, and does not want a circle. `103` §1.
+  ///
+  /// ⚠️ A PERMANENT AND LEGITIMATE STATE, not a member who has failed to
+  /// finish joining. A guest may join a circle whenever they like and is never
+  /// asked to — see `become_guest()` and `guest_become_member()`.
+  ///
+  /// They are deliberately absent from every roster, list, leaderboard and
+  /// count in the organisation. The Library In-Charge meets a guest through a
+  /// request they filed, never through a list of guests.
+  bool get isGuest => role == 'guest';
+
   /// A Roufka who has been promoted but holds nothing yet — the "unassigned"
   /// state, and the pool the Nazim assigns responsibilities from.
   bool get isUnassignedRoofka =>
@@ -99,10 +110,19 @@ class Profile {
   bool get isAnyIncharge =>
     isCircleIncharge || isBazmIncharge || isPocketIncharge;
 
-  /// Nobody with a responsibility — an unpromoted member, or a Roufka who holds
-  /// nothing yet. Both land on the member dashboard.
-  bool get isRegularMember =>
-    !isNazim && !isAnyIncharge && !isFinanceRoofka && !isLibraryRoofka;
+  /// May search the roster and the programme register.
+  ///
+  /// ⚠️ BUILD_18 item 28 — this was ungated, so every signed-in person could
+  /// search people and programmes. RLS narrowed the ROWS, so nothing leaked;
+  /// what was wrong is that an ordinary member has no reason to be handed a
+  /// directory of the organisation, and the owner's instruction is that the
+  /// org-wide view belongs to the Nazim with an In-Charge's search confined to
+  /// their own scope.
+  ///
+  /// The scoping itself is still RLS's job — a Circle In-Charge's query returns
+  /// their circle because `om_select_*` says so, not because this getter says
+  /// so. This only decides who gets the box at all.
+  bool get canSearchPeople => isNazim || isAnyIncharge;
 
   factory Profile.fromJson(Map<String, dynamic> json) => Profile(
     id:                  json['id'] as String,

@@ -46,6 +46,10 @@ abstract final class Buckets {
   /// PUBLIC. Images attached to wall posts. Same per-uploader folder shape as
   /// avatars — see `99t_wall.sql` §3.
   static const wallImages = 'wall-images';
+
+  /// The monthly statement filed to the Nazim. PRIVATE, and read is limited
+  /// to the Nazim and Finance by role — see 106 §1.
+  static const financeReports = 'finance-reports';
 }
 
 /// Upload a book cover and return its public URL.
@@ -118,28 +122,53 @@ Future<String> uploadBookPdf({
         'uploadBookPdf needs a sourcePath on mobile or bytes on web');
   }
 
-  if (previousUrl != null) await _deleteByUrl(previousUrl);
+  // ⚠️ THE CLEANUP MUST NOT FAIL THE UPLOAD THAT ALREADY SUCCEEDED.
+  //
+  // This used to `await _deleteByUrl(previousUrl)` unguarded. If the delete was
+  // refused — a different librarian uploaded the original, so RLS says no — the
+  // whole function threw AFTER the new PDF had landed and BEFORE returning its
+  // URL. The caller saw a failure, the book row kept pointing at the old file,
+  // and the new object was orphaned in a public bucket.
+  //
+  // `deleteAvatar` guards exactly this case and explains why; this path did not.
+  if (previousUrl != null) {
+    try {
+      await _deleteByUrl(previousUrl);
+    } catch (_) {
+      // An orphaned old PDF is housekeeping. Losing the new one is not.
+    }
+  }
   return supabase.storage.from(Buckets.libraryBooks).getPublicUrl(path);
 }
 
 /// Remove a book's PDF, given the URL stored on the row.
 Future<void> deleteBookPdf(String? url) => _deleteByUrl(url);
 
-Future<void> _deleteByUrl(String? url) async {
+Future<void> _deleteByUrl(String? url) =>
+    _deleteFromBucket(Buckets.libraryBooks, url);
+
+/// Delete the object a public URL points at.
+///
+/// ⚠️ THIS WAS WRITTEN TWICE, once for books and once for avatars, differing
+/// only in the bucket name. The old book copy justified hardcoding the marker
+/// as a string literal "so it can be const" — but interpolating a
+/// `static const` IS const, so the duplication bought nothing and cost the
+/// usual price: only one of the two copies was wrapped against a failed delete.
+///
+/// The public URL ends `/object/public/<bucket>/<path>`; the object key is
+/// everything after the bucket name. Query strings are stripped first, because
+/// covers append a cache-buster.
+Future<void> _deleteFromBucket(String bucket, String? url) async {
   if (url == null || url.isEmpty) return;
-  // The public URL ends `/object/public/<bucket>/<path>`; the object key is
-  // everything after the bucket name. Query strings are stripped first, since
-  // covers append a cache-buster.
+
   final clean = url.split('?').first;
-  // Literal rather than interpolating Buckets.libraryBooks so it can be const;
-  // the verification in 99i §4 is what keeps the two in step.
-  const marker = '/library-books/';
+  final marker = '/$bucket/';
   final at = clean.indexOf(marker);
   if (at < 0) return;
 
   final key = Uri.decodeComponent(clean.substring(at + marker.length));
   if (key.isEmpty) return;
-  await supabase.storage.from(Buckets.libraryBooks).remove([key]);
+  await supabase.storage.from(bucket).remove([key]);
 }
 
 /// Ten hex characters from the platform's secure generator.
@@ -246,7 +275,13 @@ Future<String> uploadAvatar({
 }) async {
   final path = '$userId/${_randomSuffix()}${_extensionOf(filename)}';
 
-  await supabase.storage.from(Buckets.avatars).uploadBinary(path, bytes);
+  // Content type set explicitly rather than left to extension inference.
+  // `_extensionOf` narrows an unrecognised extension to `.jpg`, so a PNG could
+  // be stored as `.jpg` and then served as `image/jpeg` on the strength of a
+  // name this file invented. Book PDFs and both report uploads all name their
+  // type; avatars and wall images were the two that did not.
+  await supabase.storage.from(Buckets.avatars).uploadBinary(path, bytes,
+      fileOptions: FileOptions(contentType: _mimeFor(path)));
   final url = supabase.storage.from(Buckets.avatars).getPublicUrl(path);
 
   // AFTER the upload, never before: if the new one fails, the member still has
@@ -257,16 +292,8 @@ Future<String> uploadAvatar({
 
 /// Remove an avatar object, given the URL stored on the row.
 Future<void> deleteAvatar(String? url) async {
-  if (url == null || url.isEmpty) return;
-  final clean = url.split('?').first;
-  const marker = '/avatars/';
-  final at = clean.indexOf(marker);
-  if (at < 0) return;
-
-  final key = Uri.decodeComponent(clean.substring(at + marker.length));
-  if (key.isEmpty) return;
   try {
-    await supabase.storage.from(Buckets.avatars).remove([key]);
+    await _deleteFromBucket(Buckets.avatars, url);
   } catch (_) {
     // A failed cleanup must never fail the upload that already succeeded. The
     // member has their new picture; an orphaned old object is a housekeeping
@@ -292,6 +319,57 @@ Future<String> uploadWallImage({
   required String filename,
 }) async {
   final path = '$userId/${_randomSuffix()}${_extensionOf(filename)}';
-  await supabase.storage.from(Buckets.wallImages).uploadBinary(path, bytes);
+  await supabase.storage.from(Buckets.wallImages).uploadBinary(path, bytes,
+      fileOptions: FileOptions(contentType: _mimeFor(path)));
   return supabase.storage.from(Buckets.wallImages).getPublicUrl(path);
+}
+
+/// File a month's statement for the Nazim. `106` §1.
+///
+/// ⚠️ THE PATH IS NOT THE PERMISSION HERE, UNLIKE THE RUDAD BUCKET.
+/// `rudad_reports_read` compares the leading folder against `auth.uid()`,
+/// which suits a report belonging to whoever filed it. A monthly statement
+/// belongs to the ORGANISATION, and the two people who may read it — the Nazim
+/// and Finance — are identified by role, not by having filed it. So the path
+/// is by period, which also means re-filing a corrected month overwrites the
+/// old file instead of leaving two.
+///
+/// Returns the path, not a URL: the bucket is private, so a link has to be
+/// signed at the moment somebody asks for it.
+Future<String> uploadFinanceReport({
+  required int year,
+  required int month,
+  required Uint8List bytes,
+  required bool isPdf,
+}) async {
+  final mm = month.toString().padLeft(2, '0');
+  final path = '$year/$year-$mm-statement.${isPdf ? 'pdf' : 'csv'}';
+
+  await supabase.storage.from(Buckets.financeReports).uploadBinary(
+        path,
+        bytes,
+        fileOptions: FileOptions(
+          upsert: true,
+          contentType: isPdf ? 'application/pdf' : 'text/csv',
+        ),
+      );
+
+  return path;
+}
+
+/// A time-limited link to a filed statement.
+///
+/// Signed on demand rather than stored: a URL that never expires sitting in a
+/// database column is the same thing as a public bucket with extra steps.
+Future<String> signedFinanceReportUrl(String path) =>
+    supabase.storage.from(Buckets.financeReports).createSignedUrl(path, 3600);
+
+/// The image MIME type for a path this file produced.
+///
+/// `_extensionOf` narrows to a known set, so this only has to cover those four.
+String _mimeFor(String path) {
+  final p = path.toLowerCase();
+  if (p.endsWith('.png')) return 'image/png';
+  if (p.endsWith('.webp')) return 'image/webp';
+  return 'image/jpeg';
 }

@@ -8,6 +8,7 @@ import '../../core/finance_report.dart';
 import '../../core/money.dart';
 import '../../providers/finance_provider.dart';
 import '../../providers/month_close_provider.dart';
+import '../../widgets/lottie_player.dart';
 import '../../widgets/app_header.dart';
 import '../../widgets/error_state.dart';
 import '../../widgets/month_chips.dart';
@@ -30,12 +31,30 @@ class MonthCloseScreen extends ConsumerStatefulWidget {
   ConsumerState<MonthCloseScreen> createState() => _MonthCloseScreenState();
 }
 
-class _MonthCloseScreenState extends ConsumerState<MonthCloseScreen> {
+class _MonthCloseScreenState extends ConsumerState<MonthCloseScreen>
+    with SingleTickerProviderStateMixin {
   late final int _year = DateTime.now().year;
   late final int _month = DateTime.now().month;
 
   bool _busy = false;
   bool _done = false;
+
+  /// Drives the lock — S2.3.
+  ///
+  /// ⚠️ THE ASSET'S FORWARD DIRECTION IS UNLOCKING, so `reverse()` is what
+  /// locks. The screen opens on a month that is still open, which is the
+  /// animation's END, and closing runs it backwards to the shut padlock. Its
+  /// `duration` is set by `LottiePlayer.onLoaded` once the composition is
+  /// known — starting it before that would run against a zero duration and
+  /// finish instantly.
+  late final AnimationController _lock =
+      AnimationController(vsync: this, value: 1);
+
+  @override
+  void dispose() {
+    _lock.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -56,6 +75,28 @@ class _MonthCloseScreenState extends ConsumerState<MonthCloseScreen> {
             data: (checks) => ListView(
               padding: const EdgeInsets.only(bottom: spaceXL),
               children: [
+                // ⚠️ THE LOCK IS THE STATE, NOT A CELEBRATION — S2.3.
+                //
+                // Driven by a controller rather than played on mount, because
+                // it represents where the month IS: open sits at one end,
+                // closed at the other, and closing animates between them. A
+                // fire-and-forget animation would replay the locking every
+                // time the list scrolled it back into view.
+                //
+                // `_lock` starts at `value: 1` (open) and `_confirm` reverses
+                // it once the database has agreed.
+                Center(
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: spaceStandard),
+                    child: LottiePlayer(
+                      asset: 'assets/lottie/premium_unlock.json',
+                      size: 72,
+                      controller: _lock,
+                      fallbackIcon: Icons.lock_open_rounded,
+                      fallbackColor: colorPrimary,
+                    ),
+                  ),
+                ),
                 const SectionHeader(title: 'Before closing'),
                 for (final c in checks.checks) _CheckRow(check: c),
 
@@ -175,6 +216,11 @@ class _MonthCloseScreenState extends ConsumerState<MonthCloseScreen> {
       // `close_month()`. The figure shown above is the client's own read of the
       // same views; if they ever differ, the stored one is right.
       await ref.read(monthCloseActionsProvider.notifier).close(_year, _month);
+
+      // Shut the padlock, and only once the database has agreed — running it
+      // on the tap would show the month locking and then, on a failure, sit
+      // there locked while the entries were still editable.
+      if (mounted) _lock.reverse();
 
       // Report AFTER the lock, so it reflects exactly what was frozen.
       final data = await ref

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/app_feedback.dart';
 import '../../models/profile.dart';
+import '../../providers/members_provider.dart';
 import '../../providers/wall_provider.dart';
 import '../../widgets/wall_composer.dart';
 import '../../widgets/wall_post_card.dart';
@@ -76,6 +77,48 @@ Future<void> announceProgram({
       );
 }
 
+/// Who a post to this scope will reach — SUGGESTIONS S5.1.
+///
+/// ⚠️ THE ORG WALL IS WORDED, NOT COUNTED, AND THAT IS DELIBERATE. Its audience
+/// is defined by an RLS policy — `wall_select_org` after `114`, which is the
+/// Nazim plus anyone holding a responsibility — not by a roster anybody can
+/// count. A number derived here would be a second implementation of that
+/// policy, free to drift from it, and a wrong reach figure on a noticeboard is
+/// worse than none: it would be believed.
+///
+/// Circle and pocket ARE rosters, so those get the real figure. Null while the
+/// count is still loading, which simply omits the line rather than showing a
+/// spinner or a zero — a "0 members" flash on a wall with fifty people on it
+/// is the one thing this must never do.
+String? _audienceLine(
+  WidgetRef ref, {
+  required String wallType,
+  String? scopeId,
+}) {
+  if (wallType == 'org') {
+    return 'Goes to the Nazim and everyone holding a responsibility.';
+  }
+  if (scopeId == null) return null;
+
+  // ⚠️ `read`, NOT `watch`. This runs from a button's callback, not from a
+  // build method — see the note further down this file about `wallPostTile`,
+  // which is the same trap. A `watch` here would subscribe whatever happened
+  // to be building, and the value is wanted once, at the moment the sheet
+  // opens: a roster count that changed while someone typed would not change
+  // who the post reaches anyway.
+  final count = switch (wallType) {
+    'circle' => ref.read(circleRosterCountProvider(scopeId)).valueOrNull,
+    'pocket' => ref.read(pocketRosterCountProvider(scopeId)).valueOrNull,
+    _ => null,
+  };
+  if (count == null) return null;
+
+  final where = wallType == 'circle' ? 'this circle' : 'this pocket';
+  return count == 1
+      ? 'Goes to 1 member of $where.'
+      : 'Goes to $count members of $where.';
+}
+
 /// Open the composer and post. Returns true when something was posted.
 Future<bool> composeWallPost({
   required BuildContext context,
@@ -84,7 +127,10 @@ Future<bool> composeWallPost({
   required String wallType,
   String? scopeId,
 }) async {
-  final draft = await showWallComposer(context: context);
+  final draft = await showWallComposer(
+    context: context,
+    audience: _audienceLine(ref, wallType: wallType, scopeId: scopeId),
+  );
   if (draft == null || !context.mounted) return false;
 
   try {

@@ -754,8 +754,39 @@ class _ProgramsInMonthProviderElement
   int get month => (origin as ProgramsInMonthProvider).month;
 }
 
+String _$flaggedExpensesHash() => r'd0f736f1314c7e0ec0c98f2acda1dd2f5909c02e';
+
+/// Every expense Finance has flagged for the Nazim's attention.
+///
+/// ⚠️ BUILD_18 item 36 — THE FLAG WAS WRITE-ONLY. `flagged_for_nazim` is set
+/// from the expense form and the expense card, rendered on the expense detail
+/// screen, and **read by no screen the Nazim has**. So the answer to "how does
+/// the Nazim flag for the Nazim" is that they never did: Finance raises the
+/// flag, and until this provider existed nobody was on the other end of it.
+/// Built at one end and connected at neither — the same shape as the audit log
+/// that shipped on no route.
+///
+/// Unbounded is safe here and nowhere else in `expenses`: this is filtered to
+/// flagged rows, which are by nature a handful, and a Nazim with a hundred of
+/// them has a problem no pagination would fix. Ordered newest first because a
+/// flag is a request for a decision.
+///
+/// Copied from [flaggedExpenses].
+@ProviderFor(flaggedExpenses)
+final flaggedExpensesProvider =
+    AutoDisposeFutureProvider<List<Expense>>.internal(
+  flaggedExpenses,
+  name: r'flaggedExpensesProvider',
+  debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
+      ? null
+      : _$flaggedExpensesHash,
+  dependencies: null,
+  allTransitiveDependencies: null,
+);
+
+typedef FlaggedExpensesRef = AutoDisposeFutureProviderRef<List<Expense>>;
 String _$expenseAdminActionsHash() =>
-    r'1e71d60f11369c631c3b37720a6f0bc64e624165';
+    r'c7ee239260a6d0c340e6d9eb648f40e6167ae6aa';
 
 /// See also [ExpenseAdminActions].
 @ProviderFor(ExpenseAdminActions)

@@ -77,22 +77,22 @@ class CircleDashboard extends ConsumerWidget {
                 QuickAction(
                   icon: Icons.add_circle_outline,
                   label: 'Log program',
-                  onTap: () => context.go('${Routes.circle}/programs'),
+                  onTap: () => context.push('${Routes.circle}/programs'),
                 ),
                 QuickAction(
                   icon: Icons.description_outlined,
                   label: 'Submit Rudad',
-                  onTap: () => context.go('${Routes.circle}/rudad'),
+                  onTap: () => context.push('${Routes.circle}/rudad'),
                 ),
                 QuickAction(
                   icon: Icons.people_alt_outlined,
                   label: 'Members',
-                  onTap: () => context.go('${Routes.circle}/members'),
+                  onTap: () => context.push('${Routes.circle}/members'),
                 ),
                 QuickAction(
                   icon: Icons.forum_outlined,
                   label: 'Wall',
-                  onTap: () => context.go('${Routes.circle}/wall'),
+                  onTap: () => context.push('${Routes.circle}/wall'),
                 ),
               ]),
 
@@ -117,7 +117,7 @@ class CircleDashboard extends ConsumerWidget {
                     icon: Icons.add_circle_rounded,
                     statusBadge: 'Log now',
                     statusColor: colorPrimary,
-                    onTap: () => context.go('${Routes.circle}/programs'),
+                    onTap: () => context.push('${Routes.circle}/programs'),
                   ),
                   CockpitCardData(
                     label: 'Circle Members',
@@ -126,21 +126,21 @@ class CircleDashboard extends ConsumerWidget {
                     statusBadge: pending.isNotEmpty ? '${pending.length} requests' : 'Active',
                     statusColor: pending.isNotEmpty ? colorRed : colorSuccess,
                     isAlert: pending.isNotEmpty,
-                    onTap: () => context.go('${Routes.circle}/members'),
+                    onTap: () => context.push('${Routes.circle}/members'),
                   ),
                   CockpitCardData(
                     label: 'Submit Rudad',
                     subtitle: 'Monthly report',
                     icon: Icons.description_rounded,
                     statusBadge: 'Monthly',
-                    onTap: () => context.go('${Routes.circle}/rudad'),
+                    onTap: () => context.push('${Routes.circle}/rudad'),
                   ),
                   CockpitCardData(
                     label: 'Circle Wall',
                     subtitle: 'Broadcast news',
                     icon: Icons.forum_rounded,
                     statusBadge: 'Feed',
-                    onTap: () => context.go('${Routes.circle}/wall'),
+                    onTap: () => context.push('${Routes.circle}/wall'),
                   ),
                 ],
               ),
@@ -151,7 +151,7 @@ class CircleDashboard extends ConsumerWidget {
                   title: 'Join Requests  ·  ${pending.length}',
                   isAlert: true,
                   actionLabel: 'See all',
-                  onAction: () => context.go('${Routes.circle}/requests'),
+                  onAction: () => context.push('${Routes.circle}/requests'),
                 ),
                 for (final r in pending.take(3))
                   AppCard(
@@ -189,7 +189,7 @@ class CircleDashboard extends ConsumerWidget {
                   title: 'Promotions from Pockets  ·  ${promotions.length}',
                   isAlert: true,
                   actionLabel: 'Decide',
-                  onAction: () => context.go('${Routes.circle}/promotions'),
+                  onAction: () => context.push('${Routes.circle}/promotions'),
                 ),
                 for (final p in promotions.take(3))
                   AppCard(
@@ -198,7 +198,7 @@ class CircleDashboard extends ConsumerWidget {
                     isAlert: true,
                     accentStripeColor: colorWarning,
                     trailing: const Icon(Icons.chevron_right_rounded, color: colorTextSecondary),
-                    onTap: () => context.go('${Routes.circle}/promotions'),
+                    onTap: () => context.push('${Routes.circle}/promotions'),
                   ),
               ],
 
@@ -262,7 +262,7 @@ class CircleDashboard extends ConsumerWidget {
               SectionHeader(
                 title: "Recent Programs",
                 actionLabel: 'See all',
-                onAction: () => context.go('${Routes.circle}/programs'),
+                onAction: () => context.push('${Routes.circle}/programs'),
               ),
               if (programs.isEmpty)
                 const Padding(
@@ -279,7 +279,7 @@ class CircleDashboard extends ConsumerWidget {
                     subtitle: '${p.heldOn.day}/${p.heldOn.month}/${p.heldOn.year}  ·  Attendance',
                     trailingText: '${p.attendance} members',
                     accentStripeColor: colorPrimary,
-                    onTap: () => context.go('${Routes.circle}/programs'),
+                    onTap: () => context.push('${Routes.circle}/programs'),
                   ),
             ],
           ),

@@ -7,14 +7,17 @@ import 'package:muqaddim/providers/finance_attention_provider.dart';
 import 'package:muqaddim/providers/finance_provider.dart';
 import 'package:muqaddim/providers/wall_provider.dart';
 import 'package:muqaddim/widgets/app_card.dart';
+import 'package:muqaddim/widgets/avatar.dart';
 import 'package:muqaddim/widgets/app_header.dart';
 import 'package:muqaddim/widgets/cockpit_grid.dart';
+import 'package:muqaddim/widgets/error_state.dart';
 import 'package:muqaddim/widgets/icon_medallion.dart';
 import 'package:muqaddim/widgets/month_chips.dart';
 import 'package:muqaddim/widgets/prayer_check_card.dart';
 import 'package:muqaddim/widgets/progress_card.dart';
 import 'package:muqaddim/widgets/section_header.dart';
 import 'package:muqaddim/widgets/status_badge.dart';
+import 'package:muqaddim/widgets/streak_badge.dart';
 import 'package:muqaddim/widgets/wall_post_card.dart';
 
 /// Lays the shared vocabulary out under the conditions that actually break
@@ -25,6 +28,8 @@ import 'package:muqaddim/widgets/wall_post_card.dart';
 /// overflow everywhere. The framework reports an overflow as a test failure, so
 /// laying them out under stress IS the assertion.
 void main() {
+  errorStatePlacementTests();
+
   Future<void> layout(
     WidgetTester tester, {
     required double width,
@@ -124,6 +129,32 @@ void main() {
         );
       });
 
+
+      // The catalogue's format filter. "On the shelf" is the label that runs
+      // over a 320dp screen at 1.6, and it is the one that cannot be
+      // shortened without changing what it means — so the row scrolls.
+      testWidgets('catalogue format chips $at', (tester) async {
+        await layout(
+          tester,
+          width: width,
+          textScale: scale,
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: spaceScreen),
+            child: Row(children: [
+              for (final l in ['Everything', 'PDFs', 'On the shelf'])
+                Padding(
+                  padding: const EdgeInsets.only(right: spaceSmall),
+                  child: ChoiceChip(
+                    label: Text(l),
+                    selected: l == 'Everything',
+                    onSelected: (_) {},
+                  ),
+                ),
+            ]),
+          ),
+        );
+      });
 
       testWidgets('MonthChips + YearStepper $at', (tester) async {
         await layout(
@@ -406,6 +437,95 @@ void main() {
           ]),
         );
       });
+
+      // The Honours podium — BUILD_18 item 15. Three columns in one Row, each
+      // carrying an avatar, a rank number, a name and a streak badge. `Flexible`
+      // plus the ellipsis on the name is what makes it survive; this fails if
+      // either is dropped. Reproduced rather than imported because `_Podium` is
+      // private to the screen, which is the same trade every case in this file
+      // makes.
+      testWidgets('Honours podium $at', (tester) async {
+        Widget plinth(int position, String name, bool first) => Flexible(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Avatar(
+                    url: null,
+                    name: name,
+                    size: first ? MedallionSize.large : MedallionSize.small,
+                  ),
+                  const SizedBox(height: spaceSmall),
+                  Text('$position', style: AppTextStyles.numberMedium),
+                  Text(
+                    name.split(' ').first,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: AppTextStyles.labelLarge,
+                  ),
+                  const SizedBox(height: spaceMicro),
+                  const FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: StreakBadge(streak: 128),
+                  ),
+                ],
+              ),
+            );
+
+        await layout(
+          tester,
+          width: width,
+          textScale: scale,
+          child: Container(
+            margin: const EdgeInsets.all(spaceScreen),
+            padding: const EdgeInsets.symmetric(
+                horizontal: spaceMedium, vertical: spaceLarge),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: [
+                // The longest realistic names, in podium order.
+                plinth(2, 'Muhammad Abdur Rahman Siddiqui', false),
+                plinth(1, 'Abdul Rehman Bin Muhammad', true),
+                plinth(3, 'Hafiz Muhammad Usman', false),
+              ],
+            ),
+          ),
+        );
+      });
     }
   }
+}
+
+/// ErrorState is handed to a Scaffold body on most screens and dropped INSIDE
+/// a ListView on a few — `finance_statement_screen` among them, because only
+/// part of that page can fail. The second placement gives a vertical
+/// SingleChildScrollView infinite height, which Flutter asserts on repeatedly
+/// while the screen half-draws.
+void errorStatePlacementTests() {
+  testWidgets('ErrorState survives being a child of a ListView',
+      (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      theme: buildAppTheme(),
+      home: Scaffold(
+        body: ListView(children: [
+          ErrorState.fromError(Exception('boom'), () {}),
+        ]),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('That did not load'), findsOneWidget);
+  });
+
+  testWidgets('ErrorState still centres when given a real viewport',
+      (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      theme: buildAppTheme(),
+      home: Scaffold(body: ErrorState.fromError(Exception('boom'), () {})),
+    ));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.byType(SingleChildScrollView), findsOneWidget);
+  });
 }

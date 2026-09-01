@@ -3,11 +3,26 @@
 /// ⚠️ TWO KINDS OF TABLE IN THIS APP, AND ONLY ONE NEEDS THIS.
 ///
 /// ROSTER tables are bounded by how big the organisation IS — `circles`,
-/// `pockets`, `org_members`, `profiles`, `books`, `finance_members`. A branch
-/// of Islami Jamiyat Talaba has hundreds of members, not millions, and that
-/// number does not grow just because time passes. Those load whole and filter
-/// in Dart: no round trip per keystroke, and they still work with no signal,
-/// which rule 14 cares about. Do NOT paginate them.
+/// `pockets`, `org_members`, `profiles`, `finance_members`. A branch of Islami
+/// Jamiyat Talaba has hundreds of members, not millions, and that number does
+/// not grow just because time passes. Those load whole and filter in Dart: no
+/// round trip per keystroke, and they still work with no signal, which rule 14
+/// cares about. Do NOT paginate them.
+///
+/// ⚠️ `books` USED TO BE ON THAT LIST AND NO LONGER BELONGS THERE.
+///
+/// It was a roster while the library was a shelf in one office: bounded by
+/// what the branch physically owned. `103` made the catalogue universal —
+/// every signed-in person browses it, PDFs are added without a shelf to put
+/// them on, and BUILD_17's acquisition list exists to make it grow. What
+/// bounds it now is how many books exist, not how many members do.
+///
+/// `booksNotifier` still loads the whole catalogue and filters in Dart, which
+/// is correct TODAY at seven titles and will not survive the library being
+/// used. It is not yet a bug and must not be "fixed" with a bare `.limit()` —
+/// that would silently hide books from search, which is worse than a slow
+/// load. The real answer is BUILD_17 phase 2: `search_text` with a GIN trigram
+/// index, and search moved into Postgres where it belongs.
 ///
 /// LEDGER tables grow with TIME and never shrink — `programs`,
 /// `attendance_records`, `book_loans`, `wall_posts`, `rudad_reports`, `tasks`,

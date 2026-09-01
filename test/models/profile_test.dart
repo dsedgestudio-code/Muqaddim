@@ -81,20 +81,11 @@ void main() {
     });
   });
 
-  group('isRegularMember decides which dashboard loads', () {
-    test('plain roofka is a regular member', () {
-      expect(_p().isRegularMember, isTrue);
-    });
-
-    test('any in-charge or department disqualifies', () {
-      expect(_p(circleIc: true).isRegularMember, isFalse);
-      expect(_p(bazmIc: true).isRegularMember, isFalse);
-      expect(_p(pocketIc: true).isRegularMember, isFalse);
-      expect(_p(department: 'finance').isRegularMember, isFalse);
-      expect(_p(department: 'library').isRegularMember, isFalse);
-      expect(_p(role: 'nazim').isRegularMember, isFalse);
-    });
-  });
+  // `isRegularMember` was deleted with its getter. The group name claimed it
+  // "decides which dashboard loads" and it never did — `router.dart`'s
+  // `dashboardFor()` does, and it is covered by the router's own tests. The
+  // getter had no production caller and was wrong besides: a GUEST satisfied
+  // all four of its negations and would have read as a regular member.
 
   group('handover window', () {
     test('null handover means not in handover', () {
@@ -150,7 +141,6 @@ void main() {
       expect(p.isBazmIncharge, isFalse);
       expect(p.isPocketIncharge, isFalse);
       expect(p.department, 'general');
-      expect(p.isRegularMember, isTrue);
     });
 
     test('parses a handover timestamp when present', () {

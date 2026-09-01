@@ -4,10 +4,12 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/router.dart';
 import '../../../app/theme.dart';
+import '../../../core/app_feedback.dart';
 import '../../../core/search_query.dart';
 import '../../../core/supabase_service.dart';
 import '../../../models/circle.dart';
 import '../../../providers/circles_provider.dart';
+import '../../../providers/member_provider.dart';
 import '../../../widgets/app_card.dart';
 import '../../../widgets/error_state.dart';
 import '../../../widgets/shimmer_list.dart';
@@ -79,6 +81,29 @@ class _FindCircleScreenState extends ConsumerState<FindCircleScreen> {
     }
   }
 
+  /// Take the guest door. `103` §2.
+  ///
+  /// An RPC, because `role` is one of the nine columns
+  /// `guard_profile_privileges()` refuses to let a client write — and the
+  /// grant on `profiles` covers three columns, none of them this one. Neither
+  /// should be loosened to make this tap simpler.
+  Future<void> _continueAsGuest() async {
+    setState(() => _busy = true);
+    try {
+      await ref.read(memberProfileActionsProvider.notifier).becomeGuest();
+      if (mounted) context.go(Routes.guest);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _busy = false);
+      // Deliberately not a dead end: the two doors above still work, so the
+      // recovery is on screen and nobody is stranded in onboarding by a
+      // failed round trip.
+      AppFeedback.showError(context,
+          message: 'Could not set that up just now. Try again, or pick a '
+              'circle and change your mind later.');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final onSurface = Theme.of(context).colorScheme.onSurface;
@@ -86,9 +111,28 @@ class _FindCircleScreenState extends ConsumerState<FindCircleScreen> {
 
     return OnboardingScaffold(
       step: 5,
-      bottom: TextButton(
-        onPressed: _busy ? null : () => context.go(Routes.waiting),
-        child: const Text("I'll do this later"),
+      // ── THREE DOORS, NOT TWO ──────────────────────────────────────────
+      //
+      // "Later" and "no" are different answers and used to collapse into one.
+      // Someone who never intends to join a circle was sent to the waiting
+      // screen to wait for an approval of a request they had not made and
+      // never would — a permanent wait, worded as a temporary one.
+      //
+      // The wording carries the difference and must stay plain. "No thanks"
+      // reads as a refusal of the app; this is a refusal of a circle, and the
+      // rest of the app is still theirs.
+      bottom: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextButton(
+            onPressed: _busy ? null : () => context.go(Routes.waiting),
+            child: const Text("I'll do this later"),
+          ),
+          TextButton(
+            onPressed: _busy ? null : _continueAsGuest,
+            child: const Text('I don\'t want to join a circle'),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

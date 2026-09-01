@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'core/adhan_alarm.dart';
 import 'core/connectivity_service.dart';
 import 'core/secure_session_storage.dart';
 import 'core/supabase_config.dart';
@@ -34,13 +35,17 @@ Future<void> main() async {
 
   // 2. Hive
   // AUDIT FIX [PASS 3]: eight boxes were opened here and seven were never read
-  // or written by any code in the app — `engagement` is the only one used
-  // (role_shell.dart). Opening a box reads and validates its file, so seven of
-  // these were pure disk I/O blocking the first frame. Each future build step
-  // opens the box it actually needs.
+  // or written by any code in the app. Opening a box reads and validates its
+  // file, so those were pure disk I/O blocking the first frame. Each future
+  // build step opens the box it actually needs.
+  //
+  // `engagement` went the same way in `110`. It held the achievement seen-set,
+  // and that set was BUILD_18 item 23: a device cannot answer "has this person
+  // been congratulated" — it loses the answer on reinstall, on cleared app
+  // data, and on the second phone. The answer moved to
+  // `member_achievements.celebrated_at`, and the box had nothing left in it.
   await Hive.initFlutter();
   await Future.wait([
-    Hive.openBox('engagement'),  // streak + achievement cache (role_shell)
     // BUILD_14 brought this one back: the per-prayer reminder switches and the
     // once-a-day Eid greeting marker live here. Rule 12 — boxes open before
     // runApp, never lazily, so a screen can read one synchronously.
@@ -57,6 +62,18 @@ Future<void> main() async {
   // Must run after Hive (the queue is in a Hive box) and before runApp (so
   // a reconnect during splash still triggers the sync).
   ConnectivityService.init();
+
+  // 3b. The adhan alarm.
+  //
+  // ⚠️ BEFORE runApp, because a notification tapped while the app was closed is
+  // delivered during the plugin's initialisation and there is nothing to
+  // receive it otherwise.
+  //
+  // Only the plugin and the timezone database are prepared here. Nothing is
+  // scheduled and no permission is requested — the alarms are re-armed once a
+  // profile is known (they are per-account), and the permission prompt belongs
+  // on the prayer screen where the person can see what it is for.
+  await AdhanAlarm.init();
 
   // 4. Device preferences. Loaded before runApp so the theme provider can
   //    read the saved mode synchronously and the first frame is not a flash of

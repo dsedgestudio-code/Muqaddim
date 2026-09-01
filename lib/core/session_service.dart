@@ -36,7 +36,16 @@ class SessionService {
         title: const Text('Sign out?'),
         content: Text(lines.join('\n\n')),
         actions: [
+          // ⚠️ AUTOFOCUS ON THE SAFE ACTION — SUGGESTIONS 3C-4.
+          //
+          // The dialog landed focus on nothing, so a keyboard or a switch
+          // reached "Sign out anyway" first. Signing out is the app's only
+          // irreversible action for someone offline: the warning above may be
+          // telling them their unsynced work has not reached the server, and
+          // they cannot sign back in to recover it. The default target should
+          // be the one that changes nothing.
           TextButton(
+            autofocus: true,
             onPressed: () => Navigator.of(ctx).pop(false),
             child: const Text('Cancel'),
           ),

@@ -24,7 +24,7 @@ final rudadBadgeCountProvider = AutoDisposeProvider<int>.internal(
 
 typedef RudadBadgeCountRef = AutoDisposeProviderRef<int>;
 String _$unreadNotificationsHash() =>
-    r'c996eda4df53557ad0bf8aeaa2f2c196fcb43817';
+    r'5740043aa12ac74efab9f68a487a195845b76cce';
 
 /// Unread notifications for the signed-in user, kept live.
 ///

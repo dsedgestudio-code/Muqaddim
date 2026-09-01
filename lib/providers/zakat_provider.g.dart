@@ -297,6 +297,29 @@ class _ZakatBalanceProviderElement
   int get year => (origin as ZakatBalanceProvider).year;
 }
 
+String _$zakatBalanceAllTimeHash() =>
+    r'ff0a72264a4cf9740ac7a46d980fb0c36ec29753';
+
+/// Zakat received and sent on since the branch started keeping records.
+///
+/// The statement's "still to send" line is this, not the year's — an obligation
+/// does not reset in January. See [ZakatRepository.fetchZakatTotalsAllTime] for
+/// why it is paged.
+///
+/// Copied from [zakatBalanceAllTime].
+@ProviderFor(zakatBalanceAllTime)
+final zakatBalanceAllTimeProvider =
+    AutoDisposeFutureProvider<ZakatBalance>.internal(
+  zakatBalanceAllTime,
+  name: r'zakatBalanceAllTimeProvider',
+  debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
+      ? null
+      : _$zakatBalanceAllTimeHash,
+  dependencies: null,
+  allTransitiveDependencies: null,
+);
+
+typedef ZakatBalanceAllTimeRef = AutoDisposeFutureProviderRef<ZakatBalance>;
 String _$markazSubmissionsHash() => r'9e74da1efb93a999b7eeb4b90e63dc62d27ac4c9';
 
 /// Every Markaz submission ever made, newest first.
@@ -319,7 +342,7 @@ final markazSubmissionsProvider =
 );
 
 typedef MarkazSubmissionsRef = AutoDisposeFutureProviderRef<List<MarkazEntry>>;
-String _$zakatActionsHash() => r'3806effbff456b6f5bc75b0c687a11be5c43dbfc';
+String _$zakatActionsHash() => r'7b07e1a0d4eb2b37a3ddf45a8e6a14c17eb07f0a';
 
 /// See also [ZakatActions].
 @ProviderFor(ZakatActions)

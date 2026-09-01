@@ -187,7 +187,261 @@ class _PocketsForCircleProviderElement
   String get circleId => (origin as PocketsForCircleProvider).circleId;
 }
 
-String _$pocketsNotifierHash() => r'7f6e87f6a99f978c16e0d596f59d5630a9193452';
+String _$pocketByIdHash() => r'1f8599559018978002df7167413d64f83d154711';
+
+/// One pocket, asked for as one pocket.
+///
+/// ⚠️ THREE SCREENS DOWNLOADED EVERY POCKET IN THE ORGANISATION TO FIND ONE.
+///
+/// `myPocket`, the Nazim's pocket detail and the Bazm's all did the same
+/// thing: read the whole list — the Nazim's read the archived list on top of
+/// it — and then `.where((p) => p.id == pocketId).firstOrNull` in Dart. The id
+/// is the primary key. This is the query that was always available.
+///
+/// `circles_provider` has carried `circleById` in exactly this shape all
+/// along; pockets simply never got the equivalent, so every caller improvised
+/// the same scan.
+///
+/// ⚠️ READS `pockets_view`, NOT `pockets`. The view carries `member_count` and
+/// `circle_name`, which the table has no columns for — reading the table
+/// directly gives a pocket whose member count is always zero.
+///
+/// No `is_active` filter, deliberately. A retired pocket must still resolve:
+/// the Nazim's detail screen is where Restore lives, and filtering here would
+/// make retirement permanent by making the screen unreachable.
+///
+/// Copied from [pocketById].
+@ProviderFor(pocketById)
+const pocketByIdProvider = PocketByIdFamily();
+
+/// One pocket, asked for as one pocket.
+///
+/// ⚠️ THREE SCREENS DOWNLOADED EVERY POCKET IN THE ORGANISATION TO FIND ONE.
+///
+/// `myPocket`, the Nazim's pocket detail and the Bazm's all did the same
+/// thing: read the whole list — the Nazim's read the archived list on top of
+/// it — and then `.where((p) => p.id == pocketId).firstOrNull` in Dart. The id
+/// is the primary key. This is the query that was always available.
+///
+/// `circles_provider` has carried `circleById` in exactly this shape all
+/// along; pockets simply never got the equivalent, so every caller improvised
+/// the same scan.
+///
+/// ⚠️ READS `pockets_view`, NOT `pockets`. The view carries `member_count` and
+/// `circle_name`, which the table has no columns for — reading the table
+/// directly gives a pocket whose member count is always zero.
+///
+/// No `is_active` filter, deliberately. A retired pocket must still resolve:
+/// the Nazim's detail screen is where Restore lives, and filtering here would
+/// make retirement permanent by making the screen unreachable.
+///
+/// Copied from [pocketById].
+class PocketByIdFamily extends Family<AsyncValue<Pocket?>> {
+  /// One pocket, asked for as one pocket.
+  ///
+  /// ⚠️ THREE SCREENS DOWNLOADED EVERY POCKET IN THE ORGANISATION TO FIND ONE.
+  ///
+  /// `myPocket`, the Nazim's pocket detail and the Bazm's all did the same
+  /// thing: read the whole list — the Nazim's read the archived list on top of
+  /// it — and then `.where((p) => p.id == pocketId).firstOrNull` in Dart. The id
+  /// is the primary key. This is the query that was always available.
+  ///
+  /// `circles_provider` has carried `circleById` in exactly this shape all
+  /// along; pockets simply never got the equivalent, so every caller improvised
+  /// the same scan.
+  ///
+  /// ⚠️ READS `pockets_view`, NOT `pockets`. The view carries `member_count` and
+  /// `circle_name`, which the table has no columns for — reading the table
+  /// directly gives a pocket whose member count is always zero.
+  ///
+  /// No `is_active` filter, deliberately. A retired pocket must still resolve:
+  /// the Nazim's detail screen is where Restore lives, and filtering here would
+  /// make retirement permanent by making the screen unreachable.
+  ///
+  /// Copied from [pocketById].
+  const PocketByIdFamily();
+
+  /// One pocket, asked for as one pocket.
+  ///
+  /// ⚠️ THREE SCREENS DOWNLOADED EVERY POCKET IN THE ORGANISATION TO FIND ONE.
+  ///
+  /// `myPocket`, the Nazim's pocket detail and the Bazm's all did the same
+  /// thing: read the whole list — the Nazim's read the archived list on top of
+  /// it — and then `.where((p) => p.id == pocketId).firstOrNull` in Dart. The id
+  /// is the primary key. This is the query that was always available.
+  ///
+  /// `circles_provider` has carried `circleById` in exactly this shape all
+  /// along; pockets simply never got the equivalent, so every caller improvised
+  /// the same scan.
+  ///
+  /// ⚠️ READS `pockets_view`, NOT `pockets`. The view carries `member_count` and
+  /// `circle_name`, which the table has no columns for — reading the table
+  /// directly gives a pocket whose member count is always zero.
+  ///
+  /// No `is_active` filter, deliberately. A retired pocket must still resolve:
+  /// the Nazim's detail screen is where Restore lives, and filtering here would
+  /// make retirement permanent by making the screen unreachable.
+  ///
+  /// Copied from [pocketById].
+  PocketByIdProvider call(
+    String? pocketId,
+  ) {
+    return PocketByIdProvider(
+      pocketId,
+    );
+  }
+
+  @override
+  PocketByIdProvider getProviderOverride(
+    covariant PocketByIdProvider provider,
+  ) {
+    return call(
+      provider.pocketId,
+    );
+  }
+
+  static const Iterable<ProviderOrFamily>? _dependencies = null;
+
+  @override
+  Iterable<ProviderOrFamily>? get dependencies => _dependencies;
+
+  static const Iterable<ProviderOrFamily>? _allTransitiveDependencies = null;
+
+  @override
+  Iterable<ProviderOrFamily>? get allTransitiveDependencies =>
+      _allTransitiveDependencies;
+
+  @override
+  String? get name => r'pocketByIdProvider';
+}
+
+/// One pocket, asked for as one pocket.
+///
+/// ⚠️ THREE SCREENS DOWNLOADED EVERY POCKET IN THE ORGANISATION TO FIND ONE.
+///
+/// `myPocket`, the Nazim's pocket detail and the Bazm's all did the same
+/// thing: read the whole list — the Nazim's read the archived list on top of
+/// it — and then `.where((p) => p.id == pocketId).firstOrNull` in Dart. The id
+/// is the primary key. This is the query that was always available.
+///
+/// `circles_provider` has carried `circleById` in exactly this shape all
+/// along; pockets simply never got the equivalent, so every caller improvised
+/// the same scan.
+///
+/// ⚠️ READS `pockets_view`, NOT `pockets`. The view carries `member_count` and
+/// `circle_name`, which the table has no columns for — reading the table
+/// directly gives a pocket whose member count is always zero.
+///
+/// No `is_active` filter, deliberately. A retired pocket must still resolve:
+/// the Nazim's detail screen is where Restore lives, and filtering here would
+/// make retirement permanent by making the screen unreachable.
+///
+/// Copied from [pocketById].
+class PocketByIdProvider extends AutoDisposeFutureProvider<Pocket?> {
+  /// One pocket, asked for as one pocket.
+  ///
+  /// ⚠️ THREE SCREENS DOWNLOADED EVERY POCKET IN THE ORGANISATION TO FIND ONE.
+  ///
+  /// `myPocket`, the Nazim's pocket detail and the Bazm's all did the same
+  /// thing: read the whole list — the Nazim's read the archived list on top of
+  /// it — and then `.where((p) => p.id == pocketId).firstOrNull` in Dart. The id
+  /// is the primary key. This is the query that was always available.
+  ///
+  /// `circles_provider` has carried `circleById` in exactly this shape all
+  /// along; pockets simply never got the equivalent, so every caller improvised
+  /// the same scan.
+  ///
+  /// ⚠️ READS `pockets_view`, NOT `pockets`. The view carries `member_count` and
+  /// `circle_name`, which the table has no columns for — reading the table
+  /// directly gives a pocket whose member count is always zero.
+  ///
+  /// No `is_active` filter, deliberately. A retired pocket must still resolve:
+  /// the Nazim's detail screen is where Restore lives, and filtering here would
+  /// make retirement permanent by making the screen unreachable.
+  ///
+  /// Copied from [pocketById].
+  PocketByIdProvider(
+    String? pocketId,
+  ) : this._internal(
+          (ref) => pocketById(
+            ref as PocketByIdRef,
+            pocketId,
+          ),
+          from: pocketByIdProvider,
+          name: r'pocketByIdProvider',
+          debugGetCreateSourceHash:
+              const bool.fromEnvironment('dart.vm.product')
+                  ? null
+                  : _$pocketByIdHash,
+          dependencies: PocketByIdFamily._dependencies,
+          allTransitiveDependencies:
+              PocketByIdFamily._allTransitiveDependencies,
+          pocketId: pocketId,
+        );
+
+  PocketByIdProvider._internal(
+    super._createNotifier, {
+    required super.name,
+    required super.dependencies,
+    required super.allTransitiveDependencies,
+    required super.debugGetCreateSourceHash,
+    required super.from,
+    required this.pocketId,
+  }) : super.internal();
+
+  final String? pocketId;
+
+  @override
+  Override overrideWith(
+    FutureOr<Pocket?> Function(PocketByIdRef provider) create,
+  ) {
+    return ProviderOverride(
+      origin: this,
+      override: PocketByIdProvider._internal(
+        (ref) => create(ref as PocketByIdRef),
+        from: from,
+        name: null,
+        dependencies: null,
+        allTransitiveDependencies: null,
+        debugGetCreateSourceHash: null,
+        pocketId: pocketId,
+      ),
+    );
+  }
+
+  @override
+  AutoDisposeFutureProviderElement<Pocket?> createElement() {
+    return _PocketByIdProviderElement(this);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is PocketByIdProvider && other.pocketId == pocketId;
+  }
+
+  @override
+  int get hashCode {
+    var hash = _SystemHash.combine(0, runtimeType.hashCode);
+    hash = _SystemHash.combine(hash, pocketId.hashCode);
+
+    return _SystemHash.finish(hash);
+  }
+}
+
+mixin PocketByIdRef on AutoDisposeFutureProviderRef<Pocket?> {
+  /// The parameter `pocketId` of this provider.
+  String? get pocketId;
+}
+
+class _PocketByIdProviderElement
+    extends AutoDisposeFutureProviderElement<Pocket?> with PocketByIdRef {
+  _PocketByIdProviderElement(super.provider);
+
+  @override
+  String? get pocketId => (origin as PocketByIdProvider).pocketId;
+}
+
+String _$pocketsNotifierHash() => r'27c090ed9bd201982969c0391eb8666316c92a06';
 
 /// Pockets, scoped automatically by RLS.
 ///

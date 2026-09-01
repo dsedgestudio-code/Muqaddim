@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../app/theme.dart';
+import 'lottie_player.dart';
 import '../core/app_feedback.dart';
 import '../providers/prayer_log_provider.dart';
 import 'icon_medallion.dart';
@@ -26,7 +27,7 @@ import 'icon_medallion.dart';
 /// aggregate, never prayer by prayer. Somebody ticking these boxes has to know
 /// that before they tick them. Logging what you believe is private when it is
 /// not is the one way this feature does harm.
-class PrayerCheckCard extends ConsumerWidget {
+class PrayerCheckCard extends ConsumerStatefulWidget {
   /// Shown to the person whose prayers these are. False on a screen where the
   /// viewer is not the subject.
   final bool showDisclosure;
@@ -50,7 +51,15 @@ class PrayerCheckCard extends ConsumerWidget {
   });
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<PrayerCheckCard> createState() => _PrayerCheckCardState();
+}
+
+class _PrayerCheckCardState extends ConsumerState<PrayerCheckCard> {
+  /// The prayer whose success flourish is playing, if any.
+  String? _celebrating;
+
+  @override
+  Widget build(BuildContext context) {
     final logged = ref.watch(todaysPrayersProvider).valueOrNull;
     final streak = ref.watch(prayerStreakProvider).valueOrNull ?? 0;
     final done = logged?.length ?? 0;
@@ -113,6 +122,8 @@ class PrayerCheckCard extends ConsumerWidget {
                     // in, which would read as a day being wiped.
                     done: logged?.contains(p.value) ?? false,
                     enabled: logged != null,
+                    // Cleared by the player itself when it finishes.
+                    celebrating: _celebrating == p.value,
                     onTap: () async {
                       AppFeedback.tap();
                       final was = logged!.contains(p.value);
@@ -120,6 +131,19 @@ class PrayerCheckCard extends ConsumerWidget {
                         await ref
                             .read(prayerActionsProvider.notifier)
                             .setPrayer(p, prayed: !was);
+
+                        // ⚠️ ON THE CONFIRMED WRITE, NOT ON THE TAP — S2.1.
+                        //
+                        // The tick itself is optimistic now (3C-6) and moves
+                        // instantly. The flourish is the opposite: it says the
+                        // server agreed, so firing it on tap would celebrate
+                        // something that may still fail and roll back.
+                        //
+                        // Only on TICKING. Unticking is a correction — a
+                        // celebration for undoing something reads as mockery.
+                        if (!was && mounted) {
+                          setState(() => _celebrating = p.value);
+                        }
                       } catch (_) {
                         if (!context.mounted) return;
                         AppFeedback.showError(context,
@@ -127,11 +151,14 @@ class PrayerCheckCard extends ConsumerWidget {
                                 'keep — try again in a moment.');
                       }
                     },
+                    onCelebrationDone: () {
+                      if (mounted) setState(() => _celebrating = null);
+                    },
                   ),
               ],
             ),
 
-            if (showDisclosure) ...[
+            if (widget.showDisclosure) ...[
               const SizedBox(height: spaceMedium),
               Text(
                 'Only you can see which prayers you logged. Your Circle '
@@ -142,11 +169,11 @@ class PrayerCheckCard extends ConsumerWidget {
               ),
             ],
 
-            if (footer != null) ...[
+            if (widget.footer != null) ...[
               const SizedBox(height: spaceStandard),
               Divider(height: 1, color: context.hairline),
               const SizedBox(height: spaceStandard),
-              footer!,
+              widget.footer!,
             ],
           ],
         ),
@@ -184,15 +211,44 @@ class _PrayerChip extends StatelessWidget {
   final bool enabled;
   final VoidCallback onTap;
 
+  /// Plays the success flourish over this chip — S2.1.
+  final bool celebrating;
+  final VoidCallback onCelebrationDone;
+
   const _PrayerChip({
     required this.prayer,
     required this.done,
     required this.enabled,
     required this.onTap,
+    this.celebrating = false,
+    required this.onCelebrationDone,
   });
 
   @override
   Widget build(BuildContext context) {
+    final chip = _chip(context);
+    if (!celebrating) return chip;
+
+    return Stack(
+      alignment: Alignment.center,
+      children: [
+        chip,
+        // ⚠️ IGNORES POINTERS. The chip underneath stays tappable through the
+        // flourish — an animation that eats the next tap would punish somebody
+        // logging two prayers quickly, which is the normal case at Maghrib.
+        IgnorePointer(
+          child: LottiePlayer(
+            asset: 'assets/lottie/prayer_success.json',
+            size: 48,
+            fallbackIcon: Icons.check_circle_rounded,
+            onComplete: onCelebrationDone,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _chip(BuildContext context) {
     return ChoiceChip(
       selected: done,
       onSelected: enabled ? (_) => onTap() : null,

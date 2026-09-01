@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 
 import '../../app/theme.dart';
 import '../../widgets/app_header.dart';
@@ -83,11 +84,22 @@ class _AuditLogScreenState extends ConsumerState<AuditLogScreen> {
             title: entry.actorName,
             subtitle: '${entry.action} — ${entry.targetDescription}',
             trailingText: csvDate(entry.createdAt),
+            // BUILD_18 item 33 — the row is a summary and the summary is
+            // lossy: `_describe` picks ONE field out of `details` and drops
+            // the rest. Auditing a change means seeing all of it, so the row
+            // opens the whole entry rather than only the line that fitted.
+            onTap: () => _openEntry(entry),
           ),
         ),
       ),
     );
   }
+
+  void _openEntry(AuditEntry entry) => showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        builder: (_) => _AuditDetailSheet(entry: entry),
+      );
 
   Widget _filterBar() => SingleChildScrollView(
         scrollDirection: Axis.horizontal,
@@ -126,5 +138,98 @@ class _AuditLogScreenState extends ConsumerState<AuditLogScreen> {
     } finally {
       if (mounted) setState(() => _exporting = false);
     }
+  }
+}
+
+/// The whole audit entry, including every field `_describe` had to leave out.
+///
+/// Read-only, like the screen it opens from. There is deliberately no "undo"
+/// and no link into the changed record: an audit log is evidence of what
+/// happened, and a button that changes the thing being audited belongs on the
+/// screen that owns it, not here.
+class _AuditDetailSheet extends StatelessWidget {
+  final AuditEntry entry;
+
+  const _AuditDetailSheet({required this.entry});
+
+  /// `previous_amount` reads as "Previous amount". The keys come from whatever
+  /// each SQL trigger chose to record, so they are formatted rather than
+  /// mapped — a new key added in SQL renders correctly without a Dart change.
+  static String _label(String key) {
+    final words = key.replaceAll('_', ' ').trim();
+    if (words.isEmpty) return key;
+    return words[0].toUpperCase() + words.substring(1);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final entries = entry.details.entries.toList()
+      ..sort((a, b) => a.key.compareTo(b.key));
+
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.all(spaceScreen),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(entry.action, style: AppTextStyles.headlineMedium),
+            const SizedBox(height: spaceSmall),
+            Text(
+              '${entry.actorName}  ·  '
+              '${DateFormat('d MMM y, h:mm a').format(entry.createdAt.toLocal())}',
+              style: AppTextStyles.bodyMedium
+                  .copyWith(color: context.textSecondary),
+            ),
+            const Divider(height: spaceXL),
+
+            if (entries.isEmpty)
+              Text(
+                entry.targetDescription.isEmpty
+                    ? 'This entry recorded no further detail.'
+                    : entry.targetDescription,
+                style: AppTextStyles.bodyLarge,
+              )
+            else
+              // Bounded: `details` is a small JSONB object per row, but the
+              // sheet still scrolls rather than overflowing if a trigger ever
+              // records a long one.
+              Flexible(
+                child: ListView(
+                  shrinkWrap: true,
+                  children: [
+                    for (final d in entries)
+                      Padding(
+                        padding:
+                            const EdgeInsets.only(bottom: spaceStandard),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(_label(d.key),
+                                style: AppTextStyles.labelSmall.copyWith(
+                                    color: context.textSecondary)),
+                            Text('${d.value}',
+                                style: AppTextStyles.bodyLarge),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+
+            if (entry.targetTable != null) ...[
+              const Divider(height: spaceXL),
+              Text(
+                entry.targetId == null
+                    ? entry.targetTable!
+                    : '${entry.targetTable!}  ·  ${entry.targetId!}',
+                style: AppTextStyles.labelSmall
+                    .copyWith(color: context.textMuted),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
   }
 }

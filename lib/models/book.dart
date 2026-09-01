@@ -85,7 +85,7 @@ class Book {
     id:              json['id'] as String,
     title:           json['title'] as String,
     author:          json['author'] as String?,
-    totalCopies:     (json['total_copies'] as int?) ?? 1,
+    totalCopies:     (json['total_copies'] as num?)?.toInt() ?? 1,
     copiesOnLoan:    (json['copies_on_loan'] as num?)?.toInt() ?? 0,
     coverUrl:        json['cover_url'] as String?,
     format:          json['format'] as String? ?? 'physical',
@@ -93,7 +93,7 @@ class Book {
     // Defaults to totalCopies, not 1: reading the raw table should show a book
     // as fully available rather than inventing a single copy.
     copiesAvailable: (json['copies_available'] as num?)?.toInt()
-                     ?? (json['total_copies'] as int?) ?? 1,
+                     ?? (json['total_copies'] as num?)?.toInt() ?? 1,
     description:     json['description'] as String?,
     createdAt:       json['created_at'] != null
                      ? DateTime.parse(json['created_at'] as String)

@@ -6,7 +6,7 @@ part of 'month_close_provider.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$preCloseChecksHash() => r'a616d18a3ee40061459578b6c93cb3f7c0b91034';
+String _$preCloseChecksHash() => r'a645568b60c038230da7620f09df64f893f03323';
 
 /// Copied from Dart SDK
 class _SystemHash {
@@ -185,7 +185,7 @@ class _PreCloseChecksProviderElement
   int get month => (origin as PreCloseChecksProvider).month;
 }
 
-String _$closedMonthsHash() => r'64c6d5f2e1b4786d697817025d704aa46fa4c71f';
+String _$closedMonthsHash() => r'0b90ebb4bf2cec0bbfa9900bd5595a53ef91888e';
 
 /// Closed months, newest first.
 ///
@@ -197,7 +197,9 @@ final closedMonthsProvider = AutoDisposeFutureProvider<
           int year,
           int month,
           double closingBalance,
-          DateTime closedAt
+          DateTime closedAt,
+          String? reportPath,
+          DateTime? seenAt
         })>>.internal(
   closedMonths,
   name: r'closedMonthsProvider',
@@ -208,7 +210,15 @@ final closedMonthsProvider = AutoDisposeFutureProvider<
 );
 
 typedef ClosedMonthsRef = AutoDisposeFutureProviderRef<
-    List<({int year, int month, double closingBalance, DateTime closedAt})>>;
+    List<
+        ({
+          int year,
+          int month,
+          double closingBalance,
+          DateTime closedAt,
+          String? reportPath,
+          DateTime? seenAt
+        })>>;
 String _$openingBalanceForHash() => r'1b158a0dbefabb56bef6d84bee55fcbe14eed817';
 
 /// The opening balance recorded for a year, or null if none was ever set.
@@ -350,7 +360,7 @@ class _OpeningBalanceForProviderElement
   int get year => (origin as OpeningBalanceForProvider).year;
 }
 
-String _$monthlyReportDataHash() => r'ed63e2eab779a3191b6698e0e64e78f643e540cc';
+String _$monthlyReportDataHash() => r'df2c5d0f95e5bf41b0af36af926e4fc4a1ed1303';
 
 /// Gather every figure the monthly report needs.
 ///
@@ -527,7 +537,7 @@ class _MonthlyReportDataProviderElement
   int get month => (origin as MonthlyReportDataProvider).month;
 }
 
-String _$monthCloseActionsHash() => r'7c560f14b841577f913c6941641d8a959c47c30c';
+String _$monthCloseActionsHash() => r'819c0f9f8e21fa15ffc761dcae6652ddf517f24b';
 
 /// See also [MonthCloseActions].
 @ProviderFor(MonthCloseActions)

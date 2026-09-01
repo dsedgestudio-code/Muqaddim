@@ -4,6 +4,7 @@ import '../app/theme.dart';
 import '../providers/wall_provider.dart';
 import 'avatar.dart';
 import 'icon_medallion.dart';
+import 'rsvp_answers_sheet.dart';
 import 'rsvp_bar.dart';
 
 /// One post on a circle or pocket wall.
@@ -202,6 +203,17 @@ class WallPostCard extends StatelessWidget {
                 tally: tally,
                 mine: myResponse,
                 onRespond: onRespond,
+                programName: post.programName,
+                // BUILD_18 item 10b. Only once somebody has answered: a
+                // chevron opening an empty list is a promise the sheet
+                // cannot keep.
+                onOpenAnswers: (tally?.total ?? 0) == 0
+                    ? null
+                    : () => RsvpAnswersSheet.open(
+                          context,
+                          postId: post.id,
+                          programName: post.programName,
+                        ),
               ),
           ],
         ),

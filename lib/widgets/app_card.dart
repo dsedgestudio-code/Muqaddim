@@ -43,6 +43,14 @@ class AppCard extends StatefulWidget {
   final VoidCallback? onTap;
 
   /// Highlight state — for rows needing attention (e.g. overdue loans, rejected expenses).
+  /// How many lines the title may take. One everywhere by default — a roster
+  /// of names reads as a column and a wrapping name breaks that rhythm.
+  ///
+  /// Two for a catalogue. A book's title IS the row: 'The Sealed Ne…' is not
+  /// a shorter way of saying it, it is a different book as far as the reader
+  /// scanning the list is concerned.
+  final int titleMaxLines;
+
   final bool isAlert;
 
   /// Tints the row with a category or status colour.
@@ -59,6 +67,7 @@ class AppCard extends StatefulWidget {
     this.leading,
     this.onTap,
     this.isAlert = false,
+    this.titleMaxLines = 1,
     this.accentStripeColor,
     super.key,
   });
@@ -194,10 +203,10 @@ class _AppCardState extends State<AppCard> {
                                 style: AppTextStyles.bodyLarge.copyWith(
                                   color: onSurface,
                                   fontWeight: FontWeight.w600,
-                                  fontSize: 14.5,
+                                  fontSize: 14,
                                   height: 1.3,
                                 ),
-                                maxLines: 1,
+                                maxLines: widget.titleMaxLines,
                                 overflow: TextOverflow.ellipsis,
                               ),
                               if (widget.subtitle != null) ...[
@@ -205,7 +214,7 @@ class _AppCardState extends State<AppCard> {
                                 Text(
                                   widget.subtitle!,
                                   style: AppTextStyles.bodyMedium.copyWith(
-                                    fontSize: 12.5,
+                                    fontSize: 13,
                                     color: context.textSecondary,
                                     height: 1.35,
                                   ),

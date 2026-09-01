@@ -18,6 +18,7 @@ import '../../widgets/primary_button.dart';
 import '../../widgets/shimmer_list.dart';
 import '../../widgets/success_animation.dart';
 import '../shared/role_shell.dart';
+import '../shared/program_period_screen.dart';
 import '../shared/wall_actions.dart';
 import 'circle_dashboard.dart';
 
@@ -79,6 +80,27 @@ class _CircleProgramsScreenState extends ConsumerState<CircleProgramsScreen> {
           appBar: AppHeader(
             title: 'Programs',
             actions: [
+              // ⚠️ THIS IS WHAT MAKES THE TWELVE-MONTH BOUND HONEST.
+              //
+              // `forCircle` stops at twelve months, because `programs` is a
+              // ledger PostgREST truncates in silence. Without a way back to
+              // month thirteen that bound is not a bound, it is deletion —
+              // the older programmes would simply cease to exist for the
+              // person who logged them.
+              IconButton(
+                icon: const Icon(Icons.calendar_month_outlined),
+                tooltip: 'Browse by month',
+                onPressed: () {
+                  final circleId =
+                      ref.read(currentProfileProvider).valueOrNull?.circleId;
+                  if (circleId == null) return;
+                  ProgramPeriodScreen.open(
+                    context,
+                    circleId: circleId,
+                    scopeName: 'Your circle',
+                  );
+                },
+              ),
               CsvExportButton(
                 hasData: (programsAsync.valueOrNull ?? const []).isNotEmpty,
                 isLoading: _exporting,
@@ -140,7 +162,7 @@ class _CircleProgramsScreenState extends ConsumerState<CircleProgramsScreen> {
                     // inert and the only figure was whatever had been typed
                     // into the form.
                     onTap: () =>
-                        context.go('${Routes.circle}/attendance/${p.id}'),
+                        context.push('${Routes.circle}/attendance/${p.id}'),
                   );
                 },
               );

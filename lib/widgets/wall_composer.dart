@@ -39,6 +39,7 @@ Future<WallDraft?> showWallComposer({
   String? initialContent,
   String? initialImageUrl,
   bool initialAsksRsvp = false,
+  String? audience,
 }) =>
     showModalBottomSheet<WallDraft>(
       context: context,
@@ -47,6 +48,7 @@ Future<WallDraft?> showWallComposer({
         initialContent: initialContent,
         initialImageUrl: initialImageUrl,
         initialAsksRsvp: initialAsksRsvp,
+        audience: audience,
       ),
     );
 
@@ -55,10 +57,23 @@ class _WallComposer extends StatefulWidget {
   final String? initialImageUrl;
   final bool initialAsksRsvp;
 
+  /// Who this reaches, in words — SUGGESTIONS S5.1.
+  ///
+  /// ⚠️ PASSED IN RATHER THAN WATCHED HERE. The count depends on the scope
+  /// being posted to, which only the caller knows, and this sheet is a plain
+  /// StatefulWidget shared by five screens. Making it a Consumer to look up
+  /// something its callers already hold would put scope logic in the one place
+  /// that is deliberately scope-agnostic.
+  ///
+  /// Null on an edit: rewriting a post does not re-notify anyone, so a
+  /// reach figure there would be answering a question nobody asked.
+  final String? audience;
+
   const _WallComposer({
     this.initialContent,
     this.initialImageUrl,
     this.initialAsksRsvp = false,
+    this.audience,
   });
 
   @override
@@ -138,6 +153,26 @@ class _WallComposerState extends State<_WallComposer> {
                   'Editing will not notify anyone again.',
                   style: AppTextStyles.labelSmall
                       .copyWith(color: context.textSecondary),
+                ),
+              ],
+              // Inline, above the field, not a confirmation step — S5.1. The
+              // number that matters is known before you start typing, and a
+              // dialog after the fact asks you to re-read what you just wrote.
+              if (widget.audience != null) ...[
+                const SizedBox(height: spaceMicro),
+                Row(
+                  children: [
+                    Icon(Icons.groups_outlined,
+                        size: 14, color: context.textSecondary),
+                    const SizedBox(width: spaceMicro),
+                    Expanded(
+                      child: Text(
+                        widget.audience!,
+                        style: AppTextStyles.labelSmall
+                            .copyWith(color: context.textSecondary),
+                      ),
+                    ),
+                  ],
                 ),
               ],
               const SizedBox(height: spaceStandard),

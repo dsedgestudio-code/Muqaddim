@@ -1,5 +1,8 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
 import '../core/paged.dart';
+import '../core/realtime.dart';
 import '../core/supabase_service.dart';
 import '../models/org_member.dart';
 
@@ -30,6 +33,22 @@ part 'members_provider.g.dart';
 class MembersNotifier extends _$MembersNotifier {
   @override
   Future<List<OrgMember>> build() async {
+    // BUILD_18 items 1 and 6 — "have to reopen the app to add a new member".
+    //
+    // ⚠️ THE WRITE METHODS BELOW CALL `ref.invalidateSelf()` AND THAT WAS
+    // NEVER ENOUGH. It refreshes this notifier, which no screen watches: the
+    // rosters people look at are `myPocketMembers`, `myPocketMemberList`,
+    // `myCircleMembers`, `orgMemberForProfile` and `circleRosterCount`, five
+    // separate providers that were never told. Rather than make every writer
+    // maintain a list of five names — a list that is wrong the moment a sixth
+    // provider is added — each of them now watches the table itself.
+    //
+    // Unfiltered here because this notifier is the org-wide list and has no
+    // scope to filter by. `org_members` changes a few times a week, not a few
+    // times a minute, so the cost that made `wall_posts` need a filter does
+    // not apply.
+    refreshOnChange(ref, table: 'org_members');
+
     final data = await supabase
         .from('org_members_view')
         .select('*')
@@ -148,6 +167,8 @@ class MembersNotifier extends _$MembersNotifier {
 @riverpod
 Future<List<OrgMember>> myPocketMembers(MyPocketMembersRef ref, String? pocketId) async {
   if (pocketId == null) return const [];
+  refreshOnChange(ref,
+      table: 'org_members', filter: eqFilter('pocket_id', pocketId));
   return ref.read(membersNotifierProvider.notifier).forPocket(pocketId);
 }
 
@@ -190,4 +211,69 @@ Future<List<({String programName, DateTime heldOn})>> memberAttendance(
   // embedded table, and the page is 50 rows.
   out.sort((a, b) => b.heldOn.compareTo(a.heldOn));
   return out;
+}
+
+/// How many people are on one circle's roster, accounts or not.
+///
+/// A COUNT, not the rows. The Nazim's circle screen needs one integer to
+/// explain why its own list is shorter than the In-Charge's — pulling the
+/// roster to take `.length` would be the pattern the whole department sweep
+/// exists to remove.
+///
+/// `head: true` sends no body at all; PostgREST answers in the `content-range`
+/// header, which `.count()` reads.
+@riverpod
+Future<int> circleRosterCount(CircleRosterCountRef ref, String circleId) async {
+  refreshOnChange(ref,
+      table: 'org_members', filter: eqFilter('circle_id', circleId));
+  final res = await supabase
+      .from('org_members_view')
+      .select('id')
+      .eq('circle_id', circleId)
+      .eq('member_type', 'circle')
+      .eq('is_active', true)
+      .count(CountOption.exact);
+  return res.count;
+}
+
+/// The same count for a pocket — SUGGESTIONS S5.1.
+///
+/// Mirrors [circleRosterCount] exactly, including `head`-style counting, so the
+/// wall composer can say how many people a post is about to reach without
+/// pulling a roster to measure it.
+@riverpod
+Future<int> pocketRosterCount(PocketRosterCountRef ref, String pocketId) async {
+  refreshOnChange(ref,
+      table: 'org_members', filter: eqFilter('pocket_id', pocketId));
+  final res = await supabase
+      .from('org_members_view')
+      .select('id')
+      .eq('pocket_id', pocketId)
+      .eq('member_type', 'pocket')
+      .eq('is_active', true)
+      .count(CountOption.exact);
+  return res.count;
+}
+
+/// The roster row behind one profile, or null when there is none.
+///
+/// ⚠️ NULL IS A REAL STATE, NOT AN ERROR. Promotion writes to `profiles`; it
+/// does not put anybody on a roster. So a Roufka can hold a responsibility,
+/// appear in the Nazim's list, and have no `org_members` row at all — no
+/// attendance, no streak, nothing to show. The screen says so rather than
+/// rendering an empty person.
+///
+/// One row, asked for as one row. `org_members_view` so the streak and the
+/// live profile name come with it (`104`).
+@riverpod
+Future<OrgMember?> orgMemberForProfile(
+    OrgMemberForProfileRef ref, String profileId) async {
+  refreshOnChange(ref,
+      table: 'org_members', filter: eqFilter('profile_id', profileId));
+  final data = await supabase
+      .from('org_members_view')
+      .select('*')
+      .eq('profile_id', profileId)
+      .maybeSingle();
+  return data == null ? null : OrgMember.fromJson(data);
 }

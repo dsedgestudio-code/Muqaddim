@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:hive_flutter/hive_flutter.dart';
 
 import '../../app/theme.dart';
 import '../../models/profile.dart';
@@ -55,6 +54,8 @@ class RoleShell extends ConsumerWidget {
     ref.listen(myAchievementsProvider, (_, next) {
       final earned = next.valueOrNull;
       if (earned == null || earned.isEmpty) return;
+      // Which of these are still owed a celebration is the DATABASE's answer
+      // now, not this device's — see `uncelebrated`.
       _celebrateNew(earned, notifier);
     });
 
@@ -153,47 +154,53 @@ Map<int, int> _badgesFor(Profile profile, int rudadCount) {
   return const {};
 }
 
-/// Queue anything earned since the last time this device looked.
+/// Play the celebrations this person is still owed, then record that they were
+/// played — server-side, because that is the only place the answer survives.
 ///
-/// The seen-set is persisted in the `engagement` Hive box, which main.dart
-/// opens before runApp — so a badge is celebrated once, not on every rebuild
-/// and not again after a restart.
+/// ⚠️ THIS USED TO KEEP A "SEEN" LIST IN A HIVE BOX, and BUILD_18 item 23 is
+/// what it cost. First one key for the whole device, so two people sharing a
+/// phone replayed each other's badges; then one key per user id, which reads
+/// correctly and STILL failed on the device. There was no third local-storage
+/// theory worth shipping, because the mistake was not in the list — it was in
+/// keeping the list on the phone. A reinstall, cleared app data, a Hive write
+/// that never flushed, or simply a second device all wipe it, and none of them
+/// report anything: the parade just plays again.
 ///
-/// ⚠️ A FRESH DEVICE IS NOT A PARADE. Signing in somewhere new returns every
-/// badge ever earned at once. With no stored set and more than one badge
-/// present, they are marked seen silently: eleven overlays in a row is not a
-/// celebration, it is a modal the user has to fight through. A member earning
-/// their genuine first badge has exactly one, so that case still plays.
+/// `110` moved the answer next to the award, where it belongs, and the whole
+/// seen-set went with it.
+///
+/// The marking is deliberately NOT awaited and NOT retried. If it fails —
+/// offline, mid-flight sign-out — the worst case is one badge celebrated twice,
+/// which is the failure this whole path is trying to avoid but is still far
+/// better than blocking a celebration on a round trip, or swallowing it.
 void _celebrateNew(
   List<EarnedAchievement> earned,
   AchievementQueueNotifier notifier,
 ) {
-  if (!Hive.isBoxOpen('engagement')) return;
-  final box = Hive.box('engagement');
+  final owed = uncelebrated(earned);
+  if (owed.isEmpty) return;
 
-  final stored = box.get('seen_achievements');
-  final seen = (stored as List?)?.cast<String>().toSet();
-  final allIds = earned.map((e) => e.achievement.id).toList();
-
-  if (seen == null) {
-    if (earned.length > 1) {
-      box.put('seen_achievements', allIds);
-      return;
-    }
-  } else {
-    final fresh =
-        earned.where((e) => !seen.contains(e.achievement.id)).toList();
-    if (fresh.isEmpty) return;
-    // Oldest first, so a member who earned three at once sees them in the
-    // order they were actually reached.
-    notifier.enqueueAll(fresh.reversed.map((e) => e.achievement));
-    box.put('seen_achievements', allIds);
-    return;
-  }
-
-  notifier.enqueueAll(earned.reversed.map((e) => e.achievement));
-  box.put('seen_achievements', allIds);
+  notifier.enqueueAll(owed.map((e) => e.achievement));
+  markAchievementsCelebrated([for (final e in owed) e.achievement.id]);
 }
+
+/// The awards still owed a celebration, oldest first.
+///
+/// Pure, so it can be tested — the failure it guards against is invisible by
+/// nature: nothing throws, nothing logs, a badge is simply shown twice or not
+/// at all.
+///
+/// Oldest first because somebody who earned three at once should see them in
+/// the order they actually reached them, and `myAchievements` comes back
+/// newest first.
+///
+/// ⚠️ THE "FRESH DEVICE IS NOT A PARADE" RULE IS STILL ENFORCED, just not
+/// here. It is `110`'s backfill: every award that existed before that patch
+/// was stamped celebrated, once and permanently. So signing in on a new phone
+/// returns a full shelf with `celebrated` already true and shows nothing,
+/// while a member earning their genuine first badge still gets it.
+List<EarnedAchievement> uncelebrated(List<EarnedAchievement> earned) =>
+    earned.reversed.where((e) => !e.celebrated).toList();
 
 /// Convenience for dashboards that only need the signed-in profile.
 ///

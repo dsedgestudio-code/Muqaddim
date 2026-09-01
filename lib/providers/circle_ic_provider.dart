@@ -81,6 +81,10 @@ Future<List<OrgMember>> myCircleMembers(MyCircleMembersRef ref) async {
   final profile = ref.watch(currentProfileProvider).valueOrNull;
   final circleId = profile?.circleId;
   if (circleId == null) return const [];
+  // BUILD_18 item 1 — this is the list the Circle In-Charge is looking at when
+  // a member is added, and it was refreshed by nothing.
+  refreshOnChange(ref,
+      table: 'org_members', filter: eqFilter('circle_id', circleId));
   return ref.read(membersNotifierProvider.notifier).forCircle(circleId);
 }
 
@@ -90,6 +94,7 @@ Future<List<Program>> myCirclePrograms(MyCircleProgramsRef ref) async {
   final profile = ref.watch(currentProfileProvider).valueOrNull;
   final circleId = profile?.circleId;
   if (circleId == null) return const [];
+  refreshOnChange(ref, table: 'programs', filter: eqFilter('circle_id', circleId));
   return ref.read(programsNotifierProvider.notifier).forCircle(circleId);
 }
 
@@ -99,13 +104,19 @@ Future<List<Program>> myCirclePrograms(MyCircleProgramsRef ref) async {
 /// This exists for orientation, and the screen must not offer a drill-down.
 /// RLS backs that up: `om_select_circle_ic_pocket_readonly` grants read access
 /// to those members and nothing else — no insert, update or delete path exists.
+///
+/// ⚠️ THIS DOWNLOADED EVERY POCKET IN THE ORGANISATION to keep the handful in
+/// this circle. `pocketsNotifierProvider` is the org-wide list, and watching it
+/// here pulled all of them — every dashboard open — so that Dart could throw
+/// most of them away. `forCircle` filters in Postgres against the index, which
+/// is what the two providers directly above already do for members and
+/// programmes. One shape for all three, and nothing arrives that is not shown.
 @riverpod
 Future<List<Pocket>> myCirclePockets(MyCirclePocketsRef ref) async {
   final profile = ref.watch(currentProfileProvider).valueOrNull;
   final circleId = profile?.circleId;
   if (circleId == null) return const [];
-  final all = await ref.watch(pocketsNotifierProvider.future);
-  return all.where((p) => p.circleId == circleId).toList();
+  return ref.read(pocketsNotifierProvider.notifier).forCircle(circleId);
 }
 
 /// Dashboard numbers for the Circle In-Charge — one round trip, counted in
@@ -257,7 +268,7 @@ Future<List<Map<String, dynamic>>> circleWall(CircleWallRef ref) async {
 
   final data = await supabase
       .from('wall_posts')
-      .select('*, profiles!wall_posts_posted_by_fkey(full_name, avatar_url)')
+      .select('*, profiles!wall_posts_posted_by_fkey(full_name, avatar_url), programs(name)')
       .eq('wall_type', 'circle')
       .order('created_at', ascending: false)
       // Ledger, not roster — bounded so it cannot silently truncate at 1000.

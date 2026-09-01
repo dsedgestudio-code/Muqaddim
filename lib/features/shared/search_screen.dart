@@ -8,11 +8,13 @@ import '../../widgets/app_header.dart';
 import '../../core/debounce.dart';
 import '../../core/money.dart';
 import '../../providers/auth_provider.dart';
+import '../../models/profile.dart';
 import '../../providers/search_provider.dart';
 import '../../widgets/app_card.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/shimmer_list.dart';
+import 'member_detail_screen.dart';
 
 /// Global search — BUILD_16 §1.
 ///
@@ -47,6 +49,18 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     _controller.dispose();
     _debounce.dispose();
     super.dispose();
+  }
+
+  /// The shell root whose `attendance/:programId` route this viewer may enter,
+  /// or null when their role has none.
+  ///
+  /// Nazim first: an In-Charge who is also the Nazim should land in the org-wide
+  /// copy, which is the one whose scope matches what search returned them.
+  String? _attendanceRoot(Profile p) {
+    if (p.isNazim) return Routes.nazim;
+    if (p.isCircleIncharge) return Routes.circle;
+    if (p.isBazmIncharge || p.isPocketIncharge) return Routes.pocket;
+    return null;
   }
 
   @override
@@ -113,6 +127,12 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                           subtitle: m.phone ?? 'No phone on file',
                           leading: const Icon(Icons.person_outline,
                               color: colorPrimary),
+                          // BUILD_18 item 32 — a search result you cannot open
+                          // is a search engine that only confirms a spelling.
+                          // `MemberDetailScreen` is pushed rather than routed
+                          // to for the same reason the rosters push it: it has
+                          // no path of its own under any role shell.
+                          onTap: () => MemberDetailScreen.open(context, m),
                         ),
                     ],
                     if (programs.isNotEmpty) ...[
@@ -124,6 +144,15 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                               '${p.heldOn.year}  ·  ${p.attendance} attended',
                           leading: const Icon(Icons.event_note_outlined,
                               color: colorPrimary),
+                          // The attendance sheet lives under each role shell
+                          // that owns programmes, so the row leads into the
+                          // VIEWER's own copy of it. Roles without one (member,
+                          // Roufka, guest) get an untappable row rather than a
+                          // push the router would bounce.
+                          onTap: _attendanceRoot(profile) == null
+                              ? null
+                              : () => context.push(
+                                  '${_attendanceRoot(profile)}/attendance/${p.id}'),
                         ),
                     ],
                     if (books.isNotEmpty) ...[
@@ -143,7 +172,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                           // lead somewhere.
                           onTap: profile.isLibraryRoofka
                               ? () => context
-                                  .go('${Routes.library}/books/${b.id}')
+                                  .push('${Routes.library}/books/${b.id}')
                               : null,
                         ),
                     ],

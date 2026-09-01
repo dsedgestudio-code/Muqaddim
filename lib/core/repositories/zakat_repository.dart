@@ -37,7 +37,49 @@ class ZakatRepository {
   Future<Map<String, dynamic>> fetchZakatBalance(int year) async {
     final result =
         await _client.rpc('zakat_balance_for_year', params: {'p_year': year});
-    return result as Map<String, dynamic>;
+    return _asMap(result);
+  }
+
+  /// Every Zakat transaction ever, reduced to two figures.
+  ///
+  /// ⚠️ THE OUTSTANDING FIGURE IS CUMULATIVE, SO A YEAR IS NOT ENOUGH.
+  /// "How much Zakat are we still holding" spans years: money received in
+  /// December and sent on in January belongs to one obligation, not two.
+  /// `zakat_balance_for_year` cannot answer it and the database is deliberately
+  /// not being changed, so the sum is done here.
+  ///
+  /// ⚠️ PAGED, AND IT HAS TO BE. PostgREST caps a response at 1000 rows and
+  /// TRUNCATES SILENTLY, so a plain select would quietly start understating the
+  /// debt once the branch had logged its thousandth transaction — the figure
+  /// would simply stop growing and nothing would say why. Two columns per row,
+  /// pulled in 1000-row windows until a short page ends it. The stable order is
+  /// what keeps the windows from overlapping or skipping.
+  Future<({double received, double submitted})> fetchZakatTotalsAllTime() async {
+    const window = 1000;
+    var received = 0.0;
+    var submitted = 0.0;
+
+    for (var from = 0;; from += window) {
+      final data = await _client
+          .from('zakat_transactions')
+          .select('transaction_type, amount')
+          .order('transaction_date')
+          .order('id')
+          .range(from, from + window - 1);
+
+      final rows = (data as List).cast<Map<String, dynamic>>();
+      for (final r in rows) {
+        final amount = (r['amount'] as num?)?.toDouble() ?? 0;
+        if (r['transaction_type'] == 'received') {
+          received += amount;
+        } else {
+          submitted += amount;
+        }
+      }
+      if (rows.length < window) break;
+    }
+
+    return (received: received, submitted: submitted);
   }
 
   Future<void> insertZakat({
@@ -106,3 +148,15 @@ class ZakatRepository {
 @Riverpod(keepAlive: true)
 ZakatRepository zakatRepository(Ref ref) =>
     ZakatRepository(ref.watch(supabaseClientProvider));
+
+/// An RPC's JSON object, or an empty map.
+///
+/// ⚠️ A `RETURNS json` FUNCTION YIELDS SQL NULL WHENEVER ITS QUERY MATCHES
+/// NOTHING. Six call sites cast the result straight to `Map<String, dynamic>`,
+/// so an empty month or an unseeded year threw
+/// `type 'Null' is not a subtype of type 'Map<String, dynamic>'` into the
+/// provider — a red screen where the honest answer is zeroes. Every reader
+/// below already defaults each field with `_num()` or `?? 0`, so an empty map
+/// renders exactly the "nothing yet" state they were written for.
+Map<String, dynamic> _asMap(dynamic result) =>
+    result is Map<String, dynamic> ? result : const {};

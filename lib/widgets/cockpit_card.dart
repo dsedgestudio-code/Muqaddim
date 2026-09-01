@@ -53,6 +53,41 @@ class _CockpitCardState extends State<CockpitCard>
     // light mode needs a weaker one or the tint turns into a solid button.
     final wash = accent.withValues(alpha: isDark ? 0.16 : 0.09);
 
+    // ⚠️ ONE NODE, LABEL FIRST — SUGGESTIONS S7.4.
+    //
+    // The tile rendered four separate semantics nodes in layout order, so a
+    // screen reader read the NUMBER before it read what the number was:
+    // "82,000 … Collection … +12% … ". Merging them puts the subject first and
+    // makes the tile one thing to swipe past rather than four.
+    //
+    // `mergeUp` is not enough here: the children still speak in their own
+    // order inside the merge. An explicit label with `ExcludeSemantics` on the
+    // children is what fixes the ORDER, which was the actual complaint.
+    //
+    // ⚠️ AND IT MUST STAY A BUTTON. Dropping `button:` here would make every
+    // dashboard tile announce as static text, so nobody could tell the six
+    // that navigate from the ones that do not.
+    final spoken = [
+      data.label.replaceAll('\n', ' '),
+      if (data.value != null) '${data.value}',
+      if (data.subtitle != null) data.subtitle!,
+      if (data.statusBadge != null) data.statusBadge!,
+    ].join(', ');
+
+    return Semantics(
+      container: true,
+      button: data.onTap != null,
+      label: spoken,
+      child: ExcludeSemantics(
+        child: _tile(context, accent, wash),
+      ),
+    );
+  }
+
+  Widget _tile(BuildContext context, Color accent, Color wash) {
+    final data = widget.data;
+    final isDark = context.isDark;
+
     return ScaleTransition(
       scale: _scale,
       child: Material(
@@ -182,6 +217,19 @@ class _Badge extends StatelessWidget {
           style: AppTextStyles.labelSmall.copyWith(
             color: context.isDark ? colorWhite : color,
             fontWeight: FontWeight.w700,
+            // ⚠️ THE ONE DELIBERATE OFF-SCALE SIZE — SUGGESTIONS S8.2.
+            //
+            // The eight other `.5` sizes in the app were rounded onto the
+            // declared scale (11 · 13 · 14 · 15 · 16 · 18 · 20 · 22 · 24 · 28 ·
+            // 32). This one is not a rounding away from a scale step, it is
+            // BELOW the scale entirely: the nearest rung is 11, a 16% jump on
+            // a badge that already has about eight characters to work with in
+            // a three-column tile. `3 due`, `142k`, `12 held` fit at 9.5 and
+            // ellipsise at 11.
+            //
+            // The section's own escape hatch is to adjust weight or spacing
+            // rather than size when a rounding looks wrong; here the size IS
+            // the constraint, so the honest thing is to keep it and say why.
             fontSize: 9.5,
             letterSpacing: 0,
           ),

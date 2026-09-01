@@ -240,7 +240,7 @@ class _Annotation extends StatelessWidget {
                       style: AppTextStyles.labelSmall),
                   Text(text,
                       style:
-                          AppTextStyles.bodyMedium.copyWith(color: colorNavy)),
+                          AppTextStyles.bodyMedium.copyWith(color: context.textPrimary)),
                 ],
               ),
             ),

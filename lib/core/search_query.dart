@@ -60,8 +60,14 @@ class SearchQuery {
     // plausible name fragment and a plausible phone fragment, and someone
     // typing it means either.
     if (digits.isNotEmpty && phone != null) {
-      return _national(phone.replaceAll(_nonDigit, ''))
-          .contains(_national(digits));
+      final needle = _national(digits);
+      // ⚠️ AN EMPTY NEEDLE MATCHES EVERYTHING, AND `_national` CAN PRODUCE ONE.
+      // It strips a leading `0`, `92` or `0092`, so typing exactly `0`, `92` or
+      // `0092` reduced the query to '' — and `''.contains('')` is true, so the
+      // roster came back UNFILTERED while still showing a query. `0` is a
+      // plausible first keystroke for somebody typing a phone number.
+      if (needle.isEmpty) return false;
+      return _national(phone.replaceAll(_nonDigit, '')).contains(needle);
     }
     return false;
   }

@@ -16,6 +16,20 @@ enum BudgetScope {
   final String label;
   const BudgetScope(this.wire, this.label);
 
+  /// ⚠️ FALLS BACK RATHER THAN THROWING, AND THAT IS DELIBERATE.
+  ///
+  /// The audit flagged this: a scope added in SQL and not modelled here renders
+  /// as "Circle", silently and plausibly, on a screen about money. That is a
+  /// real cost.
+  ///
+  /// It is still the right trade, and `budget_test.dart`'s "an unknown scope
+  /// does not crash the list" is the decision written down. Throwing here takes
+  /// out the WHOLE budget list for one unrecognised row — every scope the app
+  /// does understand goes with it. A mislabelled row is visible and reportable;
+  /// a blank screen is neither.
+  ///
+  /// The real fix is not in this function: it is that adding a scope to
+  /// `budgets.scope`'s CHECK constraint must add it here in the same change.
   static BudgetScope fromWire(String value) =>
       BudgetScope.values.firstWhere((s) => s.wire == value,
           orElse: () => BudgetScope.circle);

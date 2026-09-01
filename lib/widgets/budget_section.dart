@@ -58,12 +58,12 @@ class BudgetSection extends ConsumerWidget {
           child: budget == null
               ? BudgetUnset(
                   scopeName: scopeName,
-                  onSet: () => context.go('${Routes.nazim}/budgets'),
+                  onSet: () => context.push('${Routes.nazim}/budgets'),
                 )
               : BudgetBar(
                   status: budget,
                   showScopeName: false,
-                  onTap: () => context.go('${Routes.nazim}/budgets'),
+                  onTap: () => context.push('${Routes.nazim}/budgets'),
                 ),
         ),
       ],

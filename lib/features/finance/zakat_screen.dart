@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/theme.dart';
+import 'money_write_guard.dart';
 import '../../widgets/app_header.dart';
 import '../../core/csv_export.dart';
 import '../../core/money.dart';
-import '../../providers/collection_provider.dart' show isClosedMonthError;
 import '../../providers/zakat_provider.dart';
 import '../../widgets/csv_export_button.dart';
 import '../../widgets/empty_state.dart';
@@ -29,10 +29,10 @@ class ZakatScreen extends ConsumerStatefulWidget {
   ConsumerState<ZakatScreen> createState() => _ZakatScreenState();
 }
 
-class _ZakatScreenState extends ConsumerState<ZakatScreen> {
+class _ZakatScreenState extends ConsumerState<ZakatScreen>
+    with MoneyWriteGuard {
   late int _year = DateTime.now().year;
   bool _exporting = false;
-  bool _busy = false;
 
   @override
   Widget build(BuildContext context) {
@@ -52,7 +52,7 @@ class _ZakatScreenState extends ConsumerState<ZakatScreen> {
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: _busy ? null : _log,
+        onPressed: isBusy ? null : _log,
         icon: const Icon(Icons.add),
         label: const Text('Log Zakat'),
       ),
@@ -116,17 +116,36 @@ class _ZakatScreenState extends ConsumerState<ZakatScreen> {
         await showModalBottomSheet<({String type, String who, double amount, DateTime on, String? notes})>(
       context: context,
       isScrollControlled: true,
-      builder: (_) => const _ZakatSheet(),
+      // BUILD_18 item 18 — the names already on this year's ledger, so a
+      // regular donor is picked rather than retyped (and spelled the same way
+      // twice, which is what makes the ledger groupable at all).
+      builder: (_) => _ZakatSheet(knownNames: _knownNames()),
     );
     if (result == null || !mounted) return;
 
-    await _guarded(() => ref.read(zakatActionsProvider.notifier).logZakat(
+    await guardedWrite(() => ref.read(zakatActionsProvider.notifier).logZakat(
           type: result.type,
           donorOrPayee: result.who,
           amount: result.amount,
           date: result.on,
           notes: result.notes,
         ));
+  }
+
+  /// Names already on this year's ledger, newest first and de-duplicated.
+  ///
+  /// Newest first because the person most likely to be logged again is the one
+  /// logged most recently, and the suggestion list is short by design.
+  List<String> _knownNames() {
+    final entries =
+        ref.read(zakatForYearProvider(_year)).valueOrNull ?? const [];
+    final seen = <String>{};
+    return [
+      for (final e in entries)
+        if (e.donorOrPayee.trim().isNotEmpty &&
+            seen.add(e.donorOrPayee.trim().toLowerCase()))
+          e.donorOrPayee.trim(),
+    ];
   }
 
   Future<void> _delete(ZakatEntry e) async {
@@ -153,7 +172,7 @@ class _ZakatScreenState extends ConsumerState<ZakatScreen> {
     );
     if (ok != true || !mounted) return;
 
-    await _guarded(
+    await guardedWrite(
         () => ref.read(zakatActionsProvider.notifier).deleteZakat(e.id, _year));
   }
 
@@ -161,23 +180,6 @@ class _ZakatScreenState extends ConsumerState<ZakatScreen> {
   // live again while the row was still in flight and nothing on screen said so
   // — a second tap logged a second Zakat entry. Every money write on this
   // screen routes through here.
-  Future<void> _guarded(Future<void> Function() action) async {
-    if (_busy) return;
-    setState(() => _busy = true);
-    try {
-      await action();
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(isClosedMonthError(e)
-            ? 'That month is closed. Ask the Nazim to reopen it.'
-            : 'Could not save that entry.'),
-        backgroundColor: colorRed,
-      ));
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
 
   Future<void> _export(List<ZakatEntry> entries) async {
     setState(() => _exporting = true);
@@ -363,7 +365,10 @@ class _Empty extends StatelessWidget {
 }
 
 class _ZakatSheet extends StatefulWidget {
-  const _ZakatSheet();
+  /// Every name already used this year, newest first.
+  final List<String> knownNames;
+
+  const _ZakatSheet({required this.knownNames});
 
   @override
   State<_ZakatSheet> createState() => _ZakatSheetState();
@@ -372,6 +377,7 @@ class _ZakatSheet extends StatefulWidget {
 class _ZakatSheetState extends State<_ZakatSheet> {
   final _formKey = GlobalKey<FormState>();
   final _who = TextEditingController();
+  final _whoFocus = FocusNode();
   final _amount = TextEditingController();
   final _notes = TextEditingController();
   String _type = 'received';
@@ -380,6 +386,7 @@ class _ZakatSheetState extends State<_ZakatSheet> {
   @override
   void dispose() {
     _who.dispose();
+    _whoFocus.dispose();
     _amount.dispose();
     _notes.dispose();
     super.dispose();
@@ -415,18 +422,73 @@ class _ZakatSheetState extends State<_ZakatSheet> {
             ),
             const SizedBox(height: spaceStandard),
 
-            TextFormField(
-              controller: _who,
-              autofocus: true,
-              textCapitalization: TextCapitalization.words,
-              // The label changes with the direction — "Donor" for money in,
-              // "Payee" for money out. One field, two meanings, said plainly.
-              decoration: InputDecoration(
-                labelText: received ? 'Donor name' : 'Paid to',
+            // ⚠️ SUGGESTS, NEVER CONSTRAINS. BUILD_18 item 18.
+            //
+            // Zakat arrives from people who are not on any roster — a
+            // neighbour, a visitor, somebody's employer — so this cannot be a
+            // picker. It is a free-text field that offers what has been typed
+            // before, and a name that matches nothing is simply added, which is
+            // the ordinary case and must stay frictionless.
+            //
+            // What it buys: the same donor spelled the same way twice. A ledger
+            // holding "Abdul Rahman" and "Abdul Rehman" cannot be grouped or
+            // searched, and nothing in the app would ever flag it.
+            //
+            // `RawAutocomplete` rather than `Autocomplete` so the existing
+            // controller and validator survive — `Autocomplete` builds its own
+            // field and would take both away.
+            RawAutocomplete<String>(
+              textEditingController: _who,
+              focusNode: _whoFocus,
+              optionsBuilder: (value) {
+                final q = value.text.trim().toLowerCase();
+                if (q.isEmpty) return const Iterable<String>.empty();
+                return widget.knownNames.where(
+                  (n) => n.toLowerCase().contains(q) && n.toLowerCase() != q,
+                );
+              },
+              fieldViewBuilder: (context, controller, focusNode, onSubmit) =>
+                  TextFormField(
+                controller: controller,
+                focusNode: focusNode,
+                autofocus: true,
+                textCapitalization: TextCapitalization.words,
+                // The label changes with the direction — "Donor" for money in,
+                // "Payee" for money out. One field, two meanings, said plainly.
+                decoration: InputDecoration(
+                  labelText: received ? 'Donor name' : 'Paid to',
+                ),
+                validator: (v) => (v?.trim().isEmpty ?? true)
+                    ? (received ? 'Who gave it?' : 'Who was it paid to?')
+                    : null,
               ),
-              validator: (v) => (v?.trim().isEmpty ?? true)
-                  ? (received ? 'Who gave it?' : 'Who was it paid to?')
-                  : null,
+              optionsViewBuilder: (context, onSelected, options) => Align(
+                alignment: Alignment.topLeft,
+                child: Material(
+                  elevation: 4,
+                  borderRadius: BorderRadius.circular(radiusSmall),
+                  color: context.cardSurface,
+                  child: ConstrainedBox(
+                    // Bounded, or a long history covers the amount field it is
+                    // meant to help somebody reach.
+                    constraints: const BoxConstraints(maxHeight: 180),
+                    child: ListView(
+                      shrinkWrap: true,
+                      padding: EdgeInsets.zero,
+                      children: [
+                        for (final o in options)
+                          ListTile(
+                            dense: true,
+                            title: Text(o,
+                                style: AppTextStyles.bodyMedium
+                                    .copyWith(color: context.textPrimary)),
+                            onTap: () => onSelected(o),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
             ),
             const SizedBox(height: spaceStandard),
 

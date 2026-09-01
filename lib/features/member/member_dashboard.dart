@@ -94,9 +94,18 @@ class MemberDashboard extends ConsumerWidget {
                   avatarUrl: profile.avatarUrl,
                   onAvatarTap: () {
                     AppFeedback.tap();
-                    context.go(Routes.profile);
+                    context.push(Routes.profile);
                   },
                 ),
+
+                // ── The day, before the work ─────────────────────────────
+                //
+                // It floats up into the header rather than sitting in the gap
+                // below it, and it is the first thing on every dashboard that
+                // is not about the app. Owner's call, and the right one: the
+                // header says who you are, this says what today is, and only
+                // then does the screen start asking anything of you.
+                const DailyHadithCard(),
 
                 // A member with no circle needs to know where that stands
                 // before they read anything about streaks they cannot build
@@ -128,7 +137,7 @@ class MemberDashboard extends ConsumerWidget {
                           ? 'Nothing yet — the first arrives on its own'
                           : '${earned.length} earned',
                       icon: Icons.workspace_premium_rounded,
-                      onTap: () => context.go('${Routes.member}/honours'),
+                      onTap: () => context.push(Routes.honours),
                     ),
                     // ⚠️ WAS LABELLED "Programmes" AND OPENED THE WALL. There
                     // is no member programmes screen for it to open, so the
@@ -140,19 +149,19 @@ class MemberDashboard extends ConsumerWidget {
                       label: 'Circle wall',
                       subtitle: 'News from your In-Charge',
                       icon: Icons.forum_rounded,
-                      onTap: () => context.go('${Routes.member}/wall'),
+                      onTap: () => context.push('${Routes.member}/wall'),
                     ),
                     CockpitCardData(
                       label: 'Prayer & Qibla',
                       subtitle: 'Times, countdown, direction',
                       icon: Icons.mosque_rounded,
-                      onTap: () => context.go(Routes.utilities),
+                      onTap: () => context.push(Routes.utilities),
                     ),
                     CockpitCardData(
                       label: 'My profile',
                       subtitle: 'Photo, name and phone',
                       icon: Icons.person_rounded,
-                      onTap: () => context.go(Routes.profile),
+                      onTap: () => context.push(Routes.profile),
                     ),
                   ],
                 ),
@@ -162,9 +171,6 @@ class MemberDashboard extends ConsumerWidget {
                   const SectionHeader(title: 'Announcement'),
                   AnnouncementBanner(announcement: announcement),
                 ],
-
-                const SectionHeader(title: 'Hadith of the day'),
-                const DailyHadithCard(),
 
                 // Coming up sits UNDER the Hadith, and each gathering carries
                 // the answer buttons — so the one thing on this screen that
@@ -520,7 +526,7 @@ void memberTab(BuildContext context, int index) {
     case 0:
       context.go(Routes.member);
     case 1:
-      context.go('/honours');
+      context.go(Routes.honours);
     case 2:
       context.go('${Routes.member}/wall');
     case 3:

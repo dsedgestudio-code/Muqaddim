@@ -126,8 +126,17 @@ class _TodayCard extends StatelessWidget {
       margin: const EdgeInsets.fromLTRB(
           spaceScreen, spaceStandard, spaceScreen, 0),
       decoration: BoxDecoration(
-        color: colorNavy,
+        // ⚠️ THE GRADIENT, NOT A FLAT `colorNavy`. Two reasons, and the second
+        // only appeared with the Midnight Blue rebuild:
+        //
+        //  * it matches the prayer screen's banner, so the two utility screens
+        //    read as one place rather than two;
+        //  * flat `colorNavy` (#03045E) against the new dark ground (#02060E)
+        //    is a card you cannot see the edge of. `headerGradient` is
+        //    theme-aware and resolves correctly in both.
+        gradient: context.headerGradient,
         borderRadius: BorderRadius.circular(16),
+        boxShadow: shadowCard,
       ),
       child: Stack(
         children: [
@@ -163,7 +172,15 @@ class _TodayCard extends StatelessWidget {
                   ),
                   const SizedBox(height: spaceMedium),
                 ],
-                Text('${today.hDay}', style: AppTextStyles.displayLarge),
+                // ⚠️ EXPLICIT WHITE. `AppTextStyles.displayLarge` carries
+                // `color: colorTextPrimary`, which IS `colorNavy` — the exact
+                // colour this card was painted. The largest element on the
+                // Islamic date screen was navy on navy: a 1:1 contrast ratio,
+                // invisible, and it read as a layout bug rather than a colour
+                // one because the number simply was not there.
+                Text('${today.hDay}',
+                    style:
+                        AppTextStyles.displayLarge.copyWith(color: colorWhite)),
                 Text(
                   today.getLongMonthName(),
                   style: AppTextStyles.headlineLarge
@@ -224,7 +241,7 @@ class _MonthHeader extends StatelessWidget {
                 children: [
                   Text(label,
                       style: AppTextStyles.headlineMedium
-                          .copyWith(color: colorNavy)),
+                          .copyWith(color: context.textPrimary)),
                   Text(arabic,
                       textDirection: TextDirection.rtl,
                       style: AppTextStyles.labelSmall),

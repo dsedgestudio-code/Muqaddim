@@ -61,7 +61,7 @@ Future<List<EarnedAchievement>> myAchievements(MyAchievementsRef ref) async {
 
   final data = await supabase
       .from('member_achievements')
-      .select('earned_at, achievements(*)')
+      .select('earned_at, celebrated_at, achievements(*)')
       .eq('entity_type', 'profile')
       .eq('entity_id', profile.id)
       .order('earned_at', ascending: false);
@@ -73,8 +73,29 @@ Future<List<EarnedAchievement>> myAchievements(MyAchievementsRef ref) async {
             achievement: Achievement.fromJson(
                 e['achievements'] as Map<String, dynamic>),
             earnedAt: DateTime.parse(e['earned_at'] as String),
+            celebrated: e['celebrated_at'] != null,
           ))
       .toList();
+}
+
+/// Record that these badges have now been celebrated for the signed-in person.
+///
+/// An RPC because `100` revoked write access to `member_achievements` from
+/// clients on purpose — badges are awarded by the server or not at all, and
+/// `mark_achievements_celebrated` (110 §3) widens exactly one column for
+/// exactly `auth.uid()`.
+///
+/// Errors are swallowed: this is bookkeeping behind a celebration that has
+/// already been shown, and a red snackbar over somebody's first badge would be
+/// a worse bug than the one it reports.
+Future<void> markAchievementsCelebrated(List<String> achievementIds) async {
+  if (achievementIds.isEmpty) return;
+  try {
+    await supabase.rpc('mark_achievements_celebrated',
+        params: {'p_ids': achievementIds});
+  } catch (_) {
+    // Left uncelebrated; it will be offered again next launch.
+  }
 }
 
 /// An achievement plus when this member got it.
@@ -82,7 +103,19 @@ class EarnedAchievement {
   final Achievement achievement;
   final DateTime earnedAt;
 
-  const EarnedAchievement({required this.achievement, required this.earnedAt});
+  /// Whether the overlay for this award has already been played (`110`).
+  ///
+  /// ⚠️ THIS USED TO BE A LIST IN A HIVE BOX and item 23 is what that cost.
+  /// A device cannot answer "has this PERSON been congratulated" — it loses
+  /// the answer on reinstall, on cleared app data, and on the second phone —
+  /// so the answer lives next to the award instead.
+  final bool celebrated;
+
+  const EarnedAchievement({
+    required this.achievement,
+    required this.earnedAt,
+    this.celebrated = true,
+  });
 }
 
 /// Programs coming up in this member's circle.
@@ -159,9 +192,16 @@ class LeaderboardEntry {
 
   factory LeaderboardEntry.fromJson(Map<String, dynamic> json) =>
       LeaderboardEntry(
-        position: (json['position'] as int?) ?? 0,
+        // ⚠️ `rank_position`, NOT `position`. `circle_leaderboard` names the
+        // column `rank_position` — `position` does not exist, so this read
+        // null and `?? 0` turned every entry on the leaderboard into a
+        // zero-ranked one. Third instance of this exact class after
+        // `monthly_report_full` and `bazm_dashboard_summary`; caught by
+        // calling the function and reading its keys, and now guarded by
+        // `test/providers/rpc_shape_test.dart`.
+        position: (json['rank_position'] as num?)?.toInt() ?? 0,
         fullName: json['full_name'] as String? ?? 'Unknown',
-        streak: (json['streak'] as int?) ?? 0,
+        streak: (json['streak'] as num?)?.toInt() ?? 0,
         isMe: (json['is_me'] as bool?) ?? false,
       );
 }
@@ -203,7 +243,7 @@ Future<List<Map<String, dynamic>>> myCircleWall(MyCircleWallRef ref) async {
 
   final data = await supabase
       .from('wall_posts')
-      .select('*, profiles!wall_posts_posted_by_fkey(full_name, avatar_url)')
+      .select('*, profiles!wall_posts_posted_by_fkey(full_name, avatar_url), programs(name)')
       .eq('wall_type', 'circle')
       .eq('circle_id', profile.circleId!)
       .order('created_at', ascending: false)
@@ -246,6 +286,33 @@ Future<List<String>> myTitles(MyTitlesRef ref) async {
 class MemberProfileActions extends _$MemberProfileActions {
   @override
   void build() {}
+
+  /// Choose not to join a circle. `103` §2.
+  ///
+  /// ⚠️ AN RPC, AND IT CANNOT BE ANYTHING ELSE. `role` is one of the nine
+  /// columns `guard_profile_privileges()` refuses to let a client change, and
+  /// the grant on `profiles` covers only `(full_name, phone, avatar_url)`
+  /// anyway. Both are right and neither should be loosened to make this
+  /// simpler: a writable `role` column is an admin account in one PATCH.
+  ///
+  /// The function refuses anyone holding a responsibility, and anyone already
+  /// placed — leaving a circle is a real decision with a roster and an
+  /// attendance history behind it, not a side effect of a tap in onboarding.
+  Future<void> becomeGuest() async {
+    await supabase.rpc('become_guest');
+    ref.invalidate(currentProfileProvider);
+  }
+
+  /// A guest deciding to join after all.
+  ///
+  /// Returns them to the ordinary unplaced state and stops. It does NOT place
+  /// them: they file a join request like everybody else and a Circle In-Charge
+  /// approves it. One placement path for the whole app, so there is one place
+  /// where a lockout can happen and one place that has been fixed.
+  Future<void> stopBeingGuest() async {
+    await supabase.rpc('guest_become_member');
+    ref.invalidate(currentProfileProvider);
+  }
 
   Future<void> updateOwnProfile({
     required String fullName,

@@ -2,11 +2,29 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../core/offline_queue_service.dart';
 import '../core/paged.dart';
+import '../core/realtime.dart';
 import '../core/supabase_service.dart';
 import '../models/program.dart';
 import 'auth_provider.dart';
 
 part 'programs_provider.g.dart';
+
+/// The half-open date window `[from, to)` for a month, or for a whole year
+/// when [month] is null.
+///
+/// Pulled out of [ProgramsNotifier.forPeriod] to be testable, because the two
+/// ways to get this wrong are both silent. `DateTime(year, 13, 1)` rolls into
+/// January of the next year, which is what makes December need no special
+/// case — and is exactly the kind of claim that should be checked rather than
+/// asserted in a comment. The window is half-open for the other one: a
+/// December window ending on the 31st drops every programme held on the 31st.
+///
+/// `month_chips.dart` has the sibling warning: an off-by-one here files
+/// December's work in November.
+(DateTime, DateTime) periodWindow(int year, int? month) => (
+      month == null ? DateTime(year) : DateTime(year, month, 1),
+      month == null ? DateTime(year + 1) : DateTime(year, month + 1, 1),
+    );
 
 /// Programs, scoped by RLS.
 ///
@@ -30,6 +48,14 @@ class ProgramsNotifier extends _$ProgramsNotifier {
   /// pocket first.
   @override
   Future<List<Program>> build() async {
+    // BUILD_18 item 6 — same cause as the roster. `createProgram`,
+    // `updateProgram`, `setGuestCount` and `deleteProgram` all called
+    // `ref.invalidateSelf()`, which refreshed THIS list — while the screens
+    // read `pocketPrograms`, `circlePrograms`, `programsInYear`, `orgPrograms`
+    // and `programById`, none of which were told. `programsByDay` was the one
+    // that worked, and only because it watches this provider's future.
+    refreshOnChange(ref, table: 'programs');
+
     final since = DateTime.now().subtract(const Duration(days: 365));
 
     final data = await supabase
@@ -42,37 +68,56 @@ class ProgramsNotifier extends _$ProgramsNotifier {
         .toList();
   }
 
-  Future<List<Program>> forPocket(String pocketId) async {
+  /// ⚠️ THE LAST TWELVE MONTHS, for the same reason [build] is.
+  ///
+  /// `build`'s comment promised that "anything older is reached through the
+  /// scoped queries below" — but those queries were themselves unbounded, so
+  /// the promise was that an unbounded read would rescue a bounded one. A
+  /// circle filter is not a bound: it slows the 1000-row truncation down, it
+  /// does not prevent it, and when it arrives it arrives silently.
+  ///
+  /// Twelve months is also what the screens actually want. The dashboard shows
+  /// four rows off this list and the programmes tab is a working list, not an
+  /// archive — [forPeriod] is how any older month is reached, and it is what
+  /// every Rudad already uses.
+  Future<List<Program>> forPocket(String pocketId) =>
+      _scoped('pocket_id', pocketId);
+
+  Future<List<Program>> forCircle(String circleId) =>
+      _scoped('circle_id', circleId);
+
+  Future<List<Program>> _scoped(String column, String id) async {
+    final since = DateTime.now().subtract(const Duration(days: 365));
+
     final data = await supabase
         .from('programs')
         .select('*, profiles(full_name)')
-        .eq('pocket_id', pocketId)
+        .eq(column, id)
+        .gte('held_on', since.toIso8601String().split('T').first)
         .order('held_on', ascending: false);
     return (data as List)
         .map((e) => Program.fromJson(e as Map<String, dynamic>))
         .toList();
   }
 
-  Future<List<Program>> forCircle(String circleId) async {
-    final data = await supabase
-        .from('programs')
-        .select('*, profiles(full_name)')
-        .eq('circle_id', circleId)
-        .order('held_on', ascending: false);
-    return (data as List)
-        .map((e) => Program.fromJson(e as Map<String, dynamic>))
-        .toList();
-  }
-
-  /// Programs held in one month, for the Rudad canvas pre-fill.
+  /// Programs held in one month, for the Rudad canvas pre-fill — or, with a
+  /// null [month], one whole year.
+  ///
+  /// The year form is what the programme browser asks for. A year of one
+  /// circle's gatherings is about fifty rows, so it fetches the year ONCE and
+  /// reads every month out of what came back: switching month costs no round
+  /// trip, and the chip row can show which months actually hold something,
+  /// which a month-at-a-time query cannot know without twelve more requests.
+  ///
+  /// Still period-scoped, so it is bounded the way `paged.dart` requires — a
+  /// year of one scope cannot approach the 1000-row truncation.
   Future<List<Program>> forPeriod({
-    required int month,
     required int year,
+    int? month,
     String? circleId,
     String? pocketId,
   }) async {
-    final from = DateTime(year, month, 1);
-    final to = DateTime(year, month + 1, 1);
+    final (from, to) = periodWindow(year, month);
 
     var q = supabase
         .from('programs')
@@ -218,6 +263,7 @@ class ProgramsNotifier extends _$ProgramsNotifier {
 /// not log a gathering at all.
 @riverpod
 Future<List<Program>> orgPrograms(OrgProgramsRef ref) async {
+  refreshOnChange(ref, table: 'programs');
   final data = await supabase
       .from('programs')
       .select('*, profiles(full_name)')
@@ -237,6 +283,11 @@ Future<List<Program>> orgPrograms(OrgProgramsRef ref) async {
 /// every programme in the organisation to find it.
 @riverpod
 Future<Program?> programById(ProgramByIdRef ref, String programId) async {
+  // Carries `attendance`, which a trigger derives from marks and guest count —
+  // so this refreshes when somebody else finishes marking the register.
+  refreshOnChange(ref,
+      table: 'programs',
+      filter: eqFilter('id', programId));
   final data = await supabase
       .from('programs')
       .select('*, profiles(full_name)')
@@ -327,6 +378,9 @@ String _history(int streak, Object? lastAttended) {
 @riverpod
 Future<Set<String>> programMarks(
     ProgramMarksRef ref, String programId) async {
+  refreshOnChange(ref,
+      table: 'attendance_records',
+      filter: eqFilter('program_id', programId));
   final data = await supabase
       .from('attendance_records')
       .select('entity_id')
@@ -356,18 +410,58 @@ Future<Map<String, String>> programRsvps(
   };
 }
 
+/// One year of one scope's programmes — the browser's whole query.
+///
+/// ⚠️ [ProgramsNotifier.forPeriod] had NO CALLERS. It was written for the Rudad
+/// canvas, does exactly what every detail screen needed, and every one of them
+/// instead pulled the scope's entire history and filtered a month out in Dart.
+/// The method that already existed is the fix for the screens that ignored it.
+///
+/// Keyed by year rather than by month on purpose — see `forPeriod`. Twelve
+/// months come back in one request, so stepping through them is instant and
+/// the chip row can say which ones are worth opening.
+///
+/// Exactly one of [circleId] and [pocketId] is set. RLS still applies on top:
+/// asking for a scope you cannot see returns nothing rather than an error.
+@riverpod
+Future<List<Program>> programsInYear(
+  ProgramsInYearRef ref, {
+  required int year,
+  String? circleId,
+  String? pocketId,
+}) {
+  // Exactly one scope is set, so exactly one filter applies. The Nazim's
+  // org-wide case has neither and watches the whole table.
+  refreshOnChange(ref,
+      table: 'programs',
+      filter: circleId != null
+          ? eqFilter('circle_id', circleId)
+          : pocketId != null
+              ? eqFilter('pocket_id', pocketId)
+              : null);
+  return ref.read(programsNotifierProvider.notifier).forPeriod(
+        year: year,
+        circleId: circleId,
+        pocketId: pocketId,
+      );
+}
+
 /// Programs for one pocket. RLS still applies on top — asking for a pocket you
 /// cannot see simply returns nothing.
 @riverpod
-Future<List<Program>> pocketPrograms(
-        PocketProgramsRef ref, String pocketId) =>
-    ref.read(programsNotifierProvider.notifier).forPocket(pocketId);
+Future<List<Program>> pocketPrograms(PocketProgramsRef ref, String pocketId) {
+  refreshOnChange(ref,
+      table: 'programs', filter: eqFilter('pocket_id', pocketId));
+  return ref.read(programsNotifierProvider.notifier).forPocket(pocketId);
+}
 
 /// Programs for one circle.
 @riverpod
-Future<List<Program>> circlePrograms(
-        CircleProgramsRef ref, String circleId) =>
-    ref.read(programsNotifierProvider.notifier).forCircle(circleId);
+Future<List<Program>> circlePrograms(CircleProgramsRef ref, String circleId) {
+  refreshOnChange(ref,
+      table: 'programs', filter: eqFilter('circle_id', circleId));
+  return ref.read(programsNotifierProvider.notifier).forCircle(circleId);
+}
 
 /// Programs grouped by the day they were held, for the activity heatmap.
 ///

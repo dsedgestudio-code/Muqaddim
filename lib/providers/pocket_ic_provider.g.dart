@@ -6,7 +6,7 @@ part of 'pocket_ic_provider.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$myPocketHash() => r'6d28ac7bc61a022bf34ede6053d12b2ba657b0a7';
+String _$myPocketHash() => r'7903d1360a07a95fd7ef65e874a568969a93f1bc';
 
 /// Everything the Pocket In-Charge sees and does.
 ///
@@ -39,7 +39,7 @@ final myPocketProvider = AutoDisposeFutureProvider<Pocket?>.internal(
 
 typedef MyPocketRef = AutoDisposeFutureProviderRef<Pocket?>;
 String _$myPocketMemberListHash() =>
-    r'608d74f8548f5fca756818a98b9711ffbc900285';
+    r'47f2cdf2f425b40e695fac3d258f4627680020cf';
 
 /// Members of this person's pocket.
 ///
@@ -57,7 +57,7 @@ final myPocketMemberListProvider =
 );
 
 typedef MyPocketMemberListRef = AutoDisposeFutureProviderRef<List<OrgMember>>;
-String _$myPocketProgramsHash() => r'38277dcf47ef4dad587faa9db78c34ab0a6ae9d0';
+String _$myPocketProgramsHash() => r'cc77fd0ae00f0f6b073a71128ea27344d832d457';
 
 /// Programs logged for this pocket, newest first.
 ///
@@ -97,7 +97,7 @@ final myPocketExpensesProvider =
 );
 
 typedef MyPocketExpensesRef = AutoDisposeFutureProviderRef<List<Expense>>;
-String _$myPocketWallHash() => r'3cf6db2a11c329fd6e2b866c10ae28948aec2fe5';
+String _$myPocketWallHash() => r'f82208efd876a21a74cc41bfd2dd707c79ccd47a';
 
 /// This pocket's wall.
 ///
@@ -326,7 +326,7 @@ final pocketSummaryProvider = AutoDisposeFutureProvider<PocketSummary>.internal(
 
 typedef PocketSummaryRef = AutoDisposeFutureProviderRef<PocketSummary>;
 String _$absentFromLastProgramHash() =>
-    r'c90c39026cbb9cffb2b0f081d5c36a77ccae094d';
+    r'4d22e9f04baca1083db1d57dd9e5cbfda41082f1';
 
 /// Members who missed the most recent program — the follow-up list.
 ///
@@ -372,7 +372,7 @@ final pocketStreakLeadersProvider =
 );
 
 typedef PocketStreakLeadersRef = AutoDisposeFutureProviderRef<List<OrgMember>>;
-String _$pocketIcActionsHash() => r'3c8bfb2ae56f9133687b8a8c2beadcb890c03022';
+String _$pocketIcActionsHash() => r'51fd151a4a7cadd7a58f009b4126855edf77470d';
 
 /// The Pocket In-Charge's writes.
 ///

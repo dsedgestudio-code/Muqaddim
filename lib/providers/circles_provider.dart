@@ -29,7 +29,7 @@ class CirclesNotifier extends _$CirclesNotifier {
       'name': name,
       'description': description,
     });
-    ref.invalidateSelf();
+    _refresh();
   }
 
   Future<void> updateCircle(String id, String name, String? description) async {
@@ -37,7 +37,11 @@ class CirclesNotifier extends _$CirclesNotifier {
       'name': name,
       'description': description,
     }).eq('id', id);
-    ref.invalidateSelf();
+    // ⚠️ `circleById` TOO, NOT JUST THIS LIST. Renaming a circle used to call
+    // `invalidateSelf()` alone, so the list updated and the DETAIL SCREEN kept
+    // showing the old name until the app was restarted. `setActive` below
+    // already invalidated all three; this method and `add` did not.
+    _refresh(id);
   }
 
   /// Retire a circle, or bring one back.
@@ -55,9 +59,15 @@ class CirclesNotifier extends _$CirclesNotifier {
       'p_circle_id': id,
       'p_active': active,
     });
+    _refresh(id);
+  }
+
+  /// Every provider that reads a circle. One list rather than three, so a
+  /// future write cannot refresh two thirds of the screen.
+  void _refresh([String? id]) {
     ref.invalidateSelf();
     ref.invalidate(archivedCirclesProvider);
-    ref.invalidate(circleByIdProvider(id));
+    if (id != null) ref.invalidate(circleByIdProvider(id));
   }
 }
 

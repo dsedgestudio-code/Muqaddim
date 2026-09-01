@@ -6,7 +6,7 @@ part of 'tasks_provider.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$openTasksHash() => r'49a7bade89a3f4a7ddc8a6d29e451fe0e133882b';
+String _$openTasksHash() => r'34a7936775ba96b0216c48f7db1894b69a8e39a4';
 
 /// Open tasks, overdue first then by due date. Drives the dashboard card.
 ///

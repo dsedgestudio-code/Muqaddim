@@ -72,7 +72,7 @@ class _BazmPocketsScreenState extends ConsumerState<BazmPocketsScreen> {
         bottomHeight: HeaderSearchField.height,
       ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => context.go('${Routes.bazm}/members/add'),
+        onPressed: () => context.push('${Routes.bazm}/members/add'),
         icon: const Icon(Icons.person_add_alt),
         label: const Text('Add Member'),
       ),
@@ -156,7 +156,7 @@ class _BazmPocketsScreenState extends ConsumerState<BazmPocketsScreen> {
                           '${p.memberCount} member${p.memberCount == 1 ? '' : 's'}',
                       trailing: const Icon(Icons.chevron_right,
                           color: colorTextSecondary),
-                      onTap: () => context.go('${Routes.bazm}/pockets/${p.id}'),
+                      onTap: () => context.push('${Routes.bazm}/pockets/${p.id}'),
                     ));
                   }
                 }

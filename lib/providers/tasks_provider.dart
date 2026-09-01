@@ -85,6 +85,12 @@ Future<List<Task>> openTasks(OpenTasksRef ref) async {
   final open = all.where((t) => !t.isCompleted).toList()
     ..sort((a, b) {
       if (a.isOverdue != b.isOverdue) return a.isOverdue ? -1 : 1;
+      // ⚠️ BOTH-NULL MUST RETURN 0. It used to fall through to `return 1`,
+      // which says "a after b" AND "b after a" for the same pair — an
+      // inconsistent comparator. `List.sort` is an introsort and may order
+      // those elements arbitrarily. Most personal tasks have no due date, so
+      // this was the common case rather than an edge one.
+      if (a.dueDate == null && b.dueDate == null) return 0;
       if (a.dueDate == null) return 1;
       if (b.dueDate == null) return -1;
       return a.dueDate!.compareTo(b.dueDate!);

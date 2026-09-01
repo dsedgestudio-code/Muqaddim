@@ -89,22 +89,22 @@ class PocketDashboard extends ConsumerWidget {
                   QuickAction(
                     icon: Icons.add_circle_outline,
                     label: 'Log program',
-                    onTap: () => context.go('${Routes.pocket}/programs'),
+                    onTap: () => context.push('${Routes.pocket}/programs'),
                   ),
                   QuickAction(
                     icon: Icons.how_to_reg_outlined,
                     label: 'Attendance',
-                    onTap: () => context.go('${Routes.pocket}/programs'),
+                    onTap: () => context.push('${Routes.pocket}/programs'),
                   ),
                   QuickAction(
                     icon: Icons.description_outlined,
                     label: 'Submit Rudad',
-                    onTap: () => context.go('${Routes.pocket}/rudad'),
+                    onTap: () => context.push('${Routes.pocket}/rudad'),
                   ),
                   QuickAction(
                     icon: Icons.forum_outlined,
                     label: 'Wall',
-                    onTap: () => context.go('${Routes.pocket}/wall'),
+                    onTap: () => context.push('${Routes.pocket}/wall'),
                   ),
                 ]),
 
@@ -130,7 +130,7 @@ class PocketDashboard extends ConsumerWidget {
                         Text(
                           '${pocket.name}  ·  ${pocket.circleName}',
                           style: AppTextStyles.labelSmall.copyWith(
-                            color: colorNavy,
+                            color: context.textPrimary,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -155,28 +155,28 @@ class PocketDashboard extends ConsumerWidget {
                       icon: Icons.add_circle_rounded,
                       statusBadge: 'Log now',
                       statusColor: colorPrimary,
-                      onTap: () => context.go('${Routes.pocket}/programs'),
+                      onTap: () => context.push('${Routes.pocket}/programs'),
                     ),
                     CockpitCardData(
                       label: 'Attendance',
                       subtitle: '${s.programsThisMonth} logged',
                       icon: Icons.checklist_rtl_rounded,
                       statusBadge: 'Checklist',
-                      onTap: () => context.go('${Routes.pocket}/programs'),
+                      onTap: () => context.push('${Routes.pocket}/programs'),
                     ),
                     CockpitCardData(
                       label: 'Submit Rudad',
                       subtitle: 'Monthly report',
                       icon: Icons.description_rounded,
                       statusBadge: 'Monthly',
-                      onTap: () => context.go('${Routes.pocket}/rudad'),
+                      onTap: () => context.push('${Routes.pocket}/rudad'),
                     ),
                     CockpitCardData(
                       label: 'Pocket Wall',
                       subtitle: 'Announcements',
                       icon: Icons.forum_rounded,
                       statusBadge: 'Feed',
-                      onTap: () => context.go('${Routes.pocket}/wall'),
+                      onTap: () => context.push('${Routes.pocket}/wall'),
                     ),
                   ],
                 ),
@@ -185,7 +185,7 @@ class PocketDashboard extends ConsumerWidget {
                 SectionHeader(
                   title: "Recent Programs",
                   actionLabel: 'See all',
-                  onAction: () => context.go('${Routes.pocket}/programs'),
+                  onAction: () => context.push('${Routes.pocket}/programs'),
                 ),
                 if (!s.hasLoggedAnything)
                   const Padding(
@@ -202,7 +202,7 @@ class PocketDashboard extends ConsumerWidget {
                       subtitle: '${p.heldOn.day}/${p.heldOn.month}/${p.heldOn.year}  ·  Attendance',
                       trailingText: '${p.attendance}/${s.memberCount} members',
                       accentStripeColor: colorPrimary,
-                      onTap: () => context.go('${Routes.pocket}/attendance/${p.id}'),
+                      onTap: () => context.push('${Routes.pocket}/attendance/${p.id}'),
                     ),
 
                 // 4. Attendance Leaders

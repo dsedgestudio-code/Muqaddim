@@ -39,10 +39,14 @@ Future<Pocket?> myPocket(MyPocketRef ref) async {
   final pocketId = ref.watch(currentProfileProvider).valueOrNull?.pocketId;
   if (pocketId == null) return null;
 
-  final all = await ref.watch(pocketsNotifierProvider.future);
-  // Retired pockets are filtered out of that list (99b). An In-Charge whose
-  // pocket was retired therefore sees the empty dashboard, not a broken one.
-  return all.where((p) => p.id == pocketId).firstOrNull;
+  // ⚠️ WAS THE WHOLE POCKET LIST, SCANNED IN DART FOR ONE ROW BY PRIMARY KEY.
+  //
+  // It also inherited a behaviour nobody chose: `pocketsNotifier` filters out
+  // retired pockets, so an In-Charge whose pocket had been retired got null
+  // and an empty dashboard. `pocketById` resolves it either way and the
+  // screens can say "retired" instead of showing nothing and explaining
+  // nothing.
+  return ref.watch(pocketByIdProvider(pocketId).future);
 }
 
 /// Members of this person's pocket.
@@ -50,6 +54,9 @@ Future<Pocket?> myPocket(MyPocketRef ref) async {
 Future<List<OrgMember>> myPocketMemberList(MyPocketMemberListRef ref) async {
   final pocketId = ref.watch(currentProfileProvider).valueOrNull?.pocketId;
   if (pocketId == null) return const [];
+  // BUILD_18 item 1 — the roster the Pocket In-Charge adds people to.
+  refreshOnChange(ref,
+      table: 'org_members', filter: eqFilter('pocket_id', pocketId));
   return ref.read(membersNotifierProvider.notifier).forPocket(pocketId);
 }
 
@@ -58,6 +65,7 @@ Future<List<OrgMember>> myPocketMemberList(MyPocketMemberListRef ref) async {
 Future<List<Program>> myPocketPrograms(MyPocketProgramsRef ref) async {
   final pocketId = ref.watch(currentProfileProvider).valueOrNull?.pocketId;
   if (pocketId == null) return const [];
+  refreshOnChange(ref, table: 'programs', filter: eqFilter('pocket_id', pocketId));
   return ref.read(programsNotifierProvider.notifier).forPocket(pocketId);
 }
 
@@ -108,7 +116,7 @@ Future<List<Map<String, dynamic>>> myPocketWall(MyPocketWallRef ref) async {
 
   final data = await supabase
       .from('wall_posts')
-      .select('*, profiles!wall_posts_posted_by_fkey(full_name, avatar_url)')
+      .select('*, profiles!wall_posts_posted_by_fkey(full_name, avatar_url), programs(name)')
       .eq('wall_type', 'pocket')
       .eq('pocket_id', pocketId)
       .order('created_at', ascending: false)
@@ -189,14 +197,33 @@ class PocketSummary {
 @riverpod
 Future<List<OrgMember>> absentFromLastProgram(
     AbsentFromLastProgramRef ref) async {
+  // The summary has to land first — it names the programme the other two are
+  // about. After that the roster and the marks have nothing to do with each
+  // other, so they go together: two round trips rather than three.
   final summary = await ref.watch(pocketSummaryProvider.future);
   final last = summary.lastProgram;
   if (last == null) return const [];
 
-  final members = await ref.watch(myPocketMemberListProvider.future);
-  final present = await ref.watch(programAttendanceProvider(last.id).future);
+  final (members, present) = await (
+    ref.watch(myPocketMemberListProvider.future),
+    ref.watch(programAttendanceProvider(last.id).future),
+  ).wait;
 
-  return members.where((m) => !present.contains(m.id)).toList();
+  // ⚠️ NOBODY CAN MISS A PROGRAMME HELD BEFORE THEY JOINED. BUILD_18 item 3.
+  //
+  // This was the roster minus whoever was marked, with no regard for when the
+  // member arrived — so somebody added today appeared on the follow-up list for
+  // last week's programme. A chase list with people on it who could not
+  // possibly have come is a chase list the In-Charge stops trusting.
+  //
+  // A null `joinedDate` is treated as "has always been here", which is the
+  // conservative direction: it keeps a long-standing member with a missing date
+  // on the list rather than quietly excusing them.
+  return members
+      .where((m) =>
+          !present.contains(m.id) &&
+          (m.joinedDate == null || !m.joinedDate!.isAfter(last.heldOn)))
+      .toList();
 }
 
 /// Streak leaders in this pocket.
@@ -312,20 +339,30 @@ class PocketIcActions extends _$PocketIcActions {
           .inFilter('entity_id', removed.toList());
     }
 
-    // `programs.attendance` is the denormalised count every list and the Rudad
-    // read. Kept in step here rather than by a trigger, because the program row
-    // is the caller's own to update (`prog_update` checks logged_by).
-    if (sent) {
-      await supabase
-          .from('programs')
-          .update({'attendance': presentMemberIds.length}).eq('id', programId);
-    } else {
-      await OfflineQueueService.enqueue(action: 'update', table: 'programs', data: {
-        'id': programId,
-        'attendance': presentMemberIds.length,
-      });
-    }
-
+    // ⚠️ THE CLIENT NO LONGER WRITES `programs.attendance`. `99v` MADE IT
+    // DERIVED, AND THIS WRITE OUTLIVED THE PATCH.
+    //
+    // It used to keep the denormalised count in step by hand, with a comment
+    // explaining that the program row is the caller's own to update. Both
+    // stopped being true:
+    //
+    //   · `attendance_syncs_program` (99v §2) already recomputes it on every
+    //     insert and delete of an `attendance_records` row — which is exactly
+    //     what the lines above just did. This was a second round trip to set a
+    //     value the database had already set.
+    //
+    //   · `force_program_attendance` is a BEFORE trigger that OVERWRITES
+    //     whatever the client sends. So the write did nothing at all, and the
+    //     offline branch queued work whose only effect on reconnect would have
+    //     been to be discarded.
+    //
+    //   · Worse if either trigger were ever dropped: this counted marked
+    //     members ONLY. The real definition is marked + `guest_count`, so a
+    //     circle programme with guests would have silently under-reported
+    //     itself into the Rudad.
+    //
+    // Attendance is derived. Mark the records and let the database do the
+    // arithmetic — there is one definition of the number and it lives in 99v.
     ref.invalidate(programAttendanceProvider(programId));
     _refresh();
   }

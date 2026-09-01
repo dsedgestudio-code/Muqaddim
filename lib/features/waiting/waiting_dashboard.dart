@@ -82,10 +82,19 @@ class WaitingDashboard extends ConsumerWidget {
               avatarUrl: profile.avatarUrl,
               onAvatarTap: () {
                 AppFeedback.tap();
-                context.go(Routes.profile);
+                context.push(Routes.profile);
               },
             ),
 
+
+            // ── The day, before the work ─────────────────────────────────
+            //
+            // It floats up into the header rather than sitting in the gap
+            // below it, and it is the first thing on every dashboard that is
+            // not about the app. Owner's call, and the right one: the header
+            // says who you are, this says what today is, and only then does
+            // the screen start asking anything of you.
+            const DailyHadithCard(),
             // ── 2. Progress ──────────────────────────────────────────────
             _JoinProgress(status: status, circleName: circle?.name),
 
@@ -101,19 +110,30 @@ class WaitingDashboard extends ConsumerWidget {
                   label: 'Prayer & Qibla',
                   subtitle: 'Times, countdown, direction',
                   icon: Icons.mosque_rounded,
-                  onTap: () => context.go(Routes.utilities),
+                  onTap: () => context.push(Routes.utilities),
                 ),
                 CockpitCardData(
                   label: 'Islamic date',
                   subtitle: 'Today in the Hijri calendar',
                   icon: Icons.calendar_month_rounded,
-                  onTap: () => context.go('${Routes.utilities}/date'),
+                  onTap: () => context.push('${Routes.utilities}/date'),
+                ),
+                // 103. The strongest answer this screen has to "what can I do
+                // while I wait" — not a utility, something to actually read.
+                // A book needs no circle and no approval.
+                CockpitCardData(
+                  label: 'Library',
+                  subtitle: 'Read while you wait',
+                  icon: Icons.menu_book_rounded,
+                  statusBadge: 'Open',
+                  statusColor: colorPrimary,
+                  onTap: () => context.push(Routes.books),
                 ),
                 CockpitCardData(
                   label: 'My profile',
                   subtitle: 'Photo, name and phone',
                   icon: Icons.person_rounded,
-                  onTap: () => context.go(Routes.profile),
+                  onTap: () => context.push(Routes.profile),
                 ),
                 CockpitCardData(
                   label: status == 'pending' ? 'Your circle' : 'Find a circle',
@@ -133,9 +153,6 @@ class WaitingDashboard extends ConsumerWidget {
               ],
             ),
 
-            // ── 4. Activity ──────────────────────────────────────────────
-            const SectionHeader(title: 'Hadith of the day'),
-            const DailyHadithCard(),
 
             const SizedBox(height: spaceLarge),
             Center(

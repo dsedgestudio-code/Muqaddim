@@ -93,7 +93,7 @@ class NazimDashboard extends ConsumerWidget {
                       ? '$filed of $expected Rudad submitted  ·  '
                           '${s.pendingRudad} outstanding'
                       : 'All $expected Rudad submitted',
-                  onTap: () => context.go('${Routes.nazim}/rudad'),
+                  onTap: () => context.push('${Routes.nazim}/rudad'),
                 ),
 
                 // The same day asks the same of everyone. Holding a responsibility
@@ -112,7 +112,7 @@ class NazimDashboard extends ConsumerWidget {
                       isAlert: s.hasOverdueRudad,
                       statusBadge:
                           s.hasOverdueRudad ? '${s.pendingRudad} due' : 'all in',
-                      onTap: () => context.go('${Routes.nazim}/rudad'),
+                      onTap: () => context.push('${Routes.nazim}/rudad'),
                     ),
                     CockpitCardData(
                       label: 'Finance\n& Aanat',
@@ -120,13 +120,13 @@ class NazimDashboard extends ConsumerWidget {
                       statusBadge: _compactPkr(s.financeBalance),
                       statusColor:
                           s.financeBalance >= 0 ? colorSuccess : colorRed,
-                      onTap: () => context.go('${Routes.nazim}/finance'),
+                      onTap: () => context.push('${Routes.nazim}/finance'),
                     ),
                     CockpitCardData(
                       label: 'Program\nAttendance',
                       icon: Icons.event_available_rounded,
                       statusBadge: '${s.programsThisMonth} held',
-                      onTap: () => context.go('${Routes.nazim}/heatmap'),
+                      onTap: () => context.push('${Routes.nazim}/heatmap'),
                     ),
                     // The Nazim's OWN gatherings, as opposed to the heatmap of
                     // everyone else's. Impossible to log until 99v §1 allowed a
@@ -135,25 +135,25 @@ class NazimDashboard extends ConsumerWidget {
                       label: 'Jamiyat\nProgrammes',
                       icon: Icons.groups_2_rounded,
                       statusBadge: 'log one',
-                      onTap: () => context.go('${Routes.nazim}/programs'),
+                      onTap: () => context.push('${Routes.nazim}/programs'),
                     ),
                     CockpitCardData(
                       label: 'Library\n& Books',
                       icon: Icons.menu_book_rounded,
                       statusBadge: 'books',
-                      onTap: () => context.go('${Routes.nazim}/library'),
+                      onTap: () => context.push('${Routes.nazim}/library'),
                     ),
                     CockpitCardData(
                       label: 'Member\nHub',
                       icon: Icons.people_alt_rounded,
                       statusBadge: '${s.memberCount} act',
-                      onTap: () => context.go('${Routes.nazim}/members'),
+                      onTap: () => context.push('${Routes.nazim}/members'),
                     ),
                     CockpitCardData(
                       label: 'Circles\n& Bazm',
                       icon: Icons.account_tree_rounded,
                       statusBadge: '${s.circleCount}c·${s.pocketCount}p',
-                      onTap: () => context.go('${Routes.nazim}/circles'),
+                      onTap: () => context.push('${Routes.nazim}/circles'),
                     ),
                     // The Nazim had no wall until 99v — the one person who
                     // speaks to the whole organisation had to relay it through
@@ -162,7 +162,7 @@ class NazimDashboard extends ConsumerWidget {
                       label: 'Jamiyat\nWall',
                       icon: Icons.campaign_rounded,
                       statusBadge: 'announce',
-                      onTap: () => context.go('${Routes.nazim}/wall'),
+                      onTap: () => context.push('${Routes.nazim}/wall'),
                     ),
                   ],
                 ),
@@ -196,13 +196,13 @@ class NazimDashboard extends ConsumerWidget {
       case 0:
         context.go(Routes.nazim);
       case 1:
-        context.go('${Routes.nazim}/circles');
+        context.push('${Routes.nazim}/circles');
       case 2:
-        context.go('${Routes.nazim}/bazm');
+        context.push('${Routes.nazim}/bazm');
       case 3:
-        context.go('${Routes.nazim}/members');
+        context.push('${Routes.nazim}/members');
       case 4:
-        context.go('${Routes.nazim}/more');
+        context.push('${Routes.nazim}/more');
     }
   }
 }
@@ -278,7 +278,7 @@ class _RecentActivity extends ConsumerWidget {
                   '${r.scopeName.isEmpty ? r.reportType : r.scopeName} Rudad '
                   'submitted',
               timestamp: _ago(r.submittedAt),
-              onTap: () => context.go('${Routes.nazim}/rudad'),
+              onTap: () => context.push('${Routes.nazim}/rudad'),
             ),
       ],
     ).animate().fadeIn(delay: 200.ms, duration: 320.ms);

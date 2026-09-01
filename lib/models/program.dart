@@ -88,8 +88,8 @@ class Program {
     rudadId:      json['rudad_id'] as String?,
     name:         json['name'] as String,
     heldOn:       DateTime.parse(json['held_on'] as String),
-    attendance:   (json['attendance'] as int?) ?? 0,
-    guestCount:   (json['guest_count'] as int?) ?? 0,
+    attendance:   (json['attendance'] as num?)?.toInt() ?? 0,
+    guestCount:   (json['guest_count'] as num?)?.toInt() ?? 0,
     notes:        json['notes'] as String?,
     createdAt:    DateTime.parse(json['created_at'] as String),
   );

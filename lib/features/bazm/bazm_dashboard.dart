@@ -74,7 +74,7 @@ class BazmDashboard extends ConsumerWidget {
                     icon: Icons.account_tree_rounded,
                     statusBadge: 'Manage',
                     statusColor: colorPrimary,
-                    onTap: () => context.go('${Routes.bazm}/pockets'),
+                    onTap: () => context.push('${Routes.bazm}/pockets'),
                   ),
                   CockpitCardData(
                     label: 'Pocket Members',
@@ -82,22 +82,30 @@ class BazmDashboard extends ConsumerWidget {
                     icon: Icons.people_alt_rounded,
                     statusBadge: 'All zones',
                   ),
+                  // ⚠️ ONE CARD, NOT TWO. BUILD_18 item 41.
+                  //
+                  // "Expense Review" (the count) and "Pending Amount" (the
+                  // total) were two cockpit cards side by side, both tapping
+                  // through to the SAME `/bazm/expenses` screen — and the
+                  // section below is a third route to it. Three surfaces for
+                  // one function, on the dashboard of the role whose whole job
+                  // is that function.
+                  //
+                  // The count is the thing to act on and the total is what it
+                  // is worth, so the total belongs in this card's subtitle
+                  // rather than on a card of its own.
                   CockpitCardData(
                     label: 'Expense Review',
                     value: s.pendingExpenseCount,
+                    subtitle: s.hasPendingReview
+                        ? '${pkr(s.pendingExpenseTotal)} awaiting'
+                        : 'Nothing waiting',
                     icon: Icons.receipt_long_rounded,
                     accentColor: s.hasPendingReview ? colorRed : null,
                     isAlert: s.hasPendingReview,
                     statusBadge: s.hasPendingReview ? 'Needs approval' : 'Cleared',
                     statusColor: s.hasPendingReview ? colorRed : colorSuccess,
-                    onTap: () => context.go('${Routes.bazm}/expenses'),
-                  ),
-                  CockpitCardData(
-                    label: 'Pending Amount',
-                    subtitle: pkr(s.pendingExpenseTotal),
-                    icon: Icons.account_balance_wallet_rounded,
-                    statusBadge: 'Awaiting',
-                    onTap: () => context.go('${Routes.bazm}/expenses'),
+                    onTap: () => context.push('${Routes.bazm}/expenses'),
                   ),
                 ],
               ),
@@ -108,7 +116,7 @@ class BazmDashboard extends ConsumerWidget {
                   title: 'Pending Expense Approvals  ·  ${pending.length}',
                   isAlert: true,
                   actionLabel: 'Review',
-                  onAction: () => context.go('${Routes.bazm}/expenses'),
+                  onAction: () => context.push('${Routes.bazm}/expenses'),
                 ),
                 for (final e in pending.take(3))
                   AppCard(
@@ -117,7 +125,7 @@ class BazmDashboard extends ConsumerWidget {
                     trailingText: pkr(e.amount),
                     isAlert: true,
                     accentStripeColor: colorRed,
-                    onTap: () => context.go('${Routes.bazm}/expenses'),
+                    onTap: () => context.push('${Routes.bazm}/expenses'),
                   ),
               ],
 
@@ -129,7 +137,7 @@ class BazmDashboard extends ConsumerWidget {
                   child: Text(
                     _circleName(circles, entry.key),
                     style: AppTextStyles.labelSmall.copyWith(
-                      color: colorNavy,
+                      color: context.textPrimary,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -140,7 +148,7 @@ class BazmDashboard extends ConsumerWidget {
                     subtitle: '${p.memberCount} member${p.memberCount == 1 ? '' : 's'}',
                     trailing: const Icon(Icons.chevron_right_rounded, color: colorTextSecondary),
                     accentStripeColor: colorPrimary,
-                    onTap: () => context.go('${Routes.bazm}/pockets/${p.id}'),
+                    onTap: () => context.push('${Routes.bazm}/pockets/${p.id}'),
                   ),
               ],
             ],

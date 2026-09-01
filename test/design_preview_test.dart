@@ -10,6 +10,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:muqaddim/app/theme.dart';
 import 'package:muqaddim/core/money.dart';
 import 'package:muqaddim/features/auth/login_screen.dart';
+import 'package:muqaddim/features/shared/catalogue_screen.dart';
+import 'package:muqaddim/models/book.dart';
+import 'package:muqaddim/providers/library_provider.dart';
 import 'package:muqaddim/features/finance/finance_dashboard.dart';
 import 'package:muqaddim/features/finance/year_strip.dart';
 import 'package:muqaddim/features/member/member_dashboard.dart';
@@ -26,6 +29,7 @@ import 'package:muqaddim/widgets/shimmer_list.dart';
 import 'package:muqaddim/widgets/status_badge.dart';
 import 'package:muqaddim/widgets/cockpit_grid.dart';
 import 'package:muqaddim/widgets/dashboard_header.dart';
+import 'package:muqaddim/widgets/daily_hadith_card.dart';
 import 'package:muqaddim/widgets/progress_card.dart';
 import 'package:muqaddim/widgets/section_header.dart';
 
@@ -38,6 +42,21 @@ import 'package:muqaddim/widgets/section_header.dart';
 ///
 /// Tagged `preview` so it is excluded from ordinary runs:
 ///   flutter test --update-goldens --tags preview
+
+/// ⚠️ THE CLOCK IS PINNED, AND IT HAD TO BE.
+///
+/// `DashboardHeader` draws a prayer strip with the next prayer lit, read off
+/// `DateTime.now()`. Six goldens contain that header, so all six went red the
+/// moment the wall clock crossed a prayer time — a suite that fails on its own
+/// overnight, on nobody's change. The damage is not the red: it is that the
+/// only way to clear it is `--update-goldens`, which teaches everyone to
+/// re-baseline without looking, and that is how a real visual regression gets
+/// waved through.
+///
+/// Mid-morning, deliberately: between Fajr and Dhuhr, so the lit pip is a
+/// middle one and the strip renders with slots on both sides of it.
+final previewClock = DateTime(2026, 8, 30, 10, 30);
+
 void main() {
   secondaryPreview();
   financePreview();
@@ -46,6 +65,8 @@ void main() {
   statesPreview();
   authPreview();
   onboardingPreview();
+  cataloguePreview();
+  hadithPreview();
   setUpAll(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -110,9 +131,10 @@ void main() {
             body: ListView(
               padding: EdgeInsets.zero,
               children: [
-                const DashboardHeader(
+                DashboardHeader(
                   name: 'Nazim',
                   subtitle: 'Nazim  ·  12 Roufka  ·  128 members',
+                  now: previewClock,
                 ),
                 ProgressCard(
                   value: 0.84,
@@ -535,9 +557,10 @@ void financePreview() {
             body: ListView(
               padding: EdgeInsets.zero,
               children: [
-                const DashboardHeader(
+                DashboardHeader(
                   name: 'Adil',
                   subtitle: 'Finance · August 2026',
+                  now: previewClock,
                 ),
 
                 // The blocking alert, in its above-the-fold treatment.
@@ -775,6 +798,176 @@ void memberLadderPreview() {
       await expectLater(
         find.byType(MaterialApp),
         matchesGoldenFile('preview/member_ladder_$name.png'),
+      );
+    });
+  }
+}
+
+/// The catalogue, with a deliberately awkward shelf.
+///
+/// The demo rows are not a tidy sample. They are chosen to break the layout if
+/// it can be broken: a title long enough to wrap twice, Urdu and Arabic script
+/// next to Latin, a book with no author, one fully lent out, and a PDF whose
+/// file has not been uploaded — every card state on one screen, because the
+/// point of a preview is to look at the ones you would not have thought to try.
+class _DemoBooks extends BooksNotifier {
+  @override
+  Future<List<Book>> build() async => [
+        for (final j in const [
+          {
+            'id': '1',
+            'title': 'Riyad as-Salihin',
+            'author': 'Imam an-Nawawi',
+            'format': 'pdf',
+            'pdf_url': 'https://example.org/riyad.pdf',
+            'total_copies': 1,
+          },
+          {
+            'id': '2',
+            'title': 'تفسیر ابن کثیر — جلد اول',
+            'author': 'ابن کثیر',
+            'format': 'pdf',
+            'pdf_url': 'https://example.org/tafsir.pdf',
+            'total_copies': 1,
+          },
+          {
+            'id': '3',
+            'title': 'The Sealed Nectar: Biography of the Noble Prophet, '
+                'peace be upon him',
+            'author': 'Safi-ur-Rahman al-Mubarakpuri',
+            'format': 'physical',
+            'total_copies': 3,
+            'copies_on_loan': 1,
+            'copies_available': 2,
+          },
+          {
+            'id': '4',
+            'title': 'Fortress of the Muslim',
+            'format': 'pdf',
+            'pdf_url': 'https://example.org/hisnul.pdf',
+            'total_copies': 1,
+          },
+          {
+            'id': '5',
+            'title': 'ACCA F3 — Financial Accounting',
+            'author': 'Study text',
+            'format': 'physical',
+            'total_copies': 2,
+            'copies_on_loan': 2,
+            'copies_available': 0,
+          },
+          {
+            'id': '6',
+            'title': 'Islami Jamiyat Talaba — Dastoor',
+            'author': null,
+            'format': 'pdf',
+            'total_copies': 1,
+          },
+          {
+            'id': '7',
+            'title': 'Sahih al-Bukhari',
+            'author': 'Muhammad al-Bukhari',
+            'format': 'physical',
+            'total_copies': 5,
+            'copies_on_loan': 0,
+            'copies_available': 5,
+          },
+        ])
+          Book.fromJson(Map<String, dynamic>.from(j)),
+      ];
+}
+
+void cataloguePreview() {
+  for (final (name, mode) in [
+    ('light', ThemeMode.light),
+    ('dark', ThemeMode.dark)
+  ]) {
+    testWidgets('catalogue — $name', (tester) async {
+      tester.view.physicalSize = const Size(1170, 2200);
+      tester.view.devicePixelRatio = 3.0;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(ProviderScope(
+        overrides: [booksNotifierProvider.overrideWith(_DemoBooks.new)],
+        child: MaterialApp(
+          theme: buildAppTheme(),
+          darkTheme: buildDarkTheme(),
+          themeMode: mode,
+          debugShowCheckedModeBanner: false,
+          // A MEMBER's view — `canBorrow: true` — so the physical rows show
+          // their live count and the Borrow action. The guest's view differs
+          // only in that those two disappear; nothing is hidden from them.
+          home: const CatalogueScreen(canBorrow: true),
+        ),
+      ));
+      await tester.pumpAndSettle(const Duration(seconds: 1));
+
+      await expectLater(
+        find.byType(MaterialApp),
+        matchesGoldenFile('preview/catalogue_$name.png'),
+      );
+    });
+  }
+}
+
+
+/// The header and the hadith together, which is the only way to judge either.
+///
+/// The card floats UP into the header's bottom edge, so neither widget is
+/// right on its own — the join is the design, and a screenshot of the card
+/// alone would show a shadow with nothing above it to explain the lift.
+void hadithPreview() {
+  for (final (name, mode) in [
+    ('light', ThemeMode.light),
+    ('dark', ThemeMode.dark)
+  ]) {
+    testWidgets('hadith — $name', (tester) async {
+      tester.view.physicalSize = const Size(1170, 1400);
+      tester.view.devicePixelRatio = 3.0;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(ProviderScope(
+        child: MaterialApp(
+          theme: buildAppTheme(),
+          darkTheme: buildDarkTheme(),
+          themeMode: mode,
+          debugShowCheckedModeBanner: false,
+          home: Scaffold(
+            
+            body: ListView(
+              padding: EdgeInsets.zero,
+              children: [
+                DashboardHeader(
+                  name: 'New User',
+                  subtitle: 'Your request is with circle Jama',
+                  showAvatar: true,
+                  now: previewClock,
+                ),
+                const DailyHadithCard(hadiths: [
+                  {
+                    'category': 'general',
+                    'english_meaning':
+                        'The believers most complete in faith are those best '
+                        'in character, and the best of you are those best to '
+                        'their families.',
+                    'urdu_meaning':
+                        'اہلِ ایمان میں سب سے کامل وہ ہیں جن کے اخلاق اچھے ہوں۔',
+                    'narrator': 'Abu Hurairah',
+                    'collection': 'Tirmidhi',
+                    'reference': '1162',
+                  },
+                ]),
+                const SectionHeader(title: 'Yours already'),
+              ],
+            ),
+          ),
+        ),
+      ));
+      await tester.pumpAndSettle(const Duration(seconds: 1));
+
+      await expectLater(
+        find.byType(MaterialApp),
+        matchesGoldenFile('preview/hadith_$name.png'),
       );
     });
   }

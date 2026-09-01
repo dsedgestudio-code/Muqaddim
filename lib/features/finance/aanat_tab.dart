@@ -4,8 +4,10 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/router.dart';
 import '../../app/theme.dart';
+import 'money_write_guard.dart';
 import '../../core/money.dart';
 import '../../providers/collection_provider.dart';
+import '../../providers/finance_provider.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/error_state.dart';
 import '../../widgets/month_chips.dart';
@@ -22,6 +24,40 @@ import '../../widgets/shimmer_list.dart';
 /// months in a single visit is normal, and doing it as six separate taps
 /// through six month chips is the kind of thing that makes people keep using
 /// the spreadsheet instead.
+/// The roster grouped by circle — SUGGESTIONS 3D-3.
+///
+/// ⚠️ GROUPED IN DART, NOT IN SQL, AND THAT IS THE POINT OF THE SCREEN. The
+/// roster must include every Muawein INCLUDING the ones with no row this month
+/// — a name with a dash beside it is the reason this tab exists — and a join
+/// against `aanat_collection` would drop exactly those people.
+///
+/// A plain function rather than the provider the section proposes: this is a
+/// loop over a roster of tens, so the "stops recomputing on rebuild" argument
+/// buys nothing measurable, while a family provider would add a generated file
+/// and a layer of indirection. What the section actually wanted was for the
+/// arithmetic to be testable, and a pure function is that without the
+/// machinery.
+Map<String, List<Muawein>> groupMuawineenByCircle(List<Muawein> people) {
+  final byCircle = <String, List<Muawein>>{};
+  for (final m in people) {
+    (byCircle[m.circleName] ??= []).add(m);
+  }
+  return byCircle;
+}
+
+/// What was collected this month, across every circle.
+///
+/// Sums the ENTRIES, not the roster: somebody with no row contributes nothing,
+/// and a zero row is a real record meaning "asked, nothing came in" rather than
+/// an absence. Those are different facts and only one of them is money.
+double aanatGrandTotal(Map<String, AanatEntry> entries) {
+  var total = 0.0;
+  for (final e in entries.values) {
+    total += e.amount;
+  }
+  return total;
+}
+
 class AanatTab extends ConsumerStatefulWidget {
   /// Hides every write affordance. Used by the Nazim's read-only Finance
   /// overlay (BUILD_06), which reuses this tab rather than duplicating it —
@@ -34,10 +70,10 @@ class AanatTab extends ConsumerStatefulWidget {
   ConsumerState<AanatTab> createState() => _AanatTabState();
 }
 
-class _AanatTabState extends ConsumerState<AanatTab> {
+class _AanatTabState extends ConsumerState<AanatTab>
+    with MoneyWriteGuard {
   final int _year = DateTime.now().year;
   late int _month = DateTime.now().month;
-  bool _busy = false;
 
   @override
   Widget build(BuildContext context) {
@@ -58,8 +94,8 @@ class _AanatTabState extends ConsumerState<AanatTab> {
     // button should never have been there. An action the viewer cannot perform
     // is not shown at all — that is kinder than showing it and bouncing them,
     // and kinder than loosening a guard that is doing its job.
-    //  is the signal the screen already had for exactly this — the
-    // Nazim overlay constructs these tabs with . Using it here
+    // `readOnly` is the signal the screen already had for exactly this — the
+    // Nazim overlay constructs these tabs with `readOnly: true`. Using it here
     // rather than re-deriving the role keeps one source of truth.
     final canManage = !widget.readOnly;
 
@@ -78,7 +114,7 @@ class _AanatTabState extends ConsumerState<AanatTab> {
               if (canManage)
                 TextButton.icon(
                   onPressed: () =>
-                      context.go('${Routes.finance}/collection/muawineen'),
+                      context.push('${Routes.finance}/collection/muawineen'),
                   icon: const Icon(Icons.group_outlined, size: 18),
                   label: const Text('Manage Muawineen'),
                 ),
@@ -110,7 +146,7 @@ class _AanatTabState extends ConsumerState<AanatTab> {
                             label: 'Manage Muawineen',
                             icon: Icons.group_outlined,
                             onPressed: () => context
-                                .go('${Routes.finance}/collection/muawineen'),
+                                .push('${Routes.finance}/collection/muawineen'),
                           ),
                         )
                       : null,
@@ -119,23 +155,39 @@ class _AanatTabState extends ConsumerState<AanatTab> {
 
               final entries = entriesAsync.valueOrNull ?? const {};
 
-              // Grouped by circle, circles in name order. Built here rather
-              // than in SQL because the roster must include people with NO row
-              // this month, and a join on collections would drop exactly them.
-              final byCircle = <String, List<Muawein>>{};
-              for (final m in people) {
-                (byCircle[m.circleName] ??= []).add(m);
-              }
+              final byCircle = groupMuawineenByCircle(people);
               final circleNames = byCircle.keys.toList()..sort();
-
-              var grand = 0.0;
-              for (final e in entries.values) {
-                grand += e.amount;
-              }
+              final grand = aanatGrandTotal(entries);
 
               return ListView(
                 padding: const EdgeInsets.only(bottom: 96),
                 children: [
+                  // ⚠️ ONLY WHEN THE ACTION EXISTS, AND BEFORE THE LIST, NOT
+                  // AFTER IT. BUILD_18 item 24.
+                  //
+                  // This hint used to render unconditionally at the BOTTOM of
+                  // the list, past every circle group and the grand total. Two
+                  // things went wrong with that. The Nazim reads Finance in
+                  // `readOnly`, where `onLongPress` is deliberately null — so
+                  // they were told to long-press something switched off for
+                  // them, and nothing happened. And for Finance, who can use
+                  // it, an instruction below the fold is an instruction nobody
+                  // reads.
+                  //
+                  // The same dead-affordance class was already fixed twice in
+                  // this file's siblings by nulling the callback (see the note
+                  // on `onTap` below) — the hint was simply left advertising
+                  // it.
+                  if (!widget.readOnly)
+                    const Padding(
+                      padding: EdgeInsets.fromLTRB(
+                          spaceScreen, spaceSmall, spaceScreen, spaceSmall),
+                      child: Text(
+                        'Tap a name to log this month. Long-press to log '
+                        'several months at once.',
+                        style: AppTextStyles.labelSmall,
+                      ),
+                    ),
                   for (final circle in circleNames) ...[
                     _CircleHeader(
                       name: circle,
@@ -151,10 +203,10 @@ class _AanatTabState extends ConsumerState<AanatTab> {
                         // row rendered as tappable and then did nothing at all
                         // — the same dead-affordance fund_tab and
                         // special_causes_tab were already fixed for.
-                        onTap: (_busy || widget.readOnly)
+                        onTap: (isBusy || widget.readOnly)
                             ? null
                             : () => _logOne(m),
-                        onLongPress: (_busy || widget.readOnly)
+                        onLongPress: (isBusy || widget.readOnly)
                             ? null
                             : () => _logMany(m),
                         // The year view. Hidden for the Nazim: it lives at an
@@ -163,7 +215,7 @@ class _AanatTabState extends ConsumerState<AanatTab> {
                         onHistory: widget.readOnly
                             ? null
                             : () => context
-                                .go('${Routes.finance}/muawein/${m.id}'),
+                                .push('${Routes.finance}/muawein/${m.id}'),
                       ),
                   ],
                   const Divider(height: spaceLarge),
@@ -182,13 +234,9 @@ class _AanatTabState extends ConsumerState<AanatTab> {
                       ],
                     ),
                   ),
-                  const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: spaceScreen),
-                    child: Text(
-                      'Long-press a name to log several months at once.',
-                      style: AppTextStyles.labelSmall,
-                    ),
-                  ),
+                  // The hint used to live here, at the very bottom of the
+                  // whole scrolling list, and it rendered for EVERYONE — see
+                  // the note where it now sits, above the first circle.
                 ],
               );
             },
@@ -203,7 +251,14 @@ class _AanatTabState extends ConsumerState<AanatTab> {
     final existing = (ref.read(aanatForMonthProvider(_year, _month)).valueOrNull
             ?? const {})[m.id];
 
-    final result = await showModalBottomSheet<({double amount, DateTime on, String? notes})>(
+    final result = await showModalBottomSheet<
+        ({
+          double amount,
+          DateTime on,
+          String? notes,
+          _Destination dest,
+          String? causeId
+        })>(
       context: context,
       isScrollControlled: true,
       builder: (_) => _LogAanatSheet(
@@ -216,14 +271,44 @@ class _AanatTabState extends ConsumerState<AanatTab> {
     );
     if (result == null || !mounted) return;
 
-    await _guarded(() => ref.read(collectionActionsProvider.notifier).logAanat(
-          muaweinId: m.id,
-          year: _year,
-          month: _month,
-          amount: result.amount,
-          collectedOn: result.on,
-          notes: result.notes,
-        ));
+    final actions = ref.read(collectionActionsProvider.notifier);
+
+    // ⚠️ ONLY AANAT IS AN UPSERT. `aanat_collection` is one row per person per
+    // month, so a second entry is a correction. Fund and cause donations are
+    // events — the same person may give twice in a month, and collapsing those
+    // onto one row would erase a gift.
+    await guardedWrite(
+      () => switch (result.dest) {
+        _Destination.aanat => actions.logAanat(
+            muaweinId: m.id,
+            year: _year,
+            month: _month,
+            amount: result.amount,
+            collectedOn: result.on,
+            notes: result.notes,
+          ),
+        _Destination.fund => actions.logFund(
+            donorName: m.name,
+            year: _year,
+            month: _month,
+            amount: result.amount,
+            collectedOn: result.on,
+            notes: result.notes,
+          ),
+        _Destination.cause => actions.logCauseDonation(
+            causeId: result.causeId!,
+            donorName: m.name,
+            amount: result.amount,
+            collectedOn: result.on,
+            notes: result.notes,
+          ),
+      },
+      success: switch (result.dest) {
+        _Destination.aanat => null,
+        _Destination.fund => 'Filed to the Fund under ${m.name}.',
+        _Destination.cause => 'Filed to the cause under ${m.name}.',
+      },
+    );
   }
 
   Future<void> _logMany(Muawein m) async {
@@ -235,7 +320,7 @@ class _AanatTabState extends ConsumerState<AanatTab> {
     );
     if (result == null || !mounted) return;
 
-    await _guarded(
+    await guardedWrite(
       () => ref.read(collectionActionsProvider.notifier).logAanatMonths(
             muaweinId: m.id,
             year: _year,
@@ -251,28 +336,6 @@ class _AanatTabState extends ConsumerState<AanatTab> {
   // AUDIT FIX [PASS 1]: Aanat is logged per person straight from the roster
   // row, with no confirm dialog between the tap and the write — the fastest
   // double-entry path in the app. Both _logOne and _logMany route through here.
-  Future<void> _guarded(Future<void> Function() action, {String? success}) async {
-    if (_busy) return;
-    setState(() => _busy = true);
-    try {
-      await action();
-      if (!mounted || success == null) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(success)));
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(isClosedMonthError(e)
-            ? 'That month is closed. Ask the Nazim to reopen it.'
-            : 'Could not save that entry.'),
-        backgroundColor: colorRed,
-      ));
-    } finally {
-      // Runs on the early `return` above too, so a successful silent write
-      // does not leave the row disabled forever.
-      if (mounted) setState(() => _busy = false);
-    }
-  }
 }
 
 class _CircleHeader extends StatelessWidget {
@@ -374,7 +437,17 @@ class _MuaweinRow extends StatelessWidget {
 }
 
 /// Log one month for one Muawein.
-class _LogAanatSheet extends StatefulWidget {
+/// Where one Muawein's money is filed — BUILD_18 item 16.
+///
+/// The owner's point: a Muawein is a PERSON, and the same person may give
+/// their monthly Aanat, drop something into the Fund, or give towards a
+/// specific cause. The app had one path per stream and a Muawein roster on
+/// only one of them, so the Fund and a cause were logged by typing the donor's
+/// name again on a different tab — a second spelling of somebody the app
+/// already knows, which is what makes a donor's history impossible to total.
+enum _Destination { aanat, fund, cause }
+
+class _LogAanatSheet extends ConsumerStatefulWidget {
   final Muawein muawein;
   final int month;
   final int year;
@@ -390,10 +463,12 @@ class _LogAanatSheet extends StatefulWidget {
   });
 
   @override
-  State<_LogAanatSheet> createState() => _LogAanatSheetState();
+  ConsumerState<_LogAanatSheet> createState() => _LogAanatSheetState();
 }
 
-class _LogAanatSheetState extends State<_LogAanatSheet> {
+class _LogAanatSheetState extends ConsumerState<_LogAanatSheet> {
+  _Destination _dest = _Destination.aanat;
+  String? _causeId;
   final _formKey = GlobalKey<FormState>();
   late final _amount = TextEditingController(
       text: widget.initialAmount == null || widget.initialAmount == 0
@@ -431,6 +506,33 @@ class _LogAanatSheetState extends State<_LogAanatSheet> {
               '${MonthChips.nameOf(widget.month)} ${widget.year}',
               style: AppTextStyles.labelSmall,
             ),
+            const SizedBox(height: spaceStandard),
+
+            // Aanat stays the default and the first option: it is what this
+            // screen is for, and the other two are the exception. Switching is
+            // a deliberate act, not a question asked before the amount.
+            SegmentedButton<_Destination>(
+              segments: const [
+                ButtonSegment(value: _Destination.aanat, label: Text('Aanat')),
+                ButtonSegment(value: _Destination.fund, label: Text('Fund')),
+                ButtonSegment(value: _Destination.cause, label: Text('Cause')),
+              ],
+              selected: {_dest},
+              showSelectedIcon: false,
+              onSelectionChanged: (s) => setState(() {
+                _dest = s.first;
+                if (_dest != _Destination.cause) _causeId = null;
+              }),
+            ),
+
+            if (_dest == _Destination.cause) ...[
+              const SizedBox(height: spaceStandard),
+              _CausePicker(
+                value: _causeId,
+                onChanged: (v) => setState(() => _causeId = v),
+              ),
+            ],
+
             const SizedBox(height: spaceLarge),
             TextFormField(
               controller: _amount,
@@ -467,15 +569,22 @@ class _LogAanatSheetState extends State<_LogAanatSheet> {
             const SizedBox(height: spaceLarge),
             PrimaryButton(
               label: 'Save',
-              onPressed: () {
-                if (!(_formKey.currentState?.validate() ?? false)) return;
-                final notes = _notes.text.trim();
-                Navigator.of(context).pop((
-                  amount: double.parse(_amount.text.trim()),
-                  on: _on,
-                  notes: notes.isEmpty ? null : notes,
-                ));
-              },
+              // Disabled rather than refused: "Cause" with no cause chosen has
+              // nowhere to file the money, and a Save that fails after the tap
+              // is worse than one that says beforehand it is not ready.
+              onPressed: _dest == _Destination.cause && _causeId == null
+                  ? null
+                  : () {
+                      if (!(_formKey.currentState?.validate() ?? false)) return;
+                      final notes = _notes.text.trim();
+                      Navigator.of(context).pop((
+                        amount: double.parse(_amount.text.trim()),
+                        on: _on,
+                        notes: notes.isEmpty ? null : notes,
+                        dest: _dest,
+                        causeId: _causeId,
+                      ));
+                    },
             ),
           ],
         ),
@@ -629,5 +738,46 @@ class _BulkMonthsSheetState extends State<_BulkMonthsSheet> {
       lastDate: DateTime.now(),
     );
     if (picked != null) setState(() => _on = picked);
+  }
+}
+
+/// Which cause the money is for.
+///
+/// Reads `specialCauseTotals`, which is the list the Special Causes tab is
+/// already built from — a second query for "the causes" would be a second
+/// answer to the same question, and the two would drift.
+class _CausePicker extends ConsumerWidget {
+  final String? value;
+  final ValueChanged<String?> onChanged;
+
+  const _CausePicker({required this.value, required this.onChanged});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final causes = ref.watch(specialCauseTotalsProvider).valueOrNull;
+
+    if (causes == null) {
+      return const LinearProgressIndicator(minHeight: 2);
+    }
+    if (causes.isEmpty) {
+      // An honest dead end rather than an empty dropdown. Causes are created
+      // on their own tab, and saying so is more use than a control with
+      // nothing in it.
+      return Text(
+        'No special causes yet. Start one on the Causes tab first.',
+        style: AppTextStyles.bodyMedium.copyWith(color: colorRed),
+      );
+    }
+
+    return DropdownButtonFormField<String>(
+      initialValue: value,
+      isExpanded: true,
+      decoration: const InputDecoration(labelText: 'Which cause'),
+      items: [
+        for (final c in causes)
+          DropdownMenuItem(value: c.id, child: Text(c.name)),
+      ],
+      onChanged: onChanged,
+    );
   }
 }

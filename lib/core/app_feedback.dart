@@ -37,22 +37,23 @@ class AppFeedback {
         behavior: SnackBarBehavior.floating,
         margin: const EdgeInsets.symmetric(horizontal: spaceScreen, vertical: spaceMedium),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radiusSmall + 2)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radiusSmall)),
         backgroundColor: colorNavy,
         elevation: 6,
-        content: Row(
+        content: Semantics(
+          // ⚠️ FLUTTER DOES NOT ANNOUNCE SNACKBAR CONTENT ON ITS OWN. Without
+          // a live region a screen-reader user got NO confirmation for any
+          // success, info or error in the app — the haptic fired and nothing
+          // was spoken. WCAG 4.1.3 Status Messages (AA).
+          liveRegion: true,
+          child: Row(
           children: [
             const Icon(Icons.check_circle_rounded, color: colorAccent, size: 20),
             const SizedBox(width: spaceMedium),
             Expanded(
               child: Text(
                 message,
-                style: const TextStyle(
-                  fontFamily: 'Inter',
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w500,
-                  color: colorWhite,
-                ),
+                style: AppTextStyles.bodyMedium.copyWith(color: colorWhite),
               ),
             ),
             if (actionLabel != null && onAction != null) ...[
@@ -69,16 +70,12 @@ class AppFeedback {
                 ),
                 child: Text(
                   actionLabel,
-                  style: const TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: colorAccent,
-                  ),
+                  style: AppTextStyles.labelLarge.copyWith(fontWeight: FontWeight.w700, color: colorAccent),
                 ),
               ),
             ],
           ],
+          ),
         ),
       ),
     );
@@ -96,25 +93,27 @@ class AppFeedback {
         behavior: SnackBarBehavior.floating,
         margin: const EdgeInsets.symmetric(horizontal: spaceScreen, vertical: spaceMedium),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radiusSmall + 2)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radiusSmall)),
         backgroundColor: colorPrimary,
         elevation: 6,
-        content: Row(
+        content: Semantics(
+          // ⚠️ FLUTTER DOES NOT ANNOUNCE SNACKBAR CONTENT ON ITS OWN. Without
+          // a live region a screen-reader user got NO confirmation for any
+          // success, info or error in the app — the haptic fired and nothing
+          // was spoken. WCAG 4.1.3 Status Messages (AA).
+          liveRegion: true,
+          child: Row(
           children: [
             const Icon(Icons.info_outline_rounded, color: colorSkyLight, size: 20),
             const SizedBox(width: spaceMedium),
             Expanded(
               child: Text(
                 message,
-                style: const TextStyle(
-                  fontFamily: 'Inter',
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w500,
-                  color: colorWhite,
-                ),
+                style: AppTextStyles.bodyMedium.copyWith(color: colorWhite),
               ),
             ),
           ],
+          ),
         ),
       ),
     );
@@ -131,25 +130,33 @@ class AppFeedback {
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
+        // ⚠️ AN ERROR WITH AN ACTION HAS TO OUTLIVE THE READING OF IT. The
+        // default is 4 seconds, which is not long enough to read an unfamiliar
+        // message and decide to retry — the button was gone before the sentence
+        // landed. Errors without an action keep the ordinary duration.
+        duration: onRetry != null
+            ? const Duration(seconds: 12)
+            : const Duration(seconds: 4),
         behavior: SnackBarBehavior.floating,
         margin: const EdgeInsets.symmetric(horizontal: spaceScreen, vertical: spaceMedium),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radiusSmall + 2)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radiusSmall)),
         backgroundColor: colorRed,
         elevation: 6,
-        content: Row(
+        content: Semantics(
+          // ⚠️ FLUTTER DOES NOT ANNOUNCE SNACKBAR CONTENT ON ITS OWN. Without
+          // a live region a screen-reader user got NO confirmation for any
+          // success, info or error in the app — the haptic fired and nothing
+          // was spoken. WCAG 4.1.3 Status Messages (AA).
+          liveRegion: true,
+          child: Row(
           children: [
             const Icon(Icons.error_outline_rounded, color: colorWhite, size: 20),
             const SizedBox(width: spaceMedium),
             Expanded(
               child: Text(
                 message,
-                style: const TextStyle(
-                  fontFamily: 'Inter',
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w500,
-                  color: colorWhite,
-                ),
+                style: AppTextStyles.bodyMedium.copyWith(color: colorWhite),
               ),
             ),
             if (retryLabel != null && onRetry != null) ...[
@@ -166,16 +173,12 @@ class AppFeedback {
                 ),
                 child: Text(
                   retryLabel,
-                  style: const TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: colorWhite,
-                  ),
+                  style: AppTextStyles.labelLarge.copyWith(fontWeight: FontWeight.w700, color: colorWhite),
                 ),
               ),
             ],
           ],
+          ),
         ),
       ),
     );

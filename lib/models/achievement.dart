@@ -70,7 +70,7 @@ class Achievement {
     name:        json['name'] as String,
     description: json['description'] as String?,
     icon:        json['icon'] as String?,
-    points:      (json['points'] as int?) ?? 0,
+    points:      (json['points'] as num?)?.toInt() ?? 0,
     isMajor:     (json['is_major'] as bool?) ?? false,
     // Defaulted rather than cast: a client running against a database where
     // 99z or 101 has not been applied reads every badge as an ordinary

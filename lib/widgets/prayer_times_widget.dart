@@ -186,7 +186,7 @@ class _PrayerRow extends StatelessWidget {
               name,
               style: TextStyle(
                 fontFamily: 'Inter',
-                fontSize: 13.5,
+                fontSize: 13,
                 fontWeight: isNext ? FontWeight.w700 : FontWeight.w500,
                 color: isNext ? colorAccent : colorWhite,
               ),

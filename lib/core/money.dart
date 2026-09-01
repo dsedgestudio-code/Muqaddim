@@ -23,9 +23,15 @@ String amountOnly(num? amount) => _pkr.format(amount ?? 0);
 /// Returns null when there is nothing to compare against: last week zero and
 /// this week positive is not "up 100%", it is the first week. Saying nothing
 /// beats inventing a percentage.
-({String label, bool isUp})? trend(num current, num previous) {
+/// [isUp] is null when the figure is LEVEL — it is deliberately three-state.
+///
+/// ⚠️ IT USED TO RETURN `isUp: true` FOR "level", so every caller that draws an
+/// arrow or picks a colour from it rendered a **green up-arrow next to the word
+/// "level"**. A record with two states cannot describe three, and the missing
+/// one is the state a flat month is actually in.
+({String label, bool? isUp})? trend(num current, num previous) {
   if (previous <= 0) return null;
   final change = ((current - previous) / previous * 100).round();
-  if (change == 0) return (label: 'level', isUp: true);
+  if (change == 0) return (label: 'level', isUp: null);
   return (label: '${change.abs()}%', isUp: change > 0);
 }

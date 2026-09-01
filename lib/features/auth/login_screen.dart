@@ -6,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../app/router.dart';
 import '../../app/theme.dart';
 import '../../core/app_feedback.dart';
+import '../../core/repositories/auth_repository.dart';
 import '../../core/supabase_service.dart';
 import '../../widgets/geometric_pattern_overlay.dart';
 import '../../widgets/primary_button.dart';
@@ -51,6 +52,47 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     _email.dispose();
     _password.dispose();
     super.dispose();
+  }
+
+  /// Email a reset link. BUILD_18 item 35.
+  ///
+  /// ⚠️ THE SAME MESSAGE WHETHER OR NOT THE ACCOUNT EXISTS. Supabase answers
+  /// identically by design, and this matches it: "no account with that address"
+  /// would turn a public login form into a way to enumerate every member of the
+  /// organisation.
+  ///
+  /// Only the email is validated — the password field is left alone, because
+  /// somebody who has forgotten their password cannot fill it in and being
+  /// asked to is exactly the wall they are already stuck behind.
+  Future<void> _resetPassword() async {
+    final email = _email.text.trim();
+    if (email.isEmpty || !email.contains('@')) {
+      AppFeedback.showError(context,
+          message: 'Enter your email address first, then tap this again.');
+      return;
+    }
+
+    AppFeedback.tap();
+    setState(() => _busy = true);
+    try {
+      await ref.read(authRepositoryProvider).sendPasswordReset(email);
+      if (mounted) {
+        AppFeedback.showSuccess(
+          context,
+          message: 'If an account uses $email, a reset link is on its way. '
+              'Check your inbox and your spam folder.',
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        AppFeedback.showError(
+          context,
+          message: 'Could not send the reset link. Check your connection.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   Future<void> _signIn() async {
@@ -272,7 +314,18 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                   : null,
                             ),
 
-                            const SizedBox(height: spaceLarge),
+                            // BUILD_18 item 35. Before this there was no way
+                            // back into a locked account at all — a forgotten
+                            // password meant asking a developer.
+                            Align(
+                              alignment: Alignment.centerRight,
+                              child: TextButton(
+                                onPressed: _busy ? null : _resetPassword,
+                                child: const Text('Forgot password?'),
+                              ),
+                            ),
+
+                            const SizedBox(height: spaceSmall),
                             PrimaryButton(
                               label: 'Sign in',
                               isLoading: _busy,

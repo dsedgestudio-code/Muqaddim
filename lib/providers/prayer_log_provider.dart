@@ -30,22 +30,69 @@ enum Prayer {
 /// `prayer_log` — no In-Charge policy, no Nazim policy — so this cannot return
 /// anybody else's rows however it is called. The In-Charge's pastoral view is a
 /// separate aggregate function that never exposes individual prayers.
+/// Today's set with one prayer ticked or unticked.
+///
+/// A plain function so the arithmetic behind the optimistic update can be
+/// tested without a container or a network — the rollback depends on this
+/// being exactly reversible, and that is worth asserting rather than assuming.
+/// Returns a NEW set: mutating the one held in `state` would not notify.
+Set<String> nextPrayerSet(
+  Set<String> current,
+  String prayer, {
+  required bool prayed,
+}) {
+  final next = {...current};
+  if (prayed) {
+    next.add(prayer);
+  } else {
+    next.remove(prayer);
+  }
+  return next;
+}
+
 @riverpod
-Future<Set<String>> todaysPrayers(TodaysPrayersRef ref) async {
-  final me = ref.watch(currentProfileProvider).valueOrNull;
-  if (me == null) return const {};
+class TodaysPrayers extends _$TodaysPrayers {
+  @override
+  Future<Set<String>> build() async {
+    final me = ref.watch(currentProfileProvider).valueOrNull;
+    if (me == null) return const {};
 
-  final today = DateTime.now().toIso8601String().split('T').first;
-  final data = await supabase
-      .from('prayer_log')
-      .select('prayer')
-      .eq('user_id', me.id)
-      .eq('prayed_on', today);
+    final today = DateTime.now().toIso8601String().split('T').first;
+    final data = await supabase
+        .from('prayer_log')
+        .select('prayer')
+        .eq('user_id', me.id)
+        .eq('prayed_on', today);
 
-  return {
-    for (final r in (data as List).cast<Map<String, dynamic>>())
-      r['prayer'] as String,
-  };
+    return {
+      for (final r in (data as List).cast<Map<String, dynamic>>())
+        r['prayer'] as String,
+    };
+  }
+
+  /// Move the tick now, reconcile after — SUGGESTIONS 3C-6.
+  ///
+  /// ⚠️ THIS IS THE MOST REPEATED INTERACTION IN THE APP: five times a day,
+  /// every day, on the cheapest Android sold. It used to cost TWO sequential
+  /// round trips before the checkbox moved — the `upsert`, then
+  /// `award_prayer_achievements` — and then a third to re-read what the user
+  /// had just told it. On a bad connection the tick simply did not respond,
+  /// which reads as the app ignoring you.
+  ///
+  /// The rollback is the whole safety story: a failed write puts the previous
+  /// set straight back and rethrows, so the caller still shows its error and
+  /// the tick returns to where it honestly was. A prayer log that silently
+  /// keeps a tick the server rejected would be worse than a slow one.
+  void applyLocally(String prayer, {required bool prayed}) {
+    final current = state.valueOrNull;
+    // Null means the day has not loaded yet. The chips are disabled in that
+    // state, so there is nothing to move and nothing to roll back.
+    if (current == null) return;
+    state = AsyncData(nextPrayerSet(current, prayer, prayed: prayed));
+  }
+
+  /// Put back what was there before an optimistic change that failed.
+  void restore(Set<String> previous) => state = AsyncData(previous);
 }
 
 /// Consecutive days with all five logged.
@@ -91,6 +138,34 @@ class PrayerActions extends _$PrayerActions {
 
     final today = DateTime.now().toIso8601String().split('T').first;
 
+    // The tick moves here, before the network is touched at all. Everything
+    // after this point is reconciliation.
+    final todays = ref.read(todaysPrayersProvider.notifier);
+    final before = ref.read(todaysPrayersProvider).valueOrNull;
+    todays.applyLocally(prayer.value, prayed: prayed);
+
+    try {
+      await _write(me, today, prayer, prayed: prayed);
+    } catch (_) {
+      // Put the tick back where it honestly was, then let the caller say so.
+      if (before != null) todays.restore(before);
+      rethrow;
+    }
+
+    // ⚠️ `todaysPrayersProvider` IS DELIBERATELY NOT INVALIDATED. The local
+    // set is already correct — re-reading it would repaint the same value and
+    // flash the chip through its loading state for nothing. The two below are
+    // server-computed and genuinely need a fresh answer.
+    ref.invalidate(prayerStreakProvider);
+    ref.invalidate(myAchievementsProvider);
+  }
+
+  Future<void> _write(
+    String me,
+    String today,
+    Prayer prayer, {
+    required bool prayed,
+  }) async {
     if (prayed) {
       await supabase.from('prayer_log').upsert({
         'user_id': me,
@@ -109,10 +184,6 @@ class PrayerActions extends _$PrayerActions {
           .eq('prayed_on', today)
           .eq('prayer', prayer.value);
     }
-
-    ref.invalidate(todaysPrayersProvider);
-    ref.invalidate(prayerStreakProvider);
-    ref.invalidate(myAchievementsProvider);
   }
 }
 

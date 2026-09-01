@@ -6,7 +6,7 @@ part of 'settings_provider.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$orgSettingsHash() => r'236c16eccde4da3fe77c60a9e7c3cda7c94443ca';
+String _$orgSettingsHash() => r'0343855935426616e4d3026e9fa3eecb3977162a';
 
 /// Organisation-level settings, stored in `org_settings` rather than hardcoded.
 ///

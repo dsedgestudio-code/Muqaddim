@@ -25,7 +25,11 @@ Future<Map<String, String>> orgSettings(Ref ref) async {
   final data = await supabase.from('org_settings').select('key, value');
   final rows = (data as List).cast<Map<String, dynamic>>();
   return {
-    for (final row in rows) row['key'] as String: row['value'] as String,
+    // A NULL value used to throw inside a keepAlive provider, so one bad
+    // settings row broke orgName for the whole app session.
+    for (final row in rows)
+      if (row['key'] is String && row['value'] is String)
+        row['key'] as String: row['value'] as String,
   };
 }
 

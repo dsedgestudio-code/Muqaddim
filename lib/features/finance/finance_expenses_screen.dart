@@ -4,12 +4,13 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/router.dart';
 import '../../app/theme.dart';
+import 'money_write_guard.dart';
 import '../../widgets/app_header.dart';
 import '../../core/csv_export.dart';
 import '../../core/money.dart';
 import '../../models/expense.dart';
-import '../../providers/collection_provider.dart' show isClosedMonthError;
 import '../../providers/expense_admin_provider.dart';
+import '../../providers/finance_provider.dart' show isMonthClosedProvider;
 import '../../widgets/csv_export_button.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/error_state.dart';
@@ -59,6 +60,10 @@ class _FinanceExpensesScreenState
     if (profile == null) return const Scaffold(body: ShimmerList());
 
     final async = ref.watch(expensesForPeriodProvider(_year, _month));
+    // A closed month is read-only. Unknown counts as open: the list must render
+    // while this resolves, and the database refuses the write either way.
+    final isClosed =
+        ref.watch(isMonthClosedProvider(_year, _month)).valueOrNull ?? false;
     final categories =
         ref.watch(expenseCategoriesProvider).valueOrNull ?? const <String>[];
 
@@ -139,6 +144,30 @@ class _FinanceExpensesScreenState
                       return _DayHeaderTile(header: row);
                     }
                     final e = (row as DayEntry).expense;
+
+                    // ⚠️ NO SWIPE-TO-DELETE ON A CLOSED MONTH. BUILD_18 item 36.
+                    //
+                    // `guard_closed_month` refuses the write, so the gesture
+                    // ended in "That month is closed. Ask the Nazim to reopen
+                    // it." — after the row had already animated away and come
+                    // back. Offering a destructive action that the database is
+                    // certain to refuse is the dead-affordance pattern this
+                    // codebase has now fixed three times.
+                    //
+                    // Removing the affordance rather than guarding inside the
+                    // handler, which is what `aanat_tab` learned to do: a row
+                    // that cannot be deleted should not swipe at all.
+                    if (isClosed) {
+                      return _ExpenseCard(
+                        expense: e,
+                        onTap: () => context
+                            .push('${Routes.finance}/expenses/${e.id}'),
+                        // Flagging is refused on a closed month for the same
+                        // reason, so the control is absent rather than dead.
+                        onFlag: null,
+                      );
+                    }
+
                     return Dismissible(
                       key: ValueKey(e.id),
                       direction: DismissDirection.endToStart,
@@ -169,7 +198,7 @@ class _FinanceExpensesScreenState
                         onTap: widget.asOverlay
                             ? () => _openForm(existing: e)
                             : () =>
-                                context.go('${Routes.finance}/expenses/${e.id}'),
+                                context.push('${Routes.finance}/expenses/${e.id}'),
                         onFlag: () => _toggleFlag(e),
                       ),
                     );
@@ -288,17 +317,20 @@ class _FinanceExpensesScreenState
   Future<void> _delete(Expense e) => _guarded(
       () => ref.read(expenseAdminActionsProvider.notifier).deleteExpense(e));
 
+  /// ⚠️ NO RE-ENTRANCY GATE HERE, AND THAT IS DELIBERATE.
+  ///
+  /// The other four money screens use `MoneyWriteGuard`, which refuses a second
+  /// write while one is in flight. This screen deletes from a `Dismissible`:
+  /// by the time the write starts, the row has already animated off the list.
+  /// A guard that silently early-returned would leave the list showing one
+  /// thing and the database holding another — so the control flow stays as it
+  /// is and only the SENTENCE is shared, which is the part that was drifting.
   Future<void> _guarded(Future<void> Function() action) async {
     try {
       await action();
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(isClosedMonthError(e)
-            ? 'That month is closed. Ask the Nazim to reopen it.'
-            : 'Could not save that entry.'),
-        backgroundColor: colorRed,
-      ));
+      showMoneyWriteError(context, e);
     }
   }
 
@@ -409,12 +441,14 @@ class _Filters extends StatelessWidget {
 class _ExpenseCard extends StatelessWidget {
   final Expense expense;
   final VoidCallback onTap;
-  final VoidCallback onFlag;
+  /// Null on a closed month — the write is refused, so the control is absent
+  /// rather than dead.
+  final VoidCallback? onFlag;
 
   const _ExpenseCard({
     required this.expense,
     required this.onTap,
-    required this.onFlag,
+    this.onFlag,
   });
 
   @override

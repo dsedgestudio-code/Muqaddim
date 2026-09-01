@@ -6,6 +6,7 @@ import '../../app/router.dart';
 import '../../app/theme.dart';
 import '../../widgets/app_header.dart';
 import '../../core/money.dart';
+import '../../providers/expense_admin_provider.dart';
 import '../../providers/finance_provider.dart';
 import '../../widgets/app_card.dart';
 import '../../widgets/section_header.dart';
@@ -36,6 +37,8 @@ class NazimFinanceScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final carry = ref.watch(carryForwardProvider).valueOrNull;
+    final flagged =
+        ref.watch(flaggedExpensesProvider).valueOrNull ?? const [];
 
     return DefaultTabController(
       length: 4,
@@ -67,9 +70,28 @@ class NazimFinanceScreen extends ConsumerWidget {
                     color: colorPrimary),
                 trailing: const Icon(Icons.chevron_right,
                     color: colorTextSecondary),
-                onTap: () => context.go('${Routes.nazim}/finance/expenses'),
+                onTap: () => context.push('${Routes.nazim}/finance/expenses'),
               ),
             ),
+
+            // BUILD_18 item 36 — the read side of "Flag for the Nazim". The
+            // row appears only when something is actually flagged: a permanent
+            // "0 flagged" tile on the one screen the Nazim reads most would be
+            // furniture within a week.
+            if (flagged.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                    spaceScreen, spaceSmall, spaceScreen, 0),
+                child: AppCard(
+                  title: 'Flagged for you  ·  ${flagged.length}',
+                  subtitle: 'Finance is waiting on a decision.',
+                  isAlert: true,
+                  accentStripeColor: colorRed,
+                  leading: const Icon(Icons.flag_rounded, color: colorRed),
+                  onTap: () => context.push('${Routes.nazim}/finance/flagged'),
+                ),
+              ),
+
             const SectionHeader(title: 'Collection  ·  read-only'),
             const Expanded(
               child: TabBarView(

@@ -6,7 +6,7 @@ part of 'programs_provider.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$orgProgramsHash() => r'82c8f701df92bf5c4d96e289e963a8e72c86a00a';
+String _$orgProgramsHash() => r'f246d6dc93555d0c929999ee0c82284c034d0d51';
 
 /// Programmes the Nazim holds for the whole Jamiyat.
 ///
@@ -26,7 +26,7 @@ final orgProgramsProvider = AutoDisposeFutureProvider<List<Program>>.internal(
 );
 
 typedef OrgProgramsRef = AutoDisposeFutureProviderRef<List<Program>>;
-String _$programByIdHash() => r'c6a6abd7d696c2e62cf99ad116861bc8872dc5fa';
+String _$programByIdHash() => r'f2daefc22a53d638e98e303610f9c1cf843b06be';
 
 /// Copied from Dart SDK
 class _SystemHash {
@@ -389,7 +389,7 @@ class _ProgramRosterProviderElement
   String get programId => (origin as ProgramRosterProvider).programId;
 }
 
-String _$programMarksHash() => r'1cdde3b466761ec94f077476e3698826c5dd0a89';
+String _$programMarksHash() => r'1f52de77965aafb4b1b29ffe55ecd0131faf0dce';
 
 /// Who is already marked present, whatever kind of entity they are.
 ///
@@ -701,7 +701,253 @@ class _ProgramRsvpsProviderElement
   String get programId => (origin as ProgramRsvpsProvider).programId;
 }
 
-String _$pocketProgramsHash() => r'57a7f9d4d39d9335b0d1bca827a5e4bd56eb3e26';
+String _$programsInYearHash() => r'41f6a9112e11a4f5252adc012297cf66060953e7';
+
+/// One year of one scope's programmes — the browser's whole query.
+///
+/// ⚠️ [ProgramsNotifier.forPeriod] had NO CALLERS. It was written for the Rudad
+/// canvas, does exactly what every detail screen needed, and every one of them
+/// instead pulled the scope's entire history and filtered a month out in Dart.
+/// The method that already existed is the fix for the screens that ignored it.
+///
+/// Keyed by year rather than by month on purpose — see `forPeriod`. Twelve
+/// months come back in one request, so stepping through them is instant and
+/// the chip row can say which ones are worth opening.
+///
+/// Exactly one of [circleId] and [pocketId] is set. RLS still applies on top:
+/// asking for a scope you cannot see returns nothing rather than an error.
+///
+/// Copied from [programsInYear].
+@ProviderFor(programsInYear)
+const programsInYearProvider = ProgramsInYearFamily();
+
+/// One year of one scope's programmes — the browser's whole query.
+///
+/// ⚠️ [ProgramsNotifier.forPeriod] had NO CALLERS. It was written for the Rudad
+/// canvas, does exactly what every detail screen needed, and every one of them
+/// instead pulled the scope's entire history and filtered a month out in Dart.
+/// The method that already existed is the fix for the screens that ignored it.
+///
+/// Keyed by year rather than by month on purpose — see `forPeriod`. Twelve
+/// months come back in one request, so stepping through them is instant and
+/// the chip row can say which ones are worth opening.
+///
+/// Exactly one of [circleId] and [pocketId] is set. RLS still applies on top:
+/// asking for a scope you cannot see returns nothing rather than an error.
+///
+/// Copied from [programsInYear].
+class ProgramsInYearFamily extends Family<AsyncValue<List<Program>>> {
+  /// One year of one scope's programmes — the browser's whole query.
+  ///
+  /// ⚠️ [ProgramsNotifier.forPeriod] had NO CALLERS. It was written for the Rudad
+  /// canvas, does exactly what every detail screen needed, and every one of them
+  /// instead pulled the scope's entire history and filtered a month out in Dart.
+  /// The method that already existed is the fix for the screens that ignored it.
+  ///
+  /// Keyed by year rather than by month on purpose — see `forPeriod`. Twelve
+  /// months come back in one request, so stepping through them is instant and
+  /// the chip row can say which ones are worth opening.
+  ///
+  /// Exactly one of [circleId] and [pocketId] is set. RLS still applies on top:
+  /// asking for a scope you cannot see returns nothing rather than an error.
+  ///
+  /// Copied from [programsInYear].
+  const ProgramsInYearFamily();
+
+  /// One year of one scope's programmes — the browser's whole query.
+  ///
+  /// ⚠️ [ProgramsNotifier.forPeriod] had NO CALLERS. It was written for the Rudad
+  /// canvas, does exactly what every detail screen needed, and every one of them
+  /// instead pulled the scope's entire history and filtered a month out in Dart.
+  /// The method that already existed is the fix for the screens that ignored it.
+  ///
+  /// Keyed by year rather than by month on purpose — see `forPeriod`. Twelve
+  /// months come back in one request, so stepping through them is instant and
+  /// the chip row can say which ones are worth opening.
+  ///
+  /// Exactly one of [circleId] and [pocketId] is set. RLS still applies on top:
+  /// asking for a scope you cannot see returns nothing rather than an error.
+  ///
+  /// Copied from [programsInYear].
+  ProgramsInYearProvider call({
+    required int year,
+    String? circleId,
+    String? pocketId,
+  }) {
+    return ProgramsInYearProvider(
+      year: year,
+      circleId: circleId,
+      pocketId: pocketId,
+    );
+  }
+
+  @override
+  ProgramsInYearProvider getProviderOverride(
+    covariant ProgramsInYearProvider provider,
+  ) {
+    return call(
+      year: provider.year,
+      circleId: provider.circleId,
+      pocketId: provider.pocketId,
+    );
+  }
+
+  static const Iterable<ProviderOrFamily>? _dependencies = null;
+
+  @override
+  Iterable<ProviderOrFamily>? get dependencies => _dependencies;
+
+  static const Iterable<ProviderOrFamily>? _allTransitiveDependencies = null;
+
+  @override
+  Iterable<ProviderOrFamily>? get allTransitiveDependencies =>
+      _allTransitiveDependencies;
+
+  @override
+  String? get name => r'programsInYearProvider';
+}
+
+/// One year of one scope's programmes — the browser's whole query.
+///
+/// ⚠️ [ProgramsNotifier.forPeriod] had NO CALLERS. It was written for the Rudad
+/// canvas, does exactly what every detail screen needed, and every one of them
+/// instead pulled the scope's entire history and filtered a month out in Dart.
+/// The method that already existed is the fix for the screens that ignored it.
+///
+/// Keyed by year rather than by month on purpose — see `forPeriod`. Twelve
+/// months come back in one request, so stepping through them is instant and
+/// the chip row can say which ones are worth opening.
+///
+/// Exactly one of [circleId] and [pocketId] is set. RLS still applies on top:
+/// asking for a scope you cannot see returns nothing rather than an error.
+///
+/// Copied from [programsInYear].
+class ProgramsInYearProvider extends AutoDisposeFutureProvider<List<Program>> {
+  /// One year of one scope's programmes — the browser's whole query.
+  ///
+  /// ⚠️ [ProgramsNotifier.forPeriod] had NO CALLERS. It was written for the Rudad
+  /// canvas, does exactly what every detail screen needed, and every one of them
+  /// instead pulled the scope's entire history and filtered a month out in Dart.
+  /// The method that already existed is the fix for the screens that ignored it.
+  ///
+  /// Keyed by year rather than by month on purpose — see `forPeriod`. Twelve
+  /// months come back in one request, so stepping through them is instant and
+  /// the chip row can say which ones are worth opening.
+  ///
+  /// Exactly one of [circleId] and [pocketId] is set. RLS still applies on top:
+  /// asking for a scope you cannot see returns nothing rather than an error.
+  ///
+  /// Copied from [programsInYear].
+  ProgramsInYearProvider({
+    required int year,
+    String? circleId,
+    String? pocketId,
+  }) : this._internal(
+          (ref) => programsInYear(
+            ref as ProgramsInYearRef,
+            year: year,
+            circleId: circleId,
+            pocketId: pocketId,
+          ),
+          from: programsInYearProvider,
+          name: r'programsInYearProvider',
+          debugGetCreateSourceHash:
+              const bool.fromEnvironment('dart.vm.product')
+                  ? null
+                  : _$programsInYearHash,
+          dependencies: ProgramsInYearFamily._dependencies,
+          allTransitiveDependencies:
+              ProgramsInYearFamily._allTransitiveDependencies,
+          year: year,
+          circleId: circleId,
+          pocketId: pocketId,
+        );
+
+  ProgramsInYearProvider._internal(
+    super._createNotifier, {
+    required super.name,
+    required super.dependencies,
+    required super.allTransitiveDependencies,
+    required super.debugGetCreateSourceHash,
+    required super.from,
+    required this.year,
+    required this.circleId,
+    required this.pocketId,
+  }) : super.internal();
+
+  final int year;
+  final String? circleId;
+  final String? pocketId;
+
+  @override
+  Override overrideWith(
+    FutureOr<List<Program>> Function(ProgramsInYearRef provider) create,
+  ) {
+    return ProviderOverride(
+      origin: this,
+      override: ProgramsInYearProvider._internal(
+        (ref) => create(ref as ProgramsInYearRef),
+        from: from,
+        name: null,
+        dependencies: null,
+        allTransitiveDependencies: null,
+        debugGetCreateSourceHash: null,
+        year: year,
+        circleId: circleId,
+        pocketId: pocketId,
+      ),
+    );
+  }
+
+  @override
+  AutoDisposeFutureProviderElement<List<Program>> createElement() {
+    return _ProgramsInYearProviderElement(this);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is ProgramsInYearProvider &&
+        other.year == year &&
+        other.circleId == circleId &&
+        other.pocketId == pocketId;
+  }
+
+  @override
+  int get hashCode {
+    var hash = _SystemHash.combine(0, runtimeType.hashCode);
+    hash = _SystemHash.combine(hash, year.hashCode);
+    hash = _SystemHash.combine(hash, circleId.hashCode);
+    hash = _SystemHash.combine(hash, pocketId.hashCode);
+
+    return _SystemHash.finish(hash);
+  }
+}
+
+mixin ProgramsInYearRef on AutoDisposeFutureProviderRef<List<Program>> {
+  /// The parameter `year` of this provider.
+  int get year;
+
+  /// The parameter `circleId` of this provider.
+  String? get circleId;
+
+  /// The parameter `pocketId` of this provider.
+  String? get pocketId;
+}
+
+class _ProgramsInYearProviderElement
+    extends AutoDisposeFutureProviderElement<List<Program>>
+    with ProgramsInYearRef {
+  _ProgramsInYearProviderElement(super.provider);
+
+  @override
+  int get year => (origin as ProgramsInYearProvider).year;
+  @override
+  String? get circleId => (origin as ProgramsInYearProvider).circleId;
+  @override
+  String? get pocketId => (origin as ProgramsInYearProvider).pocketId;
+}
+
+String _$pocketProgramsHash() => r'29ce8b68daf8267678df33f708eb9c8ed7d37f5a';
 
 /// Programs for one pocket. RLS still applies on top — asking for a pocket you
 /// cannot see simply returns nothing.
@@ -848,7 +1094,7 @@ class _PocketProgramsProviderElement
   String get pocketId => (origin as PocketProgramsProvider).pocketId;
 }
 
-String _$circleProgramsHash() => r'1341942309c7bb23a2f02c11abdbdf33e37fe3f7';
+String _$circleProgramsHash() => r'6732245e9072f7b5cd1875908be62c88fae08f33';
 
 /// Programs for one circle.
 ///
@@ -1153,7 +1399,7 @@ class _ProgramsByDayProviderElement
   String? get scope => (origin as ProgramsByDayProvider).scope;
 }
 
-String _$programsNotifierHash() => r'9074d31b3256bccf8a5b4e3894aa4fcaf4628e39';
+String _$programsNotifierHash() => r'd0877e8dedde72affc9657f9e89556fbcd0533bc';
 
 /// Programs, scoped by RLS.
 ///

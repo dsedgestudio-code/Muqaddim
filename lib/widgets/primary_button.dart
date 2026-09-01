@@ -154,7 +154,7 @@ class _PrimaryButtonState extends State<PrimaryButton> {
                             overflow: TextOverflow.ellipsis,
                             style: AppTextStyles.labelLarge.copyWith(
                               color: colorWhite,
-                              fontSize: 14.5,
+                              fontSize: 14,
                             ),
                           ),
                         ),

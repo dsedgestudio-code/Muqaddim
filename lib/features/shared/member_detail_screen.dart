@@ -5,6 +5,8 @@ import 'package:intl/intl.dart';
 import '../../app/theme.dart';
 import '../../widgets/app_header.dart';
 import '../../models/org_member.dart';
+import '../../core/app_feedback.dart';
+import '../../providers/auth_provider.dart';
 import '../../providers/members_provider.dart';
 import '../../providers/titles_provider.dart';
 import '../../widgets/activity_row.dart';
@@ -40,18 +42,58 @@ class MemberDetailScreen extends ConsumerWidget {
       ));
 
   @override
+  Widget build(BuildContext context, WidgetRef ref) => Scaffold(
+        appBar: AppHeader(title: member.fullName),
+        body: MemberDetailBody(member: member),
+      );
+}
+
+/// The body of [MemberDetailScreen], without its Scaffold.
+///
+/// Split out so the Nazim's Roufka detail can show the same facts under its
+/// own app bar — which carries the person's scope and the actions menu — and
+/// not a second copy of attendance, streak, titles and programmes. The same
+/// facts about the same person rendered twice is two places for them to drift.
+class MemberDetailBody extends ConsumerWidget {
+  final OrgMember member;
+
+  const MemberDetailBody({required this.member, super.key});
+
+  @override
   Widget build(BuildContext context, WidgetRef ref) {
     final titles = ref.watch(memberTitlesProvider(member.id)).valueOrNull ??
         const [];
     final history =
         ref.watch(memberAttendanceProvider(member.id)).valueOrNull ?? const [];
 
-    return Scaffold(
-      appBar: AppHeader(title: member.fullName),
-      body: ListView(
+    final me = ref.watch(currentProfileProvider).valueOrNull;
+    // Who may change a rank is the same rule as who may manage the roster:
+    // pocket ranks belong to the Bazm and Pocket In-Charges, circle ranks to
+    // the Circle In-Charge. `om_update_scoped` enforces it; this only decides
+    // whether to draw the control.
+    final canSetRank = me != null &&
+        (member.isPocketMember
+            ? me.canManagePocketMembers
+            : me.canManageCircleMembers);
+
+    return ListView(
         padding: const EdgeInsets.only(bottom: spaceXL),
         children: [
           _Header(member: member),
+
+          // ⚠️ THERE WAS NO WAY TO CHANGE A RANK AT ALL. BUILD_18 item 2.
+          //
+          // `org_members.rank` was written in exactly one place in the app —
+          // `add_pocket_member_screen`, at creation — and nowhere after. So a
+          // member could never become Shaheen, and the Rudad counts Shaheen
+          // separately, which makes it a reporting gap rather than a cosmetic
+          // one.
+          //
+          // `set_member_rank` is NOT this. That RPC moves `profiles.role`
+          // between roofka and member — a different axis entirely, about
+          // whether somebody appears in the Nazim's list. This is the Jamiyat
+          // rank the Rudad counts by.
+          if (canSetRank) _RankPicker(member: member),
 
           const SectionHeader(title: 'Contact'),
           _Field(
@@ -149,8 +191,7 @@ class MemberDetailScreen extends ConsumerWidget {
                 description: h.programName,
                 timestamp: DateFormat('d MMM').format(h.heldOn),
               ),
-        ],
-      ),
+      ],
     );
   }
 }
@@ -296,4 +337,103 @@ class _Stat extends StatelessWidget {
           ),
         ),
       );
+}
+
+/// Change a member's Jamiyat rank — the one the Rudad counts by.
+///
+/// ⚠️ THE TWO SCOPES HAVE DIFFERENT RANKS, and offering the wrong set is how a
+/// circle ends up with Shaheen nobody appointed. A CIRCLE report autofills
+/// Rufaqa and Karkunan totals; a POCKET report autofills Shaheen and Member.
+/// So the options follow `member_type`, exactly as
+/// `add_pocket_member_screen` chooses them at creation.
+class _RankPicker extends ConsumerStatefulWidget {
+  final OrgMember member;
+
+  const _RankPicker({required this.member});
+
+  @override
+  ConsumerState<_RankPicker> createState() => _RankPickerState();
+}
+
+class _RankPickerState extends ConsumerState<_RankPicker> {
+  bool _busy = false;
+
+  /// Wire value to label. Pocket ranks and circle ranks are disjoint sets.
+  static const _pocketRanks = {'shaheen': 'Shaheen', 'member': 'Member'};
+  static const _circleRanks = {'rufaqa': 'Rufaqa', 'karkunan': 'Karkunan'};
+
+  @override
+  Widget build(BuildContext context) {
+    final options =
+        widget.member.isPocketMember ? _pocketRanks : _circleRanks;
+
+    // A rank the current scope does not offer — a circle member still carrying
+    // the default 'member', say. Shown as a chip so the reader can see what it
+    // is rather than finding nothing selected and assuming the screen is broken.
+    final current = widget.member.rank;
+    final unknown = !options.containsKey(current);
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+          spaceScreen, spaceMedium, spaceScreen, spaceSmall),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('Rank', style: AppTextStyles.labelSmall),
+          const SizedBox(height: spaceMicro),
+          Text(
+            widget.member.isPocketMember
+                ? 'What the pocket Rudad counts this member as.'
+                : 'What the circle Rudad counts this member as.',
+            style:
+                AppTextStyles.labelSmall.copyWith(color: context.textSecondary),
+          ),
+          const SizedBox(height: spaceSmall),
+          Wrap(
+            spacing: spaceSmall,
+            runSpacing: spaceSmall,
+            children: [
+              for (final e in options.entries)
+                ChoiceChip(
+                  label: Text(e.value),
+                  selected: current == e.key,
+                  onSelected:
+                      _busy ? null : (_) => _set(e.key, e.value),
+                ),
+              if (unknown)
+                ChoiceChip(
+                  label: Text(widget.member.rankLabel),
+                  selected: true,
+                  onSelected: null,
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _set(String rank, String label) async {
+    if (rank == widget.member.rank) return;
+    setState(() => _busy = true);
+    try {
+      await ref
+          .read(membersNotifierProvider.notifier)
+          .updateMember(widget.member.id, {'rank': rank});
+      if (mounted) {
+        AppFeedback.showSuccess(context,
+            message: '${widget.member.fullName} is now $label.');
+      }
+    } catch (_) {
+      if (mounted) {
+        // `om_update_scoped` refuses a member outside this In-Charge's scope,
+        // so a failure here is the database being right rather than a fault.
+        AppFeedback.showError(context,
+            message: 'Could not change that rank. It may be outside your '
+                'scope.');
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
 }

@@ -6,28 +6,6 @@ part of 'prayer_log_provider.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$todaysPrayersHash() => r'4d3060ed36322aefe67e1a37c217851d43c9d36d';
-
-/// Which of today's prayers this person has logged.
-///
-/// ⚠️ THEIR OWN, ALWAYS. `prayer_select_own` is the only SELECT policy on
-/// `prayer_log` — no In-Charge policy, no Nazim policy — so this cannot return
-/// anybody else's rows however it is called. The In-Charge's pastoral view is a
-/// separate aggregate function that never exposes individual prayers.
-///
-/// Copied from [todaysPrayers].
-@ProviderFor(todaysPrayers)
-final todaysPrayersProvider = AutoDisposeFutureProvider<Set<String>>.internal(
-  todaysPrayers,
-  name: r'todaysPrayersProvider',
-  debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
-      ? null
-      : _$todaysPrayersHash,
-  dependencies: null,
-  allTransitiveDependencies: null,
-);
-
-typedef TodaysPrayersRef = AutoDisposeFutureProviderRef<Set<String>>;
 String _$prayerStreakHash() => r'd726514f915e62afb6d7f5602362825c697852d8';
 
 /// Consecutive days with all five logged.
@@ -77,7 +55,23 @@ final circlePrayerSupportProvider =
 
 typedef CirclePrayerSupportRef
     = AutoDisposeFutureProviderRef<List<PrayerSupportRow>>;
-String _$prayerActionsHash() => r'77eaeb14d8c34cfd17c724b937ab78925faabeb8';
+String _$todaysPrayersHash() => r'8d2853a9a15f59f930f691731f71b5d3d65c1117';
+
+/// See also [TodaysPrayers].
+@ProviderFor(TodaysPrayers)
+final todaysPrayersProvider =
+    AutoDisposeAsyncNotifierProvider<TodaysPrayers, Set<String>>.internal(
+  TodaysPrayers.new,
+  name: r'todaysPrayersProvider',
+  debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
+      ? null
+      : _$todaysPrayersHash,
+  dependencies: null,
+  allTransitiveDependencies: null,
+);
+
+typedef _$TodaysPrayers = AutoDisposeAsyncNotifier<Set<String>>;
+String _$prayerActionsHash() => r'edd33878c6579cbda7b5fa368461c9c45652ee4c';
 
 /// See also [PrayerActions].
 @ProviderFor(PrayerActions)

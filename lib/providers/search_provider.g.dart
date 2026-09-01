@@ -6,9 +6,17 @@ part of 'search_provider.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$filteredMembersHash() => r'd12e558a9a218aa2e5d934eaabd3a579b4bbd104';
+String _$filteredMembersHash() => r'e520915e3090ea10345f5347e99b610ba8156936';
 
 /// Members matching the query, by name or phone.
+/// ⚠️ GATED BY ROLE, LIKE THE TWO BELOW. BUILD_18 item 28.
+///
+/// This and [filteredPrograms] were the only two of the four search providers
+/// with no role check at all, while `filteredBooks` and `filteredDonations`
+/// two functions down have always had one. RLS still decides which ROWS come
+/// back — a Circle In-Charge sees their circle because `om_select_*` says so —
+/// but an ordinary member has no reason to be handed a directory of the
+/// organisation, and the gate belongs beside the two that already exist.
 ///
 /// Copied from [filteredMembers].
 @ProviderFor(filteredMembers)
@@ -23,7 +31,7 @@ final filteredMembersProvider = AutoDisposeProvider<List<OrgMember>>.internal(
 );
 
 typedef FilteredMembersRef = AutoDisposeProviderRef<List<OrgMember>>;
-String _$filteredProgramsHash() => r'b8b53894abe3d780782d19378ea8daf094734d65';
+String _$filteredProgramsHash() => r'6781586462ef7572cbfd31bbf604c4b61fa42ea0';
 
 /// Programs matching the query, by name or the person who logged it.
 ///

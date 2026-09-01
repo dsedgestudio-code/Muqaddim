@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/theme.dart';
+import 'money_write_guard.dart';
 import '../../core/money.dart';
 import '../../providers/collection_provider.dart';
 import '../../widgets/empty_state.dart';
@@ -30,10 +31,10 @@ class FundTab extends ConsumerStatefulWidget {
   ConsumerState<FundTab> createState() => _FundTabState();
 }
 
-class _FundTabState extends ConsumerState<FundTab> {
+class _FundTabState extends ConsumerState<FundTab>
+    with MoneyWriteGuard {
   final int _year = DateTime.now().year;
   late int _month = DateTime.now().month;
-  bool _busy = false;
 
   @override
   Widget build(BuildContext context) {
@@ -46,7 +47,7 @@ class _FundTabState extends ConsumerState<FundTab> {
       floatingActionButton: widget.readOnly
           ? null
           : FloatingActionButton.extended(
-              onPressed: _busy ? null : () => _log(),
+              onPressed: isBusy ? null : () => _log(),
               icon: const Icon(Icons.add),
               label: const Text('Log Fund'),
             ),
@@ -99,7 +100,7 @@ class _FundTabState extends ConsumerState<FundTab> {
                             child: PrimaryButton(
                               label: 'Log Fund',
                               icon: Icons.add,
-                              onPressed: _busy ? null : _log,
+                              onPressed: isBusy ? null : _log,
                             ),
                           ),
                   );
@@ -157,7 +158,7 @@ class _FundTabState extends ConsumerState<FundTab> {
     return ok ?? false;
   }
 
-  Future<void> _delete(FundEntry e) => _guarded(() => ref
+  Future<void> _delete(FundEntry e) => guardedWrite(() => ref
       .read(collectionActionsProvider.notifier)
       .deleteFund(e.id, e.year, e.month));
 
@@ -175,7 +176,7 @@ class _FundTabState extends ConsumerState<FundTab> {
     if (result == null || !mounted) return;
 
     final actions = ref.read(collectionActionsProvider.notifier);
-    await _guarded(() async {
+    await guardedWrite(() async {
       if (existing == null) {
         await actions.logFund(
           donorName: result.donorName,
@@ -206,23 +207,6 @@ class _FundTabState extends ConsumerState<FundTab> {
   // AUDIT FIX [PASS 1]: the sheet pops before the write starts, so the Log
   // button was live again while the row was still in flight — a second tap
   // logged a second fund entry. Delete routes through here too.
-  Future<void> _guarded(Future<void> Function() action) async {
-    if (_busy) return;
-    setState(() => _busy = true);
-    try {
-      await action();
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(isClosedMonthError(e)
-            ? 'That month is closed. Ask the Nazim to reopen it.'
-            : 'Could not save that entry.'),
-        backgroundColor: colorRed,
-      ));
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
 }
 
 class _FundRow extends StatelessWidget {

@@ -91,8 +91,8 @@ class OrgMember {
                    ? DateTime.parse(json['joined_date'] as String) : null,
     isActive:      (json['is_active'] as bool?) ?? true,
     notes:         json['notes'] as String?,
-    streak:        (json['streak'] as int?) ?? 0,
-    longestStreak: (json['longest_streak'] as int?) ?? 0,
+    streak:        (json['streak'] as num?)?.toInt() ?? 0,
+    longestStreak: (json['longest_streak'] as num?)?.toInt() ?? 0,
     lastAttended:  json['last_attended'] != null
                    ? DateTime.parse(json['last_attended'] as String) : null,
   );

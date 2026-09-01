@@ -6,9 +6,13 @@ import '../../app/router.dart';
 import '../../app/theme.dart';
 import '../../models/circle.dart';
 import '../../models/profile.dart';
+import '../../models/program.dart';
 import '../../providers/circles_provider.dart';
+import '../../providers/members_provider.dart';
 import '../../providers/nazim_provider.dart';
 import '../../providers/pockets_provider.dart';
+import '../../providers/programs_provider.dart';
+import '../shared/program_period_screen.dart';
 import '../../widgets/app_card.dart';
 import '../../widgets/app_header.dart';
 import '../../widgets/avatar.dart';
@@ -90,7 +94,7 @@ class CircleDetailScreen extends ConsumerWidget {
               SectionHeader(
                 title: 'Circle In-Charge',
                 actionLabel: 'Assign',
-                onAction: () => context.go('${Routes.nazim}/members'),
+                onAction: () => context.push('${Routes.nazim}/members'),
               ),
               if (roofka.where((p) => p.isCircleIncharge).isEmpty)
                 const AppCard(
@@ -113,7 +117,7 @@ class CircleDetailScreen extends ConsumerWidget {
                 actionLabel: roofka.isEmpty ? null : 'See all',
                 onAction: roofka.isEmpty
                     ? null
-                    : () => context.go('${Routes.nazim}/members'),
+                    : () => context.push('${Routes.nazim}/members'),
               ),
               if (roofka.isEmpty)
                 const Padding(
@@ -143,6 +147,20 @@ class CircleDetailScreen extends ConsumerWidget {
               ),
 
               SectionHeader(title: 'Members  ·  ${members.length}'),
+              // ⚠️ THIS SCREEN COUNTS ACCOUNTS; THE IN-CHARGE'S COUNTS PEOPLE.
+              //
+              // Circle jama read 7 on the In-Charge's roster and 5 here, and
+              // nothing on either screen explained the gap. Both are right:
+              // this screen reads `profiles`, because promotion acts on an
+              // account, and the roster reads `org_members`, which includes
+              // people who have none — a pocket member promoted into a circle
+              // keeps a NULL `profile_id` (rule 20), so they are real members
+              // who simply cannot be made Roufka yet.
+              //
+              // Saying so is the whole fix. Two numbers that disagree with no
+              // explanation is how somebody concludes the app has lost their
+              // members.
+              _AccountlessNote(circleId: circleId, shown: members.length),
               if (members.isEmpty)
                 const EmptyState(
                   illustration: EmptyStateArt.members,
@@ -188,6 +206,19 @@ class CircleDetailScreen extends ConsumerWidget {
                   subtitle:
                       '${pk.memberCount} member${pk.memberCount == 1 ? '' : 's'}',
                 ),
+
+              // ── What the circle actually did ───────────────────────────
+              //
+              // ⚠️ THIS SECTION DID NOT EXIST. The Nazim's POCKET detail
+              // listed programmes; their CIRCLE detail did not, and
+              // `circleProgramsProvider` had been written for it and never
+              // called. So the one screen the Nazim opens to judge a circle
+              // showed who is in it and what it may spend, and nothing at all
+              // about whether it meets — which is the only question the Rudad
+              // is really asking.
+              //
+              // Activity sits last, as it does on every dashboard.
+              _ProgramsSection(circleId: circleId, circleName: circle?.name),
             ],
           );
         },
@@ -349,5 +380,106 @@ class CircleDetailScreen extends ConsumerWidget {
         backgroundColor: colorRed,
       ));
     }
+  }
+}
+
+/// This circle's programmes — this month, with the rest a tap away.
+///
+/// Its own widget so that watching a query here rebuilds this band and not the
+/// whole detail screen, which is otherwise entirely static once the people
+/// have loaded.
+///
+/// One year, never the whole history: `programs` is a ledger, and the number
+/// shown is a month. See [ProgramPeriodScreen] for why the query is a year
+/// wide when the section is a month deep.
+class _ProgramsSection extends ConsumerWidget {
+  final String circleId;
+  final String? circleName;
+
+  const _ProgramsSection({required this.circleId, this.circleName});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final now = DateTime.now();
+    final programs = ref
+            .watch(programsInYearProvider(year: now.year, circleId: circleId))
+            .valueOrNull ??
+        const <Program>[];
+
+    final thisMonth = programs
+        .where((p) => p.heldOn.month == now.month)
+        .toList()
+      ..sort((a, b) => b.heldOn.compareTo(a.heldOn));
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionHeader(
+          title: 'Programmes this month  ·  ${thisMonth.length}',
+          actionLabel: 'See all',
+          onAction: () => ProgramPeriodScreen.open(
+            context,
+            circleId: circleId,
+            scopeName: circleName ?? 'Circle',
+          ),
+        ),
+        if (thisMonth.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: spaceScreen),
+            child: Text(
+              // A quiet month is not a fault, and the Nazim is the last person
+              // who should be told one is. It says what happened and where the
+              // rest is, and leaves the judgement to them.
+              programs.isEmpty
+                  ? 'Nothing logged in ${now.year} yet.'
+                  : 'Nothing logged this month. Earlier months are under '
+                      '"See all".',
+              style: AppTextStyles.bodyMedium,
+            ),
+          )
+        else
+          for (final p in thisMonth.take(3))
+            AppCard(
+              title: p.name,
+              subtitle: '${p.heldOn.day}/${p.heldOn.month}/${p.heldOn.year}'
+                  '  ·  logged by ${p.loggedByName}',
+              trailingText: '${p.attendance}',
+            ),
+      ],
+    );
+  }
+}
+
+/// "Two more are on the roster without an app account."
+///
+/// Its own widget so the extra query rebuilds this line and not the screen,
+/// and so it disappears entirely when there is nothing to say — a note that
+/// reads "0 members have no account" is noise on every circle that is fine.
+class _AccountlessNote extends ConsumerWidget {
+  final String circleId;
+
+  /// How many this screen already listed, so the note can give the total
+  /// rather than a second number to reconcile.
+  final int shown;
+
+  const _AccountlessNote({required this.circleId, required this.shown});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final roster =
+        ref.watch(circleRosterCountProvider(circleId)).valueOrNull ?? 0;
+    final missing = roster - shown;
+    if (missing <= 0) return const SizedBox.shrink();
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+          spaceScreen, 0, spaceScreen, spaceSmall),
+      child: Text(
+        '$missing more ${missing == 1 ? 'person is' : 'people are'} on the '
+        "In-Charge's roster without an app account, so $roster in total. They "
+        'cannot be promoted until they register.',
+        style: AppTextStyles.labelSmall,
+      ),
+    );
   }
 }

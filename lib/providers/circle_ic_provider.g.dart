@@ -33,7 +33,7 @@ final circleJoinRequestsProvider =
 );
 
 typedef CircleJoinRequestsRef = AutoDisposeFutureProviderRef<List<JoinRequest>>;
-String _$myCircleMembersHash() => r'a258627a3de6c261c814798c281473022e7b7d1c';
+String _$myCircleMembersHash() => r'c4b16b5cf51fc47dcd446d1b14cc2e2aab9c8602';
 
 /// Members of the signed-in In-Charge's circle.
 ///
@@ -51,7 +51,7 @@ final myCircleMembersProvider =
 );
 
 typedef MyCircleMembersRef = AutoDisposeFutureProviderRef<List<OrgMember>>;
-String _$myCircleProgramsHash() => r'a5ade6669cb05ef3628aa045f051ae3fa1d03be2';
+String _$myCircleProgramsHash() => r'00558bfd25925153a2a5eaede3b5082140ce9b3e';
 
 /// Programs logged by this circle.
 ///
@@ -69,7 +69,7 @@ final myCircleProgramsProvider =
 );
 
 typedef MyCircleProgramsRef = AutoDisposeFutureProviderRef<List<Program>>;
-String _$myCirclePocketsHash() => r'286c09c22fc3ce3bc2f01216fd8bbed464bb6f9f';
+String _$myCirclePocketsHash() => r'11b87a543ff28f99bc2e4c302db909ee6750e416';
 
 /// Pockets sitting inside this circle — NAME AND COUNT ONLY.
 ///
@@ -77,6 +77,13 @@ String _$myCirclePocketsHash() => r'286c09c22fc3ce3bc2f01216fd8bbed464bb6f9f';
 /// This exists for orientation, and the screen must not offer a drill-down.
 /// RLS backs that up: `om_select_circle_ic_pocket_readonly` grants read access
 /// to those members and nothing else — no insert, update or delete path exists.
+///
+/// ⚠️ THIS DOWNLOADED EVERY POCKET IN THE ORGANISATION to keep the handful in
+/// this circle. `pocketsNotifierProvider` is the org-wide list, and watching it
+/// here pulled all of them — every dashboard open — so that Dart could throw
+/// most of them away. `forCircle` filters in Postgres against the index, which
+/// is what the two providers directly above already do for members and
+/// programmes. One shape for all three, and nothing arrives that is not shown.
 ///
 /// Copied from [myCirclePockets].
 @ProviderFor(myCirclePockets)
@@ -119,7 +126,7 @@ final circleSummaryProvider = AutoDisposeFutureProvider<CircleSummary>.internal(
 );
 
 typedef CircleSummaryRef = AutoDisposeFutureProviderRef<CircleSummary>;
-String _$circleWallHash() => r'd8c10532ecc9474e03f1595b34184f5509081953';
+String _$circleWallHash() => r'2e9ffddf3496bd5ea0bb916cfded3f45c59121d5';
 
 /// Posts on this circle's wall.
 ///

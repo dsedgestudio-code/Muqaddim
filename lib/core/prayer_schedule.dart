@@ -71,7 +71,20 @@ PrayerTimes prayerTimesFor(
 }
 
 /// The five prayers of [times], in order.
-List<PrayerSlot> slotsOf(PrayerTimes times) => [
+///
+/// ⚠️ MEMOISED ON THE `PrayerTimes` INSTANCE. This rebuilt the list on every
+/// call, and the callers are in the one path that ticks: the dashboard
+/// countdown rebuilds once a second, `nextPrayerAfter` calls this twice and
+/// `currentPrayer` once more — fifteen list allocations a second, on the
+/// cheapest phone the app targets, for a value that cannot change while the
+/// day does not.
+///
+/// An `Expando` rather than a field because `PrayerTimes` comes from `adhan`
+/// and cannot be extended; keyed on identity, so a new day's `PrayerTimes`
+/// computes fresh and the old entry is collected with it.
+final _slotCache = Expando<List<PrayerSlot>>('prayerSlots');
+
+List<PrayerSlot> slotsOf(PrayerTimes times) => _slotCache[times] ??= [
       for (final (prayer, name) in _named)
         (prayer: prayer, name: name, time: times.timeForPrayer(prayer)!),
     ];

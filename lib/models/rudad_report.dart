@@ -135,7 +135,7 @@ class RudadReport {
     canvasData:  (json['canvas_data'] as Map?)?.cast<String, dynamic>(),
     status:      json['status'] as String,
     isAutoAggregated: (json['is_auto_aggregated'] as bool?) ?? false,
-    completenessPct: (json['completeness_pct'] as int?) ?? 0,
+    completenessPct: (json['completeness_pct'] as num?)?.toInt() ?? 0,
     nazimAnnotation: json['nazim_annotation'] as String?,
     isYearly: (json['is_yearly'] as bool?) ?? false,
     nazimAcknowledged: (json['nazim_acknowledged'] as bool?) ?? false,
@@ -146,8 +146,8 @@ class RudadReport {
     createdAt:   _date(json['created_at'])
                  ?? _date(json['submitted_at'])
                  ?? DateTime.fromMillisecondsSinceEpoch(0),
-    programCount:    (json['program_count'] as int?) ?? 0,
-    totalAttendance: (json['total_attendance'] as int?) ?? 0,
+    programCount:    (json['program_count'] as num?)?.toInt() ?? 0,
+    totalAttendance: (json['total_attendance'] as num?)?.toInt() ?? 0,
   );
 
   /// Insert/update payload.

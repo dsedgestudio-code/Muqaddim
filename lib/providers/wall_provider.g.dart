@@ -33,7 +33,7 @@ final callbackRequestsProvider =
 
 typedef CallbackRequestsRef
     = AutoDisposeFutureProviderRef<List<CallbackRequest>>;
-String _$wallRsvpHash() => r'64478ccb6578fd34bdab35defa60773bcf166d86';
+String _$wallRsvpHash() => r'caaba7b44a7d71694c2fac0b5e026f951c620749';
 
 /// Answers on the walls this viewer can see: the totals, and their own.
 ///
@@ -63,7 +63,7 @@ final wallRsvpProvider = AutoDisposeFutureProvider<
 
 typedef WallRsvpRef = AutoDisposeFutureProviderRef<
     ({Map<String, RsvpTally> counts, Map<String, String> mine})>;
-String _$orgWallHash() => r'2a570b681cc582aa4c44ebdedc0dcc0ba2f3cc4a';
+String _$orgWallHash() => r'9b935945db5c0592bf0413f0c99b81ab4bf21369';
 
 /// The Nazim's wall — one noticeboard for the whole Jamiyat.
 ///
@@ -87,7 +87,249 @@ final orgWallProvider =
 );
 
 typedef OrgWallRef = AutoDisposeFutureProviderRef<List<Map<String, dynamic>>>;
-String _$wallActionsHash() => r'6bd7d69644e8dff170d331ff9c277bf16b2425ac';
+String _$circleWallOverviewHash() =>
+    r'f57847432f5c7eaae51f7c1c60087e912a299237';
+
+/// Every circle's wall in one call — the Nazim's look across the org.
+///
+/// ⚠️ `circle_wall_overview()` IS SECURITY INVOKER (114 §2). It is a
+/// convenience over rows the caller may already read, not a way past RLS —
+/// which is why no role guard is needed here and why a Circle In-Charge
+/// calling it simply gets their own circle back.
+///
+/// Copied from [circleWallOverview].
+@ProviderFor(circleWallOverview)
+final circleWallOverviewProvider =
+    AutoDisposeFutureProvider<List<CircleWallDigest>>.internal(
+  circleWallOverview,
+  name: r'circleWallOverviewProvider',
+  debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
+      ? null
+      : _$circleWallOverviewHash,
+  dependencies: null,
+  allTransitiveDependencies: null,
+);
+
+typedef CircleWallOverviewRef
+    = AutoDisposeFutureProviderRef<List<CircleWallDigest>>;
+String _$rsvpRespondersHash() => r'4948a899385fc1e20b51a864acb6143047b3c4d1';
+
+/// Copied from Dart SDK
+class _SystemHash {
+  _SystemHash._();
+
+  static int combine(int hash, int value) {
+    // ignore: parameter_assignments
+    hash = 0x1fffffff & (hash + value);
+    // ignore: parameter_assignments
+    hash = 0x1fffffff & (hash + ((0x0007ffff & hash) << 10));
+    return hash ^ (hash >> 6);
+  }
+
+  static int finish(int hash) {
+    // ignore: parameter_assignments
+    hash = 0x1fffffff & (hash + ((0x03ffffff & hash) << 3));
+    // ignore: parameter_assignments
+    hash = hash ^ (hash >> 11);
+    return 0x1fffffff & (hash + ((0x00003fff & hash) << 15));
+  }
+}
+
+/// Who answered one post, by name.
+///
+/// ⚠️ NOT PRIVATE, AND DELIBERATELY SO. `wall_rsvp_select` (99u) is
+/// `USING (EXISTS (SELECT 1 FROM wall_posts w WHERE w.id = post_id))` — anyone
+/// who can see the post can see its answers, because an RSVP is a public
+/// commitment to the people you are meeting and seeing who else is coming is
+/// most of the point.
+///
+/// Family-scoped by post id, so opening one post's list does not hold every
+/// other post's list alive behind it.
+///
+/// Copied from [rsvpResponders].
+@ProviderFor(rsvpResponders)
+const rsvpRespondersProvider = RsvpRespondersFamily();
+
+/// Who answered one post, by name.
+///
+/// ⚠️ NOT PRIVATE, AND DELIBERATELY SO. `wall_rsvp_select` (99u) is
+/// `USING (EXISTS (SELECT 1 FROM wall_posts w WHERE w.id = post_id))` — anyone
+/// who can see the post can see its answers, because an RSVP is a public
+/// commitment to the people you are meeting and seeing who else is coming is
+/// most of the point.
+///
+/// Family-scoped by post id, so opening one post's list does not hold every
+/// other post's list alive behind it.
+///
+/// Copied from [rsvpResponders].
+class RsvpRespondersFamily extends Family<AsyncValue<List<RsvpResponder>>> {
+  /// Who answered one post, by name.
+  ///
+  /// ⚠️ NOT PRIVATE, AND DELIBERATELY SO. `wall_rsvp_select` (99u) is
+  /// `USING (EXISTS (SELECT 1 FROM wall_posts w WHERE w.id = post_id))` — anyone
+  /// who can see the post can see its answers, because an RSVP is a public
+  /// commitment to the people you are meeting and seeing who else is coming is
+  /// most of the point.
+  ///
+  /// Family-scoped by post id, so opening one post's list does not hold every
+  /// other post's list alive behind it.
+  ///
+  /// Copied from [rsvpResponders].
+  const RsvpRespondersFamily();
+
+  /// Who answered one post, by name.
+  ///
+  /// ⚠️ NOT PRIVATE, AND DELIBERATELY SO. `wall_rsvp_select` (99u) is
+  /// `USING (EXISTS (SELECT 1 FROM wall_posts w WHERE w.id = post_id))` — anyone
+  /// who can see the post can see its answers, because an RSVP is a public
+  /// commitment to the people you are meeting and seeing who else is coming is
+  /// most of the point.
+  ///
+  /// Family-scoped by post id, so opening one post's list does not hold every
+  /// other post's list alive behind it.
+  ///
+  /// Copied from [rsvpResponders].
+  RsvpRespondersProvider call(
+    String postId,
+  ) {
+    return RsvpRespondersProvider(
+      postId,
+    );
+  }
+
+  @override
+  RsvpRespondersProvider getProviderOverride(
+    covariant RsvpRespondersProvider provider,
+  ) {
+    return call(
+      provider.postId,
+    );
+  }
+
+  static const Iterable<ProviderOrFamily>? _dependencies = null;
+
+  @override
+  Iterable<ProviderOrFamily>? get dependencies => _dependencies;
+
+  static const Iterable<ProviderOrFamily>? _allTransitiveDependencies = null;
+
+  @override
+  Iterable<ProviderOrFamily>? get allTransitiveDependencies =>
+      _allTransitiveDependencies;
+
+  @override
+  String? get name => r'rsvpRespondersProvider';
+}
+
+/// Who answered one post, by name.
+///
+/// ⚠️ NOT PRIVATE, AND DELIBERATELY SO. `wall_rsvp_select` (99u) is
+/// `USING (EXISTS (SELECT 1 FROM wall_posts w WHERE w.id = post_id))` — anyone
+/// who can see the post can see its answers, because an RSVP is a public
+/// commitment to the people you are meeting and seeing who else is coming is
+/// most of the point.
+///
+/// Family-scoped by post id, so opening one post's list does not hold every
+/// other post's list alive behind it.
+///
+/// Copied from [rsvpResponders].
+class RsvpRespondersProvider
+    extends AutoDisposeFutureProvider<List<RsvpResponder>> {
+  /// Who answered one post, by name.
+  ///
+  /// ⚠️ NOT PRIVATE, AND DELIBERATELY SO. `wall_rsvp_select` (99u) is
+  /// `USING (EXISTS (SELECT 1 FROM wall_posts w WHERE w.id = post_id))` — anyone
+  /// who can see the post can see its answers, because an RSVP is a public
+  /// commitment to the people you are meeting and seeing who else is coming is
+  /// most of the point.
+  ///
+  /// Family-scoped by post id, so opening one post's list does not hold every
+  /// other post's list alive behind it.
+  ///
+  /// Copied from [rsvpResponders].
+  RsvpRespondersProvider(
+    String postId,
+  ) : this._internal(
+          (ref) => rsvpResponders(
+            ref as RsvpRespondersRef,
+            postId,
+          ),
+          from: rsvpRespondersProvider,
+          name: r'rsvpRespondersProvider',
+          debugGetCreateSourceHash:
+              const bool.fromEnvironment('dart.vm.product')
+                  ? null
+                  : _$rsvpRespondersHash,
+          dependencies: RsvpRespondersFamily._dependencies,
+          allTransitiveDependencies:
+              RsvpRespondersFamily._allTransitiveDependencies,
+          postId: postId,
+        );
+
+  RsvpRespondersProvider._internal(
+    super._createNotifier, {
+    required super.name,
+    required super.dependencies,
+    required super.allTransitiveDependencies,
+    required super.debugGetCreateSourceHash,
+    required super.from,
+    required this.postId,
+  }) : super.internal();
+
+  final String postId;
+
+  @override
+  Override overrideWith(
+    FutureOr<List<RsvpResponder>> Function(RsvpRespondersRef provider) create,
+  ) {
+    return ProviderOverride(
+      origin: this,
+      override: RsvpRespondersProvider._internal(
+        (ref) => create(ref as RsvpRespondersRef),
+        from: from,
+        name: null,
+        dependencies: null,
+        allTransitiveDependencies: null,
+        debugGetCreateSourceHash: null,
+        postId: postId,
+      ),
+    );
+  }
+
+  @override
+  AutoDisposeFutureProviderElement<List<RsvpResponder>> createElement() {
+    return _RsvpRespondersProviderElement(this);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is RsvpRespondersProvider && other.postId == postId;
+  }
+
+  @override
+  int get hashCode {
+    var hash = _SystemHash.combine(0, runtimeType.hashCode);
+    hash = _SystemHash.combine(hash, postId.hashCode);
+
+    return _SystemHash.finish(hash);
+  }
+}
+
+mixin RsvpRespondersRef on AutoDisposeFutureProviderRef<List<RsvpResponder>> {
+  /// The parameter `postId` of this provider.
+  String get postId;
+}
+
+class _RsvpRespondersProviderElement
+    extends AutoDisposeFutureProviderElement<List<RsvpResponder>>
+    with RsvpRespondersRef {
+  _RsvpRespondersProviderElement(super.provider);
+
+  @override
+  String get postId => (origin as RsvpRespondersProvider).postId;
+}
+
+String _$wallActionsHash() => r'4e700df0be7f03ecc287bb21b1208327f5a354be';
 
 /// See also [WallActions].
 @ProviderFor(WallActions)

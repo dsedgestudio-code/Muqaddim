@@ -34,8 +34,19 @@ class NudgeBanner extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
+                    // ⚠️ "From the Nazim", not a name. `nazim_nudges` has a
+                    // `sender_id` and NO `sender_name` column — the old code
+                    // read one that does not exist, with a non-null cast, and
+                    // would have thrown on every row had the query it sat
+                    // behind ever succeeded.
+                    //
+                    // Only the Nazim can insert here (`nazim_nudges_insert`
+                    // checks `is_nazim()`), so the role IS the attribution and
+                    // it is true without a join. Embedding `profiles` for a
+                    // name would cost a lookup to print something the reader
+                    // already knows.
                     Text(
-                      nudge.senderName,
+                      'From the Nazim',
                       style: AppTextStyles.labelLarge.copyWith(color: colorWhite),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,

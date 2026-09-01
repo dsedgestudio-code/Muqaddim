@@ -59,15 +59,32 @@ class DashboardHeader extends StatelessWidget {
     this.avatarUrl,
     this.showAvatar = false,
     this.onAvatarTap,
+    this.now,
     super.key,
   });
 
+  /// The instant the prayer strip is read against. Null means the real clock,
+  /// which is what the app always passes.
+  ///
+  /// ⚠️ EXISTS FOR THE PREVIEW GOLDENS, AND THAT IS A REAL BUG IT FIXES. Six
+  /// goldens contain this header, the strip highlights whichever prayer is
+  /// next, and `DateTime.now()` made all six fail every time the day moved
+  /// past a prayer — a suite that goes red on its own overnight teaches people
+  /// to re-baseline goldens without looking, which is how a genuine visual
+  /// regression gets waved through.
+  final DateTime? now;
+
   @override
   Widget build(BuildContext context) {
-    final hijri = HijriCalendar.now();
-    final times = prayerTimesFor(latitude, longitude);
+    // ⚠️ ALL THREE READ THE SAME INSTANT. Pinning only `currentPrayer` was
+    // half a fix: `HijriCalendar.now()` rolls at midnight and the prayer times
+    // themselves shift a minute or two a day, so six preview goldens still
+    // went red overnight — just for a different reason than before.
+    final at = now ?? DateTime.now();
+    final hijri = HijriCalendar.fromDate(at);
+    final times = prayerTimesFor(latitude, longitude, date: at);
     final slots = slotsOf(times);
-    final current = currentPrayer(times, DateTime.now());
+    final current = currentPrayer(times, at);
 
     return Container(
       // Bleeds to the top edge and under the status bar — the gradient should

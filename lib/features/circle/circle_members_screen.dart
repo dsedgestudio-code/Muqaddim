@@ -68,7 +68,7 @@ class _CircleMembersScreenState extends ConsumerState<CircleMembersScreen> {
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => context.go('${Routes.circle}/requests'),
+        onPressed: () => context.push('${Routes.circle}/requests'),
         icon: const Icon(Icons.person_add_alt),
         label: Text(pendingCount > 0 ? 'Requests · $pendingCount' : 'Requests'),
         backgroundColor: pendingCount > 0 ? colorRed : null,

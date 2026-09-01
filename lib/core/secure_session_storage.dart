@@ -60,10 +60,18 @@ class SecureSessionStorage extends LocalStorage {
     // between the two operations loses nothing — the next launch finds the
     // token in SecureStorage and the dangling SharedPreferences copy (if it
     // survived) is cleaned up.
-    final alreadyMigrated = await _storage.read(key: _key) != null;
-    if (alreadyMigrated) return;
-
+    // ⚠️ THE KEYSTORE READ IS INSIDE THE TRY, AND THAT PLACEMENT IS THE FIX.
+    //
+    // It used to sit above the `try`. `FlutterSecureStorage.read` throws a
+    // `PlatformException` when a device's Keystore entry has been invalidated —
+    // which happens after some OS upgrades and after a biometric reset. That
+    // exception escaped `initialize()`, escaped `Supabase.initialize()` in
+    // `main()`, and killed the app BEFORE `runApp` — so there was no error
+    // screen, no retry, and no way out but clearing app data.
     try {
+      final alreadyMigrated = await _storage.read(key: _key) != null;
+      if (alreadyMigrated) return;
+
       final prefs = await SharedPreferences.getInstance();
       final legacy = prefs.getString(_legacyKey);
       if (legacy != null && legacy.isNotEmpty) {

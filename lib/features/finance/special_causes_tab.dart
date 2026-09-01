@@ -139,7 +139,7 @@ class _CauseCardState extends ConsumerState<_CauseCard> {
                         children: [
                           Text(c.name,
                               style: AppTextStyles.headlineMedium
-                                  .copyWith(color: colorNavy)),
+                                  .copyWith(color: context.textPrimary)),
                           const SizedBox(height: spaceMicro),
                           Text(pkr(c.total),
                               style: AppTextStyles.numberMedium

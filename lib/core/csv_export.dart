@@ -1,7 +1,7 @@
-import 'dart:io';
+import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:csv/csv.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../models/org_member.dart';
@@ -31,18 +31,34 @@ Future<bool> exportCsv({
   // Windows tools show the whole file as one line.
   final csv = const ListToCsvConverter(eol: '\r\n').convert(rows);
 
-  // Temporary, not documents: this is a hand-off to another app, not a file the
-  // user manages inside Muqaddim. The OS reclaims it.
-  final dir = await getTemporaryDirectory();
-  final file = File('${dir.path}/${_safeName(fileName)}');
-  // The BOM is what makes Excel open UTF-8 as UTF-8. Without it, Urdu names and
-  // the app's own en-dashes arrive as mojibake — and the export is mostly names.
-  await file.writeAsString('﻿$csv');
+  // ⚠️ BYTES, NOT A PATH — SO THIS WORKS ON WEB TOO.
+  //
+  // It used to write to `getTemporaryDirectory()` and share the path.
+  // `dart:io`'s `File` is a STUB on web: it compiles, nothing warns, and it
+  // throws when somebody taps Export. Every CSV button in the app went
+  // through here, so every one of them was dead in a browser.
+  //
+  // `XFile.fromData` hands share_plus the bytes. On mobile it spools them to
+  // a temp file itself, so Android and iOS are unchanged; on web the bytes
+  // reach the browser instead of a filesystem that does not exist.
+  //
+  // The BOM is what makes Excel open UTF-8 as UTF-8. Without it, Urdu names
+  // and the app's own en-dashes arrive as mojibake — and these exports are
+  // mostly names.
+  final bytes = Uint8List.fromList(utf8.encode('\u{FEFF}$csv'));
 
-  // share_plus 9.x API. The `SharePlus.instance.share(ShareParams(...))` form
-  // is 10.0+ and does not exist here — see pubspec.lock before changing this.
+  // ⚠️ COMMENT UPDATED — share_plus IS 10.x NOW. It used to say this was the
+  // 9.x API and that the `SharePlus.instance.share(ShareParams(...))` form did
+  // not exist here. The pin moved when `flutter_qiblah` had to be upgraded to
+  // build for Android at all, and it dragged geolocator, `web` and share_plus
+  // along with it. `Share.shareXFiles` still works on 10.x, so nothing here
+  // changed — but a comment naming the wrong major version is how the next
+  // person concludes the newer form is unavailable when it is.
   await Share.shareXFiles(
-    [XFile(file.path, mimeType: 'text/csv')],
+    [
+      XFile.fromData(bytes,
+          name: _safeName(fileName), mimeType: 'text/csv'),
+    ],
     text: shareText,
   );
   return true;

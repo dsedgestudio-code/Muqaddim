@@ -106,6 +106,12 @@ class _AddPocketMemberScreenState extends ConsumerState<AddPocketMemberScreen> {
   }
 
   Widget _form(List<Pocket> pockets) {
+    // Seeded here rather than in `initState`, because the pocket list is not
+    // loaded yet at that point. Same shape as `expense_form_sheet`'s
+    // `_category ??= categories.first` — an assignment, not a `setState`, so
+    // it settles before this build paints instead of scheduling another.
+    if (pockets.length == 1) _pocketId ??= pockets.single.id;
+
     return SingleChildScrollView(
       padding: const EdgeInsets.all(spaceScreen),
       child: Form(
@@ -126,22 +132,41 @@ class _AddPocketMemberScreenState extends ConsumerState<AddPocketMemberScreen> {
             ),
             const SizedBox(height: spaceStandard),
 
-            DropdownButtonFormField<String>(
-              initialValue: _pocketId,
-              decoration: const InputDecoration(
-                labelText: 'Pocket',
-                prefixIcon: Icon(Icons.location_city),
+            // ⚠️ ONE POCKET IS NOT A CHOICE — SUGGESTIONS S4.1.
+            //
+            // A Pocket In-Charge runs exactly one pocket, so this rendered a
+            // required dropdown with a single option and a "Choose a pocket"
+            // validator on a question that had already answered itself. The
+            // rule the section states: if a field has one valid value for this
+            // user, remove the field.
+            //
+            // Still SHOWN, as a read-only line — this screen writes somebody
+            // into a specific pocket, and a form that silently omits where the
+            // person is going is worse than one that states it. A Bazm
+            // In-Charge, who genuinely has several, keeps the dropdown.
+            if (pockets.length == 1)
+              _FixedField(
+                icon: Icons.location_city,
+                label: 'Pocket',
+                value: '${pockets.single.name}  ·  ${pockets.single.circleName}',
+              )
+            else
+              DropdownButtonFormField<String>(
+                initialValue: _pocketId,
+                decoration: const InputDecoration(
+                  labelText: 'Pocket',
+                  prefixIcon: Icon(Icons.location_city),
+                ),
+                items: [
+                  for (final p in pockets)
+                    DropdownMenuItem(
+                      value: p.id,
+                      child: Text('${p.name}  ·  ${p.circleName}'),
+                    ),
+                ],
+                onChanged: (v) => setState(() => _pocketId = v),
+                validator: (v) => v == null ? 'Choose a pocket' : null,
               ),
-              items: [
-                for (final p in pockets)
-                  DropdownMenuItem(
-                    value: p.id,
-                    child: Text('${p.name}  ·  ${p.circleName}'),
-                  ),
-              ],
-              onChanged: (v) => setState(() => _pocketId = v),
-              validator: (v) => v == null ? 'Choose a pocket' : null,
-            ),
             const SizedBox(height: spaceStandard),
 
             DropdownButtonFormField<String>(
@@ -220,7 +245,7 @@ class _AddPocketMemberScreenState extends ConsumerState<AddPocketMemberScreen> {
                         'switched on they will set their own through Supabase '
                         'Auth — the app never stores one.',
                         style: AppTextStyles.bodyMedium
-                            .copyWith(color: colorNavy),
+                            .copyWith(color: context.textPrimary),
                       ),
                     ),
                   ],
@@ -283,4 +308,36 @@ class _AddPocketMemberScreenState extends ConsumerState<AddPocketMemberScreen> {
       ));
     }
   }
+}
+
+/// A form field whose value was decided by who you are, shown but not asked.
+///
+/// The alternative to a one-option dropdown is not silence: this screen files a
+/// person into a specific pocket, and hiding which one would make the form
+/// shorter and the outcome less clear. It reads like the other fields so the
+/// column does not break, and takes no focus and no validator because there is
+/// nothing to enter.
+class _FixedField extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final String value;
+
+  const _FixedField({
+    required this.icon,
+    required this.label,
+    required this.value,
+  });
+
+  @override
+  Widget build(BuildContext context) => InputDecorator(
+        decoration: InputDecoration(
+          labelText: label,
+          prefixIcon: Icon(icon),
+          // Flat rather than outlined: it is a statement, and an empty input
+          // box around text nobody can edit invites a tap that does nothing.
+          filled: true,
+          fillColor: context.insetSurface,
+        ),
+        child: Text(value, style: AppTextStyles.bodyLarge),
+      );
 }

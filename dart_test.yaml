@@ -1,0 +1,17 @@
+# Tag declarations.
+#
+#   flutter test --exclude-tags "preview || integration"   # the default run
+#   flutter test --tags integration                        # hits the live project
+#   flutter test --update-goldens --tags preview           # design goldens
+#
+# ⚠️ NOT `skip:`. A `skip` under a tag applies even when that tag is asked for
+#    by name, so `--tags integration` skipped the whole suite and reported
+#    success — a test run that cannot fail, which is worse than no test run.
+#
+# The integration suite protects itself in code instead: every test calls
+# `Session.forRole(...)` and marks itself skipped when `.env.local` is absent
+# or the account is missing, so a fresh clone or CI cannot write to the live
+# organisation's data by accident.
+tags:
+  preview:
+  integration:

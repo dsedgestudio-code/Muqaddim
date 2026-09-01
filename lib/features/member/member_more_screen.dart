@@ -3,12 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/router.dart';
-import '../../app/theme.dart';
-import '../../widgets/app_header.dart';
 import '../../widgets/more_tile.dart';
-import '../../widgets/section_header.dart';
-import '../../widgets/shimmer_list.dart';
-import '../shared/role_shell.dart';
+import '../shared/more_scaffold.dart';
 import 'member_dashboard.dart';
 
 /// The member's fourth tab.
@@ -16,62 +12,69 @@ import 'member_dashboard.dart';
 /// Everything here works with the radio off (CLAUDE.md rule 14) — prayer times,
 /// Qibla and the Islamic date are computed on-device. That is the point of the
 /// member experience: the personal half of the app never depends on a server.
+///
+/// ⚠️ `showSharedTiles: false`. `SharedMoreTiles` offers Profile and Library,
+/// and this screen already carries both in its own words under "You" — it is
+/// the one role that never needed them added. Rendering both would list them
+/// twice.
 class MemberMoreScreen extends ConsumerWidget {
   const MemberMoreScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final profile = watchProfile(ref);
-    if (profile == null) return const Scaffold(body: ShimmerList());
-
-    return RoleShell(
-      profile: profile,
+    return MoreScaffold(
       currentIndex: 3,
       onTabSelected: (i) => memberTab(context, i),
-      appBar: const AppHeader(title: 'More'),
-      body: ListView(
-        // ⚠️ MUST clear the floating nav capsule. RoleShell sets
-        // ⚠️ MUST clear the floating nav capsule. RoleShell sets
-        // extendBody: true, so the capsule hovers OVER the last 76pt of this
-        // list — and Sign out is the final row. Padding only spaceXL left it
-        // permanently underneath the bar, for every role, which is why nobody
-        // could find it. The dashboards all got this right; the More screens
-        // did not.
-        padding: const EdgeInsets.only(bottom: navCapsuleHeight + spaceXL),
-        children: [
-          const SectionHeader(title: 'You'),
+      showSharedTiles: false,
+      showUtilities: false,
+      sections: [
+        MoreSection('You', [
+          // 103. The catalogue was readable by its own In-Charge and nobody
+          // else, so no member screen had any reason to link to it. Now that
+          // it opens, this is a member's way in — the feature is not finished
+          // until somebody who is not a librarian can reach it.
+          MoreTile(
+            icon: Icons.menu_book_outlined,
+            label: 'Library',
+            subtitle: 'Browse the catalogue and read what is there.',
+            onTap: () => context.push(Routes.books),
+          ),
           MoreTile(
             icon: Icons.person_outline,
             label: 'My profile',
             subtitle: 'Name, phone, streak and attendance.',
-            onTap: () => context.go(Routes.profile),
+            onTap: () => context.push(Routes.profile),
           ),
           MoreTile(
             icon: Icons.emoji_events_outlined,
             label: 'Badges',
             subtitle: 'What you have earned and what is next.',
-            onTap: () => context.go('/honours'),
+            // ⚠️ `Routes.honours`, and the history is worth keeping. This was
+            // BUILD_18 item 12: the tile navigated to a bare `/honours` while
+            // the route was registered NESTED under `/member`, so it matched
+            // nothing and the guard sent the member to their own dashboard.
+            // The fix then was to spell the nested path. S9.2 has since moved
+            // the route to a genuinely shared top-level `/honours`, so the
+            // constant is now the right answer for a different reason —
+            // In-Charges reach the same screen.
+            onTap: () => context.push(Routes.honours),
           ),
-
-          const SectionHeader(title: 'Daily'),
+        ]),
+        MoreSection('Daily', [
           MoreTile(
             icon: Icons.mosque_outlined,
             label: 'Prayer times & Qibla',
             subtitle: 'Works offline — no signal needed.',
-            onTap: () => context.go(Routes.utilities),
+            onTap: () => context.push(Routes.utilities),
           ),
-
           MoreTile(
             icon: Icons.search,
             label: 'Search',
             subtitle: 'Members, programmes and whatever else your role covers.',
-            onTap: () => context.go(Routes.search),
+            onTap: () => context.push(Routes.search),
           ),
-
-          const MoreAppSection(showUtilities: false),
-        ],
-      ),
+        ]),
+      ],
     );
   }
 }
-

@@ -186,7 +186,7 @@ class _CircleByIdProviderElement
   String? get circleId => (origin as CircleByIdProvider).circleId;
 }
 
-String _$circlesNotifierHash() => r'23885bdfb9a89b9b4ee4461b77f72d6db874c78f';
+String _$circlesNotifierHash() => r'36b9b555c022848d40b82c74ef1a5937f90297de';
 
 /// Circles in use. Readable by every authenticated user — the join flow needs
 /// the list before a member belongs anywhere. Only Nazim may write.

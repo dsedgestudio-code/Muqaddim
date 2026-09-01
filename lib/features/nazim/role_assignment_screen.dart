@@ -257,7 +257,7 @@ class _CurrentRole extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(profile.fullName,
-              style: AppTextStyles.headlineMedium.copyWith(color: colorNavy)),
+              style: AppTextStyles.headlineMedium.copyWith(color: context.textPrimary)),
           const SizedBox(height: spaceMicro),
           Text(
             held.isEmpty ? 'No responsibility assigned' : held.join(' · '),
@@ -286,7 +286,12 @@ class _CirclePicker extends StatelessWidget {
         decoration: const InputDecoration(labelText: 'Circle'),
         items: [
           for (final c in circles)
-            DropdownMenuItem(value: c.id, child: Text(c.name)),
+            // Same reason as the pocket picker below: a long circle name has
+            // nothing to clip it inside the field.
+            DropdownMenuItem(
+              value: c.id,
+              child: Text(c.name, overflow: TextOverflow.ellipsis, maxLines: 1),
+            ),
         ],
         onChanged: onChanged,
       );
@@ -311,7 +316,17 @@ class _PocketPicker extends StatelessWidget {
           for (final p in pockets)
             DropdownMenuItem(
               value: p.id,
-              child: Text('${p.name}  ·  ${p.circleName}'),
+              // ⚠️ ELLIPSIS, NOT OVERFLOW. BUILD_18 item 26.
+              // `DropdownButtonFormField` lays its selected item out in a Row
+              // with a trailing icon and does not clip, so a pocket name plus a
+              // circle name plus the separator ran off the field at 1.3 and 1.6
+              // text scale. `layout_overflow_test` covers the confirm dialog on
+              // this screen but never covered the pickers.
+              child: Text(
+                '${p.name}  ·  ${p.circleName}',
+                overflow: TextOverflow.ellipsis,
+                maxLines: 1,
+              ),
             ),
         ],
         onChanged: onChanged,

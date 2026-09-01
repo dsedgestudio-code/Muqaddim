@@ -1,9 +1,10 @@
-import 'dart:io';
+import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter/services.dart' show rootBundle;
+import 'package:csv/csv.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
-import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import 'csv_export.dart';
@@ -16,11 +17,11 @@ import 'money.dart';
 /// [MonthlyReport] so the two can never disagree about a figure — which is the
 /// whole reason they are not two separate builders.
 ///
-/// ⚠️ NOT UPLOADED ANYWHERE. `month_closes.report_pdf_url` and
-/// `report_csv_url` stay null: there is no Supabase Storage bucket configured
-/// for this project, and inventing one during a month-close flow is not the
-/// place to decide retention policy. The files go to the share sheet, which is
-/// how the org already moves documents. Wire the URLs when a bucket exists.
+/// ⚠️ FILED AS WELL AS SHARED, SINCE `106`. Closing a month uploads both
+/// formats to the private `finance-reports` bucket and records their paths on
+/// `month_closes`, so the Nazim reads the statement in the app instead of
+/// waiting for somebody to forward it. The share sheet stays — it is still how
+/// a copy leaves the organisation.
 
 /// Everything one month's report says, gathered before either format is built.
 class MonthlyReport {
@@ -61,24 +62,66 @@ class MonthlyReport {
     this.expensesByCategory = const {},
     required this.zakatSubmitted,
     required this.markaz,
+    this.zakatReceivedAllTime = 0,
+    this.zakatSubmittedAllTime = 0,
   });
+
+  /// Zakat received and sent on since records began, for the outstanding line.
+  ///
+  /// Cumulative rather than this month's, because the obligation does not reset
+  /// at a month or a year boundary: Zakat taken in December and passed on in
+  /// January is one debt settled, not a debt in one period and a payment in
+  /// another.
+  final double zakatReceivedAllTime;
+  final double zakatSubmittedAllTime;
 
   double get zaatiAanat => zaatiRufaqa + zaatiKarkunan;
 
-  /// Special causes are NOT in the total. They are held for their cause and are
-  /// not the branch's money — the same rule the dashboard and the carry-forward
-  /// follow. They appear on the report for visibility only.
-  double get totalInflow => aanat + fund + zaatiAanat + zakatReceived;
+  /// ⚠️ THREE THINGS ARE OUTSIDE THESE TOTALS, AND ALL FOR ONE REASON:
+  /// **money that passes through the branch's hands was never the branch's.**
+  ///
+  ///  * **Special causes** — raised for a named cause and held for it.
+  ///  * **Zakat** — held on trust until it reaches Markaz.
+  ///  * **Markaz** — owed onward to the centre rather than spent here.
+  ///
+  /// Each gets its own section below, with its own figures. Counting any of
+  /// them made the closing balance read as money the branch could actually
+  /// spend, which it is not — and for Zakat held across a month boundary the
+  /// overstatement was exactly the amount being held for somebody else.
+  ///
+  /// ⚠️ THE DATABASE STILL COUNTS ZAKAT AND MARKAZ. `finance_monthly_summary`
+  /// puts both inside `total_inflow`/`total_outflow` (`99e` §342-344) and is
+  /// deliberately left that way, so the netting lives in Dart — here, and in
+  /// `finance_provider.dart`. The two must agree; `finance_report_test.dart`
+  /// is what holds them together.
+  double get totalInflow => aanat + fund + zaatiAanat;
 
   double get generalExpenses =>
       expensesByCategory.values.fold<double>(0, (t, v) => t + v);
 
-  double get totalOutflow => generalExpenses + zakatSubmitted + markaz;
+  double get totalOutflow => generalExpenses;
 
   double get closingBalance => openingBalance + totalInflow - totalOutflow;
 
   double get causesTotal =>
       specialCauses.values.fold<double>(0, (t, v) => t + v);
+
+  /// Still held on trust, across every year on record. Never negative for
+  /// display: sending on more than was received means branch money went to
+  /// Markaz as Zakat, which [zakatOverSent] reports instead of showing a debt
+  /// that does not exist.
+  double get zakatOutstanding {
+    final held = zakatReceivedAllTime - zakatSubmittedAllTime;
+    return held < 0 ? 0 : held;
+  }
+
+  double get zakatOverSent {
+    final over = zakatSubmittedAllTime - zakatReceivedAllTime;
+    return over < 0 ? 0 : over;
+  }
+
+  /// Whether every rupee of Zakat ever received has reached Markaz.
+  bool get zakatFullyPassedOn => zakatOutstanding == 0;
 }
 
 /// Rows for the CSV form of the report. Header-and-data in one literal so the
@@ -101,12 +144,33 @@ List<List<Object?>> reportCsvRows(MonthlyReport r) => [
       ['', ''],
       ['OUTFLOW', ''],
       for (final e in r.expensesByCategory.entries) ['  ${e.key}', e.value],
-      ['TOTAL GENERAL EXPENSES', r.generalExpenses],
-      ['  Zakat Submitted to Markaz', r.zakatSubmitted],
-      ['  Markaz Submission', r.markaz],
       ['TOTAL OUTFLOW', r.totalOutflow],
       ['', ''],
       ['CLOSING BALANCE', r.closingBalance],
+
+      // ── Held, not owned ──────────────────────────────────────────────────
+      // Three sections, all outside the balance above, each stating its own
+      // arithmetic so a reader can check it without doing subtraction in their
+      // head.
+      ['', ''],
+      ['ZAKAT (held on trust — not part of the balance above)', ''],
+      ['  Received this month', r.zakatReceived],
+      ['  Sent to Markaz this month', r.zakatSubmitted],
+      ['  Received to date', r.zakatReceivedAllTime],
+      ['  Sent to Markaz to date', r.zakatSubmittedAllTime],
+      if (r.zakatOverSent > 0)
+        ['  Sent beyond what was received', r.zakatOverSent]
+      else
+        ['  STILL TO SEND', r.zakatOutstanding],
+      [
+        r.zakatFullyPassedOn
+            ? '  All Zakat received has reached Markaz.'
+            : '  Zakat is still being held and has not all reached Markaz.',
+        ''
+      ],
+      ['', ''],
+      ['MARKAZ (owed onward — not part of the balance above)', ''],
+      ['  Submitted this month', r.markaz],
       if (r.specialCauses.isNotEmpty) ...[
         ['', ''],
         ['SPECIAL CAUSES (held separately, not in the balance)', ''],
@@ -123,39 +187,98 @@ List<List<Object?>> reportCsvRows(MonthlyReport r) => [
 /// One share, two attachments — the Nazim gets the readable document and the
 /// checkable one in the same message, rather than two notifications a minute
 /// apart with no obvious link between them.
+/// ⚠️ NO `dart:io`, AND THAT IS THE POINT.
+///
+/// This wrote both files to `getTemporaryDirectory()` and shared their paths.
+/// `dart:io`'s `File` is a STUB on web: it compiles, so nothing warns, and it
+/// throws the moment somebody taps the button — which is the same trap that
+/// broke every upload in the app once already.
+///
+/// `XFile.fromData` carries the bytes instead of a path. On mobile share_plus
+/// spools them to a temp file itself, so Android and iOS behave exactly as
+/// before; on web the bytes go to the browser rather than to a filesystem
+/// that is not there.
+///
+/// `buildReportPdf` already returned bytes. Only the writing needed removing.
 Future<void> shareMonthlyReport(MonthlyReport r) async {
-  final dir = await getTemporaryDirectory();
   final stem = 'muqaddim-${r.year}-${r.month.toString().padLeft(2, '0')}';
 
-  final csvFile = File('${dir.path}/$stem.csv');
   // BOM so Excel reads UTF-8 as UTF-8 — the same reason the other exports use
   // it, and this one carries circle and cause names.
-  await csvFile.writeAsString('﻿${_toCsv(reportCsvRows(r))}');
-
-  final pdfFile = File('${dir.path}/$stem.pdf');
-  await pdfFile.writeAsBytes(await buildReportPdf(r));
+  final csvBytes =
+      Uint8List.fromList(utf8.encode('\u{FEFF}${_toCsv(reportCsvRows(r))}'));
+  // `doc.save()` already returns a `Uint8List`, so the old
+  // `Uint8List.fromList(...)` wrapper copied the whole PDF in memory for
+  // nothing — on the phones least able to spare it.
+  final pdfBytes = await buildReportPdf(r);
 
   await Share.shareXFiles(
     [
-      XFile(pdfFile.path, mimeType: 'application/pdf'),
-      XFile(csvFile.path, mimeType: 'text/csv'),
+      XFile.fromData(pdfBytes,
+          name: '$stem.pdf', mimeType: 'application/pdf'),
+      XFile.fromData(csvBytes, name: '$stem.csv', mimeType: 'text/csv'),
     ],
     text: '${r.areaName} — financial report for ${r.monthName} ${r.year}',
   );
 }
 
-String _toCsv(List<List<Object?>> rows) => rows
-    .map((r) => r.map(_cell).join(','))
-    .join('\r\n');
+/// The report's CSV body, shared by the share sheet and the filed statement.
+///
+/// Public because `106` uploads the same text it shares — two builders for one
+/// document is how the filed copy and the sent copy start disagreeing.
+String reportCsvText(MonthlyReport r) => _toCsv(reportCsvRows(r));
 
-String _cell(Object? v) {
-  final s = v is num ? amountOnly(v) : (v?.toString() ?? '');
-  // Amounts are grouped with commas, so every cell needs quoting.
-  return '"${s.replaceAll('"', '""')}"';
+/// ⚠️ NUMBERS GO IN AS NUMBERS. THIS FILE USED TO STRINGIFY THEM.
+///
+/// The old writer ran every value through `amountOnly()` first and quoted the
+/// result, so a figure reached the spreadsheet as the TEXT `"61,985"`. Nothing
+/// could sum a column, sort by amount, or chart it — which is the entire stated
+/// purpose of the CSV half of this report (see the header).
+///
+/// `package:csv` is already a dependency and `csv_export.dart` already uses it
+/// correctly. Two writers for one format is how one of them ends up wrong.
+String _toCsv(List<List<Object?>> rows) =>
+    const ListToCsvConverter(eol: '\r\n').convert(rows);
+
+/// The four embedded fonts, parsed once per app run.
+///
+/// ⚠️ THESE WERE RE-READ AND RE-PARSED ON EVERY REPORT BUILD — roughly 1–2 MB
+/// of TTF through `rootBundle.load` plus `Font.ttf` each time somebody pressed
+/// Generate, on the cheapest Android this app targets. They never change, so
+/// holding them costs one copy and saves the whole parse.
+(pw.Font, pw.Font, pw.Font, pw.Font)? _cachedFonts;
+
+Future<(pw.Font, pw.Font, pw.Font, pw.Font)> _fonts() async {
+  final cached = _cachedFonts;
+  if (cached != null) return cached;
+
+  final loaded = (
+    pw.Font.ttf(await rootBundle.load('assets/fonts/Poppins-Regular.ttf')),
+    pw.Font.ttf(await rootBundle.load('assets/fonts/Poppins-SemiBold.ttf')),
+    pw.Font.ttf(
+        await rootBundle.load('assets/fonts/NotoNaskhArabic-Regular.ttf')),
+    pw.Font.ttf(await rootBundle.load('assets/fonts/NotoNaskhArabic-Bold.ttf')),
+  );
+  return _cachedFonts = loaded;
+}
+
+/// Parse the report fonts now, so the first Generate does not — S1.1.
+///
+/// Called from the splash, inside a window the user is already waiting through.
+/// ⚠️ SWALLOWS ITS OWN FAILURE ON PURPOSE. This is an optimisation, not a
+/// dependency: if the bundle is not ready or a file is missing, `_fonts()` will
+/// try again on demand exactly as it did before. Letting it throw here would
+/// take down the splash — and with it the app — over a warm-up.
+Future<void> warmReportFonts() async {
+  try {
+    await _fonts();
+  } catch (_) {
+    // Deliberately silent. The report path handles this itself.
+  }
 }
 
 /// The PDF, laid out to match the template the org already reads.
-Future<List<int>> buildReportPdf(MonthlyReport r) async {
+Future<Uint8List> buildReportPdf(MonthlyReport r) async {
   final doc = pw.Document();
 
   // Poppins is already bundled for the app; using it here keeps the document
@@ -166,14 +289,7 @@ Future<List<int>> buildReportPdf(MonthlyReport r) async {
   // missing-glyph boxes. The `fontFallback` list is tried left-to-right per
   // glyph, so Latin text still comes from Poppins and only Arabic/Urdu code
   // points fall through to Noto.
-  final regular = pw.Font.ttf(
-      await rootBundle.load('assets/fonts/Poppins-Regular.ttf'));
-  final bold = pw.Font.ttf(
-      await rootBundle.load('assets/fonts/Poppins-SemiBold.ttf'));
-  final urduRegular = pw.Font.ttf(
-      await rootBundle.load('assets/fonts/NotoNaskhArabic-Regular.ttf'));
-  final urduBold = pw.Font.ttf(
-      await rootBundle.load('assets/fonts/NotoNaskhArabic-Bold.ttf'));
+  final (regular, bold, urduRegular, urduBold) = await _fonts();
 
   final theme = pw.ThemeData.withFont(
     base: regular,
@@ -217,11 +333,6 @@ Future<List<int>> buildReportPdf(MonthlyReport r) async {
           for (final e in r.expensesByCategory.entries)
             _pdfLine(e.key, e.value),
         pw.Divider(height: 12),
-        _pdfLine('TOTAL GENERAL EXPENSES', r.generalExpenses,
-            bold: bold, strong: true),
-        _pdfLine('Zakat Submitted to Markaz', r.zakatSubmitted),
-        _pdfLine('Markaz Submission', r.markaz),
-        pw.Divider(height: 12),
         _pdfLine('TOTAL OUTFLOW', r.totalOutflow, bold: bold, strong: true),
         pw.SizedBox(height: 20),
 
@@ -234,6 +345,52 @@ Future<List<int>> buildReportPdf(MonthlyReport r) async {
           child: _pdfLine('CLOSING BALANCE', r.closingBalance,
               bold: bold, strong: true),
         ),
+
+        // ── ZAKAT ────────────────────────────────────────────────────────
+        // Its own block, below the closing balance and visibly outside it. The
+        // month's movement first, then the running obligation, then the one
+        // sentence that answers the question the section exists for.
+        pw.SizedBox(height: 20),
+        _pdfHeading('ZAKAT', bold),
+        pw.Text(
+          'Held on trust until it reaches Markaz. Not part of the balance '
+          'above.',
+          style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey700),
+        ),
+        pw.SizedBox(height: 6),
+        _pdfLine('Received this month', r.zakatReceived),
+        _pdfLine('Sent to Markaz this month', r.zakatSubmitted),
+        _pdfLine('Received to date', r.zakatReceivedAllTime,
+            indent: 1, muted: true),
+        _pdfLine('Sent to Markaz to date', r.zakatSubmittedAllTime,
+            indent: 1, muted: true),
+        pw.Divider(height: 12),
+        if (r.zakatOverSent > 0)
+          _pdfLine('Sent beyond what was received', r.zakatOverSent,
+              bold: bold, strong: true)
+        else
+          _pdfLine('STILL TO SEND', r.zakatOutstanding,
+              bold: bold, strong: true),
+        pw.SizedBox(height: 4),
+        pw.Text(
+          r.zakatFullyPassedOn
+              ? 'All Zakat received has reached Markaz.'
+              : 'Zakat is still being held and has not all reached Markaz.',
+          style: pw.TextStyle(
+            fontSize: 9,
+            color: r.zakatFullyPassedOn ? PdfColors.grey700 : PdfColors.red800,
+          ),
+        ),
+
+        // ── MARKAZ ───────────────────────────────────────────────────────
+        pw.SizedBox(height: 20),
+        _pdfHeading('MARKAZ', bold),
+        pw.Text(
+          'Owed onward to the centre. Not part of the balance above.',
+          style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey700),
+        ),
+        pw.SizedBox(height: 6),
+        _pdfLine('Submitted this month', r.markaz),
 
         if (r.specialCauses.isNotEmpty) ...[
           pw.SizedBox(height: 20),

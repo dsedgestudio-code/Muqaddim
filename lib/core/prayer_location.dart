@@ -12,3 +12,11 @@
 /// exactly when BUILD_14's real location matters.
 const double defaultLatitude = 24.8607;
 const double defaultLongitude = 67.0011;
+
+/// The tz database name for those coordinates.
+///
+/// The adhan alarm schedules against this rather than the device's own zone,
+/// so a phone carried out of Pakistan still rings at the time the screen is
+/// showing. `pktOffset` in `prayer_schedule.dart` is the same fact as a fixed
+/// offset; this is the form `package:timezone` needs.
+const String prayerTimeZone = 'Asia/Karachi';

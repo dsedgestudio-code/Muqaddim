@@ -63,14 +63,14 @@ class UtilitiesScreen extends StatelessWidget {
                 subtitle: 'Today\'s five prayers and the countdown to the next',
                 leading: const IconMedallion(
                     icon: Icons.mosque_rounded, tone: MedallionTone.wash),
-                onTap: () => context.go('${Routes.utilities}/prayer'),
+                onTap: () => context.push('${Routes.utilities}/prayer'),
               ),
               AppCard(
                 title: 'Qibla',
                 subtitle: 'The direction of the Kaaba from where you are',
                 leading: const IconMedallion(
                     icon: Icons.explore_rounded, tone: MedallionTone.wash),
-                onTap: () => context.go('${Routes.utilities}/qibla'),
+                onTap: () => context.push('${Routes.utilities}/qibla'),
               ),
               AppCard(
                 title: 'Islamic Date',
@@ -78,7 +78,7 @@ class UtilitiesScreen extends StatelessWidget {
                 leading: const IconMedallion(
                     icon: Icons.calendar_month_rounded,
                     tone: MedallionTone.wash),
-                onTap: () => context.go('${Routes.utilities}/date'),
+                onTap: () => context.push('${Routes.utilities}/date'),
               ),
             ],
           ),

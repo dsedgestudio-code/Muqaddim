@@ -63,7 +63,7 @@ final pocketsGroupedByCircleProvider =
 
 typedef PocketsGroupedByCircleRef
     = AutoDisposeFutureProviderRef<Map<String, List<Pocket>>>;
-String _$bazmSummaryHash() => r'40aa707732c79fef49283fd257871bc22b3c69d1';
+String _$bazmSummaryHash() => r'259a5f240a3e0f259526f9b9d48271a21e4f9123';
 
 /// Headline numbers for the Bazm dashboard hero card and cockpit grid.
 ///

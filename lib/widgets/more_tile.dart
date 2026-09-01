@@ -77,7 +77,7 @@ class MoreAppSection extends ConsumerWidget {
             icon: Icons.mosque_outlined,
             label: 'Utilities',
             subtitle: 'Prayer times, Qibla, Islamic date.',
-            onTap: () => context.go(Routes.utilities),
+            onTap: () => context.push(Routes.utilities),
           ),
         MoreTile(
           icon: isDark ? Icons.dark_mode : Icons.light_mode_outlined,

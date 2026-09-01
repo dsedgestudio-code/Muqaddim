@@ -1,41 +1,54 @@
 import 'dart:async';
 
-import 'package:adhan/adhan.dart';
 import 'package:flutter/material.dart';
-import 'package:hive_flutter/hive_flutter.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hijri/hijri_calendar.dart';
 import 'package:intl/intl.dart';
 
 import '../../app/theme.dart';
-import '../../widgets/app_header.dart';
+import '../../core/adhan_alarm.dart';
+import '../../core/app_feedback.dart';
+import '../../core/islamic_calendar.dart';
 import '../../core/prayer_location.dart';
 import '../../core/prayer_schedule.dart';
+import '../../providers/adhan_settings_provider.dart';
+import '../../widgets/app_header.dart';
 import '../../widgets/geometric_pattern_overlay.dart';
 
-/// Today's five prayers, with a live countdown to the next.
+/// Today's five prayers, the countdown to the next, and the adhan switches.
+///
+/// ── THE SHAPE COMES FROM design_ref_11 ────────────────────────────────────
+///
+/// Dual date first (Hijri above Gregorian, because the Hijri one is why
+/// somebody opened this screen), then the five prayers as a row with the next
+/// one lit, then the countdown as the largest thing on the page. Rendered in
+/// this app's navy → ocean → cyan rather than the reference's green: the
+/// layout is borrowed, the identity is not.
 ///
 /// ⚠️ OFFLINE, ALWAYS (rule 14). `adhan` computes from coordinates and a date;
-/// nothing here touches the network, so this is identical in airplane mode.
+/// nothing here touches the network, so it is identical in airplane mode.
 ///
-/// The arithmetic lives in core/prayer_schedule.dart — in particular the
+/// The arithmetic lives in `core/prayer_schedule.dart` — in particular the
 /// rollover that makes "next" mean tomorrow's Fajr once Isha has passed, which
-/// is the case the naive version gets wrong precisely when someone needs it.
-class PrayerTimesScreen extends StatefulWidget {
+/// is the case a naive version gets wrong precisely when somebody needs it.
+///
+/// ⚠️ THE SWITCHES NOW DO SOMETHING. They used to write `adhan_<prayer>` into a
+/// Hive box that nothing read — no scheduler existed in the project — so the
+/// reminders were turned on and silence followed, with no error to explain it.
+/// They go through `AdhanSettings` now, which schedules a real OS alarm and
+/// keys every preference to the ACCOUNT rather than the device.
+class PrayerTimesScreen extends ConsumerStatefulWidget {
   const PrayerTimesScreen({super.key});
 
   @override
-  State<PrayerTimesScreen> createState() => _PrayerTimesScreenState();
+  ConsumerState<PrayerTimesScreen> createState() => _PrayerTimesScreenState();
 }
 
-class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
+class _PrayerTimesScreenState extends ConsumerState<PrayerTimesScreen> {
   /// Drives the countdown. One second is the smallest unit shown, so ticking
   /// faster would repaint for nothing.
   Timer? _tick;
   DateTime _now = DateTime.now();
-
-  /// Which prayers the user wants reminding of. Keyed by prayer name in the
-  /// `settings` box, so the choice survives a restart.
-  late final Box _settings = Hive.box('settings');
 
   @override
   void initState() {
@@ -54,278 +67,377 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
     super.dispose();
   }
 
-  bool _reminderOn(String prayer) =>
-      _settings.get('adhan_$prayer', defaultValue: false) as bool;
-
+  /// Turn one prayer's adhan on or off.
+  ///
+  /// ⚠️ PERMISSION IS ASKED HERE, ON THE FIRST SWITCH — not at launch. A
+  /// notification prompt before somebody has seen what it is for is the one
+  /// most often refused, and a refusal here is permanent-ish.
+  ///
+  /// A refusal is treated as a real answer and the switch does NOT turn on:
+  /// scheduling succeeds either way and simply never shows anything, so a
+  /// switch left on after a refusal is a switch that lies.
   Future<void> _setReminder(String prayer, bool on) async {
-    await _settings.put('adhan_$prayer', on);
-    if (mounted) setState(() {});
+    if (on) {
+      final granted = await AdhanAlarm.requestPermission();
+      if (!granted) {
+        if (mounted) {
+          AppFeedback.showError(
+            context,
+            message: AdhanAlarm.isSupported
+                ? 'Muqaddim needs permission to show notifications before it '
+                    'can call the adhan.'
+                : 'A browser cannot ring an alarm when the tab is closed. Open '
+                    'Muqaddim on your phone for the adhan.',
+          );
+        }
+        return;
+      }
+    }
+    await ref.read(adhanSettingsProvider.notifier).setPrayer(prayer, on);
   }
 
   @override
   Widget build(BuildContext context) {
-    final today = prayerTimesFor(defaultLatitude, defaultLongitude,
-        date: _now);
-    final tomorrow = prayerTimesFor(
-      defaultLatitude,
-      defaultLongitude,
-      date: _now.add(const Duration(days: 1)),
-    );
+    final today = prayerTimesFor(defaultLatitude, defaultLongitude, date: _now);
+    final tomorrow = prayerTimesFor(defaultLatitude, defaultLongitude,
+        date: _now.add(const Duration(days: 1)));
 
     final next = nextPrayerAfter(today, tomorrow, _now);
     final current = currentPrayer(today, _now);
     final slots = slotsOf(today);
-    final hijri = HijriCalendar.fromDate(_now);
+    final prefs = ref.watch(adhanSettingsProvider);
 
     return Scaffold(
-      appBar: const AppHeader(title: 'Prayer Times'),
+      backgroundColor: context.pageSurface,
+      appBar: const AppHeader(title: 'Prayer times'),
       body: ListView(
         padding: const EdgeInsets.only(bottom: spaceXL),
         children: [
-          _CountdownHero(
-            name: next.slot.name,
-            countdown: formatCountdown(next.until),
-            at: DateFormat.jm().format(atPrayerZone(next.slot.time)),
-            isTomorrow: next.isTomorrow,
-            hijri: '${hijri.hDay} ${hijri.getLongMonthName()} ${hijri.hYear} AH',
-            gregorian: DateFormat('EEEE, d MMMM y').format(_now),
-          ),
-
+          _Banner(now: _now, next: next),
           const SizedBox(height: spaceLarge),
-          SizedBox(
-            height: 96,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: spaceScreen),
-              itemCount: slots.length,
-              separatorBuilder: (_, __) => const SizedBox(width: spaceSmall),
-              itemBuilder: (_, i) => _PrayerChip(
-                slot: slots[i],
-                isCurrent: current?.prayer == slots[i].prayer,
-                isNext: !next.isTomorrow && next.slot.prayer == slots[i].prayer,
-              ),
-            ),
-          ),
 
-          const SizedBox(height: spaceLarge),
-          for (final slot in slots)
-            _PrayerRow(
-              slot: slot,
-              isCurrent: current?.prayer == slot.prayer,
-              hasPassed: slot.time.isBefore(_now),
-              reminderOn: _reminderOn(slot.name),
-              onReminderChanged: (on) => _setReminder(slot.name, on),
-            ),
-
-          const Padding(
-            padding: EdgeInsets.fromLTRB(
-                spaceScreen, spaceStandard, spaceScreen, 0),
-            child: Text(
-              // Honest about what the switch does today. It stores the choice;
-              // the alarm itself needs a local-notification scheduler, which is
-              // not among BUILD_00's approved packages.
-              'Reminders are saved on this device. Times are calculated for '
-              'Karachi using the Karachi method, Hanafi.',
-              style: AppTextStyles.labelSmall,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// The countdown, on navy with the pattern behind it.
-class _CountdownHero extends StatelessWidget {
-  final String name;
-  final String countdown;
-  final String at;
-  final bool isTomorrow;
-  final String hijri;
-  final String gregorian;
-
-  const _CountdownHero({
-    required this.name,
-    required this.countdown,
-    required this.at,
-    required this.isTomorrow,
-    required this.hijri,
-    required this.gregorian,
-  });
-
-  @override
-  Widget build(BuildContext context) => Container(
-        margin: const EdgeInsets.symmetric(horizontal: spaceScreen),
-        decoration: BoxDecoration(
-          color: colorNavy,
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: Stack(
-          children: [
-            Positioned.fill(
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(16),
-                child: const GeometricPatternOverlay(
-                  opacity: 0.22,
-                  variant: PatternVariant.hero,
-                ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(spaceLarge),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    isTomorrow ? 'Next: $name (tomorrow)' : 'Next: $name',
-                    style: AppTextStyles.labelLarge
-                        .copyWith(color: colorAccentLight),
+          // The five, as a row. The next one is lit — which is the only state
+          // worth spending colour on, and the reason this is a row rather than
+          // a list: at a glance it says where in the day you are.
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: spaceScreen),
+            child: Row(
+              children: [
+                for (final s in slots)
+                  Expanded(
+                    child: _PrayerPip(
+                      slot: s,
+                      isNext: s.prayer == next.slot.prayer && !next.isTomorrow,
+                      isCurrent: s.prayer == current?.prayer,
+                    ),
                   ),
-                  const SizedBox(height: spaceSmall),
-                  // Tabular figures would be ideal; without them the colon
-                  // still holds position because every field is padded to two
-                  // digits, so the text does not jitter each second.
-                  Text(countdown, style: AppTextStyles.displayLarge),
-                  const SizedBox(height: spaceMicro),
-                  Text('at $at',
-                      style: AppTextStyles.bodyMedium
-                          .copyWith(color: colorAccentLight)),
-                  const SizedBox(height: spaceStandard),
-                  Text(hijri,
-                      style: AppTextStyles.bodyLarge
-                          .copyWith(color: colorWhite)),
-                  Text(gregorian,
-                      style: AppTextStyles.labelSmall
-                          .copyWith(color: colorAccentLight)),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: spaceXL),
+          _SectionLabel(
+            label: 'Call the adhan',
+            trailing: prefs.anyOn ? '${prefs.count} of 5 on' : null,
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: spaceScreen),
+            child: Text(
+              AdhanAlarm.isSupported
+                  ? 'The adhan plays at the times above, even with Muqaddim '
+                      'closed. Your choices are yours alone — another person '
+                      'signing in on this phone has their own.'
+                  : 'A browser cannot ring an alarm once the tab is closed. '
+                      'These switches work on the phone app.',
+              style: AppTextStyles.labelSmall
+                  .copyWith(color: context.textSecondary),
+            ),
+          ),
+          const SizedBox(height: spaceSmall),
+
+          for (final s in slots)
+            _ReminderRow(
+              slot: s,
+              on: prefs.isOn(s.name),
+              enabled: AdhanAlarm.isSupported,
+              onChanged: (v) => _setReminder(s.name, v),
+            ),
+
+          if (AdhanAlarm.isSupported) ...[
+            const SizedBox(height: spaceLarge),
+            const _SectionLabel(label: 'Sound'),
+            // RadioGroup owns the selection — `RadioListTile.groupValue` and
+            // `onChanged` were deprecated after Flutter 3.32, and
+            // `role_assignment_screen` already moved to this shape.
+            RadioGroup<AdhanSound>(
+              groupValue: prefs.sound,
+              onChanged: (v) {
+                if (v != null) {
+                  ref.read(adhanSettingsProvider.notifier).setSound(v);
+                }
+              },
+              child: Column(
+                children: [
+                  for (final sound in AdhanSound.values)
+                    RadioListTile<AdhanSound>(
+                      value: sound,
+                      title: Text(sound.label,
+                          style: AppTextStyles.bodyLarge
+                              .copyWith(color: context.textPrimary)),
+                      contentPadding: const EdgeInsets.symmetric(
+                          horizontal: spaceScreen),
+                    ),
                 ],
               ),
             ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                  spaceScreen, spaceSmall, spaceScreen, 0),
+              child: OutlinedButton.icon(
+                // ⚠️ THIS BUTTON IS NOT A CONVENIENCE. The next prayer may be
+                // hours away, so without it the only way to learn whether the
+                // adhan works is to be surprised — or not — at Fajr. One tap
+                // turns "I hope this is on" into "I know it is".
+                onPressed: () => AdhanAlarm.preview(prefs.sound),
+                icon: const Icon(Icons.volume_up_rounded, size: 18),
+                label: const Text('Hear it now'),
+              ),
+            ),
           ],
-        ),
-      );
-}
 
-class _PrayerChip extends StatelessWidget {
-  final PrayerSlot slot;
-  final bool isCurrent;
-  final bool isNext;
-
-  const _PrayerChip({
-    required this.slot,
-    required this.isCurrent,
-    required this.isNext,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final highlight = isCurrent || isNext;
-
-    return Container(
-      width: 92,
-      padding: const EdgeInsets.symmetric(vertical: spaceMedium),
-      decoration: BoxDecoration(
-        color: highlight ? colorAccent : colorSurface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: highlight ? colorAccent : colorBorder),
-      ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(_iconFor(slot.prayer),
-              size: 20, color: highlight ? colorWhite : colorPrimary),
-          const SizedBox(height: spaceMicro),
-          Text(
-            slot.name,
-            style: AppTextStyles.labelSmall
-                .copyWith(color: highlight ? colorWhite : colorTextSecondary),
-          ),
-          Text(
-            DateFormat.jm().format(atPrayerZone(slot.time)),
-            style: AppTextStyles.bodyMedium
-                .copyWith(color: highlight ? colorWhite : colorNavy),
+          const SizedBox(height: spaceLarge),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: spaceScreen),
+            child: Text(
+              'Calculated for Karachi, Karachi method, Hanafi. Works with no '
+              'signal.',
+              style:
+                  AppTextStyles.labelSmall.copyWith(color: context.textMuted),
+            ),
           ),
         ],
       ),
     );
   }
-
-  /// Roughly where the sun is: dawn, high, afternoon, dusk, night.
-  static IconData _iconFor(Prayer p) => switch (p) {
-        Prayer.fajr => Icons.wb_twilight,
-        Prayer.dhuhr => Icons.wb_sunny_outlined,
-        Prayer.asr => Icons.wb_cloudy_outlined,
-        Prayer.maghrib => Icons.nights_stay_outlined,
-        Prayer.isha => Icons.dark_mode_outlined,
-        _ => Icons.access_time,
-      };
 }
 
-class _PrayerRow extends StatelessWidget {
-  final PrayerSlot slot;
-  final bool isCurrent;
-  final bool hasPassed;
-  final bool reminderOn;
-  final ValueChanged<bool> onReminderChanged;
+/// The header: both dates, then the countdown as the largest thing on it.
+class _Banner extends StatelessWidget {
+  final DateTime now;
+  final ({PrayerSlot slot, Duration until, bool isTomorrow}) next;
 
-  const _PrayerRow({
+  const _Banner({required this.now, required this.next});
+
+  @override
+  Widget build(BuildContext context) {
+    final hijri = HijriCalendar.fromDate(now);
+    final season = seasonOf(hijri);
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(
+          spaceScreen, spaceLarge, spaceScreen, spaceXL),
+      decoration: BoxDecoration(
+        gradient: context.headerGradient,
+        borderRadius: const BorderRadius.vertical(
+            bottom: Radius.circular(spaceXL)),
+        boxShadow: shadowFloat,
+      ),
+      child: Stack(
+        children: [
+          const Positioned.fill(
+            child: GeometricPatternOverlay(
+                opacity: 0.08, variant: PatternVariant.hero),
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              // Hijri first. It is the date somebody opens this screen for;
+              // the Gregorian one is the translation, not the other way round.
+              Text(
+                '${hijri.hDay} ${hijriMonthArabic[hijri.hMonth] ?? ''} '
+                '${hijri.hYear} AH',
+                textAlign: TextAlign.center,
+                style: AppTextStyles.headlineLarge.copyWith(color: colorWhite),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                DateFormat('EEEE, d MMMM y').format(now),
+                style: AppTextStyles.labelSmall
+                    .copyWith(color: colorWhite.withValues(alpha: 0.75)),
+              ),
+
+              if (season != IslamicSeason.none) ...[
+                const SizedBox(height: spaceMedium),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: spaceMedium, vertical: spaceMicro),
+                  decoration: BoxDecoration(
+                    color: colorWhite.withValues(alpha: 0.16),
+                    borderRadius: BorderRadius.circular(radiusPill),
+                  ),
+                  child: Text(season.greeting,
+                      style: AppTextStyles.labelSmall
+                          .copyWith(color: colorWhite)),
+                ),
+              ],
+
+              const SizedBox(height: spaceLarge),
+              Text(
+                next.isTomorrow
+                    ? 'Tomorrow — ${next.slot.name}'
+                    : 'Until ${next.slot.name}',
+                style: AppTextStyles.labelSmall
+                    .copyWith(color: colorWhite.withValues(alpha: 0.75)),
+              ),
+              const SizedBox(height: spaceMicro),
+              // The largest thing on the page, because it is the one figure
+              // that changes while you are looking at it.
+              Text(
+                formatCountdown(next.until),
+                style: AppTextStyles.numberLarge.copyWith(
+                  color: colorWhite,
+                  // Tabular, or every tick shifts the digits sideways.
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+              Text(
+                DateFormat.jm().format(atPrayerZone(next.slot.time)),
+                style: AppTextStyles.bodyLarge
+                    .copyWith(color: colorAccentLight),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// One prayer in the row. Lit when it is next.
+class _PrayerPip extends StatelessWidget {
+  final PrayerSlot slot;
+  final bool isNext;
+  final bool isCurrent;
+
+  const _PrayerPip({
     required this.slot,
+    required this.isNext,
     required this.isCurrent,
-    required this.hasPassed,
-    required this.reminderOn,
-    required this.onReminderChanged,
   });
 
   @override
   Widget build(BuildContext context) {
-    final onSurface = Theme.of(context).colorScheme.onSurface;
+    final accent = context.accent;
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(
-          horizontal: spaceScreen, vertical: spaceMicro),
-      child: Container(
-        padding: const EdgeInsets.symmetric(
-            horizontal: spaceStandard, vertical: spaceSmall),
-        decoration: BoxDecoration(
-          color: Theme.of(context).cardTheme.color,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: isCurrent ? colorAccent : Theme.of(context).dividerColor,
+    return Semantics(
+      label: '${slot.name} at '
+          '${DateFormat.jm().format(atPrayerZone(slot.time))}'
+          '${isNext ? ', next' : ''}${isCurrent ? ', now' : ''}',
+      child: ExcludeSemantics(
+        child: Container(
+          margin: const EdgeInsets.symmetric(horizontal: 3),
+          padding: const EdgeInsets.symmetric(vertical: spaceMedium),
+          decoration: BoxDecoration(
+            color: isNext
+                ? accent.withValues(alpha: context.isDark ? 0.22 : 0.12)
+                : context.cardSurface,
+            borderRadius: BorderRadius.circular(radiusSmall),
+            border: Border.all(
+              color: isNext ? accent : context.hairline,
+              width: isNext ? 1.4 : 1,
+            ),
           ),
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              child: Text(
+          child: Column(
+            children: [
+              Text(
                 slot.name,
-                style: AppTextStyles.bodyLarge.copyWith(
-                  color: isCurrent ? colorAccent : onSurface,
-                  // A prayer already prayed is dimmed rather than hidden — the
-                  // day's full shape is what the list is for.
-                  fontWeight: isCurrent ? FontWeight.w600 : null,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyles.labelSmall.copyWith(
+                  color: isNext ? accent : context.textSecondary,
+                  fontWeight: isNext ? FontWeight.w700 : FontWeight.w500,
                 ),
               ),
-            ),
-            Text(
-              DateFormat.jm().format(atPrayerZone(slot.time)),
-              style: AppTextStyles.labelLarge.copyWith(
-                color: hasPassed && !isCurrent ? colorTextSecondary : onSurface,
+              const SizedBox(height: 2),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  DateFormat.jm().format(atPrayerZone(slot.time)),
+                  style: AppTextStyles.labelSmall.copyWith(
+                    color: isNext ? context.textPrimary : context.textSecondary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
               ),
-            ),
-            const SizedBox(width: spaceSmall),
-            Switch(
-              value: reminderOn,
-              onChanged: onReminderChanged,
-              // Named for screen readers: five identical switches in a column
-              // are otherwise indistinguishable.
-              thumbIcon: WidgetStateProperty.resolveWith(
-                (s) => s.contains(WidgetState.selected)
-                    ? const Icon(Icons.notifications_active, size: 14)
-                    : const Icon(Icons.notifications_off_outlined, size: 14),
-              ),
-            ),
-          ],
+              if (isCurrent) ...[
+                const SizedBox(height: spaceMicro),
+                const DecoratedBox(
+                  decoration: BoxDecoration(
+                      color: colorSuccess, shape: BoxShape.circle),
+                  child: SizedBox(width: 5, height: 5),
+                ),
+              ],
+            ],
+          ),
         ),
       ),
     );
   }
+}
+
+/// One adhan switch.
+class _ReminderRow extends StatelessWidget {
+  final PrayerSlot slot;
+  final bool on;
+  final bool enabled;
+  final ValueChanged<bool> onChanged;
+
+  const _ReminderRow({
+    required this.slot,
+    required this.on,
+    required this.enabled,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SwitchListTile.adaptive(
+      value: on,
+      onChanged: enabled ? onChanged : null,
+      contentPadding: const EdgeInsets.symmetric(horizontal: spaceScreen),
+      title: Text(slot.name,
+          style: AppTextStyles.bodyLarge.copyWith(color: context.textPrimary)),
+      subtitle: Text(
+        DateFormat.jm().format(atPrayerZone(slot.time)),
+        style: AppTextStyles.labelSmall.copyWith(color: context.textSecondary),
+      ),
+    );
+  }
+}
+
+class _SectionLabel extends StatelessWidget {
+  final String label;
+  final String? trailing;
+
+  const _SectionLabel({required this.label, this.trailing});
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(
+            spaceScreen, spaceMedium, spaceScreen, spaceSmall),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(label,
+                  style: AppTextStyles.overline
+                      .copyWith(color: context.textSecondary)),
+            ),
+            if (trailing != null)
+              Text(trailing!,
+                  style: AppTextStyles.labelSmall
+                      .copyWith(color: context.accent)),
+          ],
+        ),
+      );
 }

@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/router.dart';
 import '../../app/theme.dart';
-import '../../widgets/app_header.dart';
 import '../../core/finance_report.dart';
 import '../../core/money.dart';
 import '../../providers/finance_provider.dart';
@@ -14,9 +13,7 @@ import '../../widgets/app_card.dart';
 import '../../widgets/more_tile.dart';
 import '../../widgets/month_chips.dart';
 import '../../widgets/primary_button.dart';
-import '../../widgets/section_header.dart';
-import '../../widgets/shimmer_list.dart';
-import '../shared/role_shell.dart';
+import '../shared/more_scaffold.dart';
 import 'finance_dashboard.dart';
 
 /// Finance's fifth surface: Zakat, Markaz, past reports, the opening balance,
@@ -31,32 +28,21 @@ class FinanceMoreScreen extends ConsumerStatefulWidget {
 class _FinanceMoreScreenState extends ConsumerState<FinanceMoreScreen> {
   bool _sharing = false;
 
+  /// Which closed month is being rebuilt, so only its own row shows a spinner.
+  (int, int)? _resending;
+
   @override
   Widget build(BuildContext context) {
-    final profile = watchProfile(ref);
-    if (profile == null) return const Scaffold(body: ShimmerList());
-
     final year = DateTime.now().year;
     final opening = ref.watch(openingBalanceForProvider(year)).valueOrNull;
     final closed = ref.watch(closedMonthsProvider).valueOrNull ?? const [];
     final zakat = ref.watch(zakatBalanceProvider(year)).valueOrNull;
 
-    return RoleShell(
-      profile: profile,
+    return MoreScaffold(
       currentIndex: 3,
       onTabSelected: (i) => financeTab(context, i),
-      appBar: const AppHeader(title: 'More'),
-      body: ListView(
-        // ⚠️ MUST clear the floating nav capsule. RoleShell sets
-        // ⚠️ MUST clear the floating nav capsule. RoleShell sets
-        // extendBody: true, so the capsule hovers OVER the last 76pt of this
-        // list — and Sign out is the final row. Padding only spaceXL left it
-        // permanently underneath the bar, for every role, which is why nobody
-        // could find it. The dashboards all got this right; the More screens
-        // did not.
-        padding: const EdgeInsets.only(bottom: navCapsuleHeight + spaceXL),
-        children: [
-          const SectionHeader(title: 'Ledgers'),
+      sections: [
+        MoreSection('Ledgers', [
           MoreTile(
             icon: Icons.volunteer_activism_outlined,
             label: 'Zakat',
@@ -66,35 +52,31 @@ class _FinanceMoreScreenState extends ConsumerState<FinanceMoreScreen> {
                     ? '${pkr(zakat.outstanding)} not yet sent to Markaz.'
                     : 'Settled — nothing outstanding.',
             alert: zakat?.hasOutstanding ?? false,
-            onTap: () => context.go('${Routes.finance}/zakat'),
+            onTap: () => context.push('${Routes.finance}/zakat'),
           ),
           MoreTile(
             icon: Icons.account_balance_outlined,
             label: 'Markaz',
             subtitle: 'Every submission ever made.',
-            onTap: () => context.go('${Routes.finance}/markaz'),
+            onTap: () => context.push('${Routes.finance}/markaz'),
           ),
 
           MoreTile(
             icon: Icons.savings_outlined,
             label: 'Budgets',
             subtitle: 'Ceiling, spent and remaining per circle and pocket.',
-            onTap: () => context.go('${Routes.finance}/budgets'),
+            onTap: () => context.push('${Routes.finance}/budgets'),
           ),
 
-          const SectionHeader(title: 'Setup'),
           MoreTile(
-            icon: Icons.savings_outlined,
-            label: 'Opening balance',
-            subtitle: opening == null
-                ? 'Not set for $year — the carry-forward starts from zero.'
-                : '${pkr(opening)} for $year.',
-            alert: opening == null,
-            onTap: () => _setOpening(year, opening),
+            icon: Icons.insights_outlined,
+            label: 'Charts',
+            subtitle: 'The year in and out, the running balance, and the '
+                'ceilings that broke.',
+            onTap: () => context.push('${Routes.finance}/charts'),
           ),
-
-          // ── Closed months ────────────────────────────────────────────
-          SectionHeader(title: 'Closed months  ·  ${closed.length}'),
+        ]),
+        MoreSection('Closed months  ·  ${closed.length}', [
           if (closed.isEmpty)
             const Padding(
               padding: EdgeInsets.symmetric(horizontal: spaceScreen),
@@ -111,36 +93,70 @@ class _FinanceMoreScreenState extends ConsumerState<FinanceMoreScreen> {
                 subtitle: 'Closed ${m.closedAt.day}/${m.closedAt.month}/'
                     '${m.closedAt.year}  ·  ${pkr(m.closingBalance)}',
                 leading: const Icon(Icons.lock_outline, color: colorTextSecondary),
-                trailing: const Icon(Icons.download_outlined,
-                    color: colorTextSecondary),
+                // ⚠️ THE ROW SAYS IT IS WORKING — SUGGESTIONS S6.2.
+                //
+                // Rebuilding a statement parses fonts and lays out a PDF: two
+                // to four seconds on the phones this runs on. The row went
+                // INERT while that happened (`onTap: null`) and showed nothing
+                // at all, so the only feedback was a share sheet appearing
+                // several seconds after a tap that had looked ignored — and
+                // the natural response to that is to tap again.
+                //
+                // Scoped to the row being rebuilt, not all of them: `_sharing`
+                // blocks every row, but only one is actually doing anything
+                // and greying the rest would suggest they had failed.
+                trailing: _resending == (m.year, m.month)
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.download_outlined,
+                        color: colorTextSecondary),
                 // Reports are regenerated on demand rather than stored — there
                 // is no Storage bucket, and the figures are frozen by the lock
                 // anyway, so a rebuild is identical to what was sent.
                 onTap: _sharing ? null : () => _resend(m.year, m.month),
               ),
-
-          const SectionHeader(title: 'Handover'),
+        ]),
+        MoreSection('Handover', [
           _HandoverCard(
             balance: ref.watch(carryForwardProvider).valueOrNull?.currentBalance,
             zakatOutstanding: zakat?.outstanding ?? 0,
             closedCount: closed.length,
           ),
-
+        ]),
+        MoreSection('Daily', [
           MoreTile(
             icon: Icons.search,
             label: 'Search',
             subtitle: 'Members, programmes and whatever else your role covers.',
-            onTap: () => context.go(Routes.search),
+            onTap: () => context.push(Routes.search),
           ),
-
-          const MoreAppSection(),
-        ],
-      ),
+        ]),
+      ],
+      admin: [
+        // Set once a year, and setting it wrong moves every carry-forward
+        // figure after it — which is exactly the shape of thing that should not
+        // sit one row away from something you tap every day.
+        MoreTile(
+          icon: Icons.savings_outlined,
+          label: 'Opening balance',
+          subtitle: opening == null
+              ? 'Not set for $year — the carry-forward starts from zero.'
+              : '${pkr(opening)} for $year.',
+          alert: opening == null,
+          onTap: () => _setOpening(year, opening),
+        ),
+      ],
     );
   }
 
   Future<void> _resend(int year, int month) async {
-    setState(() => _sharing = true);
+    setState(() {
+      _sharing = true;
+      _resending = (year, month);
+    });
     try {
       final data =
           await ref.read(monthlyReportDataProvider(year, month).future);
@@ -152,7 +168,12 @@ class _FinanceMoreScreenState extends ConsumerState<FinanceMoreScreen> {
         backgroundColor: colorRed,
       ));
     } finally {
-      if (mounted) setState(() => _sharing = false);
+      if (mounted) {
+        setState(() {
+          _sharing = false;
+          _resending = null;
+        });
+      }
     }
   }
 

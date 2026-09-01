@@ -48,11 +48,11 @@ class MemberEngagement {
     id:            json['id'] as String,
     entityType:    json['entity_type'] as String,
     entityId:      json['entity_id'] as String,
-    streak:        (json['streak'] as int?) ?? 0,
-    longestStreak: (json['longest_streak'] as int?) ?? 0,
+    streak:        (json['streak'] as num?)?.toInt() ?? 0,
+    longestStreak: (json['longest_streak'] as num?)?.toInt() ?? 0,
     lastAttended:  json['last_attended'] != null
                    ? DateTime.parse(json['last_attended'] as String) : null,
-    neckiPoints:   (json['necki_points'] as int?) ?? 0,
+    neckiPoints:   (json['necki_points'] as num?)?.toInt() ?? 0,
   );
 
   // No toJson: this table is written only by recalculate_engagement().

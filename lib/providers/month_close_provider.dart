@@ -1,6 +1,11 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../core/finance_report.dart';
+import '../core/storage.dart';
+import '../core/supabase_service.dart';
 import '../core/repositories/finance_repository.dart';
 import '../widgets/month_chips.dart';
 import 'auth_provider.dart';
@@ -56,16 +61,22 @@ Future<PreCloseReport> preCloseChecks(
     PreCloseChecksRef ref, int year, int month) async {
   final repo = ref.watch(financeRepositoryProvider);
   
-  // A count, not the rows — Finance cannot see unsubmitted pocket expenses and
-  // must not. `unsubmitted_pocket_count()` returns the number and nothing else.
-  final pendingCount = await repo.fetchUnsubmittedPocketCount(year, month);
+  // ⚠️ FOUR ROUND TRIPS, IN PARALLEL — and this provider is itself awaited by
+  // `financeAttention`, so every wait added here was a wait the Finance
+  // dashboard took before it could paint anything at all. Serially these were
+  // four; none of them reads a line above it.
+  //
+  // The count is a count, not the rows — Finance cannot see unsubmitted pocket
+  // expenses and must not. `unsubmitted_pocket_count()` returns the number and
+  // nothing else.
+  final (pendingCount, zakat, markaz, flagged) = await (
+    repo.fetchUnsubmittedPocketCount(year, month),
+    ref.watch(zakatBalanceProvider(year).future),
+    ref.watch(markazSubmissionsProvider.future),
+    repo.fetchFlaggedExpenses(year, month),
+  ).wait;
 
-  final zakat = await ref.watch(zakatBalanceProvider(year).future);
-  final markaz = await ref.watch(markazSubmissionsProvider.future);
-  final hasMarkaz =
-      markaz.any((m) => m.year == year && m.month == month);
-
-  final flagged = await repo.fetchFlaggedExpenses(year, month);
+  final hasMarkaz = markaz.any((m) => m.year == year && m.month == month);
   final flaggedCount = flagged.length;
 
   return PreCloseReport([
@@ -106,7 +117,7 @@ Future<PreCloseReport> preCloseChecks(
 
 /// Closed months, newest first.
 @riverpod
-Future<List<({int year, int month, double closingBalance, DateTime closedAt})>>
+Future<List<({int year, int month, double closingBalance, DateTime closedAt, String? reportPath, DateTime? seenAt})>>
     closedMonths(ClosedMonthsRef ref) async {
   final repo = ref.watch(financeRepositoryProvider);
   final data = await repo.fetchClosedMonths();
@@ -116,6 +127,10 @@ Future<List<({int year, int month, double closingBalance, DateTime closedAt})>>
         month: (r['month'] as num).toInt(),
         closingBalance: _num(r['closing_balance']),
         closedAt: DateTime.parse(r['closed_at'] as String),
+        reportPath: r['report_pdf_url'] as String?,
+        seenAt: r['seen_at'] == null
+            ? null
+            : DateTime.parse(r['seen_at'] as String),
       )).toList();
 }
 
@@ -138,33 +153,108 @@ Future<MonthlyReport> monthlyReportData(
   final orgNameStr = ref.watch(orgNameProvider);
   final repo = ref.watch(financeRepositoryProvider);
   
-  final data = await repo.fetchMonthlyReportData(year, month);
+  // The month's figures and the running Zakat obligation together — the
+  // statement needs both and they come from different places.
+  final (data, allTime) = await (
+    repo.fetchMonthlyReportData(year, month),
+    ref.watch(zakatBalanceAllTimeProvider.future),
+  ).wait;
 
-  return MonthlyReport(
+  return monthlyReportFromRpc(
+    data,
     areaName: orgNameStr,
     year: year,
     month: month,
-    monthName: MonthChips.nameOf(month),
     financeName: profile?.fullName ?? 'Finance',
-    openingBalance: _num(data['opening_balance']),
-    aanat: _num(data['aanat']),
-    aanatByCircle: (data['aanat_by_circle'] as Map<String, dynamic>?)
-            ?.map((k, v) => MapEntry(k, _num(v))) ??
-        {},
-    fund: _num(data['fund']),
-    zaatiRufaqa: _num(data['zaati_rufaqa']),
-    zaatiKarkunan: _num(data['zaati_karkunan']),
-    zakatReceived: _num(data['zakat_received']),
-    specialCauses: (data['special_causes'] as Map<String, dynamic>?)
-            ?.map((k, v) => MapEntry(k, _num(v))) ??
-        {},
-    expensesByCategory: (data['expenses_by_category'] as Map<String, dynamic>?)
-            ?.map((k, v) => MapEntry(k, _num(v))) ??
-        {},
-    zakatSubmitted: _num(data['zakat_submitted']),
-    markaz: _num(data['markaz']),
+    zakatReceivedAllTime: allTime.received,
+    zakatSubmittedAllTime: allTime.submitted,
   );
 }
+
+/// One breakdown, from the ARRAY the RPC actually returns.
+///
+/// `monthly_report_full` builds each breakdown with
+/// `json_agg(row_to_json(...))`, so it arrives as a LIST of rows —
+/// `[{"category": "Markaz", "total": 1200}]` — and never as an object keyed by
+/// name. [keyField] names the column holding the label, because the three
+/// breakdowns do not agree on it: `category`, `circle_name`, and plain `name`.
+Map<String, double> _breakdown(dynamic value, String keyField) {
+  if (value is! List) return const {};
+  final out = <String, double>{};
+  for (final row in value) {
+    if (row is! Map) continue;
+    final key = row[keyField] as String?;
+    if (key == null || key.isEmpty) continue;
+    // Two rows can share a label only if the GROUP BY changes; summing rather
+    // than overwriting means a duplicate would show up as a bigger number
+    // instead of silently discarding money.
+    out[key] = (out[key] ?? 0) + _num(row['total']);
+  }
+  return out;
+}
+
+/// Turn `monthly_report_full`'s JSON into the report.
+///
+/// ⚠️ SEPARATE FROM THE PROVIDER SO IT CAN BE TESTED. Every field below is a
+/// key that has to match a `json_build_object` argument in `99m` exactly, and
+/// this is the one place in the app where getting that wrong is a WRONG NUMBER
+/// on a financial record rather than a blank screen.
+///
+/// ── WHAT WAS WRONG, AND WHY IT WAS WORSE THAN THE CRASH ───────────────────
+///
+/// The statement screen died with
+/// `type 'List<dynamic>' is not a subtype of type 'Map<String, dynamic>?'`,
+/// because all three breakdowns were cast to a Map. That was the visible half.
+///
+/// The invisible half was five keys that did not exist:
+///
+///     Dart asked for      the RPC returns
+///     --------------      ---------------
+///     aanat               total_aanat
+///     fund                total_fund
+///     zaati_rufaqa        total_zaati_rufaqa
+///     zaati_karkunan      total_zaati_karkunan
+///     markaz              markaz_submitted
+///
+/// A missing key is null, and `_num(null)` is 0. So the moment the crash was
+/// fixed, the report would have printed **zero Aanat, zero Fund, zero Zaati
+/// and zero Markaz** — a clean, plausible, permanently wrong document handed
+/// to the Nazim as the month's record. The crash was the only thing stopping
+/// it, which is the entire argument for reading these keys off the function
+/// rather than from memory.
+MonthlyReport monthlyReportFromRpc(
+  Map<String, dynamic> data, {
+  required String areaName,
+  required int year,
+  required int month,
+  required String financeName,
+  // Cumulative, and deliberately NOT read off `data`: `monthly_report_full` is
+  // month-scoped, and the Zakat still owed to Markaz spans every year on
+  // record. Defaulted so the many tests that build a report for one month do
+  // not all have to supply them.
+  double zakatReceivedAllTime = 0,
+  double zakatSubmittedAllTime = 0,
+}) =>
+    MonthlyReport(
+      areaName: areaName,
+      year: year,
+      month: month,
+      monthName: MonthChips.nameOf(month),
+      financeName: financeName,
+      openingBalance: _num(data['opening_balance']),
+      aanat: _num(data['total_aanat']),
+      fund: _num(data['total_fund']),
+      zaatiRufaqa: _num(data['total_zaati_rufaqa']),
+      zaatiKarkunan: _num(data['total_zaati_karkunan']),
+      zakatReceived: _num(data['zakat_received']),
+      zakatSubmitted: _num(data['zakat_submitted']),
+      markaz: _num(data['markaz_submitted']),
+      aanatByCircle: _breakdown(data['aanat_by_circle'], 'circle_name'),
+      expensesByCategory: _breakdown(data['expenses_by_category'], 'category'),
+      specialCauses: _breakdown(data['special_causes'], 'name'),
+      zakatReceivedAllTime: zakatReceivedAllTime,
+      zakatSubmittedAllTime: zakatSubmittedAllTime,
+    );
 
 @riverpod
 class MonthCloseActions extends _$MonthCloseActions {
@@ -172,11 +262,73 @@ class MonthCloseActions extends _$MonthCloseActions {
   void build() {}
 
   /// Lock the month. Returns the closing balance the database computed.
+  /// Close the month AND file its statement with the Nazim. `106`.
+  ///
+  /// One action, because a statement for an open month can still change after
+  /// it has been read — the owner's decision, and the reason `month_closes`
+  /// carried `report_pdf_url` from the start.
+  ///
+  /// ⚠️ THE CLOSE IS NOT ROLLED BACK IF THE UPLOAD FAILS. The month is closed
+  /// the moment the RPC returns; the files are an artefact of that, not a
+  /// condition of it. Losing a network connection between the two must not
+  /// leave the books half-closed, so the upload is allowed to fail on its own
+  /// and the statement can be filed again afterwards — `attach_month_report`
+  /// is idempotent and the storage path is by period, so re-filing overwrites
+  /// rather than duplicating.
   Future<double> close(int year, int month) async {
     final repo = ref.read(financeRepositoryProvider);
     final balance = await repo.closeMonth(year, month);
     _refresh(year, month);
+
+    try {
+      await fileMonthlyStatement(year, month);
+    } catch (_) {
+      // Swallowed on purpose — see above. The screen shows the month as
+      // closed with its statement missing, and offers to file it again.
+    }
     return _num(balance);
+  }
+
+  /// Build the statement, upload both formats, and record them on the close.
+  ///
+  /// Separate from [close] so a failed upload can be retried without
+  /// reopening the month, and so the Nazim's screen can offer "file it again"
+  /// for months closed before `106` existed.
+  Future<void> fileMonthlyStatement(int year, int month) async {
+    final report = await ref.read(monthlyReportDataProvider(year, month).future);
+
+    // Bytes, never a `dart:io` file — the same rule every upload in this app
+    // follows, and the reason this works in a browser as well as on a phone.
+    final pdf = await uploadFinanceReport(
+      year: year,
+      month: month,
+      // `buildReportPdf` returns a `Uint8List` directly now — the old
+      // `fromList` wrapper copied the whole document for nothing.
+      bytes: await buildReportPdf(report),
+      isPdf: true,
+    );
+    final csv = await uploadFinanceReport(
+      year: year,
+      month: month,
+      bytes: Uint8List.fromList(
+          utf8.encode('\u{FEFF}${reportCsvText(report)}')),
+      isPdf: false,
+    );
+
+    await supabase.rpc('attach_month_report', params: {
+      'p_year': year,
+      'p_month': month,
+      'p_pdf': pdf,
+      'p_csv': csv,
+    });
+    _refresh(year, month);
+  }
+
+  /// The Nazim, having read it.
+  Future<void> acknowledge(int year, int month) async {
+    await supabase.rpc('acknowledge_month_close',
+        params: {'p_year': year, 'p_month': month});
+    _refresh(year, month);
   }
 
   /// Nazim only, and always audited.
@@ -204,12 +356,22 @@ class MonthCloseActions extends _$MonthCloseActions {
     ref.invalidate(carryForwardProvider);
   }
 
+  /// ⚠️ THE FIGURES, NOT JUST THE LOCK. BUILD_18 item 22.
+  ///
+  /// This used to refresh the close state, the checks, the carry-forward and
+  /// the health score — and nothing else. So closing a month drew a padlock
+  /// while every number around it kept its pre-close value, which is exactly
+  /// what "it just shows a lock" describes.
   void _refresh(int year, int month) {
     ref.invalidate(closedMonthsProvider);
     ref.invalidate(isMonthClosedProvider(year, month));
     ref.invalidate(preCloseChecksProvider(year, month));
     ref.invalidate(carryForwardProvider);
     ref.invalidate(financeHealthProvider);
+    ref.invalidate(monthlySummaryProvider);
+    ref.invalidate(yearFlowProvider);
+    ref.invalidate(yearToDateProvider);
+    ref.invalidate(monthlyReportDataProvider(year, month));
   }
 }
 

@@ -56,8 +56,20 @@ Future<BazmSummary> bazmSummary(BazmSummaryRef ref) async {
   return BazmSummary(
     totalPockets: (data['total_pockets'] as num?)?.toInt() ?? 0,
     totalMembers: (data['total_members'] as num?)?.toInt() ?? 0,
-    pendingExpenseCount: (data['pending_expense_count'] as num?)?.toInt() ?? 0,
-    pendingExpenseTotal: (data['pending_expense_total'] as num?)?.toDouble() ?? 0.0,
+    // ⚠️ `pending_count` / `pending_total`, NOT `pending_expense_*`.
+    //
+    // These two read the wrong keys. A key the function does not return is
+    // null, and null becomes 0 here — so the Bazm dashboard reported NO
+    // pocket expenses waiting for review, always, however many were queued.
+    // Reviewing them is the whole of rule 19 and the reason this role exists,
+    // and the one number that would have said so was silently zero.
+    //
+    // Found by calling `bazm_dashboard_summary` against the live project and
+    // reading its keys, not by reading the SQL — the same way the eight
+    // mismatches in `monthly_report_full` were found. Nazim, circle and pocket
+    // summaries were checked the same way and are correct.
+    pendingExpenseCount: (data['pending_count'] as num?)?.toInt() ?? 0,
+    pendingExpenseTotal: (data['pending_total'] as num?)?.toDouble() ?? 0.0,
   );
 }
 

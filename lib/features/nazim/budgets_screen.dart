@@ -299,9 +299,20 @@ class _ExtensionCard extends StatelessWidget {
                     style: AppTextStyles.labelLarge
                         .copyWith(color: context.textPrimary)),
                 const Spacer(),
+                // ⚠️ NOT `colorWarning` — audit A48 / SUGGESTIONS S7.2.
+                //
+                // `#F59E0B` measures **2.15:1** on white, failing both the
+                // 4.5:1 body-text threshold and the 3:1 large-text one. It is
+                // a fine fill and a fine icon; as TEXT it is the least legible
+                // thing on the row, and this is the figure the Nazim is being
+                // asked to approve — the amount by which somebody wants their
+                // ceiling raised.
+                //
+                // The warning is carried by the amber card this sits in and by
+                // the `+`, neither of which depends on the text colour.
                 Text('+${pkr(request.increase)}',
-                    style:
-                        AppTextStyles.labelLarge.copyWith(color: colorWarning)),
+                    style: AppTextStyles.labelLarge
+                        .copyWith(color: context.textPrimary)),
               ],
             ),
             const SizedBox(height: spaceMedium),

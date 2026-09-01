@@ -34,3 +34,15 @@ SupabaseClient supabaseClient(Ref ref) => Supabase.instance.client;
 /// does not grant anything. Every permission decision is made by RLS in
 /// PostgreSQL; the client only decides what to show.
 String? get currentUserId => supabase.auth.currentUser?.id;
+
+/// True when Postgres refused a write because the row already exists.
+///
+/// `23505` is `unique_violation`. Five screens already tested for it inline
+/// with a bare `.contains('23505')`; this is the same test with a name, put
+/// somewhere the write paths can share it.
+///
+/// It is not always a failure. Where a primary key means "one row per person
+/// per thing" — an RSVP, a join request — a clash is simply the sign that the
+/// person is doing it a second time, and the caller's job is to update rather
+/// than to apologise. See `WallActions.respond`.
+bool isDuplicateError(Object e) => e.toString().contains('23505');

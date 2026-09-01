@@ -1,6 +1,7 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../core/supabase_service.dart';
+import 'finance_provider.dart';
 
 part 'collection_provider.g.dart';
 
@@ -308,6 +309,22 @@ class CauseEntry {
       );
 }
 
+/// ⚠️ DELIBERATELY UNBOUNDED, and do not "fix" it with a `.limit()`.
+///
+/// This is the one ledger read in Finance with no period scope, so a sweep for
+/// unbounded selects will land on it. A limit would make it worse, not better:
+/// the same list feeds `_export` in `special_causes_tab`, and a CSV of a
+/// cause's donations that is quietly missing rows is a wrong financial record
+/// handed to somebody as a right one. Fifty donors shown instead of two
+/// hundred is a visible bug; fifty EXPORTED instead of two hundred is not.
+///
+/// The ceiling is PostgREST's 1000, which one cause reaches only with a
+/// thousand separate donations. When a drive gets that big the answer is a
+/// pager with the export moved server-side — not a cap bolted on here.
+///
+/// Nothing is totalled off this list: the cause's figure comes from
+/// `special_cause_totals_v`, so a truncation would shorten a list rather than
+/// silently understate money.
 @riverpod
 Future<List<CauseEntry>> causeEntries(
     CauseEntriesRef ref, String causeId) async {
@@ -471,17 +488,20 @@ class CollectionActions extends _$CollectionActions {
       'notes': notes,
     });
     ref.invalidate(fundForMonthProvider(year, month));
+    _refreshSummaries();
   }
 
   Future<void> updateFund(
       String id, int year, int month, Map<String, dynamic> patch) async {
     await supabase.from('fund_collection').update(patch).eq('id', id);
     ref.invalidate(fundForMonthProvider(year, month));
+    _refreshSummaries();
   }
 
   Future<void> deleteFund(String id, int year, int month) async {
     await supabase.from('fund_collection').delete().eq('id', id);
     ref.invalidate(fundForMonthProvider(year, month));
+    _refreshSummaries();
   }
 
   // ── Zaati Aanat ──────────────────────────────────────────────────────────
@@ -506,6 +526,7 @@ class CollectionActions extends _$CollectionActions {
     }, onConflict: 'member_id,month,year');
 
     ref.invalidate(zaatiForYearProvider(year));
+    _refreshSummaries();
   }
 
   // ── Special causes ───────────────────────────────────────────────────────
@@ -527,11 +548,13 @@ class CollectionActions extends _$CollectionActions {
       'notes': notes,
     });
     ref.invalidate(causeEntriesProvider(causeId));
+    _refreshSummaries();
   }
 
   Future<void> deleteCauseDonation(String id, String causeId) async {
     await supabase.from('special_cause_collections').delete().eq('id', id);
     ref.invalidate(causeEntriesProvider(causeId));
+    _refreshSummaries();
   }
 
   void _refreshPeople() {
@@ -539,5 +562,25 @@ class CollectionActions extends _$CollectionActions {
     ref.invalidate(allMuawineenProvider);
     ref.invalidate(financeMembersProvider);
     ref.invalidate(allFinanceMembersProvider);
+  }
+
+  /// ⚠️ MONEY IN CHANGES EVERY FIGURE ABOVE THE LIST IT LANDED IN.
+  ///
+  /// Every write here used to invalidate only its own period-scoped list, so
+  /// logging a donation updated the row and left the BALANCE, the
+  /// CARRY-FORWARD and the COLLECTION RATE showing the figure from before the
+  /// payment — on the one screen where a stale number is not a cosmetic problem.
+  ///
+  /// These all read `finance_monthly_summary` or an RPC over the same tables,
+  /// so any collection write moves all of them.
+  void _refreshSummaries() {
+    ref.invalidate(monthlySummaryProvider);
+    ref.invalidate(carryForwardProvider);
+    ref.invalidate(yearToDateProvider);
+    ref.invalidate(yearFlowProvider);
+    ref.invalidate(donationVelocityProvider);
+    ref.invalidate(aanatRateProvider);
+    ref.invalidate(financeHealthProvider);
+    ref.invalidate(specialCauseTotalsProvider);
   }
 }

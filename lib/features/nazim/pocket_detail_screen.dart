@@ -8,6 +8,7 @@ import '../../widgets/app_header.dart';
 import '../../widgets/icon_medallion.dart';
 import '../../models/pocket.dart';
 import '../../models/profile.dart';
+import '../../models/program.dart';
 import '../../providers/members_provider.dart';
 import '../../providers/nazim_provider.dart';
 import '../../providers/pockets_provider.dart';
@@ -20,6 +21,7 @@ import '../../widgets/budget_section.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/shimmer_list.dart';
 import '../../widgets/streak_badge.dart';
+import '../shared/program_period_screen.dart';
 import '../shared/rename_pocket.dart';
 
 /// One pocket, as the Nazim sees it — full visibility.
@@ -41,22 +43,34 @@ class PocketDetailScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // ⚠️ WAS TWO WHOLE LISTS CONCATENATED AND SCANNED FOR ONE PRIMARY KEY.
+    //
     // Retired pockets are filtered out of the main list, and this screen is
-    // where Restore lives — looking only there would make a retirement
-    // permanent. The Nazim's list links here for both.
-    final pocket = [
-      ...ref.watch(pocketsNotifierProvider).valueOrNull ?? const <Pocket>[],
-      ...ref.watch(archivedPocketsProvider).valueOrNull ?? const <Pocket>[],
-    ].where((p) => p.id == pocketId).firstOrNull;
+    // where Restore lives — so looking only there would make a retirement
+    // permanent. The old fix was to download the ARCHIVED list as well and
+    // search both. `pocketById` needs neither: it does not filter on
+    // `is_active`, so an active and a retired pocket resolve the same way,
+    // from one indexed row.
+    final pocket = ref.watch(pocketByIdProvider(pocketId)).valueOrNull;
 
     final membersAsync = ref.watch(myPocketMembersProvider(pocketId));
-    final programs =
-        ref.watch(pocketProgramsProvider(pocketId)).valueOrNull ?? const [];
 
+    // ⚠️ ONE YEAR, not every programme this pocket ever held.
+    //
+    // This read `pocketProgramsProvider` — the pocket's whole history, with a
+    // profiles join — and kept the current month out of it, throwing away
+    // everything else. `programs` is a ledger and PostgREST truncates it at
+    // 1000 rows in silence, so the discarded majority was not merely wasted:
+    // it was the mechanism by which this screen would eventually have started
+    // dropping real months without an error.
     final now = DateTime.now();
-    final thisMonth = programs
-        .where((p) => p.heldOn.month == now.month && p.heldOn.year == now.year)
-        .toList();
+    final programs = ref
+            .watch(programsInYearProvider(year: now.year, pocketId: pocketId))
+            .valueOrNull ??
+        const <Program>[];
+
+    final thisMonth =
+        programs.where((p) => p.heldOn.month == now.month).toList();
 
     // The In-Charge is a profile whose pocket_id points here.
     // One row, asked for as one row. This read `allProfiles` — every profile in
@@ -109,7 +123,7 @@ class PocketDetailScreen extends ConsumerWidget {
               SectionHeader(
                 title: 'Pocket In-Charge',
                 actionLabel: 'Assign',
-                onAction: () => context.go('${Routes.nazim}/members'),
+                onAction: () => context.push('${Routes.nazim}/members'),
               ),
               if (incharge == null)
                 const AppCard(
@@ -165,7 +179,19 @@ class PocketDetailScreen extends ConsumerWidget {
                     trailing: StreakBadge(streak: m.streak),
                   ),
 
-              SectionHeader(title: 'Programs this month  ·  ${thisMonth.length}'),
+              // "See all" opens the browser, which is the only way back to any
+              // month but this one. Without it this section was a dead end
+              // that had nonetheless paid to download every programme the
+              // pocket ever held.
+              SectionHeader(
+                title: 'Programs this month  ·  ${thisMonth.length}',
+                actionLabel: 'See all',
+                onAction: () => ProgramPeriodScreen.open(
+                  context,
+                  pocketId: pocketId,
+                  scopeName: pocket?.name ?? 'Pocket',
+                ),
+              ),
               if (thisMonth.isEmpty)
                 const EmptyState(
                   illustration: EmptyStateArt.programs,

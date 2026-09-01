@@ -8,12 +8,23 @@ import 'package:muqaddim/providers/member_provider.dart';
 /// no necki_points column in its return type, so the RPC cannot send one. This
 /// pins the client half: the parser reads four named fields and would have
 /// nowhere to put a points value even if one arrived.
+///
+/// ⚠️ THE FIXTURE BELOW USED TO SAY `position`, AND IT WAS WRONG.
+///
+/// The function returns `rank_position`. This test passed anyway, because the
+/// fixture was written from what the Dart expected rather than from what the
+/// database sends — so it agreed with the bug and pinned it in place. Every
+/// row on the member leaderboard ranked 0 while this test was green.
+///
+/// That is the argument for `rpc_shape_test.dart`, which reads the column
+/// names out of the SQL instead of restating them here. A hand-written fixture
+/// can only ever confirm that the parser does what its author believed.
 
 void main() {
   group('LeaderboardEntry.fromJson', () {
     test('parses a full row from the RPC', () {
       final e = LeaderboardEntry.fromJson({
-        'position': 2,
+        'rank_position': 2,
         'full_name': 'Bilal Ahmed',
         'streak': 9,
         'is_me': false,
@@ -29,7 +40,7 @@ void main() {
       // Not a hypothetical: widening the SQL function is a one-line change, and
       // this is the tripwire that keeps the value from reaching a widget.
       final e = LeaderboardEntry.fromJson({
-        'position': 1,
+        'rank_position': 1,
         'full_name': 'Ayesha',
         'streak': 20,
         'is_me': true,
@@ -49,7 +60,7 @@ void main() {
       // LEFT JOIN in the SQL means streak comes back null for someone who has
       // never been marked present. They must still appear, not vanish.
       final e = LeaderboardEntry.fromJson({
-        'position': 7,
+        'rank_position': 7,
         'full_name': 'New Member',
         'streak': null,
         'is_me': false,
@@ -61,7 +72,7 @@ void main() {
 
     test('a missing name degrades rather than throwing', () {
       final e = LeaderboardEntry.fromJson({
-        'position': 3,
+        'rank_position': 3,
         'full_name': null,
         'streak': 4,
         'is_me': false,

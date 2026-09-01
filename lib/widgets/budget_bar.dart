@@ -36,7 +36,21 @@ class BudgetBar extends StatelessWidget {
             ? colorWarning
             : colorSuccess;
 
-    return Material(
+    // One sentence instead of five fragments. Without this a screen reader
+    // read "Programmes", "Over", "PKR 8,000", "PKR 9,500", "PKR 1,500" as
+    // unrelated items and left the listener to assemble the meaning. The
+    // figures are still on screen for everyone else; this is the spoken form.
+    return Semantics(
+      container: true,
+      label: [
+        showScopeName ? status.scopeName : 'Budget',
+        status.isOver
+            ? 'over budget by ${pkr(status.remaining.abs())}'
+            : '${status.usedPct} percent used, '
+                '${pkr(status.remaining)} left',
+        'of ${pkr(status.budget)}',
+      ].join(', '),
+      child: Material(
       color: context.cardSurface,
       borderRadius: BorderRadius.circular(radiusCard),
       child: InkWell(
@@ -103,11 +117,14 @@ class BudgetBar extends StatelessWidget {
               ),
               const SizedBox(height: spaceMedium),
 
-              // The bar itself. Clamped to 1.0 so an overspend fills it rather
-              // than overflowing the widget; the red plus the "Over" pill are
-              // what carry the excess, and the exact figure is on the line
-              // below.
-              ClipRRect(
+              // ⚠️ THE BAR IS DECORATION TO A SCREEN READER, AND THAT IS FINE
+              // — the "Over"/"N%" pill above and the figures below already
+              // state the meaning in words, so colour is never carrying it
+              // alone. What was missing is that those parts were announced as
+              // four unrelated fragments. `ExcludeSemantics` drops the bar and
+              // the card is labelled as one sentence, further down.
+              ExcludeSemantics(
+                child: ClipRRect(
                 borderRadius: BorderRadius.circular(radiusPill),
                 child: TweenAnimationBuilder<double>(
                   tween: Tween(begin: 0, end: (status.usedPct / 100).clamp(0.0, 1.0)),
@@ -119,6 +136,7 @@ class BudgetBar extends StatelessWidget {
                     backgroundColor: context.insetSurface,
                     valueColor: AlwaysStoppedAnimation(colour),
                   ),
+                ),
                 ),
               ),
               const SizedBox(height: spaceMedium),
@@ -144,6 +162,7 @@ class BudgetBar extends StatelessWidget {
             ],
           ),
         ),
+      ),
       ),
     );
   }

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../app/router.dart';
 import '../../app/theme.dart';
 import '../../core/app_feedback.dart';
+import '../../providers/book_request_provider.dart';
 import '../../providers/library_provider.dart';
 import '../../widgets/app_card.dart';
 import '../../widgets/cockpit_grid.dart';
@@ -26,6 +27,8 @@ class LibraryDashboard extends ConsumerWidget {
 
     final summaryAsync = ref.watch(librarySummaryProvider);
     final overdue = ref.watch(overdueLoansProvider).valueOrNull ?? const [];
+    final pending =
+        ref.watch(pendingBookRequestsProvider).valueOrNull ?? const [];
 
     return RoleShell(
       profile: profile,
@@ -69,14 +72,14 @@ class LibraryDashboard extends ConsumerWidget {
                     icon: Icons.menu_book_rounded,
                     statusBadge: '${s.totalCopies} copies',
                     statusColor: colorPrimary,
-                    onTap: () => context.go('${Routes.library}/books'),
+                    onTap: () => context.push('${Routes.library}/books'),
                   ),
                   CockpitCardData(
                     label: 'Active Loans',
                     value: s.onLoan,
                     icon: Icons.swap_horiz_rounded,
                     statusBadge: 'Circulation',
-                    onTap: () => context.go('${Routes.library}/loans'),
+                    onTap: () => context.push('${Routes.library}/loans'),
                   ),
                   CockpitCardData(
                     label: 'Overdue Books',
@@ -86,13 +89,32 @@ class LibraryDashboard extends ConsumerWidget {
                     isAlert: s.hasOverdue,
                     statusBadge: s.hasOverdue ? 'Needs return' : 'All returned',
                     statusColor: s.hasOverdue ? colorRed : colorSuccess,
-                    onTap: () => context.go('${Routes.library}/loans'),
+                    onTap: () => context.push('${Routes.library}/loans'),
                   ),
                   CockpitCardData(
                     label: 'Available Stock',
                     value: s.available,
                     icon: Icons.inventory_2_rounded,
                     statusBadge: 'In Library',
+                    // BUILD_18 item 38 — this was the one card on the grid
+                    // with no tap target, so the figure the librarian is most
+                    // often asked about could be read and never broken down.
+                    onTap: () => context.push('${Routes.library}/stock'),
+                  ),
+                  // BUILD_18 items 13 and 42. People asking for books off the
+                  // shelf had nowhere to be seen, because they had no way to
+                  // ask in the first place.
+                  CockpitCardData(
+                    label: 'Requests',
+                    value: pending.length,
+                    icon: Icons.pan_tool_alt_rounded,
+                    isAlert: pending.isNotEmpty,
+                    accentColor: pending.isNotEmpty ? colorWarning : null,
+                    statusBadge:
+                        pending.isEmpty ? 'None waiting' : 'Needs an answer',
+                    statusColor:
+                        pending.isEmpty ? colorSuccess : colorWarning,
+                    onTap: () => context.push('${Routes.library}/requests'),
                   ),
                 ],
               ),
@@ -103,7 +125,7 @@ class LibraryDashboard extends ConsumerWidget {
                   title: 'Overdue Returns  ·  ${overdue.length}',
                   isAlert: true,
                   actionLabel: 'See all',
-                  onAction: () => context.go('${Routes.library}/loans'),
+                  onAction: () => context.push('${Routes.library}/loans'),
                 ),
                 for (final l in overdue.take(4))
                   AppCard(
@@ -112,7 +134,7 @@ class LibraryDashboard extends ConsumerWidget {
                     isAlert: true,
                     accentStripeColor: colorRed,
                     leading: const Icon(Icons.schedule_rounded, color: colorRed, size: 20),
-                    onTap: () => context.go('${Routes.library}/loans'),
+                    onTap: () => context.push('${Routes.library}/loans'),
                   ),
               ],
             ],

@@ -114,7 +114,7 @@ class _NazimProgramsScreenState extends ConsumerState<NazimProgramsScreen> {
                     ),
                     trailingText: '${p.attendance}',
                     onTap: () =>
-                        context.go('${Routes.nazim}/attendance/${p.id}'),
+                        context.push('${Routes.nazim}/attendance/${p.id}'),
                   );
                 },
               );

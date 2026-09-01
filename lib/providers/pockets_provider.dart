@@ -66,13 +66,16 @@ class PocketsNotifier extends _$PocketsNotifier {
       'name': name,
       'description': description,
     });
-    ref.invalidateSelf();
+    _refresh();
   }
 
   /// Nazim or Bazm In-Charge may edit a pocket.
   Future<void> updatePocket(String id, Map<String, dynamic> patch) async {
     await supabase.from('pockets').update(patch).eq('id', id);
-    ref.invalidateSelf();
+    // ⚠️ `pocketById` AND `pocketsForCircle` TOO. This used to invalidate only
+    // itself, so a renamed pocket kept its old name on the detail screen and in
+    // its circle's list until the app restarted.
+    _refresh(id);
   }
 
   /// Retire a pocket, or bring one back. Nazim only.
@@ -91,8 +94,19 @@ class PocketsNotifier extends _$PocketsNotifier {
       'p_pocket_id': id,
       'p_active': active,
     });
+    // ⚠️ `pocketById` MATTERS MOST HERE. The doc below says a retired pocket
+    // must still resolve because THE DETAIL SCREEN IS WHERE RESTORE LIVES —
+    // and that was the one provider this method did not refresh, so restoring
+    // left the screen still saying "retired".
+    _refresh(id);
+  }
+
+  /// Every provider that reads a pocket.
+  void _refresh([String? id]) {
     ref.invalidateSelf();
     ref.invalidate(archivedPocketsProvider);
+    ref.invalidate(pocketsForCircleProvider);
+    if (id != null) ref.invalidate(pocketByIdProvider(id));
   }
 }
 
@@ -114,4 +128,35 @@ Future<List<Pocket>> archivedPockets(ArchivedPocketsRef ref) async {
 @riverpod
 Future<List<Pocket>> pocketsForCircle(PocketsForCircleRef ref, String circleId) {
   return ref.read(pocketsNotifierProvider.notifier).forCircle(circleId);
+}
+
+/// One pocket, asked for as one pocket.
+///
+/// ⚠️ THREE SCREENS DOWNLOADED EVERY POCKET IN THE ORGANISATION TO FIND ONE.
+///
+/// `myPocket`, the Nazim's pocket detail and the Bazm's all did the same
+/// thing: read the whole list — the Nazim's read the archived list on top of
+/// it — and then `.where((p) => p.id == pocketId).firstOrNull` in Dart. The id
+/// is the primary key. This is the query that was always available.
+///
+/// `circles_provider` has carried `circleById` in exactly this shape all
+/// along; pockets simply never got the equivalent, so every caller improvised
+/// the same scan.
+///
+/// ⚠️ READS `pockets_view`, NOT `pockets`. The view carries `member_count` and
+/// `circle_name`, which the table has no columns for — reading the table
+/// directly gives a pocket whose member count is always zero.
+///
+/// No `is_active` filter, deliberately. A retired pocket must still resolve:
+/// the Nazim's detail screen is where Restore lives, and filtering here would
+/// make retirement permanent by making the screen unreachable.
+@riverpod
+Future<Pocket?> pocketById(PocketByIdRef ref, String? pocketId) async {
+  if (pocketId == null) return null;
+  final data = await supabase
+      .from('pockets_view')
+      .select('*')
+      .eq('id', pocketId)
+      .maybeSingle();
+  return data == null ? null : Pocket.fromJson(data);
 }

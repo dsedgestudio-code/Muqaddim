@@ -1,19 +1,48 @@
 import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_qiblah/flutter_qiblah.dart';
 import 'package:geolocator/geolocator.dart';
 
 import '../../app/theme.dart';
-import '../../widgets/app_header.dart';
 import '../../core/app_feedback.dart';
+import '../../core/qibla_guidance.dart';
+import '../../widgets/app_header.dart';
 import '../../widgets/geometric_pattern_overlay.dart';
 import '../../widgets/primary_button.dart';
 
-/// The direction of the Kaaba from wherever the phone is.
+/// Which way to face.
 ///
-/// Features precision circular compass dial, glowing Kaaba alignment indicator,
-/// distance card, and haptic snap when aligned with Makkah.
+/// ── WHY THIS SCREEN SAID "NO COMPASS" ON A PHONE THAT HAS ONE ─────────────
+///
+/// ⚠️ IT ASKED PERMISSION OF A PRE-CHECK AND BELIEVED THE ANSWER.
+///
+///     final hasSensor = await FlutterQiblah.androidDeviceSensorSupport() ?? false;
+///     if (!hasSensor) return _QiblaReadiness.noSensor;
+///
+/// Three things wrong with those two lines:
+///
+///  1. It is an **Android-only** call. On iOS it returns null, `?? false` turns
+///     that into "no compass", and Qibla was therefore dead on every iPhone.
+///  2. `?? false` treats **"I don't know" as "no"**. The honest reading of null
+///     is "ask something that can actually answer".
+///  3. It gates the feature BEFORE the compass stream is ever opened, so one
+///     false negative kills a compass that works. And that check changed shape
+///     between `flutter_qiblah` 2.1 and 3.2 — the upgrade that was forced to
+///     make Android build at all and was never run on a device.
+///
+/// So the pre-check is now a HINT, not a gate. The stream is opened either way,
+/// and the only thing that can declare a device compass-less is the stream
+/// itself failing to produce a reading. A phone that works now works; a phone
+/// that genuinely cannot gets an honest answer instead of a guess.
+///
+/// ── WHAT IT SHOWS INSTEAD OF DEGREES ──────────────────────────────────────
+///
+/// The owner's call, and the right one: **"267°" is a number, not a direction.**
+/// Nobody turns their body by consulting a bearing. So the screen says
+/// **turn left** or **turn right**, and when you get there it says **you are
+/// facing the Qibla** — the two things a person actually wants from it.
 class QiblaScreen extends StatefulWidget {
   const QiblaScreen({super.key});
 
@@ -22,14 +51,7 @@ class QiblaScreen extends StatefulWidget {
 }
 
 class _QiblaScreenState extends State<QiblaScreen> {
-  // The timeout is the third guard described on _check: even a platform call
-  // that hangs cannot leave this screen spinning indefinitely.
-  late Future<_QiblaReadiness> _readiness = _checkGuarded();
-
-  Future<_QiblaReadiness> _checkGuarded() => _check().timeout(
-        const Duration(seconds: 3),
-        onTimeout: () => _QiblaReadiness.unsupported,
-      );
+  late Future<_QiblaReadiness> _readiness = _check();
 
   @override
   void dispose() {
@@ -37,34 +59,16 @@ class _QiblaScreenState extends State<QiblaScreen> {
     super.dispose();
   }
 
-  /// ⚠️ THIS FUTURE MUST ALWAYS COMPLETE. That is the whole point of it.
+  /// What stands between this device and a live reading.
   ///
-  /// The screen showed a spinner forever in Chrome, and the reason was not a
-  /// slow sensor — it was that `flutter_qiblah` has no web implementation, so
-  /// `androidDeviceSensorSupport()` never resolved. `FutureBuilder` renders its
-  /// loading branch until it has data, and a Future that never completes and
-  /// never throws leaves it spinning for as long as the screen is open.
-  ///
-  /// Three guards, because a hanging platform channel can happen for reasons
-  /// other than the one we know about:
-  ///
-  /// 1. **Web short-circuits before touching the plugin.** A compass needs a
-  ///    magnetometer; a browser tab does not have one. Say so immediately
-  ///    rather than asking the platform a question it cannot answer.
-  /// 2. **A timeout.** Any call that has not answered in three seconds is not
-  ///    going to. Better a clear "unavailable" than an indefinite spinner.
-  /// 3. **A catch.** An exception used to be indistinguishable from loading,
-  ///    because `snapshot.hasData` is false in both cases.
+  /// Only reports what it can actually prove. A missing sensor is NOT decided
+  /// here any more — see the note at the top of the file.
   Future<_QiblaReadiness> _check() async {
     // A browser has no magnetometer, and the plugin has no web implementation
     // to say so with — asking it just hangs.
-    if (kIsWeb) return _QiblaReadiness.unsupported;
+    if (kIsWeb) return _QiblaReadiness.noBrowser;
 
     try {
-      final hasSensor =
-          await FlutterQiblah.androidDeviceSensorSupport() ?? false;
-      if (!hasSensor) return _QiblaReadiness.noSensor;
-
       final status = await FlutterQiblah.checkLocationStatus();
       if (!status.enabled) return _QiblaReadiness.locationOff;
       if (status.status == LocationPermission.denied) {
@@ -75,28 +79,30 @@ class _QiblaScreenState extends State<QiblaScreen> {
       }
       return _QiblaReadiness.ready;
     } catch (_) {
-      return _QiblaReadiness.unsupported;
+      // The plugin threw rather than answered. That is not the same as a device
+      // saying no, so it still gets to try the stream.
+      return _QiblaReadiness.ready;
     }
   }
 
   Future<void> _requestPermission() async {
     await FlutterQiblah.requestPermissions();
     if (!mounted) return;
-    setState(() => _readiness = _checkGuarded());
+    setState(() => _readiness = _check());
   }
+
+  void _retry() => setState(() => _readiness = _check());
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      // Left-aligned like every other header. A single centred title on one
-      // utility screen was the only one in the app, and the inconsistency read
-      // as an accident rather than emphasis.
-      appBar: const AppHeader(title: 'Al-Qibla Direction'),
+      backgroundColor: context.pageSurface,
+      appBar: const AppHeader(title: 'Qibla'),
       body: Stack(
         children: [
           const Positioned.fill(
             child: GeometricPatternOverlay(
-              opacity: 0.12,
+              opacity: 0.06,
               variant: PatternVariant.geo,
               color: colorAccent,
             ),
@@ -112,33 +118,30 @@ class _QiblaScreenState extends State<QiblaScreen> {
                 _QiblaReadiness.needsPermission => _Blocked(
                     icon: Icons.location_searching_rounded,
                     title: 'Location permission needed',
-                    body: 'Qibla direction is computed mathematically on your device using your coordinates. Your location is never uploaded.',
+                    body: 'The direction is worked out on this phone from your '
+                        'coordinates. Your location is never uploaded.',
                     action: 'Allow location',
                     onAction: _requestPermission,
                   ),
                 _QiblaReadiness.deniedForever => const _Blocked(
                     icon: Icons.location_disabled_rounded,
-                    title: 'Location is disabled',
-                    body: 'Please enable location permissions for Muqaddim in device settings to calculate Qibla.',
+                    title: 'Location permission is turned off',
+                    body: 'Muqaddim needs location permission to work out which '
+                        'way Makkah is. You can grant it in Settings, under '
+                        'Apps → Muqaddim → Permissions.',
                   ),
                 _QiblaReadiness.locationOff => _Blocked(
                     icon: Icons.location_off_rounded,
                     title: 'Location is switched off',
-                    body: 'Please turn on GPS/Location on your device to continue.',
+                    body: 'Turn location on and try again.',
                     action: 'Try again',
-                    onAction: () => setState(() => _readiness = _checkGuarded()),
+                    onAction: _retry,
                   ),
-                _QiblaReadiness.noSensor => const _Blocked(
-                    icon: Icons.explore_off_rounded,
-                    title: 'Compass sensor not available',
-                    body: 'This device does not have a built-in magnetometer. Daily prayer times and Islamic date remain fully functional.',
-                  ),
-                _QiblaReadiness.unsupported => const _Blocked(
-                    icon: Icons.explore_off_rounded,
+                _QiblaReadiness.noBrowser => const _Blocked(
+                    icon: Icons.phone_android_rounded,
                     title: 'Qibla needs the phone app',
                     body: 'A live compass needs a magnetometer, which a browser '
-                        'cannot reach. Open Muqaddim on your phone for Qibla '
-                        'direction — prayer times and the Islamic date work '
+                        'cannot reach. Prayer times and the Islamic date work '
                         'here as normal.',
                   ),
               };
@@ -155,13 +158,12 @@ enum _QiblaReadiness {
   needsPermission,
   deniedForever,
   locationOff,
-  noSensor,
 
-  /// The platform cannot answer at all — a browser tab, or a plugin call that
-  /// hung or threw. Distinct from noSensor, which is a real device saying no.
-  unsupported,
+  /// A browser tab. The one platform that can be ruled out without trying.
+  noBrowser,
 }
 
+/// The live compass.
 class _Compass extends StatefulWidget {
   const _Compass();
 
@@ -180,252 +182,351 @@ class _CompassState extends State<_Compass> {
         if (snap.connectionState == ConnectionState.waiting) {
           return const Center(child: CircularProgressIndicator());
         }
-        if (!snap.hasData) {
+
+        // ⚠️ THIS IS THE ONLY PLACE THAT MAY DECLARE A DEVICE COMPASS-LESS.
+        // The stream was opened, and it produced nothing. That is a real
+        // answer, unlike the pre-check this screen used to trust.
+        if (snap.hasError || !snap.hasData) {
           return const _Blocked(
             icon: Icons.explore_off_rounded,
-            title: 'Waiting for sensor reading',
-            body: 'Move the phone in a figure-8 motion away from metal objects to calibrate.',
+            title: 'This phone has no compass',
+            body: 'Muqaddim asked the phone for a compass reading and it has '
+                'none to give — the magnetometer this needs is one some '
+                'handsets are built without.\n\n'
+                'Nothing else is affected: prayer times, the Islamic date and '
+                'the rest of the app work exactly as before.',
           );
         }
 
         final d = snap.data!;
-        final isAligned = (d.qiblah).abs() < 3.5 || (360 - d.qiblah).abs() < 3.5;
 
-        // Trigger subtle haptic click once when aligned with Makkah
+        // ⚠️ NORMALISED TO -180..180 BEFORE ANY DECISION IS MADE ON IT.
+        //
+        // `qiblah` is how far the phone is off, and it arrives in 0..360 — so
+        // being 2° off to the left reads as 358, which is neither "close to
+        // zero" nor "turn a little". Wrapping it first is what makes both the
+        // aligned test and the direction of the turn correct at the seam.
+        //
+        // Positive means Makkah is CLOCKWISE from where the phone points, so
+        // the person turns right.
+        final turn = shortestTurn(d.qiblah);
+        final isAligned = isFacingQibla(d.qiblah);
+
         if (isAligned && !_wasAligned) {
           _wasAligned = true;
           AppFeedback.successHaptic();
-        } else if (!isAligned) {
+        } else if (!isAligned && _wasAligned) {
           _wasAligned = false;
         }
 
-        return Center(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: spaceScreen),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                // Direction Badge
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                  decoration: BoxDecoration(
-                    color: isAligned ? colorSuccess.withValues(alpha: 0.15) : colorSkyLight.withValues(alpha: 0.5),
-                    borderRadius: BorderRadius.circular(radiusPill),
-                    border: Border.all(
-                      color: isAligned ? colorSuccess : colorBorder,
-                      width: 1.2,
+        return LayoutBuilder(
+          builder: (context, box) {
+            // The dial takes what it can and stops — on a tall phone it should
+            // not grow into the guidance below it, and on a short one it has to
+            // give way first.
+            final dial = math.min(box.maxWidth - spaceScreen * 2,
+                math.max(200.0, box.maxHeight * 0.46));
+
+            return SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(
+                  spaceScreen, spaceLarge, spaceScreen, spaceXL),
+              child: Column(
+                children: [
+                  SizedBox(
+                    width: dial,
+                    height: dial,
+                    child: _Dial(
+                      // The whole rose turns under a fixed marker, which is how
+                      // a real compass reads: the world moves, the needle does
+                      // not.
+                      heading: -d.direction,
+                      qiblahFromNorth: d.offset,
+                      isAligned: isAligned,
                     ),
                   ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.mosque_rounded,
-                        size: 18,
-                        color: isAligned ? colorSuccess : colorNavy,
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        '${d.offset.round()}° from North  ·  Makkah',
-                        style: TextStyle(
-                          fontFamily: 'Inter',
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                          color: isAligned ? colorSuccess : colorNavy,
-                        ),
-                      ),
-                    ],
+                  const SizedBox(height: spaceXL),
+                  _Guidance(turn: turn, isAligned: isAligned),
+                  const SizedBox(height: spaceLarge),
+                  Text(
+                    'Hold the phone flat. If it wanders, move it in a figure of '
+                    'eight, away from metal.',
+                    textAlign: TextAlign.center,
+                    style: AppTextStyles.labelSmall
+                        .copyWith(color: context.textSecondary),
                   ),
-                ),
-
-                const SizedBox(height: spaceXL),
-
-                // Compass Disc
-                RepaintBoundary(
-                  child: _CompassDisc(
-                    qiblah: d.qiblah,
-                    isAligned: isAligned,
-                  ),
-                ),
-
-                const SizedBox(height: spaceXL),
-
-                // Alignment Status Card
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-                  decoration: BoxDecoration(
-                    color: colorWhite,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                      color: isAligned ? colorSuccess.withValues(alpha: 0.4) : colorBorder,
-                      width: 1.2,
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: (isAligned ? colorSuccess : colorNavy).withValues(alpha: 0.06),
-                        blurRadius: 14,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(
-                        isAligned ? Icons.check_circle_rounded : Icons.screen_rotation_rounded,
-                        color: isAligned ? colorSuccess : colorPrimary,
-                        size: 24,
-                      ),
-                      const SizedBox(width: spaceMedium),
-                      Expanded(
-                        child: Text(
-                          isAligned
-                              ? 'Facing Kaaba precisely. Ready for Salah.'
-                              : 'Rotate until the cyan needle points straight up.',
-                          style: TextStyle(
-                            fontFamily: 'Inter',
-                            fontSize: 13,
-                            fontWeight: isAligned ? FontWeight.w600 : FontWeight.w400,
-                            color: isAligned ? colorSuccess : colorTextPrimary,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
+                ],
+              ),
+            );
+          },
         );
       },
     );
   }
+
 }
 
-class _CompassDisc extends StatelessWidget {
-  final double qiblah;
+/// Turn left, turn right, or you are there.
+///
+/// ⚠️ NO DEGREE READOUT, DELIBERATELY. The owner's instruction, and it is the
+/// better design: a bearing is a number to be converted, while "turn right" is
+/// an instruction to be followed. The only figure worth showing is the one that
+/// says you have arrived, and that is a sentence rather than a figure.
+class _Guidance extends StatelessWidget {
+  final double turn;
   final bool isAligned;
 
-  const _CompassDisc({
-    required this.qiblah,
+  const _Guidance({required this.turn, required this.isAligned});
+
+  @override
+  Widget build(BuildContext context) {
+    if (isAligned) {
+      return Semantics(
+        liveRegion: true,
+        child: Column(
+          children: [
+            Container(
+              padding: const EdgeInsets.symmetric(
+                  horizontal: spaceLarge, vertical: spaceMedium),
+              decoration: BoxDecoration(
+                color: colorSuccess.withValues(alpha: 0.14),
+                borderRadius: BorderRadius.circular(radiusPill),
+                border: Border.all(color: colorSuccess.withValues(alpha: 0.45)),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.check_circle_rounded,
+                      color: colorSuccess, size: 22),
+                  const SizedBox(width: spaceSmall),
+                  Text(
+                    'You are facing the Qibla',
+                    style: AppTextStyles.headlineMedium
+                        .copyWith(color: colorSuccess),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: spaceSmall),
+            Text(
+              'Makkah is straight ahead.',
+              style: AppTextStyles.bodyMedium
+                  .copyWith(color: context.textSecondary),
+            ),
+          ],
+        ),
+      );
+    }
+
+    final right = turn > 0;
+    // How far, in words. A person turning their body does not need a figure,
+    // but they do need to know whether this is a shuffle or a half-circle.
+    final magnitude = qiblaGuidance(turn)?.magnitude ?? 'a little';
+
+    return Semantics(
+      liveRegion: true,
+      label: 'Turn ${right ? 'right' : 'left'}, $magnitude',
+      child: ExcludeSemantics(
+        child: Column(
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  right
+                      ? Icons.turn_right_rounded
+                      : Icons.turn_left_rounded,
+                  size: 34,
+                  color: context.accent,
+                ),
+                const SizedBox(width: spaceSmall),
+                Text(
+                  right ? 'Turn right' : 'Turn left',
+                  style: AppTextStyles.displayMedium
+                      .copyWith(color: context.textPrimary),
+                ),
+              ],
+            ),
+            const SizedBox(height: spaceMicro),
+            Text(
+              magnitude,
+              style: AppTextStyles.bodyLarge
+                  .copyWith(color: context.textSecondary),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The rose, the cardinal letters and the Kaaba marker.
+class _Dial extends StatelessWidget {
+  /// Rotation of the rose, in degrees.
+  final double heading;
+
+  /// Where Makkah sits, in degrees clockwise from true north.
+  final double qiblahFromNorth;
+
+  final bool isAligned;
+
+  const _Dial({
+    required this.heading,
+    required this.qiblahFromNorth,
     required this.isAligned,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: 260,
-      height: 260,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        boxShadow: [
-          BoxShadow(
-            color: (isAligned ? colorAccent : colorNavy).withValues(alpha: 0.18),
-            blurRadius: 24,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          Container(
-            decoration: const BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: RadialGradient(
-                colors: [colorNavyMid, colorNavy],
-                stops: [0.1, 1.0],
-              ),
+    final ring = isAligned ? colorSuccess : context.accent;
+
+    return Stack(
+      alignment: Alignment.center,
+      children: [
+        // The rose. Turns with the phone; everything drawn on it — the ticks,
+        // the letters, the Kaaba — turns with it, which is what makes the
+        // marker meaningful rather than decorative.
+        AnimatedRotation(
+          turns: heading / 360,
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOut,
+          child: CustomPaint(
+            painter: _RosePainter(
+              tick: context.hairline,
+              cardinal: context.textSecondary,
+              ring: ring,
+              qiblahFromNorth: qiblahFromNorth,
+              marker: ring,
+              isDark: context.isDark,
             ),
+            child: const SizedBox.expand(),
           ),
-          CustomPaint(size: const Size.square(260), painter: _TicksPainter()),
-          Transform.rotate(
-            angle: qiblah * math.pi / 180,
-            child: CustomPaint(
-              size: const Size.square(260),
-              painter: _NeedlePainter(isAligned: isAligned),
-            ),
+        ),
+
+        // The fixed index at the top — where "ahead" is. It does not rotate,
+        // because the phone is what it represents.
+        Align(
+          alignment: Alignment.topCenter,
+          child: Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Icon(Icons.arrow_drop_down_rounded, size: 34, color: ring),
           ),
-        ],
-      ),
+        ),
+
+        // The centre. Reads as the still point the rose turns around.
+        Container(
+          width: 74,
+          height: 74,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: context.cardSurface,
+            border: Border.all(color: ring.withValues(alpha: 0.5), width: 1.5),
+            boxShadow: shadowCard,
+          ),
+          child: Icon(
+            Icons.mosque_rounded,
+            size: 34,
+            color: isAligned ? colorSuccess : context.textSecondary,
+          ),
+        ),
+      ],
     );
   }
 }
 
-class _TicksPainter extends CustomPainter {
+class _RosePainter extends CustomPainter {
+  final Color tick;
+  final Color cardinal;
+  final Color ring;
+  final Color marker;
+  final double qiblahFromNorth;
+  final bool isDark;
+
+  const _RosePainter({
+    required this.tick,
+    required this.cardinal,
+    required this.ring,
+    required this.marker,
+    required this.qiblahFromNorth,
+    required this.isDark,
+  });
+
   @override
   void paint(Canvas canvas, Size size) {
-    final centre = size.center(Offset.zero);
-    final radius = size.width / 2;
-    final tick = Paint()
-      ..color = colorWhite.withValues(alpha: 0.35)
-      ..strokeWidth = 1;
+    final c = size.center(Offset.zero);
+    final r = size.width / 2;
 
-    for (var deg = 0; deg < 360; deg += 30) {
-      final isCardinal = deg % 90 == 0;
+    canvas.drawCircle(
+      c,
+      r - 1,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.5
+        ..color = ring.withValues(alpha: 0.35),
+    );
+
+    // Ticks every 6°, longer every 30°. Fine enough to read as an instrument,
+    // coarse enough not to moiré on a 320dp screen.
+    for (var deg = 0; deg < 360; deg += 6) {
+      final major = deg % 30 == 0;
       final a = (deg - 90) * math.pi / 180;
-      final outer = radius - 8;
-      final inner = outer - (isCardinal ? 16 : 8);
+      final outer = r - 6;
+      final inner = outer - (major ? 14 : 7);
       canvas.drawLine(
-        centre + Offset(math.cos(a) * inner, math.sin(a) * inner),
-        centre + Offset(math.cos(a) * outer, math.sin(a) * outer),
-        tick,
+        c + Offset(math.cos(a) * inner, math.sin(a) * inner),
+        c + Offset(math.cos(a) * outer, math.sin(a) * outer),
+        Paint()
+          ..strokeWidth = major ? 2 : 1
+          ..color = major ? cardinal.withValues(alpha: 0.55) : tick,
       );
     }
 
-    const cardinals = {0: 'N', 90: 'E', 180: 'S', 270: 'W'};
-    for (final entry in cardinals.entries) {
-      final a = (entry.key - 90) * math.pi / 180;
+    for (final (deg, letter) in const [
+      (0, 'N'),
+      (90, 'E'),
+      (180, 'S'),
+      (270, 'W'),
+    ]) {
+      final a = (deg - 90) * math.pi / 180;
+      final at = c + Offset(math.cos(a), math.sin(a)) * (r - 38);
       final tp = TextPainter(
         text: TextSpan(
-          text: entry.value,
-          style: const TextStyle(
-            color: colorWhite,
-            fontFamily: 'Inter',
-            fontSize: 12,
+          text: letter,
+          style: AppTextStyles.labelSmall.copyWith(
+            color: deg == 0 ? ring : cardinal,
             fontWeight: FontWeight.w700,
           ),
         ),
         textDirection: TextDirection.ltr,
       )..layout();
-
-      final at = centre +
-          Offset(math.cos(a), math.sin(a)) * (radius - 38) -
-          Offset(tp.width / 2, tp.height / 2);
-      tp.paint(canvas, at);
+      tp.paint(canvas, at - Offset(tp.width / 2, tp.height / 2));
     }
+
+    // The Kaaba marker, at Makkah's true bearing. This is the whole point of
+    // the rose turning: the marker sits where Makkah actually is, so bringing
+    // it under the fixed index at the top means facing it.
+    final qa = (qiblahFromNorth - 90) * math.pi / 180;
+    final tip = c + Offset(math.cos(qa), math.sin(qa)) * (r - 6);
+    final base = c + Offset(math.cos(qa), math.sin(qa)) * (r - 30);
+    final across = Offset(-math.sin(qa), math.cos(qa)) * 9;
+
+    canvas.drawPath(
+      Path()
+        ..moveTo(tip.dx, tip.dy)
+        ..lineTo(base.dx + across.dx, base.dy + across.dy)
+        ..lineTo(base.dx - across.dx, base.dy - across.dy)
+        ..close(),
+      Paint()..color = marker,
+    );
   }
 
   @override
-  bool shouldRepaint(_TicksPainter oldDelegate) => false;
+  bool shouldRepaint(_RosePainter old) =>
+      old.qiblahFromNorth != qiblahFromNorth ||
+      old.ring != ring ||
+      old.isDark != isDark;
 }
 
-class _NeedlePainter extends CustomPainter {
-  final bool isAligned;
-  const _NeedlePainter({required this.isAligned});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final centre = size.center(Offset.zero);
-    final radius = size.width / 2;
-
-    final needle = Path()
-      ..moveTo(centre.dx, centre.dy - (radius - 32))
-      ..lineTo(centre.dx - 12, centre.dy + 12)
-      ..lineTo(centre.dx, centre.dy - 4)
-      ..lineTo(centre.dx + 12, centre.dy + 12)
-      ..close();
-
-    final paint = Paint()
-      ..color = isAligned ? colorAccent : colorAccentLight;
-
-    canvas.drawPath(needle, paint);
-    canvas.drawCircle(centre, 7, Paint()..color = colorWhite);
-  }
-
-  @override
-  bool shouldRepaint(_NeedlePainter oldDelegate) => oldDelegate.isAligned != isAligned;
-}
-
+/// Why the compass is not showing, and what to do about it.
 class _Blocked extends StatelessWidget {
   final IconData icon;
   final String title;
@@ -442,34 +543,47 @@ class _Blocked extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) => Center(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: spaceScreen),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(icon, size: 56, color: colorTextSecondary),
-              const SizedBox(height: spaceStandard),
-              Text(
-                title,
-                style: AppTextStyles.headlineMedium.copyWith(color: colorNavy),
-                textAlign: TextAlign.center,
+  Widget build(BuildContext context) {
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(spaceScreen),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 88,
+              height: 88,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: context.insetSurface,
+                border: Border.all(color: context.hairline),
               ),
-              const SizedBox(height: spaceSmall),
-              Text(
-                body,
-                textAlign: TextAlign.center,
-                style: AppTextStyles.bodyMedium,
+              child: Icon(icon, size: 40, color: context.textSecondary),
+            ),
+            const SizedBox(height: spaceLarge),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: AppTextStyles.headlineLarge
+                  .copyWith(color: context.textPrimary),
+            ),
+            const SizedBox(height: spaceSmall),
+            Text(
+              body,
+              textAlign: TextAlign.center,
+              style: AppTextStyles.bodyMedium
+                  .copyWith(color: context.textSecondary),
+            ),
+            if (action != null && onAction != null) ...[
+              const SizedBox(height: spaceLarge),
+              SizedBox(
+                width: 240,
+                child: PrimaryButton(label: action!, onPressed: onAction),
               ),
-              if (action != null && onAction != null) ...[
-                const SizedBox(height: spaceLarge),
-                SizedBox(
-                  width: 240,
-                  child: PrimaryButton(label: action!, onPressed: onAction),
-                ),
-              ],
             ],
-          ),
+          ],
         ),
-      );
+      ),
+    );
+  }
 }

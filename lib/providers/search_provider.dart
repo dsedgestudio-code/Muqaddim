@@ -23,8 +23,19 @@ class SearchNotifier extends _$SearchNotifier {
 }
 
 /// Members matching the query, by name or phone.
+/// ⚠️ GATED BY ROLE, LIKE THE TWO BELOW. BUILD_18 item 28.
+///
+/// This and [filteredPrograms] were the only two of the four search providers
+/// with no role check at all, while `filteredBooks` and `filteredDonations`
+/// two functions down have always had one. RLS still decides which ROWS come
+/// back — a Circle In-Charge sees their circle because `om_select_*` says so —
+/// but an ordinary member has no reason to be handed a directory of the
+/// organisation, and the gate belongs beside the two that already exist.
 @riverpod
 List<OrgMember> filteredMembers(FilteredMembersRef ref) {
+  final profile = ref.watch(currentProfileProvider).valueOrNull;
+  if (profile == null || !profile.canSearchPeople) return const [];
+
   final query = SearchQuery(ref.watch(searchNotifierProvider));
   final members =
       ref.watch(membersNotifierProvider).valueOrNull ?? const <OrgMember>[];
@@ -37,6 +48,9 @@ List<OrgMember> filteredMembers(FilteredMembersRef ref) {
 /// Programs matching the query, by name or the person who logged it.
 @riverpod
 List<Program> filteredPrograms(FilteredProgramsRef ref) {
+  final profile = ref.watch(currentProfileProvider).valueOrNull;
+  if (profile == null || !profile.canSearchPeople) return const [];
+
   final query = SearchQuery(ref.watch(searchNotifierProvider));
   final programs =
       ref.watch(programsNotifierProvider).valueOrNull ?? const <Program>[];

@@ -1,6 +1,7 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../core/repositories/zakat_repository.dart';
+import 'finance_provider.dart';
 
 part 'zakat_provider.g.dart';
 
@@ -88,6 +89,21 @@ Future<ZakatBalance> zakatBalance(ZakatBalanceRef ref, int year) async {
   );
 }
 
+/// Zakat received and sent on since the branch started keeping records.
+///
+/// The statement's "still to send" line is this, not the year's — an obligation
+/// does not reset in January. See [ZakatRepository.fetchZakatTotalsAllTime] for
+/// why it is paged.
+@riverpod
+Future<ZakatBalance> zakatBalanceAllTime(ZakatBalanceAllTimeRef ref) async {
+  final repo = ref.watch(zakatRepositoryProvider);
+  final totals = await repo.fetchZakatTotalsAllTime();
+  return ZakatBalance(
+    received: totals.received,
+    submitted: totals.submitted,
+  );
+}
+
 // ═══════════════════════════════════════════════════════════════════════════
 // Markaz
 // ═══════════════════════════════════════════════════════════════════════════
@@ -152,7 +168,7 @@ class ZakatActions extends _$ZakatActions {
       notes: notes,
     );
     final on = date ?? DateTime.now();
-    ref.invalidate(zakatForYearProvider(on.year));
+    _refresh(on.year);
   }
 
   Future<void> updateZakat({
@@ -162,13 +178,13 @@ class ZakatActions extends _$ZakatActions {
   }) async {
     final repo = ref.read(zakatRepositoryProvider);
     await repo.updateZakat(id, patch);
-    ref.invalidate(zakatForYearProvider(year));
+    _refresh(year);
   }
 
   Future<void> deleteZakat(String id, int year) async {
     final repo = ref.read(zakatRepositoryProvider);
     await repo.deleteZakat(id);
-    ref.invalidate(zakatForYearProvider(year));
+    _refresh(year);
   }
 
   Future<void> logMarkaz({
@@ -193,5 +209,23 @@ class ZakatActions extends _$ZakatActions {
     final repo = ref.read(zakatRepositoryProvider);
     await repo.deleteMarkaz(id);
     ref.invalidate(markazSubmissionsProvider);
+  }
+
+  /// ⚠️ THE BALANCE, NOT JUST THE LIST.
+  ///
+  /// All three Zakat writes used to invalidate `zakatForYear` alone, so a
+  /// receipt appeared in the list while the OUTSTANDING card above it kept the
+  /// figure from before the payment. This file's own header calls treating
+  /// Zakat as anything but a debt "the mistake the whole screen exists to
+  /// prevent" — and that card was the one thing not refreshed.
+  ///
+  /// The finance summaries are invalidated too: Zakat is inside
+  /// `finance_monthly_summary` and the carry-forward, so a receipt moves the
+  /// headline balance as well.
+  void _refresh(int year) {
+    ref.invalidate(zakatForYearProvider(year));
+    ref.invalidate(zakatBalanceProvider(year));
+    ref.invalidate(monthlySummaryProvider);
+    ref.invalidate(carryForwardProvider);
   }
 }

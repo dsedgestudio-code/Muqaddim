@@ -6,6 +6,7 @@ import '../../core/money.dart';
 import '../../models/expense.dart';
 import '../../providers/collection_provider.dart' show isClosedMonthError;
 import '../../providers/expense_admin_provider.dart';
+import '../../providers/month_close_provider.dart';
 import '../../widgets/month_chips.dart';
 import '../../widgets/primary_button.dart';
 
@@ -176,6 +177,19 @@ class _ExpenseFormSheetState extends ConsumerState<ExpenseFormSheet> {
     super.dispose();
   }
 
+  /// Months of THIS year that are closed, so the picker can refuse them.
+  ///
+  /// Scoped to `widget.year` because the picker only offers months — the year
+  /// is fixed by the screen that opened this sheet. An empty set while the
+  /// query is in flight leaves every month selectable for a moment, which is
+  /// the safe direction: the database still refuses the write, so the worst
+  /// case is the old behaviour rather than a month wrongly greyed out.
+  Set<int> get _closedMonths => {
+        for (final m
+            in ref.watch(closedMonthsProvider).valueOrNull ?? const [])
+          if (m.year == widget.year) m.month,
+      };
+
   @override
   Widget build(BuildContext context) {
     final categories =
@@ -269,18 +283,73 @@ class _ExpenseFormSheetState extends ConsumerState<ExpenseFormSheet> {
                 onChanged: (v) => setState(() => _category = v),
                 validator: (v) => v == null ? 'Pick a category' : null,
               ),
+
+              // ⚠️ SAY WHERE THE MONEY IS ABOUT TO GO. `105` redirects a
+              // Markaz-category expense into `markaz_submissions` at the
+              // database, because a payment to the centre has its own table,
+              // its own line on the statement and its own pre-close check —
+              // and because a row in BOTH tables is money subtracted twice
+              // from the carry-forward.
+              //
+              // The redirect is right, but it means this row will not appear
+              // in the expense list afterwards. Unexplained, that reads as a
+              // save that failed.
+              if (_isMarkaz(_category))
+                const Padding(
+                  padding: EdgeInsets.only(top: spaceSmall),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(Icons.info_outline_rounded,
+                          size: 16, color: colorPrimary),
+                      SizedBox(width: spaceSmall),
+                      Expanded(
+                        child: Text(
+                          'This is recorded as a Markaz submission, not a '
+                          'general expense — it appears under Markaz and on '
+                          'the statement\'s Markaz line.',
+                          style: AppTextStyles.labelSmall,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               const SizedBox(height: spaceStandard),
 
               Row(
                 children: [
                   Expanded(
+                    // ⚠️ A CLOSED MONTH IS NOT SELECTABLE — SUGGESTIONS S4.1.
+                    //
+                    // This listed all twelve regardless. Picking a closed one
+                    // filled the whole form, tapped Save, and got "That month
+                    // is closed. Ask the Nazim to reopen it." from
+                    // `guard_closed_month` — after the typing. It is the same
+                    // dead-affordance pattern already removed from the expense
+                    // list's swipe-to-delete and the Aanat long-press: an
+                    // option the database is certain to refuse should not be
+                    // offered.
                     child: DropdownButtonFormField<int>(
                       initialValue: _month,
                       decoration: const InputDecoration(labelText: 'Month'),
                       items: [
                         for (var m = 1; m <= 12; m++)
                           DropdownMenuItem(
-                              value: m, child: Text(MonthChips.nameOf(m))),
+                            value: m,
+                            // Disabled rather than hidden: a month vanishing
+                            // from the list looks like a bug, while a greyed
+                            // "December — closed" explains itself and tells
+                            // the reader what to ask the Nazim for.
+                            enabled: !_closedMonths.contains(m),
+                            child: Text(
+                              _closedMonths.contains(m)
+                                  ? '${MonthChips.nameOf(m)} — closed'
+                                  : MonthChips.nameOf(m),
+                              style: _closedMonths.contains(m)
+                                  ? TextStyle(color: context.textMuted)
+                                  : null,
+                            ),
+                          ),
                       ],
                       onChanged: (v) => setState(() {
                         _month = v ?? _month;
@@ -338,12 +407,22 @@ class _ExpenseFormSheetState extends ConsumerState<ExpenseFormSheet> {
               const SizedBox(height: spaceSmall),
 
               // ── Split ──────────────────────────────────────────────────
+              //
+              // ⚠️ NOT AVAILABLE FOR MARKAZ. `105` redirects that category
+              // into `markaz_submissions`, which has no split lines and no
+              // room for them — a payment to the centre is one payment, not
+              // a spend divided across categories. Left enabled, the split
+              // rows would be silently dropped on save.
               SwitchListTile(
-                value: _split,
+                value: _split && !_isMarkaz(_category),
                 contentPadding: EdgeInsets.zero,
                 title: const Text('Split across categories'),
-                subtitle: const Text('The parts must add up to the amount.'),
-                onChanged: (v) => setState(() {
+                subtitle: Text(_isMarkaz(_category)
+                    ? 'A Markaz submission is a single payment.'
+                    : 'The parts must add up to the amount.'),
+                onChanged: _isMarkaz(_category)
+                    ? null
+                    : (v) => setState(() {
                   _split = v;
                   _splitError = null;
                   if (v && _splits.isEmpty) {
@@ -587,3 +666,12 @@ class _SplitTally extends StatelessWidget {
     );
   }
 }
+
+/// True for the category `105` redirects into `markaz_submissions`.
+///
+/// Matches the SQL trigger's predicate exactly — case-folded and trimmed —
+/// because `expenses.category` is free text and the two must agree about what
+/// counts as Markaz. If they ever disagree, the form promises one destination
+/// and the database picks another.
+bool _isMarkaz(String? category) =>
+    (category ?? '').trim().toLowerCase() == 'markaz';

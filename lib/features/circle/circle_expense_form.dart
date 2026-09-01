@@ -160,7 +160,7 @@ class _CircleExpenseFormState extends ConsumerState<CircleExpenseForm> {
                         'Finance sees this straight away. You can still edit or '
                         'delete it until they review it.',
                         style:
-                            AppTextStyles.bodyMedium.copyWith(color: colorNavy),
+                            AppTextStyles.bodyMedium.copyWith(color: context.textPrimary),
                       ),
                     ),
                   ],

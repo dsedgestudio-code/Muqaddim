@@ -118,7 +118,7 @@ class Expense {
           '',
       circleId: json['circle_id'] as String?,
       pocketId: json['pocket_id'] as String?,
-      amount: (json['amount'] as num).toDouble(),
+      amount: (json['amount'] as num?)?.toDouble() ?? 0,
       description: json['description'] as String,
       category: json['category'] as String?,
       expenseDate: date,
@@ -184,7 +184,7 @@ class ExpenseSplit {
         id: json['id'] as String,
         expenseId: json['expense_id'] as String,
         category: json['category'] as String,
-        amount: (json['amount'] as num).toDouble(),
+        amount: (json['amount'] as num?)?.toDouble() ?? 0,
         description: json['description'] as String?,
       );
 }

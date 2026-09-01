@@ -87,8 +87,20 @@ class UnreadNotifications extends _$UnreadNotifications {
         .toList();
   }
 
+  /// Which user the live channel is currently bound to.
+  ///
+  /// ⚠️ THE CHANNEL MUST SURVIVE A REBUILD. Its callback calls
+  /// `invalidateSelf()`, which re-runs `build()`, which used to call
+  /// `_subscribe` again unconditionally — so **every arriving notification tore
+  /// the socket down and built a new one**, and anything that arrived during
+  /// the gap was lost. The channel only needs replacing when the PERSON
+  /// changes, which is what this tracks.
+  String? _subscribedFor;
+
   void _subscribe(String userId) {
+    if (_channel != null && _subscribedFor == userId) return;
     _unsubscribe();
+    _subscribedFor = userId;
 
     _channel = supabase
         .channel('notifications:$userId')
@@ -111,6 +123,7 @@ class UnreadNotifications extends _$UnreadNotifications {
   void _unsubscribe() {
     final c = _channel;
     _channel = null;
+    _subscribedFor = null;
     if (c != null) supabase.removeChannel(c);
   }
 

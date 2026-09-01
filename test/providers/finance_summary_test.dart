@@ -41,30 +41,47 @@ void main() {
         zaatiAanat: 5400,
         zakatReceived: 72000,
       );
-      expect(s.totalInflow, 104600);
+      // ⚠️ ZAKAT IS NOT ONE OF THEM. This expected 104600 — the three
+      // collection buckets PLUS 72000 of Zakat that belongs to Markaz.
+      expect(s.totalInflow, 32600);
       expect(s.totalOutflow, 0);
     });
 
-    test('outflow includes Markaz and Zakat sent on', () {
+    test('outflow is expenses alone — Markaz and Zakat are ring-fenced', () {
+      // ⚠️ REVERSED, DELIBERATELY. This asserted 125500, counting both the
+      // Zakat sent on and the Markaz submission as the branch spending. Neither
+      // is: Zakat was never the branch's money, and Markaz is owed onward
+      // rather than spent. Both are reported on their own statement sections.
       final s = _summary(expenses: 45500, zakatSubmitted: 72000, markaz: 8000);
-      expect(s.totalOutflow, 125500);
+      expect(s.totalOutflow, 45500);
       expect(s.totalInflow, 0);
     });
 
-    test('Zakat in and out land on opposite sides', () {
-      // Zakat passes through: received then submitted to Markaz. If both
-      // counted as inflow the balance would double-count charity money the
-      // branch never gets to keep.
+    test('Zakat touches neither side of the balance', () {
+      // It used to land on both sides and cancel out — which was right ONLY in
+      // a month where the money arrived and left. Held across a month boundary,
+      // the branch looked richer by exactly the amount it was holding for
+      // somebody else.
       final s = _summary(zakatReceived: 72000, zakatSubmitted: 72000);
-      expect(s.totalInflow, 72000);
-      expect(s.totalOutflow, 72000);
+      expect(s.totalInflow, 0);
+      expect(s.totalOutflow, 0);
       expect(s.netBalance, 0);
       expect(s.isPositive, isTrue);
     });
 
+    test('Zakat held over a month boundary does not move the balance', () {
+      // The case the cancelling-out never covered: received in one month, sent
+      // on in the next.
+      final received = _summary(aanat: 20000, zakatReceived: 72000);
+      final sentOn = _summary(aanat: 20000, zakatSubmitted: 72000);
+      expect(received.netBalance, 20000);
+      expect(sentOn.netBalance, 20000);
+    });
+
     test('net balance is inflow minus outflow', () {
+      // Markaz no longer reduces it, so 20000 collected less 5000 spent.
       final s = _summary(aanat: 20000, expenses: 5000, markaz: 3000);
-      expect(s.netBalance, 12000);
+      expect(s.netBalance, 15000);
       expect(s.isPositive, isTrue);
     });
 

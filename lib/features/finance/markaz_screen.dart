@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/theme.dart';
+import 'money_write_guard.dart';
 import '../../widgets/app_header.dart';
 import '../../core/csv_export.dart';
 import '../../core/money.dart';
-import '../../providers/collection_provider.dart' show isClosedMonthError;
 import '../../providers/zakat_provider.dart';
 import '../../widgets/csv_export_button.dart';
 import '../../widgets/empty_state.dart';
@@ -28,9 +28,9 @@ class MarkazScreen extends ConsumerStatefulWidget {
   ConsumerState<MarkazScreen> createState() => _MarkazScreenState();
 }
 
-class _MarkazScreenState extends ConsumerState<MarkazScreen> {
+class _MarkazScreenState extends ConsumerState<MarkazScreen>
+    with MoneyWriteGuard {
   bool _exporting = false;
-  bool _busy = false;
 
   @override
   Widget build(BuildContext context) {
@@ -62,7 +62,7 @@ class _MarkazScreenState extends ConsumerState<MarkazScreen> {
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: _busy ? null : _log,
+        onPressed: isBusy ? null : _log,
         icon: const Icon(Icons.add),
         label: const Text('Log Submission'),
       ),
@@ -175,7 +175,7 @@ class _MarkazScreenState extends ConsumerState<MarkazScreen> {
   }
 
   Future<void> _delete(MarkazEntry e) =>
-      _guarded(() => ref.read(zakatActionsProvider.notifier).deleteMarkaz(e.id));
+      guardedWrite(() => ref.read(zakatActionsProvider.notifier).deleteMarkaz(e.id));
 
   Future<void> _log() async {
     final result =
@@ -186,7 +186,7 @@ class _MarkazScreenState extends ConsumerState<MarkazScreen> {
     );
     if (result == null || !mounted) return;
 
-    await _guarded(() => ref.read(zakatActionsProvider.notifier).logMarkaz(
+    await guardedWrite(() => ref.read(zakatActionsProvider.notifier).logMarkaz(
           year: result.year,
           month: result.month,
           amount: result.amount,
@@ -198,23 +198,6 @@ class _MarkazScreenState extends ConsumerState<MarkazScreen> {
   // AUDIT FIX [PASS 1]: the sheet pops before the write starts, so the FAB was
   // live again while the submission was still in flight — a second tap sent a
   // second Markaz submission.
-  Future<void> _guarded(Future<void> Function() action) async {
-    if (_busy) return;
-    setState(() => _busy = true);
-    try {
-      await action();
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(isClosedMonthError(e)
-            ? 'That month is closed. Ask the Nazim to reopen it.'
-            : 'Could not save that entry.'),
-        backgroundColor: colorRed,
-      ));
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
 
   Future<void> _export(List<MarkazEntry> entries) async {
     setState(() => _exporting = true);

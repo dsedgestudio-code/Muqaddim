@@ -25,11 +25,22 @@ class RsvpBar extends StatelessWidget {
   /// that already has a surface of its own.
   final bool inset;
 
+  /// BUILD_18 item 10b — the programme this post is asking about, so the strip
+  /// says what is being answered rather than only how many answered.
+  final String? programName;
+
+  /// Opens the list of who is coming and who is not. Null makes the summary
+  /// line plain text — on a post nobody may drill into, an underlined line
+  /// that does nothing is worse than no affordance at all.
+  final VoidCallback? onOpenAnswers;
+
   const RsvpBar({
     required this.tally,
     required this.mine,
     this.onRespond,
     this.inset = true,
+    this.programName,
+    this.onOpenAnswers,
     super.key,
   });
 
@@ -67,10 +78,27 @@ class RsvpBar extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            _summary(tally),
-            style: AppTextStyles.labelSmall
-                .copyWith(color: context.textSecondary),
+          // The programme first, then the count, then the chevron that says
+          // there is more behind it. The owner's shape: "[programme: name
+          // (4 coming)]", and tapping it opens who is coming and who is not.
+          InkWell(
+            onTap: onOpenAnswers,
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    programName == null
+                        ? _summary(tally)
+                        : '$programName  ·  ${_summary(tally)}',
+                    style: AppTextStyles.labelSmall
+                        .copyWith(color: context.textSecondary),
+                  ),
+                ),
+                if (onOpenAnswers != null)
+                  Icon(Icons.chevron_right,
+                      size: 18, color: context.textMuted),
+              ],
+            ),
           ),
           if (onRespond != null) ...[
             const SizedBox(height: spaceSmall),

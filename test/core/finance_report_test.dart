@@ -55,10 +55,15 @@ void main() {
       );
 
       expect(r.zaatiAanat, 5400);
-      expect(r.totalInflow, 104600);
+      // ⚠️ ZAKAT IS NOT IN THE INFLOW. This used to expect 104600, which was
+      // 32600 of branch money plus 72000 of Zakat being held for Markaz. The
+      // owner's decision is that money passing through the branch's hands is
+      // never in a total — the same rule special causes have always followed.
+      expect(r.totalInflow, 32600);
       expect(r.generalExpenses, 45500);
-      expect(r.totalOutflow, 125500);
-      expect(r.closingBalance, 4500 + 104600 - 125500);
+      // ...and neither Zakat sent nor Markaz is in the outflow.
+      expect(r.totalOutflow, 45500);
+      expect(r.closingBalance, 4500 + 32600 - 45500);
     });
 
     test('special causes are NOT in the total or the balance', () {
@@ -90,13 +95,26 @@ void main() {
       expect(r.closingBalance, -3000);
     });
 
-    test('Markaz and Zakat sent both count as outflow', () {
-      // Neither is a general expense, so both sit outside generalExpenses —
-      // but both leave the branch and must reduce the balance.
+    test('Markaz and Zakat sent are BOTH ring-fenced out of the outflow', () {
+      // ⚠️ REVERSED, DELIBERATELY. This test used to assert the opposite —
+      // that both reduce the balance. The owner's decision is that neither is
+      // the branch spending its own money: Zakat is held on trust until it
+      // reaches Markaz, and the Markaz submission is an obligation owed onward
+      // rather than an expense. Both now report on their own statement
+      // sections and leave every total alone.
       final r = _report(opening: 0, zakatOut: 5000, markaz: 3000);
       expect(r.generalExpenses, 0);
-      expect(r.totalOutflow, 8000);
-      expect(r.closingBalance, -8000);
+      expect(r.totalOutflow, 0);
+      expect(r.closingBalance, 0);
+    });
+
+    test('a Zakat receipt does not inflate the balance', () {
+      // The failure this whole change exists to stop: 72,000 of Zakat arriving
+      // made the branch look 72,000 richer for as long as it was held.
+      final held = _report(opening: 1000, zakatIn: 72000);
+      final none = _report(opening: 1000);
+      expect(held.totalInflow, none.totalInflow);
+      expect(held.closingBalance, none.closingBalance);
     });
   });
 
@@ -115,7 +133,11 @@ void main() {
       final labels = rows.map((r) => r.first.toString().trim()).toList();
       expect(labels, contains('Transport'));
       expect(labels, contains('Utility'));
-      expect(labels, contains('TOTAL GENERAL EXPENSES'));
+      // Was 'TOTAL GENERAL EXPENSES', which existed to separate expenses from
+      // the Zakat and Markaz lines beneath it. Those lines have moved into
+      // their own ring-fenced sections, so the expense total IS the outflow
+      // total and a second name for it would only invite them to disagree.
+      expect(labels, contains('TOTAL OUTFLOW'));
     });
 
     test('omits the special causes block when there are none', () {

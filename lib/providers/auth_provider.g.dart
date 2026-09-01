@@ -58,7 +58,7 @@ final isAuthenticatedProvider = AutoDisposeProvider<bool>.internal(
 );
 
 typedef IsAuthenticatedRef = AutoDisposeProviderRef<bool>;
-String _$isAwaitingProfileHash() => r'46b2ddaec5fe5420cb4cc0487d10b6a678955818';
+String _$isAwaitingProfileHash() => r'8bc82e9bcdf1a65fd4723a90040ad06ddd763953';
 
 /// Signed in, but no profile row exists yet — the waiting/approval state.
 ///

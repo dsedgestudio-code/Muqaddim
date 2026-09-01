@@ -12,21 +12,39 @@ class AuditEntry {
   final String targetDescription;
   final DateTime createdAt;
 
+  /// BUILD_18 item 33 — the row summarises, the drill-down has to be able to
+  /// answer "what exactly changed". These three were parsed and thrown away.
+  final String? targetTable;
+  final String? targetId;
+  final Map<String, dynamic> details;
+
   const AuditEntry({
     required this.id,
     required this.actorName,
     required this.action,
     required this.targetDescription,
     required this.createdAt,
+    this.targetTable,
+    this.targetId,
+    this.details = const {},
   });
 
   factory AuditEntry.fromJson(Map<String, dynamic> json) {
+    final details = json['details'];
     return AuditEntry(
       id: json['id'] as String,
       actorName: json['profiles']?['full_name'] as String? ?? 'Unknown',
       action: json['action'] as String,
       targetDescription: _describe(json),
       createdAt: DateTime.parse(json['created_at'] as String),
+      targetTable: json['target_table'] as String?,
+      targetId: json['target_id']?.toString(),
+      // `details` is JSONB and may legitimately be null, a scalar, or a list.
+      // Only a map has key/value pairs worth rendering; anything else becomes
+      // an empty map so the sheet falls back to the summary line.
+      details: details is Map
+          ? details.map((k, v) => MapEntry(k.toString(), v))
+          : const {},
     );
   }
 }
@@ -86,8 +104,12 @@ class AuditLog extends _$AuditLog {
     try {
       state = AsyncData(await nextPage(current, _fetch, AuditEntry.fromJson));
     } catch (_) {
+      // ⚠️ NO RETHROW. This used to rethrow after resetting the flag, and the
+      // only caller is a scroll listener that does not await — so a failed page
+      // became an UNHANDLED ASYNC ERROR with no UI attached to it. The list
+      // simply stops growing, which is the honest outcome, and scrolling again
+      // retries because the flag is cleared.
       state = AsyncData(current.copyWith(isLoadingMore: false));
-      rethrow;
     }
   }
 }

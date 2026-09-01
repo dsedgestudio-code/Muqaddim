@@ -8,6 +8,7 @@ import '../../providers/gamification_provider.dart';
 import '../../providers/member_provider.dart';
 import '../../providers/prayer_log_provider.dart';
 import '../../widgets/app_header.dart';
+import '../../widgets/avatar.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/error_state.dart';
 import '../../widgets/icon_medallion.dart';
@@ -54,17 +55,37 @@ class MemberHonoursScreen extends ConsumerWidget {
     final board = ref.watch(circleLeaderboardProvider).valueOrNull ?? const [];
     final titles = ref.watch(myTitlesProvider).valueOrNull ?? const [];
 
-    return RoleShell(
-      profile: profile,
-      currentIndex: 1,
-      onTabSelected: (i) => memberTab(context, i),
-      appBar: AppHeader(
-        title: 'Honours',
-        subtitle: earned.isEmpty
-            ? 'What you are given, earn, and become'
-            : '${earned.length} earned',
-      ),
-      body: catalogueAsync.when(
+    final header = AppHeader(
+      title: 'Honours',
+      subtitle: earned.isEmpty
+          ? 'What you are given, earn, and become'
+          : '${earned.length} earned',
+    );
+
+    // ⚠️ THE SHELL IS ONLY FOR THE ROLE THAT HAS AN HONOURS TAB — S9.2.
+    //
+    // This screen moved to a shared `/honours` so that In-Charges, Finance and
+    // the librarian can reach their own record. They have no Honours tab, so
+    // wrapping them in `RoleShell(currentIndex: 1)` would light up whichever
+    // tab happens to sit at index 1 of THEIR nav — Members for a Circle
+    // In-Charge, Collection for Finance — while they sit on a screen that is
+    // not that tab. They arrive here by pushing, so a back button is the
+    // correct chrome and the plain Scaffold gives them one.
+    Widget shell(Widget body) => profile.isMember
+        ? RoleShell(
+            profile: profile,
+            currentIndex: 1,
+            onTabSelected: (i) => memberTab(context, i),
+            appBar: header,
+            body: body,
+          )
+        : Scaffold(
+            backgroundColor: context.pageSurface,
+            appBar: header,
+            body: body,
+          );
+
+    return shell(catalogueAsync.when(
         loading: () => const ShimmerList(),
         error: (e, _) =>
             ErrorState.fromError(e, () => ref.invalidate(achievementsProvider)),
@@ -91,15 +112,59 @@ class MemberHonoursScreen extends ConsumerWidget {
               padding:
                   const EdgeInsets.only(bottom: navCapsuleHeight + spaceXL),
               children: [
-                // ── 1. Standing ──────────────────────────────────────────
-                // First and loudest, because it is the only tier that says
+                // ── 1. The circle ────────────────────────────────────────
+                //
+                // ⚠️ MOVED TO THE TOP AND GIVEN COLOUR — BUILD_18 item 15,
+                // the owner's call. It used to be the LAST thing on the
+                // screen, in grey, below three tiers of badges: the one
+                // section that is about other people, buried under everything
+                // that is about you. A leaderboard nobody scrolls to is not a
+                // leaderboard.
+                //
+                // ⚠️ GATHERINGS ONLY. Prayer is never ranked — the moment it
+                // is competitive, lying to the app starts having a payoff, and
+                // Necki points are private even from the person who earned
+                // them (rule 21). Moving this section up does not widen what
+                // it shows by one field.
+                const SectionHeader(title: 'Your circle'),
+                if (board.isEmpty)
+                  Padding(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: spaceScreen),
+                    child: Text('Nobody has a streak yet.',
+                        style: AppTextStyles.bodyMedium
+                            .copyWith(color: context.textSecondary)),
+                  )
+                else ...[
+                  _Podium(rows: board.take(3).toList()),
+                  for (final row in board.skip(3))
+                    _LeaderboardRow(
+                      position: row.position,
+                      name: row.fullName,
+                      streak: row.streak,
+                      isMe: row.isMe,
+                    ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                        spaceScreen, spaceSmall, spaceScreen, 0),
+                    child: Text(
+                      'Ranked by gatherings attended in a row. Nothing else '
+                      'about anyone is shown here.',
+                      style: AppTextStyles.labelSmall
+                          .copyWith(color: context.textSecondary),
+                    ),
+                  ),
+                ],
+
+                // ── 2. Standing ──────────────────────────────────────────
+                // The loudest thing about YOU, and the only tier that says
                 // something about the person rather than their activity.
                 if (standing.isNotEmpty) ...[
                   const SectionHeader(title: 'Standing'),
                   _StandingPlaque(entries: standing),
                 ],
 
-                // ── 2. Earned, by track ──────────────────────────────────
+                // ── 3. Earned, by track ──────────────────────────────────
                 for (final track in _Track.values)
                   _TrackSection(
                     track: track,
@@ -109,7 +174,7 @@ class MemberHonoursScreen extends ConsumerWidget {
                     earnedById: earnedById,
                   ),
 
-                // ── 3. Belonging ─────────────────────────────────────────
+                // ── 4. Belonging ─────────────────────────────────────────
                 Builder(builder: (_) {
                   final mine = catalogue
                       .where((a) =>
@@ -135,38 +200,6 @@ class MemberHonoursScreen extends ConsumerWidget {
                   );
                 }),
 
-                // ── 4. The circle ────────────────────────────────────────
-                const SectionHeader(title: 'Your circle'),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: spaceScreen),
-                  child: Text(
-                    // ⚠️ GATHERINGS ONLY. Prayer is never ranked — the moment
-                    // it is competitive, lying to the app starts having a
-                    // payoff, and Necki points are private even from the
-                    // person who earned them (rule 21).
-                    'Ranked by gatherings attended in a row. Nothing else about '
-                    'anyone is shown here.',
-                    style: AppTextStyles.labelSmall
-                        .copyWith(color: context.textSecondary),
-                  ),
-                ),
-                const SizedBox(height: spaceSmall),
-                if (board.isEmpty)
-                  Padding(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: spaceScreen),
-                    child: Text('Nobody has a streak yet.',
-                        style: AppTextStyles.bodyMedium
-                            .copyWith(color: context.textSecondary)),
-                  )
-                else
-                  for (final row in board)
-                    _LeaderboardRow(
-                      position: row.position,
-                      name: row.fullName,
-                      streak: row.streak,
-                      isMe: row.isMe,
-                    ),
               ],
             ),
           );
@@ -559,6 +592,104 @@ class _LeaderboardRow extends StatelessWidget {
           StreakBadge(streak: streak),
         ],
       ),
+    );
+  }
+}
+
+/// The top three, in colour — BUILD_18 item 15.
+///
+/// ⚠️ THE APP'S BLUE, NOT GOLD-SILVER-BRONZE. Metallics are the reflex here and
+/// they are wrong twice over: they belong to a sporting register this app does
+/// not use, and two of the three are low-contrast against both surfaces. The
+/// ranking is carried by SIZE and POSITION — first is centre and tallest — with
+/// the palette's own three tints for reinforcement, which is the encoding the
+/// rest of the app already reads.
+///
+/// Second, first, third, left to right. A podium read 1-2-3 in a row is a list
+/// with a decoration on it; the arrangement is what makes it a podium.
+class _Podium extends StatelessWidget {
+  final List<LeaderboardEntry> rows;
+
+  const _Podium({required this.rows});
+
+  @override
+  Widget build(BuildContext context) {
+    // Fewer than three people is a real state in a new circle, and a podium
+    // with two empty plinths would look broken rather than early.
+    final byPosition = {for (final r in rows) r.position: r};
+    final order = [2, 1, 3].where(byPosition.containsKey).toList();
+
+    return Container(
+      margin: const EdgeInsets.fromLTRB(
+          spaceScreen, spaceSmall, spaceScreen, spaceMedium),
+      padding: const EdgeInsets.symmetric(
+          horizontal: spaceMedium, vertical: spaceLarge),
+      decoration: BoxDecoration(
+        gradient: context.headerGradient,
+        borderRadius: BorderRadius.circular(radiusCard),
+        boxShadow: shadowCard,
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+        children: [
+          for (final p in order)
+            Flexible(child: _Plinth(entry: byPosition[p]!)),
+        ],
+      ),
+    );
+  }
+}
+
+class _Plinth extends StatelessWidget {
+  final LeaderboardEntry entry;
+
+  const _Plinth({required this.entry});
+
+  @override
+  Widget build(BuildContext context) {
+    final first = entry.position == 1;
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Avatar(
+          // The leaderboard RPC returns rank and streak only (rule 21 keeps it
+          // that narrow), so there is no photo to pass — the initials are what
+          // this widget falls back to and all that is available.
+          url: null,
+          name: entry.fullName,
+          size: first ? MedallionSize.large : MedallionSize.small,
+        ),
+        const SizedBox(height: spaceSmall),
+        Text(
+          '${entry.position}',
+          // ⚠️ EXPLICIT LIGHT COLOURS ON THIS BAND. The text styles carry no
+          // colour of their own, so they would inherit the page's onSurface —
+          // which on the gradient is the same navy the gradient starts at.
+          style: AppTextStyles.numberMedium.copyWith(
+              color: first ? colorGold : colorAccentLight),
+        ),
+        Text(
+          // First name only. Three full names across a 320dp phone truncate to
+          // initials, and a podium you cannot read the names off is a pattern,
+          // not a leaderboard.
+          entry.isMe ? 'You' : entry.fullName.split(' ').first,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          textAlign: TextAlign.center,
+          style: AppTextStyles.labelLarge.copyWith(color: colorWhite),
+        ),
+        const SizedBox(height: spaceMicro),
+        // ⚠️ SCALED DOWN, NOT LEFT TO OVERFLOW. `StreakBadge` is an icon and a
+        // number in a Row and it fits everywhere else in the app — but a third
+        // of a 320dp screen at 1.6 text scale is about 93dp, and it runs over
+        // by four. Covered by `layout_overflow_test`.
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: StreakBadge(streak: entry.streak),
+        ),
+      ],
     );
   }
 }

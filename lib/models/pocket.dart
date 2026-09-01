@@ -50,7 +50,7 @@ class Pocket {
                  ?? '',
     name:        json['name'] as String,
     description: json['description'] as String?,
-    memberCount: (json['member_count'] as int?) ?? 0,
+    memberCount: (json['member_count'] as num?)?.toInt() ?? 0,
     // Defaults to true: a row read before the column existed is active.
     isActive:    (json['is_active'] as bool?) ?? true,
     createdAt:   DateTime.parse(json['created_at'] as String),

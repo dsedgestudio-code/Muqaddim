@@ -109,7 +109,7 @@ class _PocketProgramsScreenState extends ConsumerState<PocketProgramsScreen> {
                     isAlert: unmarked,
                     trailingText: '${p.attendance}/$memberCount',
                     onTap: () =>
-                        context.go('${Routes.pocket}/attendance/${p.id}'),
+                        context.push('${Routes.pocket}/attendance/${p.id}'),
                   );
                 },
               );
@@ -196,7 +196,7 @@ class _PocketProgramsScreenState extends ConsumerState<PocketProgramsScreen> {
     );
 
     if (markNow == true && mounted) {
-      context.go('${Routes.pocket}/attendance/$programId');
+      context.push('${Routes.pocket}/attendance/$programId');
     }
   }
 
