@@ -6,7 +6,68 @@ part of 'finance_provider.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$monthlySummaryHash() => r'be2051e7c10283e6599f59eb28911458f9bce3a7';
+String _$financeRevisionHash() => r'f8289e575a5167b196656d0613aa6b550b2d3589';
+
+/// Ticks whenever any table under the money moves.
+///
+/// ⚠️ THIS EXISTS BECAUSE CACHE INVALIDATION WAS A PER-WRITER COURTESY, AND A
+/// WRITER FORGOT.
+///
+/// On 2026-09-02 `logAanat` and `logAanatMonths` were found never to have
+/// called `_refreshSummaries()`. Six of eight write methods did; the two for
+/// the branch's *main* collection stream did not. A Muawin logged a payment,
+/// the row reached Postgres, and the balance, carry-forward, collection rate
+/// and health score on screen went on showing yesterday's figures until the app
+/// was restarted. Clean analyze. Green suite. Weeks.
+///
+/// The shape of that mistake is structural, not careless: the writers live in
+/// `collection_provider.dart`, the summaries live here, and the only thing
+/// joining them is a hand-written list of eight `ref.invalidate` calls that
+/// every new writer has to remember. That list is one forgotten line away from
+/// the same bug, forever.
+///
+/// So the summaries now also re-run because the DATA CHANGED. Realtime echoes a
+/// change back to its own author, so this covers the writer's own device as
+/// well as everybody else's — which is the case that actually broke.
+///
+/// ── WHY ONE TICKER AND NOT A SUBSCRIPTION PER PROVIDER ────────────────────
+///
+/// Every summary here aggregates across all of these tables, so subscribing
+/// each one individually would be nine providers × seven tables = sixty-three
+/// channels for one screen. One ticker they all watch is seven.
+///
+/// ⚠️ AND IT IS NOT ON `financeRepositoryProvider`, which would have been the
+/// tidier seam — that provider is `keepAlive: true`, so the channels would
+/// stay open for the whole session, including for the members and librarians
+/// who never open a finance screen at all. This one is autoDispose: the
+/// sockets exist while somebody is looking at the money, and not otherwise.
+///
+/// ⚠️ THE TABLES ARE BASE TABLES, NOT WHAT THE REPOSITORY READS.
+/// `FinanceRepository` reads `finance_monthly_summary`, `aanat_collection_rate`
+/// and `finance_health_score`, and all three are VIEWS. A view cannot be
+/// published to a replication publication — subscribing to one connects,
+/// succeeds, and never delivers anything. These are the tables those views
+/// aggregate over, published by `115_realtime_for_the_money.sql`, and
+/// `test/realtime_publication_test.dart` compares the two lists so that a name
+/// wrong in either place fails loudly rather than silently.
+///
+/// Returns the moment of the change rather than a constant, because Riverpod
+/// does not notify watchers when a rebuild produces an equal value.
+///
+/// Copied from [financeRevision].
+@ProviderFor(financeRevision)
+final financeRevisionProvider = AutoDisposeProvider<DateTime>.internal(
+  financeRevision,
+  name: r'financeRevisionProvider',
+  debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
+      ? null
+      : _$financeRevisionHash,
+  dependencies: null,
+  allTransitiveDependencies: null,
+);
+
+typedef FinanceRevisionRef = AutoDisposeProviderRef<DateTime>;
+String _$monthlySummaryHash() => r'3379a3c8751b44abc5b836a0864138d6a1fc37cf';
 
 /// This month's summary card.
 ///
@@ -24,7 +85,7 @@ final monthlySummaryProvider =
 );
 
 typedef MonthlySummaryRef = AutoDisposeFutureProviderRef<MonthlySummary>;
-String _$yearFlowHash() => r'23183abd9ed9a9cf108b4cead1c72b0109d0edd0';
+String _$yearFlowHash() => r'd95c1156c2af2d2faa176801298fb8492b6e4a55';
 
 /// Copied from Dart SDK
 class _SystemHash {
@@ -214,7 +275,7 @@ class _YearFlowProviderElement
   int get year => (origin as YearFlowProvider).year;
 }
 
-String _$carryForwardHash() => r'6083be06ecf73ac127a4d76a8ce24c51b26189c2';
+String _$carryForwardHash() => r'dd6325dfab2eefdebca9bebfc7d355d31a7dc1d4';
 
 /// See also [carryForward].
 @ProviderFor(carryForward)
@@ -228,7 +289,7 @@ final carryForwardProvider = AutoDisposeFutureProvider<CarryForward>.internal(
 );
 
 typedef CarryForwardRef = AutoDisposeFutureProviderRef<CarryForward>;
-String _$yearToDateHash() => r'11a933984ee252ab86b393cc7ec47fd8da37cd99';
+String _$yearToDateHash() => r'c4ad0ccefc4ce93dee1bf63d709cb011c19ca168';
 
 /// See also [yearToDate].
 @ProviderFor(yearToDate)
@@ -242,7 +303,7 @@ final yearToDateProvider = AutoDisposeFutureProvider<YearToDate>.internal(
 );
 
 typedef YearToDateRef = AutoDisposeFutureProviderRef<YearToDate>;
-String _$donationVelocityHash() => r'b4421f61d812972a41fcc1aaff875edcff08a35c';
+String _$donationVelocityHash() => r'7860babc68d0c7bfcd6aaa004accca8cb672bbf8';
 
 /// See also [donationVelocity].
 @ProviderFor(donationVelocity)
@@ -258,7 +319,7 @@ final donationVelocityProvider =
 );
 
 typedef DonationVelocityRef = AutoDisposeFutureProviderRef<DonationVelocity>;
-String _$aanatRateHash() => r'a85d846e5886e06f186cd9926aad7aebccbffa14';
+String _$aanatRateHash() => r'4592482d07f65694c53a41746fee418ed99890ca';
 
 /// See also [aanatRate].
 @ProviderFor(aanatRate)
@@ -272,7 +333,7 @@ final aanatRateProvider = AutoDisposeFutureProvider<AanatRate?>.internal(
 );
 
 typedef AanatRateRef = AutoDisposeFutureProviderRef<AanatRate?>;
-String _$financeHealthHash() => r'153daaf97fd366c20adcb3560bcb768153a06fc8';
+String _$financeHealthHash() => r'4ca51cba2889c0e6e1f2612780869b9dbe45e9c3';
 
 /// 0–100. What the ring on the dashboard shows.
 ///
@@ -290,7 +351,7 @@ final financeHealthProvider = AutoDisposeFutureProvider<int>.internal(
 
 typedef FinanceHealthRef = AutoDisposeFutureProviderRef<int>;
 String _$specialCauseTotalsHash() =>
-    r'1abdbcb73443e53b08a2c7efccaa39e28ad59d91';
+    r'e876e532c86ef5bb5af5472164e0a33052795a36';
 
 /// See also [specialCauseTotals].
 @ProviderFor(specialCauseTotals)
@@ -307,7 +368,7 @@ final specialCauseTotalsProvider =
 
 typedef SpecialCauseTotalsRef
     = AutoDisposeFutureProviderRef<List<SpecialCauseTotal>>;
-String _$isMonthClosedHash() => r'906edfb4313d63d67b934b97b1164e4f10510adf';
+String _$isMonthClosedHash() => r'f4089fe9b6b0ccca4d3071dfb1c308ac7647ade8';
 
 /// Whether this month is already closed.
 ///

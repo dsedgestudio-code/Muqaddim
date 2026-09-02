@@ -1,5 +1,6 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../core/realtime.dart';
 import '../core/supabase_service.dart';
 import 'finance_provider.dart';
 
@@ -86,6 +87,7 @@ class FinanceMember {
 /// Active Muawineen, ordered so the grouped list falls out without re-sorting.
 @riverpod
 Future<List<Muawein>> muawineen(MuawineenRef ref) async {
+  refreshOnChange(ref, table: 'finance_muawineen');
   final data = await supabase
       .from('finance_muawineen')
       .select('*, circles(name)')
@@ -99,6 +101,7 @@ Future<List<Muawein>> muawineen(MuawineenRef ref) async {
 /// Every Muawein including retired ones, for the manage screen.
 @riverpod
 Future<List<Muawein>> allMuawineen(AllMuawineenRef ref) async {
+  refreshOnChange(ref, table: 'finance_muawineen');
   final data = await supabase
       .from('finance_muawineen')
       .select('*, circles(name)')
@@ -110,6 +113,7 @@ Future<List<Muawein>> allMuawineen(AllMuawineenRef ref) async {
 
 @riverpod
 Future<List<FinanceMember>> financeMembers(FinanceMembersRef ref) async {
+  refreshOnChange(ref, table: 'finance_members');
   final data = await supabase
       .from('finance_members')
       .select('*')
@@ -122,8 +126,8 @@ Future<List<FinanceMember>> financeMembers(FinanceMembersRef ref) async {
 
 @riverpod
 Future<List<FinanceMember>> allFinanceMembers(AllFinanceMembersRef ref) async {
-  final data =
-      await supabase.from('finance_members').select('*').order('name');
+  refreshOnChange(ref, table: 'finance_members');
+  final data = await supabase.from('finance_members').select('*').order('name');
   return (data as List)
       .map((e) => FinanceMember.fromJson(e as Map<String, dynamic>))
       .toList();
@@ -169,6 +173,8 @@ class AanatEntry {
 @riverpod
 Future<Map<String, AanatEntry>> aanatForMonth(
     AanatForMonthRef ref, int year, int month) async {
+  refreshOnChange(ref,
+      table: 'aanat_collection', filter: eqFilter('year', '$year'));
   final data = await supabase
       .from('aanat_collection')
       .select('*')
@@ -221,6 +227,8 @@ class FundEntry {
 @riverpod
 Future<List<FundEntry>> fundForMonth(
     FundForMonthRef ref, int year, int month) async {
+  refreshOnChange(ref,
+      table: 'fund_collection', filter: eqFilter('year', '$year'));
   final data = await supabase
       .from('fund_collection')
       .select('*')
@@ -252,6 +260,8 @@ typedef ZaatiYear = Map<String, Map<int, double>>;
 /// a short page says the year is exhausted.
 @riverpod
 Future<ZaatiYear> zaatiForYear(ZaatiForYearRef ref, int year) async {
+  refreshOnChange(ref,
+      table: 'zaati_aanat_collection', filter: eqFilter('year', '$year'));
   const window = 1000;
   final grid = <String, Map<int, double>>{};
 
@@ -328,6 +338,9 @@ class CauseEntry {
 @riverpod
 Future<List<CauseEntry>> causeEntries(
     CauseEntriesRef ref, String causeId) async {
+  refreshOnChange(ref,
+      table: 'special_cause_collections',
+      filter: eqFilter('cause_id', causeId));
   final data = await supabase
       .from('special_cause_collections')
       .select('*')

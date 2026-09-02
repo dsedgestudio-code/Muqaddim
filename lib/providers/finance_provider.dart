@@ -1,5 +1,6 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../core/realtime.dart';
 import '../core/repositories/finance_repository.dart';
 import 'zakat_provider.dart';
 
@@ -99,9 +100,92 @@ class MonthlySummary {
       );
 }
 
+/// Ticks whenever any table under the money moves.
+///
+/// ⚠️ THIS EXISTS BECAUSE CACHE INVALIDATION WAS A PER-WRITER COURTESY, AND A
+/// WRITER FORGOT.
+///
+/// On 2026-09-02 `logAanat` and `logAanatMonths` were found never to have
+/// called `_refreshSummaries()`. Six of eight write methods did; the two for
+/// the branch's *main* collection stream did not. A Muawin logged a payment,
+/// the row reached Postgres, and the balance, carry-forward, collection rate
+/// and health score on screen went on showing yesterday's figures until the app
+/// was restarted. Clean analyze. Green suite. Weeks.
+///
+/// The shape of that mistake is structural, not careless: the writers live in
+/// `collection_provider.dart`, the summaries live here, and the only thing
+/// joining them is a hand-written list of eight `ref.invalidate` calls that
+/// every new writer has to remember. That list is one forgotten line away from
+/// the same bug, forever.
+///
+/// So the summaries now also re-run because the DATA CHANGED. Realtime echoes a
+/// change back to its own author, so this covers the writer's own device as
+/// well as everybody else's — which is the case that actually broke.
+///
+/// ── WHY ONE TICKER AND NOT A SUBSCRIPTION PER PROVIDER ────────────────────
+///
+/// Every summary here aggregates across all of these tables, so subscribing
+/// each one individually would be nine providers × seven tables = sixty-three
+/// channels for one screen. One ticker they all watch is seven.
+///
+/// ⚠️ AND IT IS NOT ON `financeRepositoryProvider`, which would have been the
+/// tidier seam — that provider is `keepAlive: true`, so the channels would
+/// stay open for the whole session, including for the members and librarians
+/// who never open a finance screen at all. This one is autoDispose: the
+/// sockets exist while somebody is looking at the money, and not otherwise.
+///
+/// ⚠️ THE TABLES ARE BASE TABLES, NOT WHAT THE REPOSITORY READS.
+/// `FinanceRepository` reads `finance_monthly_summary`, `aanat_collection_rate`
+/// and `finance_health_score`, and all three are VIEWS. A view cannot be
+/// published to a replication publication — subscribing to one connects,
+/// succeeds, and never delivers anything. These are the tables those views
+/// aggregate over, published by `115_realtime_for_the_money.sql`, and
+/// `test/realtime_publication_test.dart` compares the two lists so that a name
+/// wrong in either place fails loudly rather than silently.
+///
+/// Returns the moment of the change rather than a constant, because Riverpod
+/// does not notify watchers when a rebuild produces an equal value.
+/// ⚠️ WRITTEN OUT ONE CALL PER TABLE, AND NOT AS A LOOP OVER A LIST.
+///
+/// `test/realtime_publication_test.dart` finds subscriptions by grepping for
+/// `table: '<literal>'`. A loop passing `table: table` matches that regex
+/// nowhere, so the first draft of this provider subscribed to seven tables that
+/// the guard could not see — and the guard was proved blind by deleting an
+/// `ADD TABLE` from `115` and watching it still pass.
+///
+/// That is the same silent failure this whole mechanism exists to prevent,
+/// reintroduced one layer up: the code would have looked subscribed, the test
+/// would have looked green, and a missing table would have shown up as
+/// "finance just doesn't refresh" months later. `115` writes its nine
+/// statements out longhand for this exact reason. So does this.
+@riverpod
+DateTime financeRevision(FinanceRevisionRef ref) {
+  // No filters anywhere here: these are one branch's own ledgers, written a
+  // handful of times a meeting, not a shared firehose. A filter would buy
+  // nothing and would silently watch the wrong column if a name ever drifted.
+
+  // Inflow.
+  refreshOnChange(ref, table: 'aanat_collection');
+  refreshOnChange(ref, table: 'fund_collection');
+  refreshOnChange(ref, table: 'zaati_aanat_collection');
+  refreshOnChange(ref, table: 'special_cause_collections');
+
+  // Outflow. Without this the summaries refresh on income and go stale on
+  // spending, which is worse than not refreshing at all — half-fresh figures
+  // still get trusted.
+  refreshOnChange(ref, table: 'expenses');
+
+  // The two that rewrite every figure on every finance screen at once.
+  refreshOnChange(ref, table: 'month_closes');
+  refreshOnChange(ref, table: 'opening_balances');
+
+  return DateTime.now();
+}
+
 /// This month's summary card.
 @riverpod
 Future<MonthlySummary> monthlySummary(MonthlySummaryRef ref) async {
+  ref.watch(financeRevisionProvider);
   final repo = ref.watch(financeRepositoryProvider);
   final now = DateTime.now();
   final data = await repo.fetchMonthlySummary(now.year, now.month);
@@ -143,6 +227,7 @@ class MonthFlow {
 /// April against what they think is March.
 @riverpod
 Future<List<MonthFlow>> yearFlow(YearFlowRef ref, int year) async {
+  ref.watch(financeRevisionProvider);
   final repo = ref.watch(financeRepositoryProvider);
   final rows = await repo.fetchYearMonths(year);
 
@@ -183,6 +268,7 @@ class CarryForward {
 
 @riverpod
 Future<CarryForward> carryForward(CarryForwardRef ref) async {
+  ref.watch(financeRevisionProvider);
   final repo = ref.watch(financeRepositoryProvider);
   final year = DateTime.now().year;
 
@@ -212,7 +298,8 @@ Future<CarryForward> carryForward(CarryForwardRef ref) async {
   return CarryForward(
     openingBalance: _num(data['opening_balance']),
     inflowToDate: _num(data['total_inflow']) - zakat.received,
-    outflowToDate: _num(data['total_outflow']) - zakat.submitted - markazThisYear,
+    outflowToDate:
+        _num(data['total_outflow']) - zakat.submitted - markazThisYear,
   );
 }
 
@@ -236,6 +323,7 @@ class YearToDate {
 
 @riverpod
 Future<YearToDate> yearToDate(YearToDateRef ref) async {
+  ref.watch(financeRevisionProvider);
   final repo = ref.watch(financeRepositoryProvider);
   final year = DateTime.now().year;
 
@@ -276,6 +364,7 @@ class DonationVelocity {
 
 @riverpod
 Future<DonationVelocity> donationVelocity(DonationVelocityRef ref) async {
+  ref.watch(financeRevisionProvider);
   final repo = ref.watch(financeRepositoryProvider);
   final data = await repo.fetchDonationVelocity();
 
@@ -300,6 +389,7 @@ class AanatRate {
 
 @riverpod
 Future<AanatRate?> aanatRate(AanatRateRef ref) async {
+  ref.watch(financeRevisionProvider);
   final repo = ref.watch(financeRepositoryProvider);
   final now = DateTime.now();
   final data = await repo.fetchAanatRate(now.year, now.month);
@@ -315,6 +405,7 @@ Future<AanatRate?> aanatRate(AanatRateRef ref) async {
 /// 0–100. What the ring on the dashboard shows.
 @riverpod
 Future<int> financeHealth(FinanceHealthRef ref) async {
+  ref.watch(financeRevisionProvider);
   final repo = ref.watch(financeRepositoryProvider);
   return repo.fetchHealthScore();
 }
@@ -338,6 +429,7 @@ class SpecialCauseTotal {
 @riverpod
 Future<List<SpecialCauseTotal>> specialCauseTotals(
     SpecialCauseTotalsRef ref) async {
+  ref.watch(financeRevisionProvider);
   final repo = ref.watch(financeRepositoryProvider);
   final rows = await repo.fetchSpecialCauseTotals();
 
@@ -353,6 +445,7 @@ Future<List<SpecialCauseTotal>> specialCauseTotals(
 /// Whether this month is already closed.
 @riverpod
 Future<bool> isMonthClosed(IsMonthClosedRef ref, int year, int month) async {
+  ref.watch(financeRevisionProvider);
   final repo = ref.watch(financeRepositoryProvider);
   return repo.isMonthClosed(year, month);
 }

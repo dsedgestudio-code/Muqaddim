@@ -6,7 +6,7 @@ part of 'collection_provider.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$muawineenHash() => r'78002f8b1054ddcdb002e2f7bf69ba95da1c46fb';
+String _$muawineenHash() => r'b37dc907bf3935e85956eb687916825a0266e2e9';
 
 /// Active Muawineen, ordered so the grouped list falls out without re-sorting.
 ///
@@ -22,7 +22,7 @@ final muawineenProvider = AutoDisposeFutureProvider<List<Muawein>>.internal(
 );
 
 typedef MuawineenRef = AutoDisposeFutureProviderRef<List<Muawein>>;
-String _$allMuawineenHash() => r'44501c42dd22e1f01548dc9c73b4e8387d10a8ba';
+String _$allMuawineenHash() => r'429448f9040a6ddadc6fbfaedeb40d76a1fa1f5c';
 
 /// Every Muawein including retired ones, for the manage screen.
 ///
@@ -38,7 +38,7 @@ final allMuawineenProvider = AutoDisposeFutureProvider<List<Muawein>>.internal(
 );
 
 typedef AllMuawineenRef = AutoDisposeFutureProviderRef<List<Muawein>>;
-String _$financeMembersHash() => r'1c5d8a7ceabc67170701b223876232889f86d9e9';
+String _$financeMembersHash() => r'0219d50a982f23506f08c50d6f3525e0ce8679ca';
 
 /// See also [financeMembers].
 @ProviderFor(financeMembers)
@@ -54,7 +54,7 @@ final financeMembersProvider =
 );
 
 typedef FinanceMembersRef = AutoDisposeFutureProviderRef<List<FinanceMember>>;
-String _$allFinanceMembersHash() => r'2473be553f53769b68e3eb022433bda8bf522d71';
+String _$allFinanceMembersHash() => r'12c1e5810bb59831a8c20ea77662ad0f1cc069e2';
 
 /// See also [allFinanceMembers].
 @ProviderFor(allFinanceMembers)
@@ -71,7 +71,7 @@ final allFinanceMembersProvider =
 
 typedef AllFinanceMembersRef
     = AutoDisposeFutureProviderRef<List<FinanceMember>>;
-String _$aanatForMonthHash() => r'ddf8175f3fb2d8464998e47557be59e1b5845f42';
+String _$aanatForMonthHash() => r'5f8dd5eb70a4e0feeb9b809f9e2f4082b7929a88';
 
 /// Copied from Dart SDK
 class _SystemHash {
@@ -259,7 +259,7 @@ class _AanatForMonthProviderElement
   int get month => (origin as AanatForMonthProvider).month;
 }
 
-String _$fundForMonthHash() => r'edfa4536d2ba2522715b6513ba960e1edcaeef63';
+String _$fundForMonthHash() => r'762dc321a0d8586e556bb6e60be30afa208f3f31';
 
 /// See also [fundForMonth].
 @ProviderFor(fundForMonth)
@@ -405,7 +405,7 @@ class _FundForMonthProviderElement
   int get month => (origin as FundForMonthProvider).month;
 }
 
-String _$zaatiForYearHash() => r'5e2fc91210956cc09724572a26f90e78268d193c';
+String _$zaatiForYearHash() => r'668031a2cb65b6edb06ae2ae8281a645dd6dff6d';
 
 /// The grid behind the Zaati Aanat tab — member id → month → amount.
 ///
@@ -605,7 +605,7 @@ class _ZaatiForYearProviderElement
   int get year => (origin as ZaatiForYearProvider).year;
 }
 
-String _$causeEntriesHash() => r'6812b0c8c846fe9db518be871438d3d2740bd9f8';
+String _$causeEntriesHash() => r'12954ad00d854f898f69be8e01e4540ae652bfba';
 
 /// ⚠️ DELIBERATELY UNBOUNDED, and do not "fix" it with a `.limit()`.
 ///
