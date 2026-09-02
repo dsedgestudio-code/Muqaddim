@@ -321,26 +321,43 @@ void main() {
       final was = row['response'] as String;
       final flipped = was == 'no' ? 'yes' : 'no';
 
-      final r = await s.patch(
-        'wall_post_responses?post_id=eq.${row['post_id']}'
-        '&user_id=eq.${row['user_id']}',
-        {'response': flipped},
-      );
+      final target = 'post_id=eq.${row['post_id']}'
+          '&user_id=eq.${row['user_id']}';
 
-      // RLS makes the row invisible to the UPDATE rather than erroring, so the
-      // proof is that the VALUE did not move — a 204 alone would pass whether
-      // the policy held or not.
-      final after = await s.rows(
-          'wall_post_responses?select=response'
-          '&post_id=eq.${row['post_id']}&user_id=eq.${row['user_id']}');
+      Future<List<dynamic>> current() =>
+          s.rows('wall_post_responses?select=response&$target');
 
-      expect(
-        after.first['response'],
-        was,
-        reason: "another member's RSVP was rewritten — `wall_rsvp_update` is "
-            'not USING (user_id = auth.uid()) on this database. HTTP '
-            '${r.statusCode}',
-      );
+      // ⚠️ ALL THREE ROUTES, NOT JUST UPDATE. The first version of this test
+      // tried `PATCH` alone and passed, and item 10a was closed on it — while
+      // the owner went on reporting the bug. A policy set can be right for one
+      // verb and wrong for another, and the app's own `respond()` reaches this
+      // table by insert, by update AND by delete.
+      final patched = await s.patch(
+          'wall_post_responses?$target', {'response': flipped});
+      expect((await current()).first['response'], was,
+          reason: "another member's answer was REWRITTEN. HTTP "
+              '${patched.statusCode}');
+
+      // A crafted insert under somebody else's id. `wall_rsvp_insert` has
+      // WITH CHECK (user_id = auth.uid()), so this must be refused outright
+      // rather than silently upserting over them.
+      final inserted = await s.post('wall_post_responses', {
+        'post_id': row['post_id'],
+        'user_id': row['user_id'],
+        'response': flipped,
+      });
+      expect(inserted.statusCode, greaterThanOrEqualTo(400),
+          reason: "a member inserted an answer AS somebody else. HTTP "
+              '${inserted.statusCode}');
+      expect((await current()).first['response'], was,
+          reason: "another member's answer changed via insert");
+
+      // Withdrawing somebody else's answer is the same harm as changing it —
+      // they vanish from the In-Charge's count without ever saying so.
+      final deleted = await s.delete('wall_post_responses?$target');
+      expect(await current(), isNotEmpty,
+          reason: "another member's answer was DELETED. HTTP "
+              '${deleted.statusCode}');
     });
   });
 }

@@ -33,7 +33,7 @@ part 'wall_provider.g.dart';
 
 /// ⚠️ EVERY WALL QUERY MUST HINT ITS `profiles` EMBED.
 ///
-///     .select('*, profiles!wall_posts_posted_by_fkey(full_name, avatar_url), programs(name)')
+///     .select('*, profiles!wall_posts_posted_by_fkey(full_name, avatar_url), programs(name, held_on)')
 ///
 /// A bare `profiles(...)` fails the WHOLE query with PGRST201:
 ///
@@ -76,6 +76,27 @@ class WallPost {
   /// The programme's name, when the reader may see the programme row.
   final String? programName;
 
+  /// The day the programme is held.
+  ///
+  /// ⚠️ WHAT MAKES AN INVITATION EXPIRE. Without it the RSVP strip stayed live
+  /// forever, so scrolling an old wall and tapping "I'll be there" on a
+  /// gathering held last month recorded an answer — and that answer feeds the
+  /// In-Charge's expected count for something that already happened.
+  final DateTime? programHeldOn;
+
+  /// Whether this invitation is still open.
+  ///
+  /// Date-only comparison: a programme held TODAY is still answerable all day,
+  /// because somebody deciding at noon whether they can make the evening is the
+  /// normal case. It closes the day after.
+  bool get invitationClosed {
+    final held = programHeldOn;
+    if (held == null) return false;
+    final now = DateTime.now();
+    return DateTime(held.year, held.month, held.day)
+        .isBefore(DateTime(now.year, now.month, now.day));
+  }
+
   /// Whether this post invites an answer (`99u` §1).
   ///
   /// Defaults FALSE, and that default is the point: "Aanat is due on the 5th"
@@ -95,6 +116,7 @@ class WallPost {
     required this.asksRsvp,
     this.programId,
     this.programName,
+    this.programHeldOn,
   });
 
   factory WallPost.fromJson(Map<String, dynamic> j) {
@@ -121,6 +143,10 @@ class WallPost {
       // who can see the POST but not the programme row gets a null here rather
       // than a failed query. The strip falls back to counts alone.
       programName: (j['programs'] as Map<String, dynamic>?)?['name'] as String?,
+      programHeldOn: switch ((j['programs'] as Map<String, dynamic>?)?['held_on']) {
+        final String d => DateTime.tryParse(d),
+        _ => null,
+      },
     );
   }
 
@@ -323,7 +349,7 @@ Future<List<Map<String, dynamic>>> orgWall(OrgWallRef ref) async {
 
   final data = await supabase
       .from('wall_posts')
-      .select('*, profiles!wall_posts_posted_by_fkey(full_name, avatar_url), programs(name)')
+      .select('*, profiles!wall_posts_posted_by_fkey(full_name, avatar_url), programs(name, held_on)')
       .eq('wall_type', 'org')
       .order('created_at', ascending: false)
       .limit(kPageSize);

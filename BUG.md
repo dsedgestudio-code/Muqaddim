@@ -11,6 +11,39 @@ Status: `[ ]` not started · `[~]` in progress · `[x]` fixed, tests green ·
 > ⚠️ **`[x]` IS NOT DONE.** Item 23 was marked fixed last session and is still
 > happening on the new build. Only the owner moves something to `[D]`.
 
+### The audit (`A`) backlog — MEASURED 2026-09-02
+
+The 57 unticked `A` items were checked against the code rather than counted.
+**Result: 56 are resolved, 1 was a live bug and is now fixed.**
+
+- **A25 was only half done, and the half missing was the important one.**
+  Six of the eight write methods in `collection_provider.dart` called
+  `_refreshSummaries()`. `logAanat` and `logAanatMonths` — **the branch's main
+  collection stream** — did not, so logging Aanat left the balance,
+  carry-forward, collection rate and health score showing the figure from
+  before the payment until the app was restarted. That is device item 1/6, still
+  live. Fixed, and guarded by `test/providers/money_writes_refresh_test.dart`,
+  which was watched failing on `logAanat` before being trusted.
+- **A42 closes with a better mechanism than it was written with.** Its claim
+  that "adding any table that references both ends breaks these" is
+  **overstated**: PostgREST only treats a table as a junction when its primary
+  key is the composite of the two FKs. `wall_post_responses` is
+  `PRIMARY KEY (post_id, user_id)` — a junction. `attendance_records` has a
+  surrogate `id`, so `programs → profiles` is unambiguous and always has been.
+  `embed_ambiguity_test` already encodes exactly this; a live probe of all
+  three remaining bare embeds returned 200.
+- **A40 is narrower than written.** The financial period is a required
+  parameter chosen by the screen, not derived from the device clock. What
+  remains is `collected_on` defaulting to today, which the user can override.
+- **A43 stands, at low severity** — four providers capture `DateTime.now()` in
+  their body, so an app left open across midnight on the 1st serves last month.
+  Needs the app open across a month boundary.
+- **A49, A54, A55 were withdrawn or resolved differently** — see
+  `SUGGESTIONS_AUDIT.md`. A55 in particular was a counting error: meaning
+  already in words beats a `Semantics` wrapper.
+
+Everything else verified fixed in code.
+
 ### SQL patches — ALL APPLIED
 
 **2026-08-30 — the owner ran `109` through `114` and reported them clean.**
@@ -99,8 +132,46 @@ cause, so the count of items is not the count of fixes.
 ### 2 — Things possible that should not be
 
 - [x] **8** The Nazim can change other people's profile names.
-- [x] **10a** Anyone can edit another person's RSVP answer. **VERIFIED AGAINST
-      THE LIVE DATABASE — it cannot happen.** Reading the file again could not
+- [ ] **10a** Anyone can edit another person's RSVP answer. ⚠️ **REOPENED
+      2026-09-02 — the owner reports it still happening, as an ordinary
+      member.**
+
+      **I closed this too early.** The test I closed it on tried `PATCH`
+      **only**, and a policy set can be right for one verb and wrong for
+      another. That test now covers all three routes, and against the live
+      database as a member account **all three are refused**:
+
+      | Route | Result |
+      |---|---|
+      | `PATCH` another user's row | 204, value unchanged |
+      | `INSERT` under another user's id | **403 `42501`** RLS violation |
+      | `DELETE` another user's row | 204, row still present |
+
+      Also verified: `mine` is filtered `.eq('user_id', me)`; `respond()` writes
+      only `me`'s row; `onRespond` captures its own `post.id`; all four wall
+      screens pass the real profile as viewer.
+
+      **FOUND, 2026-09-02 — and it was never an RLS bug.** The owner described
+      what he actually did: opened the wall, scrolled to OLD posts, and tapped
+      "I'll be there" at random. **Nothing gated the RSVP strip on the
+      programme's date.** Every one of those taps recorded a real answer against
+      a gathering that had already happened, into the shared tally the In-Charge
+      reads as expected attendance.
+
+      So "anyone can edit the confirmation" was right about the harm — a count
+      everybody sees, changed by anybody — and the wrong diagnosis sent two
+      investigations after a row-level bug that does not exist.
+
+      **Fixed:** every wall query now selects `programs(name, held_on)`,
+      `WallPost.invitationClosed` compares by DAY (a gathering held today stays
+      answerable all day), and the strip disables its chips and says "This
+      gathering has passed." The tally stays visible — it is the record the
+      In-Charge checks against who actually came. `test/providers/
+      rsvp_expiry_test.dart` covers the boundary, including the instant-vs-day
+      trap that would close an invitation on the morning of its own gathering.
+
+      Previous (wrong) closure, kept because the reasoning error matters:
+      **VERIFIED AGAINST THE LIVE DATABASE — it cannot happen.** Reading the file again could not
       settle it, so there is now a live integration test that takes a real row
       belonging to somebody else, PATCHes it, and asserts the VALUE did not
       move. It ran against a real row and the answer held. (A 204 alone would

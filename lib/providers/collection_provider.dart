@@ -428,6 +428,15 @@ class CollectionActions extends _$CollectionActions {
     }, onConflict: 'muawein_id,month,year');
 
     ref.invalidate(aanatForMonthProvider(year, month));
+    // ⚠️ AUDIT A25 — THIS WAS MISSING, AND AANAT IS THE MAIN STREAM.
+    //
+    // Six of the eight write methods here called `_refreshSummaries()`; the two
+    // Aanat ones did not, so logging the branch's largest collection left the
+    // balance, the carry-forward, the collection rate and the health score
+    // showing the figure from before the payment — until the app was restarted.
+    // That is device item 1/6 as the owner reported it, still live in the one
+    // stream most likely to be used.
+    _refreshSummaries();
   }
 
   /// One Muawein paying several months at once — the common case when someone
@@ -463,6 +472,10 @@ class CollectionActions extends _$CollectionActions {
     for (final month in amountByMonth.keys) {
       ref.invalidate(aanatForMonthProvider(year, month));
     }
+    // Same gap as `logAanat`, and worse here: this is the six-months-at-once
+    // path, so the figure left stale is the largest single change the
+    // summaries ever see.
+    _refreshSummaries();
   }
 
   // ── Fund ─────────────────────────────────────────────────────────────────

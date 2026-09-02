@@ -34,6 +34,13 @@ class RsvpBar extends StatelessWidget {
   /// that does nothing is worse than no affordance at all.
   final VoidCallback? onOpenAnswers;
 
+  /// The gathering has already happened, so there is nothing left to answer.
+  ///
+  /// The answers STAY VISIBLE — they are the record of who said they were
+  /// coming, and the In-Charge reads them against who actually did. What goes
+  /// is the invitation.
+  final bool closed;
+
   const RsvpBar({
     required this.tally,
     required this.mine,
@@ -41,6 +48,7 @@ class RsvpBar extends StatelessWidget {
     this.inset = true,
     this.programName,
     this.onOpenAnswers,
+    this.closed = false,
     super.key,
   });
 
@@ -60,6 +68,62 @@ class RsvpBar extends StatelessWidget {
       // is a task rather than a headcount.
       if (t.callMe > 0) '${t.callMe} asked for a call',
     ].join('  ·  ');
+  }
+
+  /// Ask before the answer becomes everybody's business.
+  ///
+  /// Deliberately names the CONSEQUENCE rather than the action — "you will be
+  /// counted in" is what the tap actually does, and it is the part somebody
+  /// tapping to see what happens does not know.
+  ///
+  /// Withdrawing is confirmed too, and for the stronger reason: the In-Charge
+  /// has already planned around the answer, and silently disappearing from a
+  /// count is worse than never having given one.
+  Future<bool> _confirm(
+    BuildContext context,
+    RsvpAnswer answer,
+    bool withdrawing,
+  ) async {
+    final about = programName == null ? 'this gathering' : programName!;
+
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(withdrawing ? 'Withdraw your answer?' : answer.label),
+        content: Text(
+          withdrawing
+              ? 'You will be taken out of the count for $about. The '
+                  'In-Charge will not be told why.'
+              : switch (answer) {
+                  RsvpAnswer.yes =>
+                    'You will be counted as coming to $about.',
+                  RsvpAnswer.late$ =>
+                    'You will be counted as coming to $about, arriving late.',
+                  RsvpAnswer.maybe =>
+                    'You will be shown as unsure about $about. The In-Charge '
+                        'will not count on you.',
+                  RsvpAnswer.no =>
+                    'You will be shown as not coming to $about.',
+                  RsvpAnswer.callMe =>
+                    'The In-Charge will be asked to call you about $about.',
+                },
+        ),
+        actions: [
+          // Autofocus on the way out, like the sign-out dialog: the default
+          // target should be the one that changes nothing.
+          TextButton(
+            autofocus: true,
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(withdrawing ? 'Withdraw' : 'Confirm'),
+          ),
+        ],
+      ),
+    );
+    return ok ?? false;
   }
 
   @override
@@ -100,6 +164,25 @@ class RsvpBar extends StatelessWidget {
               ],
             ),
           ),
+          // ⚠️ A CLOSED INVITATION SAYS SO, RATHER THAN SHOWING DEAD CHIPS.
+          //
+          // The owner found this by opening the wall, scrolling to old posts
+          // and tapping "I'll be there" at random — every tap recorded a real
+          // answer against a gathering that had already happened, into the
+          // tally the In-Charge reads as expected attendance.
+          //
+          // The tally above stays: it is the record of who said they were
+          // coming, which is exactly what the In-Charge checks against who
+          // actually did.
+          if (closed)
+            Padding(
+              padding: const EdgeInsets.only(top: spaceMicro),
+              child: Text(
+                'This gathering has passed.',
+                style: AppTextStyles.labelSmall
+                    .copyWith(color: context.textMuted),
+              ),
+            ),
           if (onRespond != null) ...[
             const SizedBox(height: spaceSmall),
             // Wrap, not Row. Five chips with real labels do not fit one line on
@@ -115,8 +198,24 @@ class RsvpBar extends StatelessWidget {
                     // Tapping your current answer withdraws it. Withdrawing is
                     // not the same as answering "no" — one is silence, the
                     // other is information the In-Charge can plan around.
-                    onSelected: (_) =>
-                        onRespond!(mine == a.value ? null : a.value),
+                    //
+                    // ⚠️ CONFIRMED, NOT COMMITTED ON THE TAP — the owner's
+                    // call. He opened the wall, tapped chips at random to see
+                    // what they did, and every tap became a public commitment
+                    // somebody was going to plan around. An answer here is not
+                    // a private preference; it is a number the In-Charge cooks
+                    // for.
+                    //
+                    // The confirmation lives HERE rather than at the two call
+                    // sites, because there are two — the wall card and the
+                    // member dashboard's "Coming up" — and this widget already
+                    // knows the answer's wording and the programme's name. One
+                    // place, or it drifts.
+                    onSelected: (_) async {
+                      final withdrawing = mine == a.value;
+                      if (!await _confirm(context, a, withdrawing)) return;
+                      onRespond!(withdrawing ? null : a.value);
+                    },
                     avatar: Icon(a.icon,
                         size: 16,
                         color: mine == a.value

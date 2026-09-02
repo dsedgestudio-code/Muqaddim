@@ -202,7 +202,20 @@ class WallPostCard extends StatelessWidget {
               RsvpBar(
                 tally: tally,
                 mine: myResponse,
-                onRespond: onRespond,
+                // ⚠️ A GATHERING THAT HAS HAPPENED CANNOT BE ANSWERED — item
+                // 10a as the owner actually meant it.
+                //
+                // The strip stayed live forever. Scrolling back through a wall
+                // and tapping "I'll be there" on last month's programme
+                // recorded a real answer, into the shared tally the In-Charge
+                // reads as expected attendance. The owner found it by tapping
+                // around old posts, which is exactly how anybody would.
+                //
+                // Null, not swallowed: the chips disable rather than accepting
+                // a tap that means nothing — the same dead-affordance rule this
+                // codebase applies to a closed month and a full shelf.
+                onRespond: post.invitationClosed ? null : onRespond,
+                closed: post.invitationClosed,
                 programName: post.programName,
                 // BUILD_18 item 10b. Only once somebody has answered: a
                 // chevron opening an empty list is a promise the sheet

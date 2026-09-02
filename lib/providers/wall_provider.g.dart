@@ -63,7 +63,7 @@ final wallRsvpProvider = AutoDisposeFutureProvider<
 
 typedef WallRsvpRef = AutoDisposeFutureProviderRef<
     ({Map<String, RsvpTally> counts, Map<String, String> mine})>;
-String _$orgWallHash() => r'9b935945db5c0592bf0413f0c99b81ab4bf21369';
+String _$orgWallHash() => r'dde290e37a711396347c555de987be1041426b88';
 
 /// The Nazim's wall — one noticeboard for the whole Jamiyat.
 ///

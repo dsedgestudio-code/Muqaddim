@@ -126,7 +126,7 @@ final circleSummaryProvider = AutoDisposeFutureProvider<CircleSummary>.internal(
 );
 
 typedef CircleSummaryRef = AutoDisposeFutureProviderRef<CircleSummary>;
-String _$circleWallHash() => r'2e9ffddf3496bd5ea0bb916cfded3f45c59121d5';
+String _$circleWallHash() => r'c2c171519e6daa9480a70243cf4c1546544b2050';
 
 /// Posts on this circle's wall.
 ///
