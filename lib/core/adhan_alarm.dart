@@ -15,12 +15,22 @@ import 'prayer_schedule.dart';
 /// organisation approved, they work with no storage permission, and a file the
 /// user later deletes cannot turn their alarm silent.
 ///
-/// ⚠️ ADDING ONE MEANS THREE THINGS, NOT ONE: the enum entry, the mp3 in
-/// `android/app/src/main/res/raw/` (lower-case, underscores only — Android
-/// resource names reject anything else), and the same file under
-/// `assets/audio/`. A missing raw resource is a silent channel.
+/// ⚠️ ADDING ONE MEANS THREE THINGS, NOT ONE, AND NEITHER PLATFORM READS A
+/// FLUTTER ASSET:
+///
+///   1. the enum entry here;
+///   2. the mp3 in `android/app/src/main/res/raw/` — lower-case with
+///      underscores only, because Android resource names reject anything else;
+///   3. the same mp3 in `ios/Runner/`, **added to the Runner target's Copy
+///      Bundle Resources phase** in `project.pbxproj`. Dropping the file in the
+///      folder is not enough; if it is not in the build phase it never reaches
+///      the bundle.
+///
+/// A missing resource on either side is a silent channel — on Android, no sound
+/// at all; on iOS, the default notification ding instead of the adhan. Neither
+/// raises an error.
 enum AdhanSound {
-  /// The default. `assets/audio/adhan_full.mp3`.
+  /// The default. `android/…/res/raw/adhan_full.mp3` + `ios/Runner/adhan_full.mp3`.
   full('adhan_full', 'Adhan (full)'),
 
   /// No sound; the notification still arrives and the phone still vibrates.
@@ -59,13 +69,24 @@ enum AdhanSound {
 /// notification fires with the screen off and the app killed, which is what an
 /// alarm means.
 ///
-/// ── THE SOUND IS A res/raw RESOURCE, NOT AN ASSET ─────────────────────────
+/// ── THE SOUND IS A PLATFORM RESOURCE, NEVER A FLUTTER ASSET ───────────────
 ///
-/// ⚠️ `assets/audio/adhan_full.mp3` CANNOT be a notification sound. Android
-/// plays a channel's sound from `res/raw/`, and Flutter assets are not Android
-/// resources — pointing a channel at an asset path yields silence with no
-/// error. The same file is therefore kept in BOTH places: the asset for
-/// anything the app plays itself, and `android/app/src/main/res/raw/` for this.
+/// ⚠️ A NOTIFICATION SOUND CANNOT COME FROM `assets/`. Android plays a
+/// channel's sound from `res/raw/`, and iOS reads it from the app bundle;
+/// Flutter assets are neither. They are packed inside
+/// `App.framework/flutter_assets/`, which no notification system looks in, so
+/// pointing a channel at an asset path yields silence with no error at all.
+///
+/// The mp3 therefore lives in `android/app/src/main/res/raw/` and in
+/// `ios/Runner/`, and **not** under `assets/`. A third copy was declared as a
+/// Flutter asset until 2026-09-02 "for anything the app plays itself" — but
+/// this project has no audio-player dependency, so nothing could ever load it,
+/// and it shipped 4.3 MB of unreachable file in every install.
+///
+/// If in-app playback is ever wanted, note that [preview] below already does
+/// the useful half of it WITHOUT a player: it fires the real notification on
+/// the real channel, which proves the delivery path a media-stream preview
+/// could not.
 ///
 /// ── THE CHANNEL IS THE SOUND, AND IT IS IMMUTABLE ─────────────────────────
 ///

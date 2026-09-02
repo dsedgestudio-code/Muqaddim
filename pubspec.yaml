@@ -126,7 +126,6 @@ flutter:
     - assets/illustrations/
     - assets/content/
     - assets/rudad/
-    - assets/audio/
   fonts:
     - family: Poppins
       fonts:
