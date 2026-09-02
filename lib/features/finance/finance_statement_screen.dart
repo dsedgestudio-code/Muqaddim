@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -50,6 +52,29 @@ class _FinanceStatementScreenState
 
   bool get _stale =>
       _generated != null && _generated != (_year, _month);
+
+  /// ⚠️ THE PDF FONTS ARE WARMED **HERE**, NOT ON THE SPLASH.
+  ///
+  /// They were warmed on the splash on the theory that its 2.5s was dead time
+  /// the user was waiting through anyway. That theory was wrong twice over.
+  ///
+  /// It is not dead time — it is an ANIMATION, and `pw.Font.ttf()` parses each
+  /// face synchronously on the main isolate. Four faces, ~1.5 MB, decoded
+  /// against the frames that were supposed to be smooth. The owner saw it as a
+  /// hang and he was right; the cheapest Android would show the same stall.
+  ///
+  /// And it warmed for everybody. A member, a librarian and a Roofka never
+  /// generate a statement, so the cost was universal and the benefit was not.
+  ///
+  /// This screen is where it belongs: whoever opens it is about to press
+  /// Generate, and the seconds spent choosing a month are genuinely idle.
+  @override
+  void initState() {
+    super.initState();
+    // Fire and forget. A failure must never reach the screen — the report
+    // falls back to loading them on demand, which is what it did before.
+    unawaited(warmReportFonts());
+  }
 
   @override
   Widget build(BuildContext context) {

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Muqaddim's adaptive launcher icon.
+
+  Three layers, because a modern launcher uses all three: it masks the pair to
+  its own shape (circle, squircle, rounded square), may parallax them apart on
+  a press, and on Android 13+ may throw both away and tint the monochrome
+  silhouette to the wallpaper instead.
+
+  The mark is sized against the 66dp safe zone inside this 108dp canvas — see
+  AppMarkPainter.markDiameter. Anything outside that centre circle is the
+  launcher's to crop.
+-->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@mipmap/ic_launcher_background" />
+    <foreground android:drawable="@mipmap/ic_launcher_foreground" />
+    <monochrome android:drawable="@mipmap/ic_launcher_monochrome" />
+</adaptive-icon>

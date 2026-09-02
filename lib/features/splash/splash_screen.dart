@@ -1,11 +1,9 @@
-import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../app/theme.dart';
-import '../../core/finance_report.dart';
 import '../../widgets/geometric_pattern_overlay.dart';
 
 part 'splash_screen.g.dart';
@@ -84,11 +82,6 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
       // leads — signed in goes to a dashboard, signed out to login.
       if (mounted) ref.read(splashCompleteProvider.notifier).done();
     });
-
-    // Fire and forget, inside the window the user is already waiting through.
-    // A failure here must never hold up the splash: the report falls back to
-    // loading them on demand, which is what it did before.
-    unawaited(warmReportFonts());
   }
 
   @override
