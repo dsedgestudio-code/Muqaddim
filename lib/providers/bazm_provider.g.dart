@@ -41,7 +41,7 @@ final pendingPocketExpensesProvider =
 
 typedef PendingPocketExpensesRef = AutoDisposeFutureProviderRef<List<Expense>>;
 String _$pocketsGroupedByCircleHash() =>
-    r'c092e50367f27ae3be899283f6f35bbf8ab08f47';
+    r'0e9c74f1170d6031ba35ed1b8c587763db47c73c';
 
 /// Pockets keyed by circle id, for the grouped list.
 ///
@@ -63,7 +63,7 @@ final pocketsGroupedByCircleProvider =
 
 typedef PocketsGroupedByCircleRef
     = AutoDisposeFutureProviderRef<Map<String, List<Pocket>>>;
-String _$bazmSummaryHash() => r'259a5f240a3e0f259526f9b9d48271a21e4f9123';
+String _$bazmSummaryHash() => r'56708f70188f5d7f3c9098dbfedde87b6ccc0677';
 
 /// Headline numbers for the Bazm dashboard hero card and cockpit grid.
 ///

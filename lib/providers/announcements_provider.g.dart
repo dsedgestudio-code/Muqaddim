@@ -7,7 +7,7 @@ part of 'announcements_provider.dart';
 // **************************************************************************
 
 String _$latestAnnouncementHash() =>
-    r'5c8d354463ca90755ed0d0442bbbe014e1a25510';
+    r'914f8219d3d415aea9f05f82b9a2b742313fa2d7';
 
 /// The newest announcement, for the dashboard banner.
 ///

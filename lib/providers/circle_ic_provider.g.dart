@@ -51,7 +51,7 @@ final myCircleMembersProvider =
 );
 
 typedef MyCircleMembersRef = AutoDisposeFutureProviderRef<List<OrgMember>>;
-String _$myCircleProgramsHash() => r'00558bfd25925153a2a5eaede3b5082140ce9b3e';
+String _$myCircleProgramsHash() => r'b72004cbc22678eed85a712359b7ad45478fe316';
 
 /// Programs logged by this circle.
 ///
@@ -69,7 +69,7 @@ final myCircleProgramsProvider =
 );
 
 typedef MyCircleProgramsRef = AutoDisposeFutureProviderRef<List<Program>>;
-String _$myCirclePocketsHash() => r'11b87a543ff28f99bc2e4c302db909ee6750e416';
+String _$myCirclePocketsHash() => r'816aeb8f829c5c6a7fb66ce1944a72a6b2cd3319';
 
 /// Pockets sitting inside this circle — NAME AND COUNT ONLY.
 ///
@@ -99,7 +99,7 @@ final myCirclePocketsProvider =
 );
 
 typedef MyCirclePocketsRef = AutoDisposeFutureProviderRef<List<Pocket>>;
-String _$circleSummaryHash() => r'cbb4d3573ac6d0c4aff17023a6068efe61e1e232';
+String _$circleSummaryHash() => r'88ba0e96b50ce1258c7a26f85991828030191372';
 
 /// Dashboard numbers for the Circle In-Charge — one round trip, counted in
 /// Postgres.

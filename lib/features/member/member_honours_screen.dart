@@ -9,6 +9,7 @@ import '../../models/profile.dart';
 import '../../providers/gamification_provider.dart';
 import '../../providers/member_provider.dart';
 import '../../providers/prayer_log_provider.dart';
+import '../../providers/year_in_review_provider.dart';
 import '../../widgets/app_header.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/error_state.dart';
@@ -141,6 +142,19 @@ class MemberHonoursScreen extends ConsumerWidget {
                 // comment for why this is a link rather than a second copy
                 // of that board's data.
                 const _CircleNudge(),
+
+                // ── ⚠️ THE ONLY WAY IN, FOR NOW ─────────────────────────
+                // The ceremony is meant to arrive as a notification, and
+                // `push_service.dart` has NO tap handler at all — no
+                // `onMessageOpenedApp`, no `getInitialMessage`. So a push
+                // opens the app and lands wherever it last was.
+                //
+                // Shipping the ceremony reachable only by a notification
+                // that cannot open it would make it the next entry on the
+                // list of things this app built at both ends and connected
+                // at neither. This card is the connection until deep links
+                // exist.
+                const _YearInReviewCard(),
 
                 // ── 2. Standing ──────────────────────────────────────────
                 // The loudest thing about YOU, and the only tier that says
@@ -699,6 +713,62 @@ class _ClosingOrnament extends StatelessWidget {
             style: AppTextStyles.labelSmall.copyWith(color: context.textMuted),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// An invitation to the year-end ceremony, shown only when there is a year
+/// worth looking back on.
+///
+/// ⚠️ ABSENT RATHER THAN DISABLED when the previous year holds nothing —
+/// somebody who joined in December would otherwise be invited to a story
+/// about themselves that has nothing in it.
+class _YearInReviewCard extends ConsumerWidget {
+  const _YearInReviewCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final year = DateTime.now().year - 1;
+    final r = ref.watch(myYearInReviewProvider(year)).valueOrNull;
+    if (r == null || r.isEmpty) return const SizedBox.shrink();
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+          spaceScreen, spaceMedium, spaceScreen, 0),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(radiusCard),
+        onTap: () => context.push('${Routes.yearInReview}?year=$year'),
+        child: Container(
+          padding: const EdgeInsets.all(spaceLarge),
+          decoration: BoxDecoration(
+            gradient: context.headerGradient,
+            borderRadius: BorderRadius.circular(radiusCard),
+            boxShadow: shadowFloat,
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text('Your $year',
+                        style: AppTextStyles.headlineMedium
+                            .copyWith(color: colorWhite)),
+                    const SizedBox(height: spaceMicro),
+                    Text(
+                      'A year of it. Take a look back.',
+                      style: AppTextStyles.labelSmall
+                          .copyWith(color: colorSkyLight),
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(Icons.chevron_right, color: colorSkyLight),
+            ],
+          ),
+        ),
       ),
     );
   }

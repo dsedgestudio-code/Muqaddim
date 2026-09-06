@@ -6,7 +6,7 @@ part of 'circles_provider.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$archivedCirclesHash() => r'564fc25d6b53f8256f005b8ed66c2427d3041745';
+String _$archivedCirclesHash() => r'ce970b957cc02f550f1b383692595ff4717d149c';
 
 /// Retired circles, newest name order. The Nazim's screen shows these below the
 /// live ones so a retirement can be undone; nothing else reads this.
@@ -25,7 +25,7 @@ final archivedCirclesProvider =
 );
 
 typedef ArchivedCirclesRef = AutoDisposeFutureProviderRef<List<Circle>>;
-String _$circleByIdHash() => r'174b675744f6f1ff6ae848f1d707d121d6b46779';
+String _$circleByIdHash() => r'496004019449ef31794ae82eaa96858b9ee74ab3';
 
 /// Copied from Dart SDK
 class _SystemHash {
@@ -186,7 +186,7 @@ class _CircleByIdProviderElement
   String? get circleId => (origin as CircleByIdProvider).circleId;
 }
 
-String _$circlesNotifierHash() => r'36b9b555c022848d40b82c74ef1a5937f90297de';
+String _$circlesNotifierHash() => r'3159d8d3400195d1e56e3e707dfec95296848d63';
 
 /// Circles in use. Readable by every authenticated user — the join flow needs
 /// the list before a member belongs anywhere. Only Nazim may write.

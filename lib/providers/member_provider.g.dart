@@ -6,7 +6,7 @@ part of 'member_provider.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$myAttendanceCountHash() => r'ecd0a810ff1ac76a1e0a85f18463bbedcc91afd9';
+String _$myAttendanceCountHash() => r'290e104a7e5b8442c0a1266deda4078011b8901d';
 
 /// The ordinary member's own view of themselves.
 ///
@@ -39,7 +39,7 @@ final myAttendanceCountProvider = AutoDisposeFutureProvider<int>.internal(
 );
 
 typedef MyAttendanceCountRef = AutoDisposeFutureProviderRef<int>;
-String _$myAchievementsHash() => r'2394bfa020309bc95d3c4f724b6cdecfc8891bd8';
+String _$myAchievementsHash() => r'af2ae13af34f681edf47407611e440c9089d9621';
 
 /// Badges this member has earned, newest first.
 ///

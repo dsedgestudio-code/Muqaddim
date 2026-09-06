@@ -6,7 +6,7 @@ part of 'leaderboard_provider.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$circleBoardHash() => r'c1d149807606788302f71fa50a025dca2871d98f';
+String _$circleBoardHash() => r'7542e3375097997a3fccfebeb8a0aa094a38f679';
 
 /// Circles, org-wide. Every member can see this, not just the Nazim.
 ///
@@ -30,7 +30,7 @@ final circleBoardProvider =
 
 typedef CircleBoardRef
     = AutoDisposeFutureProviderRef<List<LeaderboardStanding>>;
-String _$pocketBoardHash() => r'fb0436381aa199f454269eb25fab1e741d3d0dab';
+String _$pocketBoardHash() => r'97dd95e19d41a620dd0cbd8b7d24394f56744b00';
 
 /// Pockets, org-wide. Empty until pocket scores are written — see
 /// `leaderboard_pockets()` in 118 §4; the snapshot builder only writes
@@ -51,7 +51,7 @@ final pocketBoardProvider =
 
 typedef PocketBoardRef
     = AutoDisposeFutureProviderRef<List<LeaderboardStanding>>;
-String _$memberBoardHash() => r'ac74f2ccd2806bbbc286eb8f3cddff59b5f0c6ec';
+String _$memberBoardHash() => r'cef688d4836c38cf0785183dbe15b97fe6767405';
 
 /// The people in the caller's own circle, ranked on streak.
 ///

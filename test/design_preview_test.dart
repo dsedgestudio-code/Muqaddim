@@ -16,6 +16,9 @@ import 'package:muqaddim/features/finance/finance_dashboard.dart';
 import 'package:muqaddim/features/finance/year_strip.dart';
 import 'package:muqaddim/core/leaderboard_period.dart';
 import 'package:muqaddim/features/member/member_profile_screen.dart';
+import 'package:muqaddim/features/shared/year_in_review_screen.dart';
+import 'package:muqaddim/models/year_in_review.dart';
+import 'package:muqaddim/providers/year_in_review_provider.dart';
 import 'package:muqaddim/widgets/avatar.dart';
 import 'package:muqaddim/widgets/icon_medallion.dart';
 import 'package:muqaddim/widgets/medal_badge.dart';
@@ -75,6 +78,7 @@ void main() {
   cataloguePreview();
   hadithPreview();
   profilePreview();
+  yearInReviewPreview();
   // Shared with every other file that writes a golden — see
   // `test/support/preview_fonts.dart` for why it is not inlined here any more.
   setUpAll(loadPreviewFonts);
@@ -1324,6 +1328,98 @@ void profilePreview() {
       await expectLater(
         find.byType(MaterialApp),
         matchesGoldenFile('preview/profile_$name.png'),
+      );
+    });
+  }
+}
+
+/// The year-end ceremony — the private slideshow a member gets when a year
+/// turns.
+///
+/// ⚠️ THE REAL SCREEN, with its provider overridden. `YearInReviewScreen` reads
+/// `myYearInReviewProvider`, which calls an RPC — so this supplies a fixture
+/// through a `ProviderScope` override rather than rebuilding the slides by
+/// hand. Composing an approximation of a ceremony would be reviewing something
+/// nobody will ever see.
+void yearInReviewPreview() {
+  final fixture = YearInReview(
+    year: 2026,
+    joinedOn: DateTime(2026, 3, 14),
+    joinedThisYear: true,
+    gatherings: 41,
+    firstGathering: DateTime(2026, 3, 21),
+    lastGathering: DateTime(2026, 12, 19),
+    busiestMonth: 10,
+    prayers: 1284,
+    fajr: 231,
+    prayerDays: 302,
+    books: 6,
+    achievements: 9,
+    bestStreak: 31,
+    medals: const {1: 1, 2: 2},
+    moments: [
+      YearMoment(
+          kind: 'joined', on: DateTime(2026, 3, 14), label: 'You joined Muqaddim'),
+      YearMoment(
+          kind: 'first',
+          on: DateTime(2026, 3, 21),
+          label: 'Your first gathering of the year'),
+      YearMoment(
+          kind: 'achievement',
+          on: DateTime(2026, 5, 2),
+          label: 'Ten gatherings in a row'),
+      YearMoment(
+          kind: 'book',
+          on: DateTime(2026, 6, 9),
+          label: 'You borrowed Tafheem-ul-Quran'),
+      YearMoment(
+          kind: 'medal',
+          on: DateTime(2026, 8, 30),
+          label: 'Silver — second on the board',
+          medal: 2),
+      YearMoment(
+          kind: 'medal',
+          on: DateTime(2026, 11, 9),
+          label: 'Gold — first on the board',
+          medal: 1),
+    ],
+  );
+
+  for (final slide in [0, 1, 2]) {
+    testWidgets('year in review — slide $slide', (tester) async {
+      tester.view.physicalSize = const Size(1170, 2000);
+      tester.view.devicePixelRatio = 3.0;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(ProviderScope(
+        overrides: [
+          // ⚠️ SYNCHRONOUS, NOT `async`. An async override yields a loading
+          // frame first, and `ShimmerList` starts a flutter_animate timer that
+          // is still pending when the test ends. Returning the value directly
+          // resolves the provider without ever entering that state.
+          myYearInReviewProvider(2026).overrideWith((ref) => fixture),
+        ],
+        child: MaterialApp(
+          theme: buildAppTheme(),
+          debugShowCheckedModeBanner: false,
+          home: const YearInReviewScreen(year: 2026),
+        ),
+      ));
+      await tester.pumpAndSettle();
+
+      // ⚠️ `drag`, NOT `fling`. A fling carries velocity and the PageView
+      // settles on whatever page that momentum reaches — at 1000px/s it
+      // skipped straight to the last one, so 'slide 1' was filed showing
+      // slide 2. A plain drag of one page width advances exactly one page.
+      final width = tester.getSize(find.byType(PageView)).width;
+      for (var i = 0; i < slide; i++) {
+        await tester.drag(find.byType(PageView), Offset(-width, 0));
+        await tester.pumpAndSettle();
+      }
+
+      await expectLater(
+        find.byType(MaterialApp),
+        matchesGoldenFile('preview/year_in_review_$slide.png'),
       );
     });
   }

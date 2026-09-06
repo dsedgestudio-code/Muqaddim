@@ -24,7 +24,7 @@ final achievementsProvider =
 
 typedef AchievementsRef = AutoDisposeFutureProviderRef<List<Achievement>>;
 String _$gamificationNotifierHash() =>
-    r'8ddc099805281f6f349e3ff1747e955076f0dd4a';
+    r'f5e632d3c8f18a94303acaeac3fcadf064ac7821';
 
 /// The signed-in user's own streak and points.
 ///

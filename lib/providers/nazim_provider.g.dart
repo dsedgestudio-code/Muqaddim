@@ -6,7 +6,7 @@ part of 'nazim_provider.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$roofkaListHash() => r'0a464c60874acb84a46d63027793ccb000769949';
+String _$roofkaListHash() => r'7e3acf85431370749cc0670b5dffe6ea3da4b652';
 
 /// The Nazim's Rufqa list — PROMOTED people only.
 ///
@@ -428,7 +428,7 @@ class _CircleProfilesProviderElement
   String get circleId => (origin as CircleProfilesProvider).circleId;
 }
 
-String _$currentMonthRudadHash() => r'38d6fc24b4552fa70d2450d959dacc0ded0ef653';
+String _$currentMonthRudadHash() => r'9a223490db911537c2ead8472837683e40fcf36e';
 
 /// This month's reports, asked for as this month's reports.
 ///
@@ -458,7 +458,7 @@ final currentMonthRudadProvider =
 );
 
 typedef CurrentMonthRudadRef = AutoDisposeFutureProviderRef<List<RudadReport>>;
-String _$nazimSummaryHash() => r'f63d8d1ff0178c21feba9facde1ce2c3ce2da74c';
+String _$nazimSummaryHash() => r'8f9377e11fa68097208d7c1c1eb24361c6dcf9d1';
 
 /// ⚠️ ONE ROUND TRIP. THIS WAS THE LAG.
 ///

@@ -84,6 +84,7 @@ import '../features/rudad/nazim_rudad_screen.dart';
 import '../features/rudad/rudad_calibration_screen.dart';
 import '../features/rudad/rudad_screen.dart';
 import '../features/shared/report_problem_screen.dart';
+import '../features/shared/year_in_review_screen.dart';
 import '../features/shared/role_placeholder_screen.dart';
 import '../features/shared/leaderboard_screen.dart';
 import '../features/shared/my_budget_screen.dart';
@@ -161,6 +162,9 @@ abstract final class Routes {
   /// Shared by every role. See `ReportProblemScreen` for why it is not
   /// scoped to the people who could plausibly fix something.
   static const reportProblem = '/report-problem';
+
+  /// The year-end ceremony. Shared: every role has a year.
+  static const yearInReview = '/year-in-review';
 }
 
 /// Reachable by any signed-in user regardless of role.
@@ -424,6 +428,18 @@ GoRouter router(RouterRef ref) {
       GoRoute(
         path: Routes.reportProblem,
         builder: (_, __) => const ReportProblemScreen(),
+      ),
+      // ⚠️ SHARED, AND IT HAS TO BE. Every role has a year, and the RPC
+      // behind it reads `auth.uid()` — there is no role in this app that
+      // should be refused their own.
+      //
+      // `?year=` so a notification kept from January still opens the year it
+      // was about, rather than whatever year it is when it is finally tapped.
+      GoRoute(
+        path: Routes.yearInReview,
+        builder: (_, state) => YearInReviewScreen(
+          year: int.tryParse(state.uri.queryParameters['year'] ?? ''),
+        ),
       ),
       GoRoute(
         path: Routes.leaderboard,

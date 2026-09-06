@@ -6,7 +6,7 @@ part of 'pocket_ic_provider.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$myPocketHash() => r'7903d1360a07a95fd7ef65e874a568969a93f1bc';
+String _$myPocketHash() => r'7d34bd5906a8b9baa0fbea9b75d471041110f949';
 
 /// Everything the Pocket In-Charge sees and does.
 ///
@@ -57,7 +57,7 @@ final myPocketMemberListProvider =
 );
 
 typedef MyPocketMemberListRef = AutoDisposeFutureProviderRef<List<OrgMember>>;
-String _$myPocketProgramsHash() => r'cc77fd0ae00f0f6b073a71128ea27344d832d457';
+String _$myPocketProgramsHash() => r'5124117e060a882f4cd741499f97fb9cacdb626d';
 
 /// Programs logged for this pocket, newest first.
 ///
@@ -307,7 +307,7 @@ class _ProgramAttendanceProviderElement
   String get programId => (origin as ProgramAttendanceProvider).programId;
 }
 
-String _$pocketSummaryHash() => r'dcc58d569d63a836c54b88edbd0f3919659ca67b';
+String _$pocketSummaryHash() => r'6bb1fa83d4af97605cbc1f745f81574fb3653f1e';
 
 /// One round trip. This awaited the whole roster and every programme the pocket
 /// has ever held, to produce two counts and the newest row.
@@ -326,7 +326,7 @@ final pocketSummaryProvider = AutoDisposeFutureProvider<PocketSummary>.internal(
 
 typedef PocketSummaryRef = AutoDisposeFutureProviderRef<PocketSummary>;
 String _$absentFromLastProgramHash() =>
-    r'4d22e9f04baca1083db1d57dd9e5cbfda41082f1';
+    r'04762c9ea399ff851ba7ab3c731aaec73c79600a';
 
 /// Members who missed the most recent program — the follow-up list.
 ///
@@ -350,7 +350,7 @@ final absentFromLastProgramProvider =
 typedef AbsentFromLastProgramRef
     = AutoDisposeFutureProviderRef<List<OrgMember>>;
 String _$pocketStreakLeadersHash() =>
-    r'75d39f42a52f768115c288c579c716fc462484dd';
+    r'ba1ba17d7b63946c69d25f03604c76661374f33f';
 
 /// Streak leaders in this pocket.
 ///

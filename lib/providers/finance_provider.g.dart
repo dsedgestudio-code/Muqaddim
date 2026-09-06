@@ -80,7 +80,7 @@ final financeRevisionProvider = AutoDisposeProvider<DateTime>.internal(
 );
 
 typedef FinanceRevisionRef = AutoDisposeProviderRef<DateTime>;
-String _$monthlySummaryHash() => r'3379a3c8751b44abc5b836a0864138d6a1fc37cf';
+String _$monthlySummaryHash() => r'3e5338ed29fb499001be6f9025cbaf60cdef0bc8';
 
 /// This month's summary card.
 ///
@@ -98,7 +98,7 @@ final monthlySummaryProvider =
 );
 
 typedef MonthlySummaryRef = AutoDisposeFutureProviderRef<MonthlySummary>;
-String _$yearFlowHash() => r'd95c1156c2af2d2faa176801298fb8492b6e4a55';
+String _$yearFlowHash() => r'1052a35f3306683fc35391d25ecd7d45b2de749b';
 
 /// Copied from Dart SDK
 class _SystemHash {
