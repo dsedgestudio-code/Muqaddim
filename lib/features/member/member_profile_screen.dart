@@ -9,7 +9,9 @@ import '../../widgets/avatar.dart';
 import '../../widgets/icon_medallion.dart';
 import '../../providers/circles_provider.dart';
 import '../../providers/gamification_provider.dart';
+import '../../providers/leaderboard_provider.dart';
 import '../../providers/member_provider.dart';
+import '../../widgets/medal_badge.dart';
 import '../../widgets/primary_button.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/shimmer_list.dart';
@@ -157,61 +159,132 @@ class _MemberProfileScreenState extends ConsumerState<MemberProfileScreen> {
                   ),
                 ),
 
-              const SectionHeader(title: 'Details'),
-              _Row(label: 'Phone', value: profile.phone ?? 'Not set'),
-              // 126: the circle wears its own picture here too, so the one
-              // place a member sees which circle they belong to shows the
-              // same face the leaderboard does. Read-only — only the
-              // In-Charge may set it, so there is no control here.
+              // ── ⚠️ GROUPED CARDS, NOT A FLAT LIST OF LABEL/VALUE ROWS ──
+              // Owner reference, 2026-09-06. The screen was a column of bare
+              // rows with the label on the left and the value pushed to the
+              // right edge — the two halves of one fact separated by as much
+              // empty space as the phone is wide, which is exactly what the
+              // "before" side of that reference shows.
+              //
+              // Each fact is now one row inside a grouped card: an icon that
+              // says what kind of thing it is, the label small above the
+              // value, and the two stacked so the eye reads them together.
+              const SectionHeader(title: 'Your details'),
+              ProfileGroupCard(children: [
+                ProfileDetailRow(
+                  icon: Icons.phone_outlined,
+                  label: 'Phone',
+                  value: profile.phone ?? 'Not set',
+                  // ⚠️ THE ONLY TAPPABLE ROW HERE, so the only one with a
+                  // chevron. Phone is editable; circle and join date are not
+                  // — 99 §3 grants UPDATE on (full_name, phone) alone. A
+                  // chevron on the other two would promise a screen that
+                  // cannot exist.
+                  onTap: () => _edit(profile.fullName, profile.phone),
+                ),
+                // 126: the circle wears its own picture here too, so the one
+                // place a member sees which circle they belong to shows the
+                // same face the leaderboard does. Read-only — only the
+                // In-Charge may set it, so there is no control here.
+                ProfileDetailRow(
+                  icon: Icons.groups_outlined,
+                  label: 'Circle',
+                  value: circle?.name ?? 'Not assigned',
+                  leading: circle == null
+                      ? null
+                      : Avatar(
+                          url: circle.avatarUrl,
+                          name: circle.name,
+                          size: MedallionSize.small,
+                        ),
+                ),
+                ProfileDetailRow(
+                  icon: Icons.event_outlined,
+                  label: 'Joined',
+                  value: '${profile.createdAt.day}/${profile.createdAt.month}/'
+                      '${profile.createdAt.year}',
+                ),
+              ]),
+
+              // ── The three figures, as tiles rather than three more rows ──
+              // The reference puts countable things in a row of small cards,
+              // which is right: these are numbers to compare at a glance,
+              // not facts to read one by one.
+              const SectionHeader(title: 'Attendance'),
               Padding(
-                padding: const EdgeInsets.symmetric(vertical: spaceSmall),
-                child: Row(
-                  children: [
-                    Text('Circle',
-                        style: AppTextStyles.bodyMedium
-                            .copyWith(color: context.textSecondary)),
-                    const Spacer(),
-                    if (circle != null) ...[
-                      Avatar(
-                        url: circle.avatarUrl,
-                        name: circle.name,
-                        size: MedallionSize.small,
+                padding: const EdgeInsets.symmetric(horizontal: spaceScreen),
+                // ⚠️ `IntrinsicHeight`, AND `stretch` WOULD CRASH HERE. A
+                // Row inside a ListView has UNBOUNDED height, and
+                // CrossAxisAlignment.stretch passes that straight down as
+                // h=Infinity — 'BoxConstraints forces an infinite height',
+                // thrown on open. The preview golden caught it the first time
+                // it ran. IntrinsicHeight is the bounded way to say 'all three
+                // the same height', and three small tiles is what it is for.
+                child: IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      // ⚠️ "in a row", NOT "days". `recalculate_engagement()`
+                      // counts consecutive ATTENDANCE RECORDS, so a member who
+                      // comes every week for a year has a streak near 52, not
+                      // 365. This screen said "days" and was wrong by a factor
+                      // of seven.
+                      Expanded(
+                        child: ProfileStatTile(
+                          icon: Icons.local_fire_department_rounded,
+                          value: '${engagement?.streak ?? 0}',
+                          label: 'In a row',
+                          tint: (engagement?.streak ?? 0) > 0
+                              ? colorStreak
+                              : null,
+                        ),
                       ),
-                      const SizedBox(width: spaceSmall),
+                      const SizedBox(width: spaceMedium),
+                      Expanded(
+                        child: ProfileStatTile(
+                          icon: Icons.trending_up_rounded,
+                          value: '${engagement?.longestStreak ?? 0}',
+                          label: 'Best run',
+                        ),
+                      ),
+                      const SizedBox(width: spaceMedium),
+                      Expanded(
+                        child: ProfileStatTile(
+                          icon: Icons.groups_2_outlined,
+                          value: '$attended',
+                          label: 'Attended',
+                        ),
+                      ),
                     ],
-                    Flexible(
-                      child: Text(
-                        circle?.name ?? 'Not assigned',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.end,
-                        style: AppTextStyles.bodyMedium
-                            .copyWith(color: context.textPrimary),
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
               ),
-              _Row(
-                label: 'Joined',
-                value: '${profile.createdAt.day}/${profile.createdAt.month}/'
-                    '${profile.createdAt.year}',
-              ),
-
-              const SectionHeader(title: 'Attendance'),
-              // ⚠️ "in a row", NOT "days". `recalculate_engagement()` counts
-              // consecutive ATTENDANCE RECORDS, so a member who comes every
-              // week for a year has a streak near 52, not 365. This screen
-              // said "days" and was wrong by a factor of seven.
-              _Row(
-                  label: 'Current streak',
-                  value: '${engagement?.streak ?? 0} in a row'),
-              _Row(
-                  label: 'Longest streak',
-                  value: '${engagement?.longestStreak ?? 0} in a row'),
-              _Row(label: 'Programmes attended', value: '$attended'),
               // Necki points are deliberately not here. Rule 21 — private
               // always, including from the person who earned them.
+
+              // ── Medals ───────────────────────────────────────────────
+              // ⚠️ ABSENT, NOT EMPTY, FOR THE MANY PEOPLE WHO HOLD NONE. A
+              // "Medals" heading over blank space on every profile but three
+              // would tell most members what they have not got, every time
+              // they open their own screen.
+              Consumer(builder: (context, ref, _) {
+                final medals = ref
+                        .watch(memberMedalCountsProvider(profile.id))
+                        .valueOrNull ??
+                    const <({int medal, int count})>[];
+                if (medals.isEmpty) return const SizedBox.shrink();
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const SectionHeader(title: 'Medals'),
+                    Padding(
+                      padding:
+                          const EdgeInsets.symmetric(horizontal: spaceScreen),
+                      child: MedalRow(counts: medals, showLabels: true),
+                    ),
+                  ],
+                );
+              }),
             ],
           ),
         ),
@@ -252,28 +325,174 @@ class _MemberProfileScreenState extends ConsumerState<MemberProfileScreen> {
   }
 }
 
-class _Row extends StatelessWidget {
+/// A rounded card holding a run of [ProfileDetailRow]s, hairline-separated.
+///
+/// ⚠️ PUBLIC SO THE PREVIEW GOLDEN RENDERS THIS EXACT WIDGET — the same reason
+/// [LeaderboardPodium] and [LeaderboardHeaderCard] are public, and for the same
+/// hazard: a preview that hand-builds an approximation stops describing the
+/// screen it is named after the first time either one changes.
+///
+/// The grouping is the point: three facts in one card read as one person's
+/// details, where three bare rows on the page read as three unrelated lines.
+class ProfileGroupCard extends StatelessWidget {
+  final List<Widget> children;
+
+  const ProfileGroupCard({required this.children, super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: spaceScreen),
+      decoration: BoxDecoration(
+        color: context.cardSurface,
+        borderRadius: BorderRadius.circular(radiusCard),
+        border: Border.all(color: context.hairline),
+        boxShadow: context.isDark ? null : shadowSoft,
+      ),
+      // Clipped so the last row cannot paint over the rounded corner when
+      // it is tapped and the ink spreads.
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        children: [
+          for (var i = 0; i < children.length; i++) ...[
+            if (i > 0)
+              Divider(
+                  height: 1,
+                  thickness: 1,
+                  color: context.hairline,
+                  indent: spaceScreen + spaceLarge),
+            children[i],
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// One fact: an icon, the label above its value, and a chevron only when the
+/// row actually goes somewhere.
+class ProfileDetailRow extends StatelessWidget {
+  final IconData icon;
   final String label;
   final String value;
 
-  const _Row({required this.label, required this.value});
+  /// Replaces the icon medallion — used for the circle, which shows its own
+  /// picture rather than a generic glyph.
+  final Widget? leading;
+
+  /// Null for a read-only fact, which is most of them here.
+  final VoidCallback? onTap;
+
+  const ProfileDetailRow({
+    required this.icon,
+    required this.label,
+    required this.value,
+    this.leading,
+    this.onTap,
+    super.key,
+  });
 
   @override
-  Widget build(BuildContext context) => Padding(
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
         padding: const EdgeInsets.symmetric(
-            horizontal: spaceScreen, vertical: spaceMedium),
+            horizontal: spaceMedium, vertical: spaceMedium),
         child: Row(
           children: [
-            Expanded(child: Text(label, style: AppTextStyles.bodyMedium)),
-            Text(
-              value,
-              style: AppTextStyles.bodyLarge.copyWith(
-                color: Theme.of(context).colorScheme.onSurface,
+            leading ??
+                IconMedallion(
+                  icon: icon,
+                  size: MedallionSize.small,
+                  tone: MedallionTone.ghost,
+                ),
+            const SizedBox(width: spaceMedium),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(label,
+                      style: AppTextStyles.labelSmall
+                          .copyWith(color: context.textSecondary)),
+                  const SizedBox(height: 1),
+                  Text(
+                    value,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyles.bodyLarge
+                        .copyWith(color: context.textPrimary),
+                  ),
+                ],
               ),
             ),
+            // ⚠️ ONLY WHEN IT LEADS SOMEWHERE. A chevron on an inert row is
+            // the dead affordance this project already removed once from the
+            // leaderboard.
+            if (onTap != null)
+              Icon(Icons.chevron_right, size: 20, color: context.textMuted),
           ],
         ),
-      );
+      ),
+    );
+  }
+}
+
+/// One countable figure, as a small card.
+class ProfileStatTile extends StatelessWidget {
+  final IconData icon;
+  final String value;
+  final String label;
+  final Color? tint;
+
+  const ProfileStatTile({
+    required this.icon,
+    required this.value,
+    required this.label,
+    this.tint,
+    super.key,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(
+          horizontal: spaceSmall, vertical: spaceMedium),
+      decoration: BoxDecoration(
+        color: context.cardSurface,
+        borderRadius: BorderRadius.circular(radiusCard),
+        border: Border.all(color: context.hairline),
+        boxShadow: context.isDark ? null : shadowSoft,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 20, color: tint ?? context.accent),
+          const SizedBox(height: spaceSmall),
+          // ⚠️ `FittedBox`, because a four-figure attendance count at 1.6x
+          // text scale is wider than a third of a 320dp phone.
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              value,
+              style: AppTextStyles.headlineMedium
+                  .copyWith(color: context.textPrimary),
+            ),
+          ),
+          const SizedBox(height: 1),
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style:
+                AppTextStyles.labelSmall.copyWith(color: context.textSecondary),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _EditSheet extends StatefulWidget {

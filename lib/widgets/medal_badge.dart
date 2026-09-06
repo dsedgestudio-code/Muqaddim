@@ -12,9 +12,9 @@ import '../app/theme.dart';
 /// all looping at once is a fairground. The animation belongs to the crowning,
 /// which is a moment; this is the record of it.
 ///
-/// It draws the same Lottie the celebration uses, held on frame zero, rather
-/// than a separately exported still — one asset per medal means the badge and
-/// the crowning cannot drift apart.
+/// It draws the same Lottie the celebration uses, held on its final frame,
+/// rather than a separately exported still — one asset per medal means the
+/// badge and the crowning cannot drift apart.
 ///
 /// ── THE THREE ASSETS ──────────────────────────────────────────────────────
 /// `achievement_badge.json` is the gold original. The silver and bronze were
@@ -48,7 +48,17 @@ enum Medal {
 }
 
 /// One medal, optionally with how many times it was won.
-class MedalBadge extends StatelessWidget {
+///
+/// ⚠️ IT HOLDS THE LAST FRAME, NOT THE FIRST, AND THE DIFFERENCE IS THE WHOLE
+/// BADGE. `Lottie.asset(animate: false)` renders progress 0 — and
+/// `achievement_badge.json` is a celebration: at frame 0 the medal has not
+/// been drawn yet, so the widget occupied its space and painted NOTHING. The
+/// profile preview caught it: three labels, a count bubble, and blank squares
+/// where the art should be.
+///
+/// So it drives a controller pinned at 1.0. Stateful only for that — there is
+/// no animation, just a fixed position in one.
+class MedalBadge extends StatefulWidget {
   final Medal medal;
 
   /// How many times. A count of 1 shows no number: "×1" beside a single badge
@@ -69,7 +79,27 @@ class MedalBadge extends StatelessWidget {
   });
 
   @override
+  State<MedalBadge> createState() => _MedalBadgeState();
+}
+
+class _MedalBadgeState extends State<MedalBadge>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _held = AnimationController(vsync: this)
+    // The end of the animation, where the medal is fully drawn. Never
+    // forwarded — this is a position, not a playback.
+    ..value = 1.0;
+
+  @override
+  void dispose() {
+    _held.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final medal = widget.medal;
+    final count = widget.count;
+    final size = widget.size;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -79,11 +109,9 @@ class MedalBadge extends StatelessWidget {
           child: Stack(
             clipBehavior: Clip.none,
             children: [
-              // ⚠️ `animate: false` IS THE WHOLE POINT — see the class doc.
               // `LottiePlayer` is not used here: it exists to PLAY a
-              // celebration once and call back when it ends, and it drives
-              // a controller to do it. A badge is a still frame, so this
-              // goes to `Lottie.asset` directly and holds frame zero.
+              // celebration once and call back when it ends. A badge is one
+              // frame of one — the LAST frame. See the class doc.
               SizedBox(
                 width: size,
                 height: size,
@@ -92,7 +120,7 @@ class MedalBadge extends StatelessWidget {
                   width: size,
                   height: size,
                   fit: BoxFit.contain,
-                  animate: false,
+                  controller: _held,
                   // A missing or malformed asset must still read as the
                   // right medal rather than as a hole in the layout.
                   errorBuilder: (_, __, ___) => Icon(
@@ -127,7 +155,7 @@ class MedalBadge extends StatelessWidget {
             ],
           ),
         ),
-        if (showLabel) ...[
+        if (widget.showLabel) ...[
           const SizedBox(height: spaceMicro),
           Text(
             count > 1 ? '${medal.label} ×$count' : medal.label,
@@ -140,7 +168,7 @@ class MedalBadge extends StatelessWidget {
 
   /// Only reached if the Lottie fails to load. Approximates each metal so a
   /// missing asset still reads as the right medal rather than as an error.
-  Color get _fallback => switch (medal) {
+  Color get _fallback => switch (widget.medal) {
         Medal.gold => const Color(0xFFCAA24E),
         Medal.silver => const Color(0xFFB9C0CA),
         Medal.bronze => const Color(0xFF975E36),

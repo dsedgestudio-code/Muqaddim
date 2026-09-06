@@ -15,6 +15,10 @@ import 'package:muqaddim/providers/library_provider.dart';
 import 'package:muqaddim/features/finance/finance_dashboard.dart';
 import 'package:muqaddim/features/finance/year_strip.dart';
 import 'package:muqaddim/core/leaderboard_period.dart';
+import 'package:muqaddim/features/member/member_profile_screen.dart';
+import 'package:muqaddim/widgets/avatar.dart';
+import 'package:muqaddim/widgets/icon_medallion.dart';
+import 'package:muqaddim/widgets/medal_badge.dart';
 import 'package:muqaddim/widgets/member_streak_card.dart';
 import 'package:muqaddim/features/shared/leaderboard_screen.dart';
 import 'package:muqaddim/models/leaderboard_standing.dart';
@@ -70,6 +74,7 @@ void main() {
   onboardingPreview();
   cataloguePreview();
   hadithPreview();
+  profilePreview();
   // Shared with every other file that writes a golden — see
   // `test/support/preview_fonts.dart` for why it is not inlined here any more.
   setUpAll(loadPreviewFonts);
@@ -1196,6 +1201,129 @@ void hadithPreview() {
       await expectLater(
         find.byType(MaterialApp),
         matchesGoldenFile('preview/hadith_$name.png'),
+      );
+    });
+  }
+}
+
+/// The member's own profile — rebuilt on 2026-09-06 against the owner's
+/// reference, which replaced a flat column of label/value rows with grouped
+/// cards, leading icons and a strip of stat tiles.
+///
+/// ⚠️ THE REAL WIDGETS, NOT AN APPROXIMATION. `ProfileGroupCard`,
+/// `ProfileDetailRow` and `ProfileStatTile` are public for exactly this — see
+/// the note on `ProfileGroupCard`. The screen itself cannot be pumped here: it
+/// is a `ConsumerStatefulWidget` reading Supabase-backed providers, so this
+/// composes its parts with fixture data the same way the leaderboard scenes do.
+void profilePreview() {
+  for (final (name, mode) in [
+    ('light', ThemeMode.light),
+    ('dark', ThemeMode.dark)
+  ]) {
+    testWidgets('profile — $name', (tester) async {
+      tester.view.physicalSize = const Size(1170, 2400);
+      tester.view.devicePixelRatio = 3.0;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(MaterialApp(
+        theme: buildAppTheme(),
+        darkTheme: buildDarkTheme(),
+        themeMode: mode,
+        debugShowCheckedModeBanner: false,
+        home: Builder(
+          builder: (context) => Scaffold(
+            backgroundColor: context.pageSurface,
+            appBar: const AppHeader(title: 'My Profile'),
+            body: ListView(
+              padding: const EdgeInsets.only(bottom: spaceXL),
+              children: [
+                const SizedBox(height: spaceLarge),
+                const Center(
+                  child: Avatar(
+                      url: null,
+                      name: 'Waqas Ahmed',
+                      size: MedallionSize.large),
+                ),
+                const SizedBox(height: spaceMedium),
+                Center(
+                  child: Text('Waqas Ahmed',
+                      style: AppTextStyles.headlineLarge
+                          .copyWith(color: context.textPrimary)),
+                ),
+                const SectionHeader(title: 'Your details'),
+                ProfileGroupCard(children: [
+                  ProfileDetailRow(
+                    icon: Icons.phone_outlined,
+                    label: 'Phone',
+                    value: '+92 300 1234567',
+                    onTap: () {},
+                  ),
+                  const ProfileDetailRow(
+                    icon: Icons.groups_outlined,
+                    label: 'Circle',
+                    value: 'Gulshan Circle',
+                  ),
+                  const ProfileDetailRow(
+                    icon: Icons.event_outlined,
+                    label: 'Joined',
+                    value: '14/3/2026',
+                  ),
+                ]),
+                const SectionHeader(title: 'Attendance'),
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: spaceScreen),
+                  child: IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Expanded(
+                          child: ProfileStatTile(
+                            icon: Icons.local_fire_department_rounded,
+                            value: '29',
+                            label: 'In a row',
+                            tint: colorStreak,
+                          ),
+                        ),
+                        SizedBox(width: spaceMedium),
+                        Expanded(
+                          child: ProfileStatTile(
+                            icon: Icons.trending_up_rounded,
+                            value: '31',
+                            label: 'Best run',
+                          ),
+                        ),
+                        SizedBox(width: spaceMedium),
+                        Expanded(
+                          child: ProfileStatTile(
+                            icon: Icons.groups_2_outlined,
+                            value: '142',
+                            label: 'Attended',
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SectionHeader(title: 'Medals'),
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: spaceScreen),
+                  // A mixed holding — one gold and two silvers — which is the
+                  // case the per-tier count exists for.
+                  child: MedalRow(
+                    counts: [(medal: 1, count: 1), (medal: 2, count: 2)],
+                    showLabels: true,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ));
+      await tester.pumpAndSettle(const Duration(seconds: 1));
+
+      await expectLater(
+        find.byType(MaterialApp),
+        matchesGoldenFile('preview/profile_$name.png'),
       );
     });
   }
