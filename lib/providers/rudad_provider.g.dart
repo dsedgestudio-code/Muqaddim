@@ -572,34 +572,64 @@ class _RudadAutofillProviderElement
 }
 
 String _$pocketReportsForMonthHash() =>
-    r'38855d2e87f926775d0a86b349c7e15dcfb60442';
+    r'13924645ed5445b40a4386984d07aa5d1813485c';
 
-/// Every submitted pocket report for a month, for the Bazm rollup.
+/// [bazmId] scopes the roll-up to one Bazm.
+///
+/// ⚠️ EXPLICIT, NOT LEFT TO RLS. `rudad_select_bazm_ic` (patch 134) already
+/// narrows a Bazm In-Charge to their own pockets' reports, so this query
+/// would return the right rows for them WITHOUT the filter. It would return
+/// every pocket report in the organisation for a Nazim. A query that is
+/// correct only because a policy narrows it for the current role is one role
+/// change away from being wrong — the same defect found in `circleWall`.
 ///
 /// Copied from [pocketReportsForMonth].
 @ProviderFor(pocketReportsForMonth)
 const pocketReportsForMonthProvider = PocketReportsForMonthFamily();
 
-/// Every submitted pocket report for a month, for the Bazm rollup.
+/// [bazmId] scopes the roll-up to one Bazm.
+///
+/// ⚠️ EXPLICIT, NOT LEFT TO RLS. `rudad_select_bazm_ic` (patch 134) already
+/// narrows a Bazm In-Charge to their own pockets' reports, so this query
+/// would return the right rows for them WITHOUT the filter. It would return
+/// every pocket report in the organisation for a Nazim. A query that is
+/// correct only because a policy narrows it for the current role is one role
+/// change away from being wrong — the same defect found in `circleWall`.
 ///
 /// Copied from [pocketReportsForMonth].
 class PocketReportsForMonthFamily
     extends Family<AsyncValue<List<RudadReport>>> {
-  /// Every submitted pocket report for a month, for the Bazm rollup.
+  /// [bazmId] scopes the roll-up to one Bazm.
+  ///
+  /// ⚠️ EXPLICIT, NOT LEFT TO RLS. `rudad_select_bazm_ic` (patch 134) already
+  /// narrows a Bazm In-Charge to their own pockets' reports, so this query
+  /// would return the right rows for them WITHOUT the filter. It would return
+  /// every pocket report in the organisation for a Nazim. A query that is
+  /// correct only because a policy narrows it for the current role is one role
+  /// change away from being wrong — the same defect found in `circleWall`.
   ///
   /// Copied from [pocketReportsForMonth].
   const PocketReportsForMonthFamily();
 
-  /// Every submitted pocket report for a month, for the Bazm rollup.
+  /// [bazmId] scopes the roll-up to one Bazm.
+  ///
+  /// ⚠️ EXPLICIT, NOT LEFT TO RLS. `rudad_select_bazm_ic` (patch 134) already
+  /// narrows a Bazm In-Charge to their own pockets' reports, so this query
+  /// would return the right rows for them WITHOUT the filter. It would return
+  /// every pocket report in the organisation for a Nazim. A query that is
+  /// correct only because a policy narrows it for the current role is one role
+  /// change away from being wrong — the same defect found in `circleWall`.
   ///
   /// Copied from [pocketReportsForMonth].
   PocketReportsForMonthProvider call(
     int year,
     int month,
+    String? bazmId,
   ) {
     return PocketReportsForMonthProvider(
       year,
       month,
+      bazmId,
     );
   }
 
@@ -610,6 +640,7 @@ class PocketReportsForMonthFamily
     return call(
       provider.year,
       provider.month,
+      provider.bazmId,
     );
   }
 
@@ -628,22 +659,38 @@ class PocketReportsForMonthFamily
   String? get name => r'pocketReportsForMonthProvider';
 }
 
-/// Every submitted pocket report for a month, for the Bazm rollup.
+/// [bazmId] scopes the roll-up to one Bazm.
+///
+/// ⚠️ EXPLICIT, NOT LEFT TO RLS. `rudad_select_bazm_ic` (patch 134) already
+/// narrows a Bazm In-Charge to their own pockets' reports, so this query
+/// would return the right rows for them WITHOUT the filter. It would return
+/// every pocket report in the organisation for a Nazim. A query that is
+/// correct only because a policy narrows it for the current role is one role
+/// change away from being wrong — the same defect found in `circleWall`.
 ///
 /// Copied from [pocketReportsForMonth].
 class PocketReportsForMonthProvider
     extends AutoDisposeFutureProvider<List<RudadReport>> {
-  /// Every submitted pocket report for a month, for the Bazm rollup.
+  /// [bazmId] scopes the roll-up to one Bazm.
+  ///
+  /// ⚠️ EXPLICIT, NOT LEFT TO RLS. `rudad_select_bazm_ic` (patch 134) already
+  /// narrows a Bazm In-Charge to their own pockets' reports, so this query
+  /// would return the right rows for them WITHOUT the filter. It would return
+  /// every pocket report in the organisation for a Nazim. A query that is
+  /// correct only because a policy narrows it for the current role is one role
+  /// change away from being wrong — the same defect found in `circleWall`.
   ///
   /// Copied from [pocketReportsForMonth].
   PocketReportsForMonthProvider(
     int year,
     int month,
+    String? bazmId,
   ) : this._internal(
           (ref) => pocketReportsForMonth(
             ref as PocketReportsForMonthRef,
             year,
             month,
+            bazmId,
           ),
           from: pocketReportsForMonthProvider,
           name: r'pocketReportsForMonthProvider',
@@ -656,6 +703,7 @@ class PocketReportsForMonthProvider
               PocketReportsForMonthFamily._allTransitiveDependencies,
           year: year,
           month: month,
+          bazmId: bazmId,
         );
 
   PocketReportsForMonthProvider._internal(
@@ -667,10 +715,12 @@ class PocketReportsForMonthProvider
     required super.from,
     required this.year,
     required this.month,
+    required this.bazmId,
   }) : super.internal();
 
   final int year;
   final int month;
+  final String? bazmId;
 
   @override
   Override overrideWith(
@@ -688,6 +738,7 @@ class PocketReportsForMonthProvider
         debugGetCreateSourceHash: null,
         year: year,
         month: month,
+        bazmId: bazmId,
       ),
     );
   }
@@ -701,7 +752,8 @@ class PocketReportsForMonthProvider
   bool operator ==(Object other) {
     return other is PocketReportsForMonthProvider &&
         other.year == year &&
-        other.month == month;
+        other.month == month &&
+        other.bazmId == bazmId;
   }
 
   @override
@@ -709,6 +761,7 @@ class PocketReportsForMonthProvider
     var hash = _SystemHash.combine(0, runtimeType.hashCode);
     hash = _SystemHash.combine(hash, year.hashCode);
     hash = _SystemHash.combine(hash, month.hashCode);
+    hash = _SystemHash.combine(hash, bazmId.hashCode);
 
     return _SystemHash.finish(hash);
   }
@@ -721,6 +774,9 @@ mixin PocketReportsForMonthRef
 
   /// The parameter `month` of this provider.
   int get month;
+
+  /// The parameter `bazmId` of this provider.
+  String? get bazmId;
 }
 
 class _PocketReportsForMonthProviderElement
@@ -732,6 +788,243 @@ class _PocketReportsForMonthProviderElement
   int get year => (origin as PocketReportsForMonthProvider).year;
   @override
   int get month => (origin as PocketReportsForMonthProvider).month;
+  @override
+  String? get bazmId => (origin as PocketReportsForMonthProvider).bazmId;
+}
+
+String _$yearlyReportsBeneathHash() =>
+    r'181605b454f29145c203183bddd2eb2fc6d6eb05';
+
+/// The yearly reports the Nazim's own report is built from.
+///
+/// ── THE NAZIM'S REPORT AGGREGATES YEARLIES, NOT MONTHS ────────────────────
+/// Every other roll-up in this file gathers twelve monthly rows. The Nazim's
+/// gathers the twelve-month roll-ups that circles and Bazms have already
+/// filed — so a figure is summed once, by the people who own it, and the
+/// Nazim's report is a summary of summaries rather than a re-count.
+///
+/// ⚠️ SUBMITTED ONLY. A draft is somebody still working; folding one in would
+/// put a number in the organisation's final account of the year that its own
+/// author had not finished checking.
+///
+/// ⚠️ POCKETS ARE ABSENT ON PURPOSE. A Bazm's yearly already contains its
+/// pockets — `aggregateReports` rolled them up on the way in. Adding pocket
+/// reports here would count every pocket twice, once directly and once through
+/// its Bazm, and the error would look like enthusiasm rather than a bug.
+///
+/// Copied from [yearlyReportsBeneath].
+@ProviderFor(yearlyReportsBeneath)
+const yearlyReportsBeneathProvider = YearlyReportsBeneathFamily();
+
+/// The yearly reports the Nazim's own report is built from.
+///
+/// ── THE NAZIM'S REPORT AGGREGATES YEARLIES, NOT MONTHS ────────────────────
+/// Every other roll-up in this file gathers twelve monthly rows. The Nazim's
+/// gathers the twelve-month roll-ups that circles and Bazms have already
+/// filed — so a figure is summed once, by the people who own it, and the
+/// Nazim's report is a summary of summaries rather than a re-count.
+///
+/// ⚠️ SUBMITTED ONLY. A draft is somebody still working; folding one in would
+/// put a number in the organisation's final account of the year that its own
+/// author had not finished checking.
+///
+/// ⚠️ POCKETS ARE ABSENT ON PURPOSE. A Bazm's yearly already contains its
+/// pockets — `aggregateReports` rolled them up on the way in. Adding pocket
+/// reports here would count every pocket twice, once directly and once through
+/// its Bazm, and the error would look like enthusiasm rather than a bug.
+///
+/// Copied from [yearlyReportsBeneath].
+class YearlyReportsBeneathFamily extends Family<AsyncValue<List<RudadReport>>> {
+  /// The yearly reports the Nazim's own report is built from.
+  ///
+  /// ── THE NAZIM'S REPORT AGGREGATES YEARLIES, NOT MONTHS ────────────────────
+  /// Every other roll-up in this file gathers twelve monthly rows. The Nazim's
+  /// gathers the twelve-month roll-ups that circles and Bazms have already
+  /// filed — so a figure is summed once, by the people who own it, and the
+  /// Nazim's report is a summary of summaries rather than a re-count.
+  ///
+  /// ⚠️ SUBMITTED ONLY. A draft is somebody still working; folding one in would
+  /// put a number in the organisation's final account of the year that its own
+  /// author had not finished checking.
+  ///
+  /// ⚠️ POCKETS ARE ABSENT ON PURPOSE. A Bazm's yearly already contains its
+  /// pockets — `aggregateReports` rolled them up on the way in. Adding pocket
+  /// reports here would count every pocket twice, once directly and once through
+  /// its Bazm, and the error would look like enthusiasm rather than a bug.
+  ///
+  /// Copied from [yearlyReportsBeneath].
+  const YearlyReportsBeneathFamily();
+
+  /// The yearly reports the Nazim's own report is built from.
+  ///
+  /// ── THE NAZIM'S REPORT AGGREGATES YEARLIES, NOT MONTHS ────────────────────
+  /// Every other roll-up in this file gathers twelve monthly rows. The Nazim's
+  /// gathers the twelve-month roll-ups that circles and Bazms have already
+  /// filed — so a figure is summed once, by the people who own it, and the
+  /// Nazim's report is a summary of summaries rather than a re-count.
+  ///
+  /// ⚠️ SUBMITTED ONLY. A draft is somebody still working; folding one in would
+  /// put a number in the organisation's final account of the year that its own
+  /// author had not finished checking.
+  ///
+  /// ⚠️ POCKETS ARE ABSENT ON PURPOSE. A Bazm's yearly already contains its
+  /// pockets — `aggregateReports` rolled them up on the way in. Adding pocket
+  /// reports here would count every pocket twice, once directly and once through
+  /// its Bazm, and the error would look like enthusiasm rather than a bug.
+  ///
+  /// Copied from [yearlyReportsBeneath].
+  YearlyReportsBeneathProvider call(
+    int year,
+  ) {
+    return YearlyReportsBeneathProvider(
+      year,
+    );
+  }
+
+  @override
+  YearlyReportsBeneathProvider getProviderOverride(
+    covariant YearlyReportsBeneathProvider provider,
+  ) {
+    return call(
+      provider.year,
+    );
+  }
+
+  static const Iterable<ProviderOrFamily>? _dependencies = null;
+
+  @override
+  Iterable<ProviderOrFamily>? get dependencies => _dependencies;
+
+  static const Iterable<ProviderOrFamily>? _allTransitiveDependencies = null;
+
+  @override
+  Iterable<ProviderOrFamily>? get allTransitiveDependencies =>
+      _allTransitiveDependencies;
+
+  @override
+  String? get name => r'yearlyReportsBeneathProvider';
+}
+
+/// The yearly reports the Nazim's own report is built from.
+///
+/// ── THE NAZIM'S REPORT AGGREGATES YEARLIES, NOT MONTHS ────────────────────
+/// Every other roll-up in this file gathers twelve monthly rows. The Nazim's
+/// gathers the twelve-month roll-ups that circles and Bazms have already
+/// filed — so a figure is summed once, by the people who own it, and the
+/// Nazim's report is a summary of summaries rather than a re-count.
+///
+/// ⚠️ SUBMITTED ONLY. A draft is somebody still working; folding one in would
+/// put a number in the organisation's final account of the year that its own
+/// author had not finished checking.
+///
+/// ⚠️ POCKETS ARE ABSENT ON PURPOSE. A Bazm's yearly already contains its
+/// pockets — `aggregateReports` rolled them up on the way in. Adding pocket
+/// reports here would count every pocket twice, once directly and once through
+/// its Bazm, and the error would look like enthusiasm rather than a bug.
+///
+/// Copied from [yearlyReportsBeneath].
+class YearlyReportsBeneathProvider
+    extends AutoDisposeFutureProvider<List<RudadReport>> {
+  /// The yearly reports the Nazim's own report is built from.
+  ///
+  /// ── THE NAZIM'S REPORT AGGREGATES YEARLIES, NOT MONTHS ────────────────────
+  /// Every other roll-up in this file gathers twelve monthly rows. The Nazim's
+  /// gathers the twelve-month roll-ups that circles and Bazms have already
+  /// filed — so a figure is summed once, by the people who own it, and the
+  /// Nazim's report is a summary of summaries rather than a re-count.
+  ///
+  /// ⚠️ SUBMITTED ONLY. A draft is somebody still working; folding one in would
+  /// put a number in the organisation's final account of the year that its own
+  /// author had not finished checking.
+  ///
+  /// ⚠️ POCKETS ARE ABSENT ON PURPOSE. A Bazm's yearly already contains its
+  /// pockets — `aggregateReports` rolled them up on the way in. Adding pocket
+  /// reports here would count every pocket twice, once directly and once through
+  /// its Bazm, and the error would look like enthusiasm rather than a bug.
+  ///
+  /// Copied from [yearlyReportsBeneath].
+  YearlyReportsBeneathProvider(
+    int year,
+  ) : this._internal(
+          (ref) => yearlyReportsBeneath(
+            ref as YearlyReportsBeneathRef,
+            year,
+          ),
+          from: yearlyReportsBeneathProvider,
+          name: r'yearlyReportsBeneathProvider',
+          debugGetCreateSourceHash:
+              const bool.fromEnvironment('dart.vm.product')
+                  ? null
+                  : _$yearlyReportsBeneathHash,
+          dependencies: YearlyReportsBeneathFamily._dependencies,
+          allTransitiveDependencies:
+              YearlyReportsBeneathFamily._allTransitiveDependencies,
+          year: year,
+        );
+
+  YearlyReportsBeneathProvider._internal(
+    super._createNotifier, {
+    required super.name,
+    required super.dependencies,
+    required super.allTransitiveDependencies,
+    required super.debugGetCreateSourceHash,
+    required super.from,
+    required this.year,
+  }) : super.internal();
+
+  final int year;
+
+  @override
+  Override overrideWith(
+    FutureOr<List<RudadReport>> Function(YearlyReportsBeneathRef provider)
+        create,
+  ) {
+    return ProviderOverride(
+      origin: this,
+      override: YearlyReportsBeneathProvider._internal(
+        (ref) => create(ref as YearlyReportsBeneathRef),
+        from: from,
+        name: null,
+        dependencies: null,
+        allTransitiveDependencies: null,
+        debugGetCreateSourceHash: null,
+        year: year,
+      ),
+    );
+  }
+
+  @override
+  AutoDisposeFutureProviderElement<List<RudadReport>> createElement() {
+    return _YearlyReportsBeneathProviderElement(this);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is YearlyReportsBeneathProvider && other.year == year;
+  }
+
+  @override
+  int get hashCode {
+    var hash = _SystemHash.combine(0, runtimeType.hashCode);
+    hash = _SystemHash.combine(hash, year.hashCode);
+
+    return _SystemHash.finish(hash);
+  }
+}
+
+mixin YearlyReportsBeneathRef
+    on AutoDisposeFutureProviderRef<List<RudadReport>> {
+  /// The parameter `year` of this provider.
+  int get year;
+}
+
+class _YearlyReportsBeneathProviderElement
+    extends AutoDisposeFutureProviderElement<List<RudadReport>>
+    with YearlyReportsBeneathRef {
+  _YearlyReportsBeneathProviderElement(super.provider);
+
+  @override
+  int get year => (origin as YearlyReportsBeneathProvider).year;
 }
 
 String _$rudadNotifierHash() => r'41c37caa8f82ab307d4a9da2ed8fa40e84de3b9d';
@@ -757,7 +1050,7 @@ final rudadNotifierProvider =
 );
 
 typedef _$RudadNotifier = AutoDisposeAsyncNotifier<List<RudadReport>>;
-String _$rudadActionsHash() => r'25018101346ffbe9f624fd839d0d1d204583b0ff';
+String _$rudadActionsHash() => r'389722b9930cd730aac6220ba176049de4dedc2e';
 
 /// See also [RudadActions].
 @ProviderFor(RudadActions)

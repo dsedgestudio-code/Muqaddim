@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../core/prayer_location.dart';
 import '../core/supabase_service.dart';
 
 part 'settings_provider.g.dart';
@@ -24,13 +25,52 @@ part 'settings_provider.g.dart';
 Future<Map<String, String>> orgSettings(Ref ref) async {
   final data = await supabase.from('org_settings').select('key, value');
   final rows = (data as List).cast<Map<String, dynamic>>();
-  return {
+  final settings = {
     // A NULL value used to throw inside a keepAlive provider, so one bad
     // settings row broke orgName for the whole app session.
     for (final row in rows)
       if (row['key'] is String && row['value'] is String)
         row['key'] as String: row['value'] as String,
   };
+
+  // ⚠️ PUSHED INTO A STATIC HOLDER, AND THAT IS NOT LAZINESS. `AdhanAlarm`
+  // schedules notifications with no `WidgetRef` and no container to read —
+  // it is not a widget. Rather than plumb a container into it, the one place
+  // that already loads these values writes them where both the screens and
+  // the scheduler can see them. Done here rather than in a listener so it
+  // cannot be missed on a refetch: every load applies, including the one
+  // after the Nazim saves a new location.
+  OrgLocation.applyFrom(settings);
+
+  return settings;
+}
+
+/// Writing them back. Nazim only — `org_settings_write` checks `is_nazim()`,
+/// and since patch 141 `authenticated` holds no DELETE or TRUNCATE grant on
+/// this table at all.
+@riverpod
+class OrgSettingsActions extends _$OrgSettingsActions {
+  @override
+  void build() {}
+
+  /// Upsert whichever keys were given, leaving the rest alone.
+  ///
+  /// ⚠️ UPSERT, NOT UPDATE. A key that was never seeded has no row to update
+  /// and an UPDATE would report success having changed nothing — the exact
+  /// shape of failure this project keeps finding. `onConflict` names the
+  /// primary key so a second save overwrites rather than colliding.
+  Future<void> save(Map<String, String> values) async {
+    if (values.isEmpty) return;
+    await supabase.from('org_settings').upsert(
+      [
+        for (final e in values.entries)
+          {'key': e.key, 'value': e.value, 'updated_by': currentUserId},
+      ],
+      onConflict: 'key',
+    );
+    // Refetching is what re-applies the location — see `orgSettings` above.
+    ref.invalidate(orgSettingsProvider);
+  }
 }
 
 /// The organisation's display name — what appears on reports, PDFs, and the

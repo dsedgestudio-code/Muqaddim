@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
@@ -105,8 +104,7 @@ class _MemberProfileScreenState extends ConsumerState<MemberProfileScreen> {
     final engagement = ref.watch(gamificationNotifierProvider).valueOrNull;
     final attended = ref.watch(myAttendanceCountProvider).valueOrNull ?? 0;
     final titles = ref.watch(myTitlesProvider).valueOrNull ?? const [];
-    final circle =
-        ref.watch(circleByIdProvider(profile.circleId)).valueOrNull;
+    final circle = ref.watch(circleByIdProvider(profile.circleId)).valueOrNull;
 
     return Stack(
       children: [
@@ -161,7 +159,39 @@ class _MemberProfileScreenState extends ConsumerState<MemberProfileScreen> {
 
               const SectionHeader(title: 'Details'),
               _Row(label: 'Phone', value: profile.phone ?? 'Not set'),
-              _Row(label: 'Circle', value: circle?.name ?? 'Not assigned'),
+              // 126: the circle wears its own picture here too, so the one
+              // place a member sees which circle they belong to shows the
+              // same face the leaderboard does. Read-only — only the
+              // In-Charge may set it, so there is no control here.
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: spaceSmall),
+                child: Row(
+                  children: [
+                    Text('Circle',
+                        style: AppTextStyles.bodyMedium
+                            .copyWith(color: context.textSecondary)),
+                    const Spacer(),
+                    if (circle != null) ...[
+                      Avatar(
+                        url: circle.avatarUrl,
+                        name: circle.name,
+                        size: MedallionSize.small,
+                      ),
+                      const SizedBox(width: spaceSmall),
+                    ],
+                    Flexible(
+                      child: Text(
+                        circle?.name ?? 'Not assigned',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.end,
+                        style: AppTextStyles.bodyMedium
+                            .copyWith(color: context.textPrimary),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
               _Row(
                 label: 'Joined',
                 value: '${profile.createdAt.day}/${profile.createdAt.month}/'
@@ -173,9 +203,11 @@ class _MemberProfileScreenState extends ConsumerState<MemberProfileScreen> {
               // consecutive ATTENDANCE RECORDS, so a member who comes every
               // week for a year has a streak near 52, not 365. This screen
               // said "days" and was wrong by a factor of seven.
-              _Row(label: 'Current streak',
+              _Row(
+                  label: 'Current streak',
                   value: '${engagement?.streak ?? 0} in a row'),
-              _Row(label: 'Longest streak',
+              _Row(
+                  label: 'Longest streak',
                   value: '${engagement?.longestStreak ?? 0} in a row'),
               _Row(label: 'Programmes attended', value: '$attended'),
               // Necki points are deliberately not here. Rule 21 — private
@@ -294,8 +326,9 @@ class _EditSheetState extends State<_EditSheet> {
               autofocus: true,
               textCapitalization: TextCapitalization.words,
               decoration: const InputDecoration(labelText: 'Full name'),
-              validator: (v) =>
-                  (v?.trim().isEmpty ?? true) ? 'Your name cannot be empty' : null,
+              validator: (v) => (v?.trim().isEmpty ?? true)
+                  ? 'Your name cannot be empty'
+                  : null,
             ),
             const SizedBox(height: spaceStandard),
             TextFormField(

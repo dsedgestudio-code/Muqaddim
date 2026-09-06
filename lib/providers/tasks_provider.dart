@@ -44,6 +44,11 @@ class TasksNotifier extends _$TasksNotifier {
     String? assignedTo,
     DateTime? dueDate,
     String scope = 'personal',
+    /// WHICH circle, pocket or bazm. REQUIRED by the database for those
+    /// three scopes and forbidden for the other two — see
+    /// `tasks_scope_needs_id` (patch 138). Passing none for a circle task
+    /// used to be normal and reached nobody; now it is refused.
+    String? scopeId,
   }) async {
     await supabase.from('tasks').insert({
       'created_by': createdBy,
@@ -52,6 +57,7 @@ class TasksNotifier extends _$TasksNotifier {
       'assigned_to': assignedTo,
       'due_date': dueDate?.toIso8601String().split('T').first,
       'scope': scope,
+      'scope_id': scopeId,
     });
     ref.invalidateSelf();
   }

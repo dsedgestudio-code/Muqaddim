@@ -1,13 +1,25 @@
 /// The adhan, scheduled as a real OS alarm. See the class doc on [AdhanAlarm].
 library;
 
-import 'package:flutter/foundation.dart' show debugPrint, kIsWeb;
+import 'package:flutter/foundation.dart'
+    show debugPrint, defaultTargetPlatform, kIsWeb, TargetPlatform;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
 import 'prayer_location.dart';
 import 'prayer_schedule.dart';
+
+/// The instant an alarm for [slot] must fire, on the local (Karachi) clock.
+///
+/// ⚠️ MUST NOT GO THROUGH [atPrayerZone]. That helper adds the PKT offset so a
+/// prayer time PRINTS correctly on a device in any timezone — it does not
+/// change the underlying instant, so feeding its result to
+/// [tz.TZDateTime.from] (which reads the source's absolute instant) produces
+/// an alarm five hours late, every prayer, every device. [slot.time] is
+/// already the correct instant; scheduling reads it raw.
+tz.TZDateTime scheduleInstantFor(PrayerSlot slot) =>
+    tz.TZDateTime.from(slot.time, tz.local);
 
 /// The sounds a person can choose between.
 ///
@@ -100,17 +112,60 @@ class AdhanAlarm {
   static final _plugin = FlutterLocalNotificationsPlugin();
   static bool _ready = false;
 
-  /// True where an OS alarm can actually be scheduled.
+  /// True where the adhan can actually be CALLED — currently Android only.
   ///
-  /// ⚠️ THE PLUGIN HAS NO WEB IMPLEMENTATION, AND CALLING IT THERE THROWS
+  /// ⚠️ WEB: THE PLUGIN HAS NO IMPLEMENTATION AND CALLING IT THROWS
   /// `MissingPluginException` — repeatedly, because the app rebuilds. That is
   /// exactly what filled the browser console with errors on the login screen:
   /// a browser tab cannot schedule an alarm that survives the tab being closed,
   /// so there is nothing here to attempt.
   ///
+  /// ⚠️ iOS: DELIBERATELY OFF, AND NOT BECAUSE THE SCHEDULING FAILS.
+  ///
+  /// Everything on the iOS side works — the entitlement, the bundled mp3, its
+  /// Copy Bundle Resources phase, the `zonedSchedule` call. What does not work
+  /// is the ADHAN. iOS caps a custom `UNNotificationSound` at 30 seconds and
+  /// silently substitutes the DEFAULT system sound above that; `adhan_full.mp3`
+  /// is 180 seconds (192 kbps, 4.3 MB). So an iPhone with these switches on
+  /// gets a notification at each prayer time that goes *ding*.
+  ///
+  /// A switch labelled "Call the adhan" that plays a system chime is a switch
+  /// that lies, and this file already refuses that elsewhere — see
+  /// `requestPermission`, where a refusal must leave the switch OFF rather than
+  /// on and silent. Saying "not on iPhone yet" is the honest version of the
+  /// same rule.
+  ///
+  /// ⚠️ TO TURN iOS BACK ON, SHIP A CUT UNDER 30 SECONDS — do not merely delete
+  /// the platform test. Add the trimmed file as its own [AdhanSound], which is
+  /// three places and not one (the enum, `android/app/src/main/res/raw/`, and
+  /// the Runner target's Copy Bundle Resources phase), then let iOS select it.
+  /// The 3-minute recording can stay for Android, which has no such cap.
+  ///
+  /// `defaultTargetPlatform`, not `Platform.isAndroid`: `dart:io` is not
+  /// importable in a web build and this file is reached from the login screen.
+  ///
   /// Every method below no-ops rather than throwing, so the prayer screen still
-  /// renders on the web and only the alarm is absent — which is the truth.
-  static bool get isSupported => !kIsWeb;
+  /// renders everywhere and only the alarm is absent — which is the truth.
+  static bool get isSupported =>
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+
+  /// Why the adhan is unavailable here, or null when it is available.
+  ///
+  /// ⚠️ THE REASON LIVES WITH THE THING THAT DECIDES IT. The prayer screen used
+  /// to hard-code "a browser cannot ring an alarm" for every unsupported case,
+  /// which was true while web was the only one. Now that iOS is off too, that
+  /// copy would tell an iPhone owner they are using a browser — so the class
+  /// that knows the answer supplies the sentence as well.
+  static String? get unavailableBecause {
+    if (isSupported) return null;
+    if (kIsWeb) {
+      return 'A browser cannot ring an alarm once the tab is closed. '
+          'These switches work on the phone app.';
+    }
+    return 'The adhan is not available on iPhone yet — iOS cuts off any '
+        'notification sound longer than 30 seconds, and the full adhan is '
+        'three minutes. The prayer times above are still correct.';
+  }
 
   /// Prepare the plugin and the timezone database.
   ///
@@ -121,11 +176,11 @@ class AdhanAlarm {
     if (_ready || !isSupported) return;
 
     tzdata.initializeTimeZones();
-    // The prayer times themselves are computed for fixed coordinates, so the
-    // alarm belongs on that clock rather than the device's. A phone travelling
-    // out of Pakistan should still ring at Karachi's Fajr, because that is the
-    // time the screen is showing.
-    tz.setLocalLocation(tz.getLocation(prayerTimeZone));
+    // The prayer times themselves are computed for the organisation's
+    // coordinates, so the alarm belongs on that clock rather than the
+    // device's. A phone carried abroad should still ring at the time the
+    // screen is showing.
+    _applyZone();
 
     await _plugin.initialize(
       const InitializationSettings(
@@ -186,6 +241,25 @@ class AdhanAlarm {
   /// launch re-arms the window. Beyond that the arithmetic drifts from whatever
   /// the calculation method says, and Android caps how many alarms one app may
   /// hold.
+  /// Point `tz.local` at the organisation's zone.
+  ///
+  /// ⚠️ CALLED AGAIN ON EVERY RESCHEDULE, NOT ONLY FROM `init()`. `init()`
+  /// runs in `main()` BEFORE `org_settings` has loaded, so it necessarily
+  /// uses the fallback zone; if the organisation is somewhere else, every
+  /// alarm armed before this is re-applied would fire on the wrong clock.
+  ///
+  /// ⚠️ AND IT TOLERATES A BAD NAME. `timezone` is typed by hand on the
+  /// settings screen and `getLocation` throws on anything the tz database
+  /// does not know. A typo must cost the alarm its accuracy, not the app its
+  /// launch — `main()` awaits `init()` before `runApp`.
+  static void _applyZone() {
+    try {
+      tz.setLocalLocation(tz.getLocation(OrgLocation.timeZone));
+    } catch (_) {
+      tz.setLocalLocation(tz.getLocation(fallbackTimeZone));
+    }
+  }
+
   static Future<void> reschedule({
     required Map<String, bool> enabled,
     required AdhanSound sound,
@@ -193,6 +267,8 @@ class AdhanAlarm {
   }) async {
     if (!isSupported) return;
     await init();
+    // The org may have moved since `init()` ran in `main()`.
+    _applyZone();
     await cancelAll();
 
     if (!enabled.values.any((on) => on)) return;
@@ -202,14 +278,15 @@ class AdhanAlarm {
     var id = _idBase;
 
     for (var d = 0; d < days; d++) {
-      final date = DateTime.now().add(Duration(days: d));
-      final times = prayerTimesFor(defaultLatitude, defaultLongitude,
-          date: date);
+      final date = now.add(Duration(days: d));
+      final times =
+          prayerTimesFor(OrgLocation.latitude, OrgLocation.longitude,
+              date: date);
 
       for (final slot in slotsOf(times)) {
         if (enabled[slot.name] != true) continue;
 
-        final at = tz.TZDateTime.from(atPrayerZone(slot.time), tz.local);
+        final at = scheduleInstantFor(slot);
         // Today's earlier prayers are in the past by definition.
         if (!at.isAfter(now)) continue;
 
@@ -265,7 +342,8 @@ class AdhanAlarm {
     );
   }
 
-  static NotificationDetails _detailsFor(AdhanSound sound) => NotificationDetails(
+  static NotificationDetails _detailsFor(AdhanSound sound) =>
+      NotificationDetails(
         android: AndroidNotificationDetails(
           sound.channelId,
           'Adhan — ${sound.label}',

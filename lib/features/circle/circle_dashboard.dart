@@ -7,9 +7,12 @@ import '../../app/theme.dart';
 import '../../core/app_feedback.dart';
 import '../../providers/announcements_provider.dart';
 import '../../providers/circle_ic_provider.dart';
+import '../../providers/circles_provider.dart';
 import '../../providers/promotions_provider.dart';
 import '../../widgets/announcement_banner.dart';
 import '../../widgets/app_card.dart';
+import '../../widgets/entity_avatar_picker.dart';
+import '../../widgets/icon_medallion.dart';
 import '../../widgets/cockpit_grid.dart';
 import '../../widgets/error_state.dart';
 import '../../widgets/dashboard_header.dart';
@@ -35,11 +38,14 @@ class CircleDashboard extends ConsumerWidget {
     if (profile == null) return const Scaffold(body: ShimmerList());
 
     final summaryAsync = ref.watch(circleSummaryProvider);
-    final requests = ref.watch(circleJoinRequestsProvider).valueOrNull ?? const [];
-    final programs = ref.watch(myCircleProgramsProvider).valueOrNull ?? const [];
+    final requests =
+        ref.watch(circleJoinRequestsProvider).valueOrNull ?? const [];
+    final programs =
+        ref.watch(myCircleProgramsProvider).valueOrNull ?? const [];
     final pockets = ref.watch(myCirclePocketsProvider).valueOrNull ?? const [];
     final announcement = ref.watch(latestAnnouncementProvider).valueOrNull;
-    final promotions = ref.watch(promotionRequestsProvider).valueOrNull ?? const [];
+    final promotions =
+        ref.watch(promotionRequestsProvider).valueOrNull ?? const [];
 
     final pending = requests.where((r) => r.isPending).toList();
 
@@ -57,7 +63,8 @@ class CircleDashboard extends ConsumerWidget {
           loading: () => const ShimmerList(itemCount: 5, itemHeight: 90),
           error: (e, _) => ListView(children: [
             const SizedBox(height: 120),
-            ErrorState.fromError(e, () => ref.invalidate(circleSummaryProvider)),
+            ErrorState.fromError(
+                e, () => ref.invalidate(circleSummaryProvider)),
           ]),
           data: (s) => ListView(
             padding: const EdgeInsets.only(bottom: navCapsuleHeight + spaceXL),
@@ -66,8 +73,13 @@ class CircleDashboard extends ConsumerWidget {
               DashboardHeader(
                 name: profile.fullName,
                 subtitle: 'Circle In-Charge  ·  ${s.memberCount} members  ·  '
-                      '${s.programsThisMonth} programmes this month',
-                ),
+                    '${s.programsThisMonth} programmes this month',
+              ),
+
+              // The circle's own face — and, for its In-Charge, the only place to
+              // set it. See `CircleIdentityCard` below.
+              const SizedBox(height: spaceSmall),
+              const CircleIdentityCard(),
 
               // BUILD_07's quick actions row. `quick_actions_row.dart` was
               // written for exactly this and imported by nothing, so the four
@@ -123,7 +135,9 @@ class CircleDashboard extends ConsumerWidget {
                     label: 'Circle Members',
                     value: s.memberCount,
                     icon: Icons.people_alt_rounded,
-                    statusBadge: pending.isNotEmpty ? '${pending.length} requests' : 'Active',
+                    statusBadge: pending.isNotEmpty
+                        ? '${pending.length} requests'
+                        : 'Active',
                     statusColor: pending.isNotEmpty ? colorRed : colorSuccess,
                     isAlert: pending.isNotEmpty,
                     onTap: () => context.push('${Routes.circle}/members'),
@@ -163,19 +177,25 @@ class CircleDashboard extends ConsumerWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         IconButton(
-                          icon: const Icon(Icons.close_rounded, color: colorRed, size: 20),
+                          icon: const Icon(Icons.close_rounded,
+                              color: colorRed, size: 20),
                           tooltip: 'Reject',
                           onPressed: () {
                             AppFeedback.tap();
-                            ref.read(circleIcActionsProvider.notifier).reject(r);
+                            ref
+                                .read(circleIcActionsProvider.notifier)
+                                .reject(r);
                           },
                         ),
                         IconButton(
-                          icon: const Icon(Icons.check_rounded, color: colorPrimary, size: 22),
+                          icon: const Icon(Icons.check_rounded,
+                              color: colorPrimary, size: 22),
                           tooltip: 'Approve',
                           onPressed: () {
                             AppFeedback.successHaptic();
-                            ref.read(circleIcActionsProvider.notifier).approve(r);
+                            ref
+                                .read(circleIcActionsProvider.notifier)
+                                .approve(r);
                           },
                         ),
                       ],
@@ -197,7 +217,8 @@ class CircleDashboard extends ConsumerWidget {
                     subtitle: 'Proposed from ${p.fromPocketName}',
                     isAlert: true,
                     accentStripeColor: colorWarning,
-                    trailing: const Icon(Icons.chevron_right_rounded, color: colorTextSecondary),
+                    trailing: const Icon(Icons.chevron_right_rounded,
+                        color: colorTextSecondary),
                     onTap: () => context.push('${Routes.circle}/promotions'),
                   ),
               ],
@@ -214,7 +235,8 @@ class CircleDashboard extends ConsumerWidget {
               // RLS would refuse the members anyway, but a chevron here would
               // be promising something the database is right to refuse.
               if (pockets.isNotEmpty) ...[
-                SectionHeader(title: 'Pockets in this circle  ·  ${pockets.length}'),
+                SectionHeader(
+                    title: 'Pockets in this circle  ·  ${pockets.length}'),
                 Padding(
                   padding: const EdgeInsets.symmetric(
                       horizontal: spaceScreen, vertical: spaceMicro),
@@ -266,7 +288,8 @@ class CircleDashboard extends ConsumerWidget {
               ),
               if (programs.isEmpty)
                 const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: spaceScreen, vertical: spaceSmall),
+                  padding: EdgeInsets.symmetric(
+                      horizontal: spaceScreen, vertical: spaceSmall),
                   child: Text(
                     'No programs recorded yet this month. Tap "Log Program" to record one.',
                     style: AppTextStyles.bodyMedium,
@@ -276,7 +299,8 @@ class CircleDashboard extends ConsumerWidget {
                 for (final p in programs.take(4))
                   AppCard(
                     title: p.name,
-                    subtitle: '${p.heldOn.day}/${p.heldOn.month}/${p.heldOn.year}  ·  Attendance',
+                    subtitle:
+                        '${p.heldOn.day}/${p.heldOn.month}/${p.heldOn.year}  ·  Attendance',
                     trailingText: '${p.attendance} members',
                     accentStripeColor: colorPrimary,
                     onTap: () => context.push('${Routes.circle}/programs'),
@@ -301,5 +325,53 @@ void circleTab(BuildContext context, int index) {
       context.go('${Routes.circle}/rudad');
     case 4:
       context.go('${Routes.circle}/more');
+  }
+}
+
+/// The circle's own face, and the one place its In-Charge can change it.
+///
+/// ── WHY IT SITS ON THE IN-CHARGE'S DASHBOARD ──────────────────────────────
+/// The picture is theirs to set and nobody else's — not even the Nazim's — so
+/// the control belongs where that person already is, not buried in a settings
+/// list. It doubles as the only place they can see what the rest of the
+/// organisation sees on the leaderboard, which is the thing they are actually
+/// choosing.
+///
+/// ⚠️ `canEdit` CHECKS SCOPE, NOT ROLE. `isCircleIncharge` alone would render
+/// the camera badge for an In-Charge looking at a circle that is not theirs —
+/// and `set_circle_avatar()` would then refuse them with 42501, which is the
+/// dead-affordance defect with a server error attached. The comparison against
+/// `circleId` is what makes the control match what the server will allow.
+class CircleIdentityCard extends ConsumerWidget {
+  const CircleIdentityCard({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final profile = watchProfile(ref);
+    final circleId = profile?.circleId;
+    if (circleId == null) return const SizedBox.shrink();
+
+    final circle = ref.watch(circleByIdProvider(circleId)).valueOrNull;
+    if (circle == null) return const SizedBox.shrink();
+
+    final canEdit = (profile?.isCircleIncharge ?? false);
+
+    return AppCard(
+      title: circle.name,
+      subtitle: canEdit
+          ? (circle.avatarUrl == null
+              ? 'Tap the tile to give your circle a picture.'
+              : 'This is how your circle appears on the board.')
+          : 'Your circle.',
+      leading: EntityAvatarPicker(
+        avatarUrl: circle.avatarUrl,
+        name: circle.name,
+        canEdit: canEdit,
+        size: MedallionSize.medium,
+        onChanged: (file) => ref
+            .read(circleIcActionsProvider.notifier)
+            .setCircleAvatar(file, previousUrl: circle.avatarUrl),
+      ),
+    );
   }
 }

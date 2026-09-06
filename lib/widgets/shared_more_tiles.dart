@@ -58,6 +58,28 @@ class SharedMoreTiles extends StatelessWidget {
           subtitle: 'Your badges, standing and streak.',
           onTap: () => context.push(Routes.honours),
         ),
+        // Circles and pockets are org-wide boards — an In-Charge or Finance
+        // has as much reason to check where their circle or pocket stands as
+        // any member does. `Routes.leaderboard` is shared for exactly that
+        // reason (see router.dart); this is the tile that makes it reachable
+        // for every role that has no bottom-nav tab pointed at it.
+        MoreTile(
+          icon: Icons.leaderboard_outlined,
+          label: 'Leaderboard',
+          subtitle: 'Circles, pockets and your own standing.',
+          onTap: () => context.push(Routes.leaderboard),
+        ),
+        // ⚠️ HERE RATHER THAN ON EACH ROLE'S OWN MORE SCREEN, AND THAT IS THE
+        // WHOLE POINT. All seven More screens render `SharedMoreTiles`, so one
+        // tile reaches every role — and a role added later gets it without
+        // anybody remembering to. Copying it into seven screens is how six of
+        // them end up with it and the seventh quietly does not.
+        MoreTile(
+          icon: Icons.flag_outlined,
+          label: 'Report a problem',
+          subtitle: 'Something wrong or confusing? Tell the Nazim.',
+          onTap: () => context.push(Routes.reportProblem),
+        ),
       ],
     );
   }

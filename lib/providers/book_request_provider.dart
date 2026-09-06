@@ -58,7 +58,8 @@ Future<List<BookRequest>> myBookRequests(MyBookRequestsRef ref) async {
   final uid = supabase.auth.currentUser?.id;
   if (uid == null) return const [];
 
-  refreshOnChange(ref, table: 'book_requests', filter: eqFilter('requester_id', uid));
+  refreshOnChange(ref,
+      table: 'book_requests', filter: eqFilter('requester_id', uid));
 
   final data = await supabase
       .from('book_requests')
@@ -77,7 +78,8 @@ Future<List<BookRequest>> myBookRequests(MyBookRequestsRef ref) async {
 /// Answered requests stay in the table as evidence, and a reader sees their
 /// own outcome on their own list.
 @riverpod
-Future<List<BookRequest>> pendingBookRequests(PendingBookRequestsRef ref) async {
+Future<List<BookRequest>> pendingBookRequests(
+    PendingBookRequestsRef ref) async {
   refreshOnChange(ref, table: 'book_requests');
 
   final data = await supabase

@@ -25,14 +25,20 @@ import '../features/circle/circle_programs_screen.dart';
 import '../features/circle/circle_wall_screen.dart';
 import '../features/nazim/budgets_screen.dart';
 import '../features/nazim/audit_log_screen.dart';
+import '../features/nazim/nudge_composer_screen.dart';
+import '../features/nazim/org_settings_screen.dart';
+import '../features/nazim/weekly_challenge_screen.dart';
+import '../features/nazim/problem_reports_screen.dart';
 import '../features/nazim/circle_detail_screen.dart';
 import '../features/nazim/heatmap_screen.dart';
 import '../features/nazim/nazim_finance_screen.dart';
 import '../features/nazim/nazim_library_screen.dart';
 import '../features/nazim/nazim_bazm_screen.dart';
+import '../features/nazim/nazim_bazms_screen.dart';
 import '../features/nazim/nazim_circles_screen.dart';
 import '../features/nazim/nazim_dashboard.dart';
 import '../features/nazim/nazim_members_screen.dart';
+import '../features/nazim/circle_wall_view_screen.dart';
 import '../features/nazim/circle_walls_screen.dart';
 import '../features/nazim/flagged_expenses_screen.dart';
 import '../features/nazim/nazim_more_screen.dart';
@@ -77,7 +83,9 @@ import '../features/pocket/pocket_wall_screen.dart';
 import '../features/rudad/nazim_rudad_screen.dart';
 import '../features/rudad/rudad_calibration_screen.dart';
 import '../features/rudad/rudad_screen.dart';
+import '../features/shared/report_problem_screen.dart';
 import '../features/shared/role_placeholder_screen.dart';
+import '../features/shared/leaderboard_screen.dart';
 import '../features/shared/my_budget_screen.dart';
 import '../features/shared/search_screen.dart';
 import '../features/splash/splash_screen.dart';
@@ -140,6 +148,19 @@ abstract final class Routes {
   /// the only role that could see its own record was the one without a
   /// responsibility. Everything on the screen is the viewer's own.
   static const honours = '/honours';
+
+  /// The three boards. Shared, and NOT under `/member` — same reasoning as
+  /// [honours] just above: the Circles board is org-wide and every member can
+  /// see where their own circle stands on it, but so can the Circle In-Charge
+  /// who runs that circle, the Bazm In-Charge whose pockets are the other
+  /// board, and Finance. Nesting this under `/member` would refuse it to
+  /// every one of them via `isRouteAllowed`, exactly as `/member/honours` once
+  /// did to everybody who was not a plain member.
+  static const leaderboard = '/leaderboard';
+
+  /// Shared by every role. See `ReportProblemScreen` for why it is not
+  /// scoped to the people who could plausibly fix something.
+  static const reportProblem = '/report-problem';
 }
 
 /// Reachable by any signed-in user regardless of role.
@@ -158,6 +179,9 @@ const _sharedPrefixes = <String>[
   Routes.books,
   // S9.2 — your own badges are yours whatever you hold.
   Routes.honours,
+  // Circles and pockets are org-wide boards, not a member privilege — see
+  // Routes.leaderboard.
+  Routes.leaderboard,
 ];
 
 /// Where a profile belongs.
@@ -391,6 +415,21 @@ GoRouter router(RouterRef ref) {
         builder: (_, __) => const MemberHonoursScreen(),
       ),
 
+      // ⚠️ TOP-LEVEL AND SHARED, NOT NESTED UNDER `/member` — same call as
+      // `Routes.honours` just above, and for the same reason: the Circles
+      // board is org-wide, so the Circle In-Charge who runs a circle, the
+      // Bazm In-Charge whose pockets are the other board, and Finance all
+      // have a legitimate reason to open it, and `isRouteAllowed` would
+      // refuse `/member/leaderboard` to every one of them.
+      GoRoute(
+        path: Routes.reportProblem,
+        builder: (_, __) => const ReportProblemScreen(),
+      ),
+      GoRoute(
+        path: Routes.leaderboard,
+        builder: (_, __) => const LeaderboardScreen(),
+      ),
+
       GoRoute(
         path: Routes.tasks,
         builder: (_, __) => const TasksScreen(),
@@ -439,9 +478,46 @@ GoRouter router(RouterRef ref) {
           // BUILD_18 item 29 — read-only, and a sibling of the Nazim's own
           // wall rather than a tab inside it: posting and looking over other
           // people's walls are different acts.
+          // The Bazms themselves — create one, and place pockets under it.
+          // NOT `bazm` (singular), which is the org-wide POCKETS list under a
+          // misleading old name. See `NazimBazmsScreen`.
+          // The Nazim FILING their own yearly report — distinct from
+          // '/nazim/rudad', which is the screen for REVIEWING everybody
+          // else’s. Two different jobs that share a word.
+          // ⚠️ RESTORED. This route was removed on 2026-09-04 when the circle
+          // and pocket forms had been surveyed and the tool looked finished.
+          // The Nazim report then arrived with 185 fields whose coordinates
+          // are ESTIMATES, and a calibration tool nothing can open is a
+          // calibration tool that does not exist.
+          GoRoute(
+            path: 'rudad-calibration',
+            builder: (_, __) => const RudadCalibrationScreen(),
+          ),
+          GoRoute(
+            path: 'my-rudad',
+            builder: (_, __) => const RudadScreen(
+              currentIndex: 4,
+              onTabSelected: nazimTab,
+            ),
+          ),
+          GoRoute(
+            path: 'bazms',
+            builder: (_, __) => const NazimBazmsScreen(),
+          ),
           GoRoute(
             path: 'circle-walls',
             builder: (_, __) => const CircleWallsScreen(),
+            routes: [
+              // The overview's rows used to land on the PROMOTION screen —
+              // see `CircleWallViewScreen`'s own doc comment. A wall row goes
+              // to that wall.
+              GoRoute(
+                path: ':circleId',
+                builder: (_, state) => CircleWallViewScreen(
+                  circleId: state.pathParameters['circleId']!,
+                ),
+              ),
+            ],
           ),
           GoRoute(
             path: 'programs',
@@ -461,16 +537,37 @@ GoRouter router(RouterRef ref) {
           ),
           // BUILD_16 §2. Nazim only, and structurally so: no other role's
           // subtree contains this path, and  is is_nazim() only.
+          // The Nazim end of `Routes.reportProblem`, which every role can
+          // reach. Nested here rather than shared: reading everybody
+          // else's reports is oversight, not a personal screen.
+          // The only caller of `NudgeActions.send()`. Before this screen
+          // existed the whole nudge feature — table, eleven scopes, policy,
+          // provider, banner — had no way to originate a single message.
+          // The write path `settings_provider.dart` has claimed to have
+          // since it was written. `org_settings` appeared in the whole of
+          // `lib/` exactly once before this, in a SELECT.
+          // `weekly_challenges` was deny-all from the day the schema was
+          // written — RLS on, both policies commented out — and no file in
+          // `lib/` had ever named the table. Patch 142 opened it.
+          GoRoute(
+            path: 'weekly-challenge',
+            builder: (_, __) => const WeeklyChallengeScreen(),
+          ),
+          GoRoute(
+            path: 'settings',
+            builder: (_, __) => const OrgSettingsScreen(),
+          ),
+          GoRoute(
+            path: 'nudge',
+            builder: (_, __) => const NudgeComposerScreen(),
+          ),
+          GoRoute(
+            path: 'problem-reports',
+            builder: (_, __) => const ProblemReportsScreen(),
+          ),
           GoRoute(
             path: 'audit',
             builder: (_, __) => const AuditLogScreen(),
-          ),
-          // Surveys where each Rudad box sits on its form scan and exports
-          // the coordinates. Nazim-only: it rewrites the geometry every
-          // report on the system renders against.
-          GoRoute(
-            path: 'rudad-calibration',
-            builder: (_, __) => const RudadCalibrationScreen(),
           ),
           GoRoute(
             path: 'members',

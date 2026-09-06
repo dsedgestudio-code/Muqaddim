@@ -377,6 +377,24 @@ class AppTextStyles {
     fontFeatures: _tabular,
   );
 
+  /// The one serif on the leaderboard podium, and nowhere else.
+  ///
+  /// ⚠️ CARRIES NO COLOUR, like every style in this class — see the class doc.
+  ///
+  /// PlayfairDisplay ships Bold only (`pubspec.yaml`): every call site is a
+  /// short display name at one emphasis, never body copy, so the other cuts
+  /// would be dead weight in the bundle. `google_fonts` is deliberately
+  /// excluded from this app — a runtime fetch means a network round trip
+  /// before first paint and a fallback face when the network is slow — so the
+  /// face is bundled like every other one here.
+  static const podiumName = TextStyle(
+    fontFamily: 'PlayfairDisplay',
+    fontFamilyFallback: ['NotoNaskhArabic'],
+    fontSize: 17,
+    fontWeight: FontWeight.w700,
+    letterSpacing: -0.2,
+  );
+
   /// A figure inside a row — an amount, a count, a balance. Dark by default
   /// because unlike [numberLarge] it does not sit on the navy hero.
   static const numberInline = TextStyle(

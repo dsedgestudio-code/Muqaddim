@@ -78,6 +78,21 @@ String _describe(Map<String, dynamic> json) {
   return (json['target_table'] as String?) ?? '';
 }
 
+/// `role_assigned` → "Role assigned". `champion_title_conferred` → "Champion
+/// title conferred".
+///
+/// Generic formatting, not a lookup table keyed on every action string a SQL
+/// trigger has ever written — `_AuditDetailSheet._label` makes the same call
+/// for `details` keys, for the same reason: a new action added in SQL (there
+/// are eleven and counting — role, rank, activation, budgets, month close,
+/// Rudad, titles) renders as a readable sentence with no Dart change, instead
+/// of the raw snake_case the screen used to show verbatim.
+String describeAuditAction(String action) {
+  final words = action.replaceAll('_', ' ').trim();
+  if (words.isEmpty) return action;
+  return words[0].toUpperCase() + words.substring(1);
+}
+
 /// The audit log, newest first, one page at a time.
 ///
 /// A notifier rather than a plain future so the screen can reach the end of the
@@ -91,7 +106,18 @@ class AuditLog extends _$AuditLog {
 
   Future<List<Object?>> _fetch(int from, int to) async {
     var query = supabase.from('audit_log').select('*, profiles(full_name)');
-    if (filter != 'all') query = query.eq('action', filter);
+    // A filter value is one or more real `action` strings joined with a
+    // comma — see `AuditLogScreen._filters`. Several actions share a category
+    // a Nazim would actually go looking for ("Active status" is both
+    // `profile_deactivated` and `profile_reactivated`), so this is `.eq` for
+    // the common single-action case and `.inFilter` for the rest rather than
+    // one round trip per action.
+    if (filter != 'all') {
+      final actions = filter.split(',');
+      query = actions.length == 1
+          ? query.eq('action', actions.single)
+          : query.inFilter('action', actions);
+    }
     return await query.order('created_at', ascending: false).range(from, to);
   }
 

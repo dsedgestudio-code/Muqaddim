@@ -1,5 +1,8 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../core/storage.dart';
 
 import '../core/paged.dart';
 import '../core/offline_queue_service.dart';
@@ -10,6 +13,7 @@ import '../models/org_member.dart';
 import '../models/pocket.dart';
 import '../models/program.dart';
 import 'auth_provider.dart';
+import 'leaderboard_provider.dart';
 import 'members_provider.dart';
 import 'pockets_provider.dart';
 import 'programs_provider.dart';
@@ -65,7 +69,8 @@ Future<List<OrgMember>> myPocketMemberList(MyPocketMemberListRef ref) async {
 Future<List<Program>> myPocketPrograms(MyPocketProgramsRef ref) async {
   final pocketId = ref.watch(currentProfileProvider).valueOrNull?.pocketId;
   if (pocketId == null) return const [];
-  refreshOnChange(ref, table: 'programs', filter: eqFilter('pocket_id', pocketId));
+  refreshOnChange(ref,
+      table: 'programs', filter: eqFilter('pocket_id', pocketId));
   return ref.read(programsNotifierProvider.notifier).forPocket(pocketId);
 }
 
@@ -116,7 +121,9 @@ Future<List<Map<String, dynamic>>> myPocketWall(MyPocketWallRef ref) async {
 
   final data = await supabase
       .from('wall_posts')
-      .select('*, profiles!wall_posts_posted_by_fkey(full_name, avatar_url), programs(name, held_on)')
+      .select('*, profiles!wall_posts_posted_by_fkey(full_name, avatar_url), '
+          'programs(name, held_on), circles(name, avatar_url), '
+          'pockets(name, avatar_url)')
       .eq('wall_type', 'pocket')
       .eq('pocket_id', pocketId)
       .order('created_at', ascending: false)
@@ -147,6 +154,7 @@ Future<Set<String>> programAttendance(
 
 /// Dashboard numbers.
 @riverpod
+
 /// One round trip. This awaited the whole roster and every programme the pocket
 /// has ever held, to produce two counts and the newest row.
 Future<PocketSummary> pocketSummary(PocketSummaryRef ref) async {
@@ -232,8 +240,7 @@ Future<List<OrgMember>> absentFromLastProgram(
 /// not even selected — `org_members_view` omits the column entirely, so there
 /// is nothing here to leak.
 @riverpod
-Future<List<OrgMember>> pocketStreakLeaders(
-    PocketStreakLeadersRef ref) async {
+Future<List<OrgMember>> pocketStreakLeaders(PocketStreakLeadersRef ref) async {
   final members = await ref.watch(myPocketMemberListProvider.future);
   final ranked = [...members.where((m) => m.streak > 0)]
     ..sort((a, b) => b.streak.compareTo(a.streak));
@@ -275,7 +282,8 @@ class PocketIcActions extends _$PocketIcActions {
     // yet" — the caller says so rather than opening an attendance screen
     // pointed at nothing.
     try {
-      final saved = await supabase.from('programs').insert(row).select('id').single();
+      final saved =
+          await supabase.from('programs').insert(row).select('id').single();
       _refresh();
       return saved['id'] as String;
     } on PostgrestException {
@@ -406,5 +414,51 @@ class PocketIcActions extends _$PocketIcActions {
     ref.invalidate(pocketSummaryProvider);
     ref.invalidate(absentFromLastProgramProvider);
     ref.invalidate(pocketStreakLeadersProvider);
+  }
+}
+
+/// Setting the POCKET's own picture.
+///
+/// A separate notifier rather than a method on an existing one: nothing else
+/// in this file writes, and every other provider here is a plain read.
+///
+/// ⚠️ THE WRITE GOES THROUGH AN RPC, NOT A PATCH ON `pockets`. Same shape as
+/// the circle side — `pockets` has a Nazim-only UPDATE policy, and a policy
+/// wide enough to let an In-Charge write `avatar_url` is wide enough to let
+/// them write `is_active`. `set_pocket_avatar()` (126 §2) writes one column
+/// after checking that the caller is THIS pocket's In-Charge, not merely an
+/// In-Charge somewhere.
+@riverpod
+class PocketAvatarActions extends _$PocketAvatarActions {
+  @override
+  void build() {}
+
+  Future<void> setPocketAvatar(XFile? file, {String? previousUrl}) async {
+    final uid = currentUserId;
+    final pocketId = ref.read(currentProfileProvider).valueOrNull?.pocketId;
+    if (uid == null || pocketId == null) return;
+
+    // Upload first, write second: a failed upload leaves the old picture in
+    // place rather than a row pointing at nothing.
+    final url = file == null
+        ? null
+        : await uploadAvatar(
+            userId: uid,
+            bytes: await file.readAsBytes(),
+            filename: file.name,
+            previousUrl: previousUrl,
+          );
+
+    // Removing: drop the object too, or a "deleted" picture stays public
+    // forever at a URL somebody may already have.
+    if (file == null) await deleteAvatar(previousUrl);
+
+    await supabase
+        .rpc('set_pocket_avatar', params: {'p_pocket': pocketId, 'p_url': url});
+
+    ref.invalidate(myPocketProvider);
+    ref.invalidate(pocketByIdProvider(pocketId));
+    ref.invalidate(pocketsNotifierProvider);
+    ref.invalidate(pocketBoardProvider);
   }
 }

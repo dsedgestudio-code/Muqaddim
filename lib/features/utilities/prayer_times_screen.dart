@@ -83,11 +83,12 @@ class _PrayerTimesScreenState extends ConsumerState<PrayerTimesScreen> {
         if (mounted) {
           AppFeedback.showError(
             context,
-            message: AdhanAlarm.isSupported
-                ? 'Muqaddim needs permission to show notifications before it '
-                    'can call the adhan.'
-                : 'A browser cannot ring an alarm when the tab is closed. Open '
-                    'Muqaddim on your phone for the adhan.',
+            // The reason comes from `AdhanAlarm`, not from here — web and
+            // iOS are unavailable for entirely different reasons and this
+            // branch used to tell both of them they were in a browser.
+            message: AdhanAlarm.unavailableBecause ??
+                'Muqaddim needs permission to show notifications before it '
+                    'can call the adhan.',
           );
         }
         return;
@@ -98,8 +99,8 @@ class _PrayerTimesScreenState extends ConsumerState<PrayerTimesScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final today = prayerTimesFor(defaultLatitude, defaultLongitude, date: _now);
-    final tomorrow = prayerTimesFor(defaultLatitude, defaultLongitude,
+    final today = prayerTimesFor(OrgLocation.latitude, OrgLocation.longitude, date: _now);
+    final tomorrow = prayerTimesFor(OrgLocation.latitude, OrgLocation.longitude,
         date: _now.add(const Duration(days: 1)));
 
     final next = nextPrayerAfter(today, tomorrow, _now);
@@ -143,12 +144,10 @@ class _PrayerTimesScreenState extends ConsumerState<PrayerTimesScreen> {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: spaceScreen),
             child: Text(
-              AdhanAlarm.isSupported
-                  ? 'The adhan plays at the times above, even with Muqaddim '
+              AdhanAlarm.unavailableBecause ??
+                  'The adhan plays at the times above, even with Muqaddim '
                       'closed. Your choices are yours alone — another person '
-                      'signing in on this phone has their own.'
-                  : 'A browser cannot ring an alarm once the tab is closed. '
-                      'These switches work on the phone app.',
+                      'signing in on this phone has their own.',
               style: AppTextStyles.labelSmall
                   .copyWith(color: context.textSecondary),
             ),
@@ -184,8 +183,8 @@ class _PrayerTimesScreenState extends ConsumerState<PrayerTimesScreen> {
                       title: Text(sound.label,
                           style: AppTextStyles.bodyLarge
                               .copyWith(color: context.textPrimary)),
-                      contentPadding: const EdgeInsets.symmetric(
-                          horizontal: spaceScreen),
+                      contentPadding:
+                          const EdgeInsets.symmetric(horizontal: spaceScreen),
                     ),
                 ],
               ),
@@ -239,8 +238,8 @@ class _Banner extends StatelessWidget {
           spaceScreen, spaceLarge, spaceScreen, spaceXL),
       decoration: BoxDecoration(
         gradient: context.headerGradient,
-        borderRadius: const BorderRadius.vertical(
-            bottom: Radius.circular(spaceXL)),
+        borderRadius:
+            const BorderRadius.vertical(bottom: Radius.circular(spaceXL)),
         boxShadow: shadowFloat,
       ),
       child: Stack(
@@ -277,8 +276,8 @@ class _Banner extends StatelessWidget {
                     borderRadius: BorderRadius.circular(radiusPill),
                   ),
                   child: Text(season.greeting,
-                      style: AppTextStyles.labelSmall
-                          .copyWith(color: colorWhite)),
+                      style:
+                          AppTextStyles.labelSmall.copyWith(color: colorWhite)),
                 ),
               ],
 
@@ -303,8 +302,8 @@ class _Banner extends StatelessWidget {
               ),
               Text(
                 DateFormat.jm().format(atPrayerZone(next.slot.time)),
-                style: AppTextStyles.bodyLarge
-                    .copyWith(color: colorAccentLight),
+                style:
+                    AppTextStyles.bodyLarge.copyWith(color: colorAccentLight),
               ),
             ],
           ),
@@ -435,8 +434,8 @@ class _SectionLabel extends StatelessWidget {
             ),
             if (trailing != null)
               Text(trailing!,
-                  style: AppTextStyles.labelSmall
-                      .copyWith(color: context.accent)),
+                  style:
+                      AppTextStyles.labelSmall.copyWith(color: context.accent)),
           ],
         ),
       );

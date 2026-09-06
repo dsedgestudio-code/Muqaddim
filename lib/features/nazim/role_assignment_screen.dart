@@ -3,9 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/theme.dart';
 import '../../widgets/app_header.dart';
+import '../../models/bazm.dart';
 import '../../models/circle.dart';
 import '../../models/pocket.dart';
 import '../../models/profile.dart';
+import '../../providers/bazms_provider.dart';
 import '../../providers/circles_provider.dart';
 import '../../providers/nazim_provider.dart';
 import '../../providers/pockets_provider.dart';
@@ -18,7 +20,7 @@ import '../../widgets/success_animation.dart';
 /// exactly — anything else is rejected server-side.
 enum AssignableRole {
   circleIncharge('circle_incharge', 'Circle In-Charge', needsCircle: true),
-  bazmIncharge('bazm_incharge', 'Bazm In-Charge'),
+  bazmIncharge('bazm_incharge', 'Bazm In-Charge', needsBazm: true),
   pocketIncharge('pocket_incharge', 'Pocket In-Charge', needsPocket: true),
   finance('finance', 'Finance Roufka'),
   library('library', 'Library Roufka'),
@@ -29,11 +31,19 @@ enum AssignableRole {
   final bool needsCircle;
   final bool needsPocket;
 
+  /// ⚠️ REQUIRED SINCE PATCH 131. `assign_role()` now REFUSES a
+  /// `bazm_incharge` with no bazm, and it refuses for a reason: every
+  /// Bazm-scoped policy keys on `bazm_id = my_bazm_id()`, so an In-Charge
+  /// appointed without one would open the app to nothing — no pockets, no
+  /// programmes, no expenses — and no error explaining why.
+  final bool needsBazm;
+
   const AssignableRole(
     this.value,
     this.label, {
     this.needsCircle = false,
     this.needsPocket = false,
+    this.needsBazm = false,
   });
 }
 
@@ -62,6 +72,7 @@ class _RoleAssignmentScreenState extends ConsumerState<RoleAssignmentScreen> {
   AssignableRole? _role;
   String? _circleId;
   String? _pocketId;
+  String? _bazmId;
   bool _busy = false;
   bool _done = false;
 
@@ -70,6 +81,7 @@ class _RoleAssignmentScreenState extends ConsumerState<RoleAssignmentScreen> {
     final profilesAsync = ref.watch(allProfilesProvider);
     final circles = ref.watch(circlesNotifierProvider).valueOrNull ?? const [];
     final pockets = ref.watch(pocketsNotifierProvider).valueOrNull ?? const [];
+    final bazms = ref.watch(bazmsNotifierProvider).valueOrNull ?? const [];
 
     return Stack(
       children: [
@@ -111,6 +123,7 @@ class _RoleAssignmentScreenState extends ConsumerState<RoleAssignmentScreen> {
                         // would ride along with the next role.
                         if (!(v?.needsCircle ?? false)) _circleId = null;
                         if (!(v?.needsPocket ?? false)) _pocketId = null;
+                        if (!(v?.needsBazm ?? false)) _bazmId = null;
                       });
                     },
                     child: Column(
@@ -140,6 +153,15 @@ class _RoleAssignmentScreenState extends ConsumerState<RoleAssignmentScreen> {
                       pockets: pockets,
                       value: _pocketId,
                       onChanged: (v) => setState(() => _pocketId = v),
+                    ),
+                  ],
+
+                  if (_role?.needsBazm ?? false) ...[
+                    const SizedBox(height: spaceStandard),
+                    _BazmPicker(
+                      bazms: bazms,
+                      value: _bazmId,
+                      onChanged: (v) => setState(() => _bazmId = v),
                     ),
                   ],
 
@@ -174,6 +196,7 @@ class _RoleAssignmentScreenState extends ConsumerState<RoleAssignmentScreen> {
     if (_busy || _role == null) return false;
     if (_role!.needsCircle && _circleId == null) return false;
     if (_role!.needsPocket && _pocketId == null) return false;
+    if (_role!.needsBazm && _bazmId == null) return false;
     return true;
   }
 
@@ -209,6 +232,7 @@ class _RoleAssignmentScreenState extends ConsumerState<RoleAssignmentScreen> {
             newRole: role.value,
             circleId: _circleId,
             pocketId: _pocketId,
+            bazmId: _bazmId,
           );
       if (mounted) setState(() => _done = true);
     } catch (e) {
@@ -267,6 +291,40 @@ class _CurrentRole extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Which Bazm this In-Charge will run.
+///
+/// ⚠️ NOT OPTIONAL, unlike the circle and pocket pickers were before their
+/// roles required them. See [AssignableRole.needsBazm] — the database
+/// refuses the appointment without one.
+class _BazmPicker extends StatelessWidget {
+  final List<Bazm> bazms;
+  final String? value;
+  final ValueChanged<String?> onChanged;
+
+  const _BazmPicker({
+    required this.bazms,
+    required this.value,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) => DropdownButtonFormField<String>(
+        initialValue: value,
+        decoration: const InputDecoration(labelText: 'Bazm'),
+        items: [
+          for (final b in bazms)
+            // Ellipsised for the same reason as the circle picker: a long
+            // name has nothing to clip it inside the field.
+            DropdownMenuItem(
+              value: b.id,
+              child:
+                  Text(b.name, overflow: TextOverflow.ellipsis, maxLines: 1),
+            ),
+        ],
+        onChanged: onChanged,
+      );
 }
 
 class _CirclePicker extends StatelessWidget {

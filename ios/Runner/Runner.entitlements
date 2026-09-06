@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- ⚠️ THIS IS THE FILE THAT MAKES iOS PUSH POSSIBLE AT ALL, AND ITS
+	     ABSENCE IS SILENT. Without an aps-environment entitlement the app
+	     builds, installs, runs, and simply never receives a token — there is
+	     no error to see.
+
+	     `development` is correct for debug builds and for TestFlight builds
+	     signed with a development profile. Xcode automatically rewrites this
+	     to `production` when archiving for the App Store, so this value does
+	     not need changing by hand for a release. -->
+	<key>aps-environment</key>
+	<string>development</string>
+</dict>
+</plist>

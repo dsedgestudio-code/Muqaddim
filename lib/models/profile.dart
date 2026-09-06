@@ -32,6 +32,14 @@ class Profile {
   final String department;       // 'general' | 'finance' | 'library'
   final String? circleId;
   final String? pocketId;
+
+  /// Which Bazm this person runs, for a Bazm In-Charge (patch 130).
+  ///
+  /// ⚠️ EVERY BAZM-SCOPED POLICY KEYS ON THIS. `assign_role` refuses to appoint
+  /// a Bazm In-Charge without one (patch 131), because a null here means they
+  /// see no pockets, no programmes and no expenses — with nothing anywhere to
+  /// explain why.
+  final String? bazmId;
   /// Role-handover grace period. When a role changes hands the outgoing holder
   /// keeps access until this timestamp. NULL means no handover in progress.
   final DateTime? handoverUntil;
@@ -50,6 +58,7 @@ class Profile {
     required this.department,
     this.circleId,
     this.pocketId,
+    this.bazmId,
     this.handoverUntil,
     required this.createdAt,
   });
@@ -137,6 +146,7 @@ class Profile {
     isPocketIncharge:    (json['is_pocket_incharge'] as bool?) ?? false,
     department:          (json['department'] as String?) ?? 'general',
     circleId:            json['circle_id'] as String?,
+    bazmId:              json['bazm_id'] as String?,
     pocketId:            json['pocket_id'] as String?,
     handoverUntil:       json['handover_until'] == null
                            ? null

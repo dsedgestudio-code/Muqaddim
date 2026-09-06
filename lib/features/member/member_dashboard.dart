@@ -22,8 +22,17 @@ import '../../widgets/milestone_badge.dart';
 import '../../widgets/prayer_check_card.dart';
 import '../../widgets/rsvp_bar.dart';
 import '../../widgets/section_header.dart';
+import '../../widgets/weekly_challenge_card.dart';
 import '../../widgets/shimmer_list.dart';
 import '../shared/role_shell.dart';
+
+// ⚠️ `MemberStreakCard` MOVED TO `lib/widgets/member_streak_card.dart` AND IS
+// NOT ON THIS SCREEN ANY MORE. It lived here, unrendered, after the progress
+// band was deliberately collapsed into ONE card — `PrayerCheckCard` with a
+// `_GatheringLine` footer — because two stacked cards of equal weight read as
+// two competing scores and neither gets acted on. Putting it back here would
+// undo that. It now renders on the Honours screen, where a "how close am I to
+// the next rung" card is the subject rather than a rival.
 
 /// The member's home.
 ///
@@ -52,6 +61,17 @@ class MemberDashboard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final profile = watchProfile(ref);
     if (profile == null) return const Scaffold(body: ShimmerList());
+
+    // ⚠️ A POCKET-ONLY MEMBER REACHES THIS SCREEN WITH `circleId == null`.
+    //
+    // `dashboardFor` sends circleId == null AND pocketId == null to
+    // `/waiting`, but a member who belongs to a pocket and no circle is
+    // "placed" and lands right here. Everything below that can only ever be
+    // built from CIRCLE programmes — the gathering streak, the circle wall —
+    // is a dead affordance for them: reachable, and permanently empty. See
+    // `myCircleWall` (member_provider.dart), which already returns `const []`
+    // for exactly this profile shape.
+    final hasCircle = profile.circleId != null;
 
     final engagementAsync = ref.watch(gamificationNotifierProvider);
     final attended = ref.watch(myAttendanceCountProvider).valueOrNull ?? 0;
@@ -112,6 +132,14 @@ class MemberDashboard extends ConsumerWidget {
                 // yet. Renders nothing once they are placed.
                 MembershipBanner(circleId: profile.circleId),
 
+                // ⚠️ ABOVE THE PROGRESS BAND, AND NOT PART OF IT. The band
+                // below was deliberately collapsed into ONE card because two
+                // of equal weight read as two competing scores. This is not a
+                // third score — it is an instruction from the Nazim with a
+                // deadline, and it renders nothing at all in the weeks when
+                // no challenge is set, which is most of them.
+                const WeeklyChallengeCard(),
+
                 // ── 2. Progress ──────────────────────────────────────────
                 //
                 // ONE card, two rhythms. Daily on top because it is the half
@@ -123,7 +151,13 @@ class MemberDashboard extends ConsumerWidget {
                 // weight read as two competing scores instead of one practice,
                 // and neither gets acted on.
                 PrayerCheckCard(
-                  footer: _GatheringLine(streak: streak, longest: longest),
+                  // Null, not a line stuck at zero forever: a gathering streak
+                  // is built by attending CIRCLE programmes, so a member with
+                  // no circle can never move it. Mirrors `MembershipBanner`
+                  // above, the other half of the same fact.
+                  footer: hasCircle
+                      ? _GatheringLine(streak: streak, longest: longest)
+                      : null,
                 ),
 
                 // ── 3. Cockpit ───────────────────────────────────────────
@@ -145,12 +179,18 @@ class MemberDashboard extends ConsumerWidget {
                     // carried is already in the header line above, and the
                     // wall is a real destination that had no tile — so the
                     // tile now says what it does.
-                    CockpitCardData(
-                      label: 'Circle wall',
-                      subtitle: 'News from your In-Charge',
-                      icon: Icons.forum_rounded,
-                      onTap: () => context.push('${Routes.member}/wall'),
-                    ),
+                    //
+                    // Gated on `hasCircle`: `myCircleWall` returns `const []`
+                    // for a member with no circle, so the tile would always
+                    // open to "Nothing posted yet" — a wall that can never
+                    // hold anything for them, not an empty one that might.
+                    if (hasCircle)
+                      CockpitCardData(
+                        label: 'Circle wall',
+                        subtitle: 'News from your In-Charge',
+                        icon: Icons.forum_rounded,
+                        onTap: () => context.push('${Routes.member}/wall'),
+                      ),
                     CockpitCardData(
                       label: 'Prayer & Qibla',
                       subtitle: 'Times, countdown, direction',
@@ -382,151 +422,12 @@ class _UpcomingCard extends ConsumerWidget {
     );
   }
 }
-
-/// The member's progress card — streak, and the next rung.
-///
-/// Uses the design system rather than a hand-built Container: this was one of
-/// the raw `BoxDecoration` + `circular(16)` + hand-rolled shadow cards that
-/// made the member area look unfinished next to the revamped screens.
-class MemberStreakCard extends StatelessWidget {
-  final int streak;
-  final int longest;
-
-  const MemberStreakCard(
-      {required this.streak, required this.longest, super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final next = Milestone.next(streak);
-    final alive = streak > 0;
-
-    // Progress towards the NEXT tier, measured from the previous one — so the
-    // bar restarts at each rung instead of creeping imperceptibly from 0/50.
-    final prev = Milestone.reached(streak)?.programmes ?? 0;
-    final span = (next?.programmes ?? prev) - prev;
-    final fraction = span <= 0 ? 1.0 : ((streak - prev) / span).clamp(0.0, 1.0);
-
-    return Padding(
-      padding:
-          const EdgeInsets.fromLTRB(spaceScreen, spaceStandard, spaceScreen, 0),
-      child: Container(
-        padding: const EdgeInsets.all(spaceLarge),
-        decoration: BoxDecoration(
-          color: context.cardSurface,
-          borderRadius: BorderRadius.circular(radiusCard),
-          border: Border.all(color: context.hairline),
-          boxShadow: shadowCard,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                IconMedallion(
-                  icon: Icons.local_fire_department_rounded,
-                  tone: alive ? MedallionTone.solid : MedallionTone.ghost,
-                  color: alive ? colorStreak : null,
-                ),
-                const SizedBox(width: spaceMedium),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        alive
-                            ? '$streak in a row'
-                            : 'No streak yet',
-                        style: AppTextStyles.headlineMedium
-                            .copyWith(color: context.textPrimary),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        // The unit is stated every time. The whole reason this
-                        // ladder was wrong is that nobody could tell whether
-                        // "7" meant days or gatherings.
-                        alive
-                            ? 'Consecutive gatherings attended'
-                            : 'Attend a gathering to begin one',
-                        style: AppTextStyles.labelSmall
-                            .copyWith(color: context.textSecondary),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-
-            if (next != null) ...[
-              const SizedBox(height: spaceStandard),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(radiusSmall),
-                child: SizedBox(
-                  height: 8,
-                  child: Row(
-                    // stretch, not the default centre — a childless ColoredBox
-                    // under loose vertical constraints collapses to nothing.
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Expanded(
-                        flex: (fraction * 1000).round(),
-                        child: ColoredBox(color: context.accent),
-                      ),
-                      Expanded(
-                        flex: 1000 - (fraction * 1000).round(),
-                        // insetSurface, NOT hairline. In dark mode hairline is
-                        // a saturated blue, so an EMPTY bar rendered as a solid
-                        // band and a brand-new member's zero progress looked
-                        // like a completed one. A track has to read as a
-                        // groove, which means darker than the card it sits in.
-                        child: ColoredBox(color: context.insetSurface),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: spaceSmall),
-              Text(
-                '${next.programmes - streak} more to ${next.label}',
-                style: AppTextStyles.labelSmall
-                    .copyWith(color: context.textSecondary),
-              ),
-            ] else ...[
-              const SizedBox(height: spaceMedium),
-              Text(
-                'Every tier earned. Personal best: $longest in a row.',
-                style: AppTextStyles.labelSmall
-                    .copyWith(color: context.textSecondary),
-              ),
-            ],
-
-            // The FULL ladder is deliberately not repeated here. The old card
-            // rendered it only once a tier was already reached — so the one
-            // member who most needed to see what was ahead saw nothing — but
-            // the fix for that is on the Badges screen, which has always shown
-            // every tier unconditionally and is one cockpit tile away. Four
-            // large tiles on the dashboard pushed the cockpit below the fold
-            // to repeat what the line above already says in eight words.
-            if (alive && longest > streak) ...[
-              const SizedBox(height: spaceMedium),
-              Text(
-                'Personal best: $longest in a row.',
-                style: AppTextStyles.labelSmall
-                    .copyWith(color: context.textMuted),
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 void memberTab(BuildContext context, int index) {
   switch (index) {
     case 0:
       context.go(Routes.member);
     case 1:
-      context.go(Routes.honours);
+      context.go(Routes.leaderboard);
     case 2:
       context.go('${Routes.member}/wall');
     case 3:

@@ -26,7 +26,8 @@ part 'bazm_provider.g.dart';
 /// the only one who can flip it. Once reviewed, the row leaves this list and
 /// appears in Finance's.
 @riverpod
-Future<List<Expense>> pendingPocketExpenses(PendingPocketExpensesRef ref) async {
+Future<List<Expense>> pendingPocketExpenses(
+    PendingPocketExpensesRef ref) async {
   final repo = ref.watch(organizationRepositoryProvider);
   final data = await repo.fetchPendingPocketExpenses();
   return data.map((e) => Expense.fromJson(e)).toList();

@@ -126,7 +126,7 @@ final circleSummaryProvider = AutoDisposeFutureProvider<CircleSummary>.internal(
 );
 
 typedef CircleSummaryRef = AutoDisposeFutureProviderRef<CircleSummary>;
-String _$circleWallHash() => r'c2c171519e6daa9480a70243cf4c1546544b2050';
+String _$circleWallHash() => r'8bce3bd3924c4b4fcef5701fd52dfde8aa3df61e';
 
 /// Posts on this circle's wall.
 ///
@@ -173,7 +173,7 @@ final myJoinRequestProvider = AutoDisposeFutureProvider<JoinRequest?>.internal(
 );
 
 typedef MyJoinRequestRef = AutoDisposeFutureProviderRef<JoinRequest?>;
-String _$circleIcActionsHash() => r'8e2c79505566c74d73567c45c6e72288037777d0';
+String _$circleIcActionsHash() => r'88cdb7967a7743d7f83bb334b209959efc29ad7c';
 
 /// Circle In-Charge actions.
 ///

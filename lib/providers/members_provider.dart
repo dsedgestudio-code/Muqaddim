@@ -158,14 +158,17 @@ class MembersNotifier extends _$MembersNotifier {
 
   /// Deactivate rather than delete, so attendance history stays intact.
   Future<void> deactivate(String id) async {
-    await supabase.from('org_members').update({'is_active': false}).eq('id', id);
+    await supabase
+        .from('org_members')
+        .update({'is_active': false}).eq('id', id);
     ref.invalidateSelf();
   }
 }
 
 /// Members of the pocket the signed-in user runs.
 @riverpod
-Future<List<OrgMember>> myPocketMembers(MyPocketMembersRef ref, String? pocketId) async {
+Future<List<OrgMember>> myPocketMembers(
+    MyPocketMembersRef ref, String? pocketId) async {
   if (pocketId == null) return const [];
   refreshOnChange(ref,
       table: 'org_members', filter: eqFilter('pocket_id', pocketId));

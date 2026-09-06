@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'core/adhan_alarm.dart';
+import 'core/push_service.dart';
 import 'core/connectivity_service.dart';
 import 'core/secure_session_storage.dart';
 import 'core/supabase_config.dart';
@@ -15,8 +16,11 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   // 1. Supabase
-  // (BUILD_00 also called Firebase.initializeApp() here. Firebase was dropped —
-  //  push notifications use Supabase Realtime, which needs no separate init.)
+  //
+  // Firebase is initialised too, in step 3c below — but only for messaging.
+  // Supabase remains the only backend: the database, auth, storage and
+  // Realtime are all still Supabase, and Firebase is a delivery pipe for
+  // notifications the database already writes.
   // `publishableKey` replaces the deprecated `anonKey`; supabase_flutter does
   // `publishableKey ?? anonKey`, so a legacy anon JWT works unchanged here.
   await Supabase.initialize(
@@ -74,6 +78,18 @@ Future<void> main() async {
   // profile is known (they are per-account), and the permission prompt belongs
   // on the prayer screen where the person can see what it is for.
   await AdhanAlarm.init();
+
+  // 3c. Push.
+  //
+  // ⚠️ ALSO BEFORE runApp, and for the same reason as the adhan: a
+  // notification tapped while the app was closed is delivered during
+  // initialisation, and the background handler has to be registered before
+  // any message can arrive.
+  //
+  // No permission prompt and no token here — see PushService.init(). The
+  // token is registered once a profile is known, because a token registered
+  // against no account has nowhere to be sent.
+  await PushService.init();
 
   // 4. Device preferences. Loaded before runApp so the theme provider can
   //    read the saved mode synchronously and the first frame is not a flash of

@@ -56,18 +56,38 @@ class PocketsNotifier extends _$PocketsNotifier {
   }
 
   /// Writes target the table; only Nazim may create a pocket.
+  ///
+  /// [bazmId] is WHO WILL RUN IT — distinct from [circleId], which is only
+  /// WHERE IT IS. Optional, because a pocket can be created before the Bazm
+  /// that will run it exists; but until it is set, no Bazm In-Charge can see
+  /// the pocket at all, since every Bazm-scoped policy keys on it (patch 134).
   Future<void> add({
     required String circleId,
     required String name,
     String? description,
+    String? bazmId,
   }) async {
     await supabase.from('pockets').insert({
       'circle_id': circleId,
       'name': name,
       'description': description,
+      'bazm_id': bazmId,
     });
     _refresh();
   }
+
+  /// Move a pocket under a Bazm, or out from under one.
+  ///
+  /// Goes through [updatePocket] rather than issuing its own write: that method
+  /// already invalidates `pocketById` and `pocketsForCircle` as well as the
+  /// list, and a second write path here would be a second place to forget them.
+  ///
+  /// ⚠️ EFFECTIVELY NAZIM ONLY, AND THE DATABASE IS WHAT DECIDES.
+  /// `pockets_update_bazm_nazim` admits the Nazim and that pocket's OWN Bazm
+  /// In-Charge (patch 134) — so an In-Charge could hand their own pocket away
+  /// but never take one. Reassignment is structural, like creating a circle.
+  Future<void> setBazm(String pocketId, String? bazmId) =>
+      updatePocket(pocketId, {'bazm_id': bazmId});
 
   /// Nazim or Bazm In-Charge may edit a pocket.
   Future<void> updatePocket(String id, Map<String, dynamic> patch) async {
@@ -126,7 +146,8 @@ Future<List<Pocket>> archivedPockets(ArchivedPocketsRef ref) async {
 
 /// Pockets under a given circle, for the Circle In-Charge's read-only view.
 @riverpod
-Future<List<Pocket>> pocketsForCircle(PocketsForCircleRef ref, String circleId) {
+Future<List<Pocket>> pocketsForCircle(
+    PocketsForCircleRef ref, String circleId) {
   return ref.read(pocketsNotifierProvider.notifier).forCircle(circleId);
 }
 

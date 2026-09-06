@@ -30,10 +30,12 @@ part 'wall_provider.g.dart';
 /// `WallPostCard` even had an `onDelete` hook. Not one of the three wall
 /// screens ever passed it. The capability was built at both ends and connected
 /// at neither.
-
-/// ⚠️ EVERY WALL QUERY MUST HINT ITS `profiles` EMBED.
 ///
-///     .select('*, profiles!wall_posts_posted_by_fkey(full_name, avatar_url), programs(name, held_on)')
+///
+/// ⚠️ EVERY WALL QUERY MUST HINT ITS `profiles` EMBED.
+///     .select('*, profiles!wall_posts_posted_by_fkey(full_name, avatar_url), '
+///          'programs(name, held_on), circles(name, avatar_url), '
+///          'pockets(name, avatar_url)')
 ///
 /// A bare `profiles(...)` fails the WHOLE query with PGRST201:
 ///
@@ -60,6 +62,23 @@ class WallPost {
   final String authorId;
   final String authorName;
   final String? authorAvatarUrl;
+
+  /// The WALL's own picture — the circle's or the pocket's (patch 126).
+  ///
+  /// ⚠️ THIS REPLACES THE AUTHOR'S FACE ON A CIRCLE OR POCKET WALL, AND THAT
+  /// IS NOT THE D-017 VIOLATION IT LOOKS LIKE. D-017 says a wall post shows
+  /// who is acting in an official capacity — and on these walls EVERY post
+  /// already is: the wall_insert policy (99v) lets only that circle's own
+  /// In-Charge, or that pocket's, write one. So the picture IS the official
+  /// identity, and the author's NAME still heads the post, which is the part
+  /// D-017 is actually protecting.
+  ///
+  /// Null on the ORG wall, which belongs to no circle — there the author's own
+  /// face is the only identity there is.
+  final String? wallAvatarUrl;
+
+  /// The wall's own name, for the monogram when [wallAvatarUrl] is null.
+  final String? wallName;
   final DateTime postedAt;
 
   /// Null until someone edits it — `99t` §1's trigger only fires on UPDATE, so
@@ -111,6 +130,8 @@ class WallPost {
     required this.authorId,
     required this.authorName,
     required this.authorAvatarUrl,
+    this.wallAvatarUrl,
+    this.wallName,
     required this.postedAt,
     required this.editedAt,
     required this.asksRsvp,
@@ -128,6 +149,15 @@ class WallPost {
       authorId: j['posted_by'] as String? ?? '',
       authorName: author?['full_name'] as String? ?? 'Unknown',
       authorAvatarUrl: author?['avatar_url'] as String?,
+      // Embedded only where the query asks for it. A wall query that has
+      // not been updated reads null here and the card falls back to the
+      // author's face, which is what every wall did before 126 — a stale
+      // caller degrades to the old behaviour rather than to a blank tile.
+      wallAvatarUrl: (j['circles'] as Map<String, dynamic>?)?['avatar_url']
+              as String? ??
+          (j['pockets'] as Map<String, dynamic>?)?['avatar_url'] as String?,
+      wallName: (j['circles'] as Map<String, dynamic>?)?['name'] as String? ??
+          (j['pockets'] as Map<String, dynamic>?)?['name'] as String?,
       postedAt: DateTime.parse(j['created_at'] as String),
       editedAt: j['updated_at'] == null
           ? null
@@ -349,7 +379,9 @@ Future<List<Map<String, dynamic>>> orgWall(OrgWallRef ref) async {
 
   final data = await supabase
       .from('wall_posts')
-      .select('*, profiles!wall_posts_posted_by_fkey(full_name, avatar_url), programs(name, held_on)')
+      .select('*, profiles!wall_posts_posted_by_fkey(full_name, avatar_url), '
+          'programs(name, held_on), circles(name, avatar_url), '
+          'pockets(name, avatar_url)')
       .eq('wall_type', 'org')
       .order('created_at', ascending: false)
       .limit(kPageSize);
@@ -642,4 +674,41 @@ Future<List<RsvpResponder>> rsvpResponders(
       .map((e) => RsvpResponder.fromJson(e as Map<String, dynamic>))
       .toList()
     ..sort((a, b) => a.name.compareTo(b.name));
+}
+
+/// One named circle's wall, read-only — the Nazim looking into a circle from
+/// the circle-walls overview.
+///
+/// ⚠️ A FAMILY, NOT A REUSE OF `circleWall`. That provider resolves the
+/// caller's OWN circle from their profile and is right for a Circle In-Charge;
+/// a Nazim has no `circle_id`, so it would return an empty list for them. The
+/// circle being read has to be named by the caller.
+///
+/// RLS already allows this and needs no widening: `wall_select_circle`
+/// (00_schema §950) leads with `is_nazim()`. For anyone else this returns only
+/// a circle they could already read — a Circle In-Charge passing their own id
+/// gets their own wall, and passing someone else's gets nothing rather than an
+/// error, which is the correct shape for a policy-enforced read.
+@riverpod
+Future<List<Map<String, dynamic>>> wallForCircle(
+  WallForCircleRef ref,
+  String circleId,
+) async {
+  // Scoped to the circle being read, not to every wall post in the org — see
+  // `circleWall`'s own note on why an unfiltered subscription costs a refetch
+  // per post per device.
+  refreshOnChange(ref,
+      table: 'wall_posts', filter: eqFilter('circle_id', circleId));
+
+  final data = await supabase
+      .from('wall_posts')
+      .select('*, profiles!wall_posts_posted_by_fkey(full_name, avatar_url), '
+          'programs(name, held_on), circles(name, avatar_url), '
+          'pockets(name, avatar_url)')
+      .eq('wall_type', 'circle')
+      .eq('circle_id', circleId)
+      .order('created_at', ascending: false)
+      // Ledger, not roster — bounded so it cannot silently truncate at 1000.
+      .limit(kPageSize);
+  return (data as List).cast<Map<String, dynamic>>();
 }

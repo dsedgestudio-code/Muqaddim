@@ -1,5 +1,8 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../core/storage.dart';
 
 import '../core/paged.dart';
 import '../core/offline_queue_service.dart';
@@ -10,6 +13,8 @@ import '../models/pocket.dart';
 import '../models/program.dart';
 import 'auth_provider.dart';
 import 'members_provider.dart';
+import 'circles_provider.dart';
+import 'leaderboard_provider.dart';
 import 'pockets_provider.dart';
 import 'programs_provider.dart';
 
@@ -67,7 +72,8 @@ class JoinRequest {
 Future<List<JoinRequest>> circleJoinRequests(CircleJoinRequestsRef ref) async {
   final data = await supabase
       .from('circle_join_requests')
-      .select('*, profiles!circle_join_requests_requester_id_fkey(full_name, phone)')
+      .select(
+          '*, profiles!circle_join_requests_requester_id_fkey(full_name, phone)')
       .order('created_at', ascending: false);
 
   return (data as List)
@@ -94,7 +100,8 @@ Future<List<Program>> myCirclePrograms(MyCircleProgramsRef ref) async {
   final profile = ref.watch(currentProfileProvider).valueOrNull;
   final circleId = profile?.circleId;
   if (circleId == null) return const [];
-  refreshOnChange(ref, table: 'programs', filter: eqFilter('circle_id', circleId));
+  refreshOnChange(ref,
+      table: 'programs', filter: eqFilter('circle_id', circleId));
   return ref.read(programsNotifierProvider.notifier).forCircle(circleId);
 }
 
@@ -179,15 +186,63 @@ class CircleIcActions extends _$CircleIcActions {
   /// with the same authorisation `cjr_update_circle_ic` names checked inside.
   /// That also collapses the old two-write hazard into one transaction.
   Future<void> approve(JoinRequest request) async {
-    await supabase.rpc('approve_join_request',
-        params: {'p_request_id': request.id});
+    await supabase
+        .rpc('approve_join_request', params: {'p_request_id': request.id});
     _refresh();
   }
 
   Future<void> reject(JoinRequest request) async {
-    await supabase.rpc('reject_join_request',
-        params: {'p_request_id': request.id});
+    await supabase
+        .rpc('reject_join_request', params: {'p_request_id': request.id});
     _refresh();
+  }
+
+  /// Set or clear the CIRCLE's own picture — a monogram, a logo, whatever the
+  /// In-Charge wants the circle to be known by.
+  ///
+  /// ⚠️ THE WRITE GOES THROUGH AN RPC, NOT A PATCH ON `circles`. That table has
+  /// one UPDATE policy and it is Nazim-only (`circles_update_nazim`,
+  /// 00_schema §839), so a direct update from an In-Charge fails RLS. Widening
+  /// the policy is not the fix: a policy loose enough to let an In-Charge write
+  /// `avatar_url` on their own row is loose enough to let them write `name` and
+  /// `is_active`. `set_circle_avatar()` (126 §2) writes one column after
+  /// checking one thing — that the caller is THIS circle's In-Charge, not
+  /// merely an In-Charge somewhere.
+  ///
+  /// The upload happens first and the row second, so a failed upload leaves the
+  /// old picture in place rather than a row pointing at nothing — the same
+  /// order `setOwnAvatar` uses and for the same reason.
+  ///
+  /// ⚠️ THE OBJECT LANDS UNDER THE UPLOADER'S OWN FOLDER, NOT THE CIRCLE'S.
+  /// The `avatars` bucket's write policy checks that the first path segment is
+  /// `auth.uid()` (99s §3), so a circle picture lives at `<ic-uid>/<random>`.
+  /// The bucket is public, so it keeps working after that person stops being
+  /// the In-Charge — but the NEXT In-Charge cannot delete it, which is why the
+  /// cleanup below is allowed to fail quietly.
+  Future<void> setCircleAvatar(XFile? file, {String? previousUrl}) async {
+    final uid = currentUserId;
+    final circleId = ref.read(currentProfileProvider).valueOrNull?.circleId;
+    if (uid == null || circleId == null) return;
+
+    final url = file == null
+        ? null
+        : await uploadAvatar(
+            userId: uid,
+            bytes: await file.readAsBytes(),
+            filename: file.name,
+            previousUrl: previousUrl,
+          );
+
+    // Removing: drop the object too, or a "deleted" picture stays public
+    // forever at a URL somebody may already have.
+    if (file == null) await deleteAvatar(previousUrl);
+
+    await supabase
+        .rpc('set_circle_avatar', params: {'p_circle': circleId, 'p_url': url});
+
+    ref.invalidate(circlesNotifierProvider);
+    ref.invalidate(circleByIdProvider(circleId));
+    ref.invalidate(circleBoardProvider);
   }
 
   /// Log a circle expense.
@@ -268,8 +323,25 @@ Future<List<Map<String, dynamic>>> circleWall(CircleWallRef ref) async {
 
   final data = await supabase
       .from('wall_posts')
-      .select('*, profiles!wall_posts_posted_by_fkey(full_name, avatar_url), programs(name, held_on)')
+      .select('*, profiles!wall_posts_posted_by_fkey(full_name, avatar_url), '
+          'programs(name, held_on), circles(name, avatar_url), '
+          'pockets(name, avatar_url)')
       .eq('wall_type', 'circle')
+      // ⚠️ THIS FILTER WAS MISSING, AND ONLY RLS WAS HIDING IT.
+      //
+      // The realtime subscription above has always been scoped to this
+      // circle; the QUERY was not. For a Circle In-Charge that made no
+      // difference — `wall_select_circle` narrows them to their own circle
+      // anyway — so the bug was invisible for as long as only an In-Charge
+      // called this. It stops being invisible the moment a privileged
+      // caller does: `wall_select_circle` leads with `is_nazim()`, so a
+      // Nazim reading this provider would have got every circle's posts
+      // interleaved into one wall, newest first, with nothing to say which
+      // circle each belonged to.
+      //
+      // A query that depends on RLS for its CORRECTNESS rather than its
+      // security is one role change away from being wrong.
+      .eq('circle_id', circleId)
       .order('created_at', ascending: false)
       // Ledger, not roster — bounded so it cannot silently truncate at 1000.
       .limit(kPageSize);

@@ -29,11 +29,29 @@ class AuditLogScreen extends ConsumerStatefulWidget {
 }
 
 class _AuditLogScreenState extends ConsumerState<AuditLogScreen> {
+  /// Value → label. The value is one or more real `audit_log.action` strings
+  /// joined with a comma, grouped the way a Nazim actually thinks about them.
+  ///
+  /// ⚠️ THESE USED TO BE 'role_change', 'expense' AND 'login' — none of which
+  /// any trigger has EVER written to `action`. Every non-'all' chip matched
+  /// nothing, always: not "no results yet", structurally empty forever. The
+  /// real, complete set of values written across the SQL patches (grep
+  /// `INSERT INTO audit_log` — `role_assigned`, `rank_changed`,
+  /// `profile_deactivated`/`_reactivated`, `budget_set`,
+  /// `budget_extension_approved`/`_rejected`, `month_closed`/`_reopened`,
+  /// `yearly_rudad_acknowledged`, `monthly_rudad_swept`,
+  /// `champion_title_conferred`) is eleven values, too many for one chip
+  /// each — so related actions share a chip and `_fetch` below matches all of
+  /// them.
   static const _filters = <String, String>{
     'all': 'All',
-    'role_change': 'Role changes',
-    'expense': 'Expenses',
-    'login': 'Logins',
+    'role_assigned,rank_changed': 'Roles & ranks',
+    'profile_deactivated,profile_reactivated': 'Active status',
+    'budget_set,budget_extension_approved,budget_extension_rejected':
+        'Budgets',
+    'month_closed,month_reopened': 'Month close',
+    'yearly_rudad_acknowledged,monthly_rudad_swept': 'Rudad',
+    'champion_title_conferred': 'Titles',
   };
 
   String _filter = 'all';
@@ -61,36 +79,63 @@ class _AuditLogScreenState extends ConsumerState<AuditLogScreen> {
           e,
           () => ref.invalidate(auditLogProvider(filter: _filter)),
         ),
-        data: (page) => PagedListView<AuditEntry>(
-          page: page,
-          onLoadMore: () =>
-              ref.read(auditLogProvider(filter: _filter).notifier).loadMore(),
-          header: [_filterBar()],
-          emptyState: Column(
-            children: [
-              _filterBar(),
-              const Expanded(
-                child: EmptyState(
-                  illustration: EmptyStateArt.reports,
-                  title: 'Nothing recorded yet',
-                  subtitle:
-                      'Role changes, expense submissions and sign-ins appear '
-                      'here as they happen.',
+        data: (page) {
+          // Precomputed once from the loaded page, not tracked across
+          // `itemBuilder` calls — `PagedListView` sits on `ListView.builder`,
+          // which builds only what is near the viewport and not necessarily
+          // in list order, so "was the last row a different day" state kept
+          // inside the builder could group a row under the wrong day on a
+          // fast scroll or a jump.
+          final dayBreaks = auditDayBreaks(page.items);
+
+          return PagedListView<AuditEntry>(
+            page: page,
+            onLoadMore: () => ref
+                .read(auditLogProvider(filter: _filter).notifier)
+                .loadMore(),
+            header: [_filterBar()],
+            emptyState: Column(
+              children: [
+                _filterBar(),
+                const Expanded(
+                  child: EmptyState(
+                    illustration: EmptyStateArt.reports,
+                    title: 'Nothing recorded yet',
+                    subtitle: 'Role changes, budget and Rudad actions, month '
+                        'closes and title awards appear here as they happen.',
+                  ),
                 ),
-              ),
-            ],
-          ),
-          itemBuilder: (_, entry) => AppCard(
-            title: entry.actorName,
-            subtitle: '${entry.action} — ${entry.targetDescription}',
-            trailingText: csvDate(entry.createdAt),
-            // BUILD_18 item 33 — the row is a summary and the summary is
-            // lossy: `_describe` picks ONE field out of `details` and drops
-            // the rest. Auditing a change means seeing all of it, so the row
-            // opens the whole entry rather than only the line that fitted.
-            onTap: () => _openEntry(entry),
-          ),
-        ),
+              ],
+            ),
+            itemBuilder: (_, entry) {
+              // The action is the headline — it is what a Nazim scans a page
+              // of these FOR — with who did it and to what underneath, rather
+              // than the actor's name leading a row that used to bury the
+              // action in a raw, un-formatted subtitle.
+              final card = AppCard(
+                title: describeAuditAction(entry.action),
+                subtitle: entry.targetDescription.isEmpty
+                    ? entry.actorName
+                    : '${entry.actorName} · ${entry.targetDescription}',
+                // The day is already said once by the header below; repeating
+                // it on every row is what the old `csvDate` trailing text did.
+                trailingText:
+                    DateFormat('h:mm a').format(entry.createdAt.toLocal()),
+                // BUILD_18 item 33 — the row is a summary and the summary is
+                // lossy: `_describe` picks ONE field out of `details` and
+                // drops the rest. Auditing a change means seeing all of it,
+                // so the row opens the whole entry rather than only the line
+                // that fitted.
+                onTap: () => _openEntry(entry),
+              );
+              if (!dayBreaks.contains(entry.id)) return card;
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [_DayHeader(date: entry.createdAt), card],
+              );
+            },
+          );
+        },
       ),
     );
   }
@@ -173,7 +218,8 @@ class _AuditDetailSheet extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(entry.action, style: AppTextStyles.headlineMedium),
+            Text(describeAuditAction(entry.action),
+                style: AppTextStyles.headlineMedium),
             const SizedBox(height: spaceSmall),
             Text(
               '${entry.actorName}  ·  '
@@ -229,6 +275,54 @@ class _AuditDetailSheet extends StatelessWidget {
             ],
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// IDs of the entries that open a new calendar day, in a list already
+/// ordered newest first (`created_at DESC` — see `AuditLog._fetch`).
+///
+/// Top-level and public so it can be tested directly — see
+/// `groupExpensesByDay` in `finance_expenses_screen.dart` for the same
+/// reasoning under a heavier (money-subtotalling) version of this idea.
+Set<String> auditDayBreaks(List<AuditEntry> entries) {
+  final out = <String>{};
+  DateTime? day;
+  for (final e in entries) {
+    final d = DateUtils.dateOnly(e.createdAt.toLocal());
+    if (day == null || d != day) {
+      out.add(e.id);
+      day = d;
+    }
+  }
+  return out;
+}
+
+/// One day's heading in the grouped ledger. No subtotal — an audit log
+/// counts nothing, it just says what happened — so this is the label alone,
+/// unlike finance's `_DayHeaderTile`.
+class _DayHeader extends StatelessWidget {
+  final DateTime date;
+
+  const _DayHeader({required this.date});
+
+  @override
+  Widget build(BuildContext context) {
+    final d = DateUtils.dateOnly(date.toLocal());
+    final today = DateUtils.dateOnly(DateTime.now());
+    final label = d == today
+        ? 'Today'
+        : d == today.subtract(const Duration(days: 1))
+            ? 'Yesterday'
+            : DateFormat('d MMM y').format(d);
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+          spaceScreen, spaceStandard, spaceScreen, spaceSmall),
+      child: Text(
+        label,
+        style: AppTextStyles.overline.copyWith(color: context.textSecondary),
       ),
     );
   }

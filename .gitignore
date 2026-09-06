@@ -54,3 +54,8 @@ app.*.map.json
 # Rendered design previews. Regenerate with:
 #   flutter test --update-goldens --tags preview
 /test/preview/
+
+# Golden-test failure output — written by `flutter test` when a golden differs,
+# regenerated on every failing run, never useful to anybody else.
+test/failures/
+test/**/failures/

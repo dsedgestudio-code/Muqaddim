@@ -87,17 +87,31 @@ class OrganizationRepository {
       });
 
   /// Assign a role via the `assign_role` RPC.
+  /// ⚠️ FIVE ARGUMENTS SINCE PATCH 131, AND THE FOUR-ARGUMENT VERSION WAS
+  /// DROPPED RATHER THAN LEFT BESIDE IT. Postgres would have kept both as
+  /// overloads, and a caller still passing four would silently have got the old
+  /// behaviour — which demoted EVERY Bazm In-Charge in the organisation
+  /// whenever one was appointed. That was correct while the schema allowed only
+  /// one; patch 130 made several Bazms possible and turned it into a coup.
+  /// Dropping the old signature is what forces this call site to be updated
+  /// rather than quietly rotting.
+  ///
+  /// [bazmId] is REQUIRED by the database when [newRole] is `bazm_incharge`.
+  /// Without it the appointment succeeds and the person then sees nothing,
+  /// because every Bazm-scoped policy keys on `bazm_id = my_bazm_id()`.
   Future<void> assignRole({
     required String profileId,
     required String newRole,
     String? circleId,
     String? pocketId,
+    String? bazmId,
   }) =>
       _client.rpc('assign_role', params: {
         'p_profile_id': profileId,
         'p_new_role': newRole,
         'p_circle_id': circleId,
         'p_pocket_id': pocketId,
+        'p_bazm_id': bazmId,
       });
 
   // ── Bazm / Expenses ──────────────────────────────────────────────────────

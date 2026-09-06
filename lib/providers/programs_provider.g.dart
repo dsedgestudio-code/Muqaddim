@@ -193,7 +193,7 @@ class _ProgramByIdProviderElement
   String get programId => (origin as ProgramByIdProvider).programId;
 }
 
-String _$programRosterHash() => r'9a3cfe46a335b5c765af2a69a50e0df657e2fe4f';
+String _$programRosterHash() => r'96db40e4c0e8c07420136bedef107c4f16f5c294';
 
 /// Who can be marked present at this programme.
 ///

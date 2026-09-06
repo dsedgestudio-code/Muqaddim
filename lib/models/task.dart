@@ -26,7 +26,16 @@ class Task {
   final DateTime? dueDate;
   final bool isCompleted;
   final DateTime? completedAt;
-  final String scope;        // 'personal' | 'circle' | 'pocket' | 'org'
+  final String scope; // personal | circle | pocket | bazm | org
+
+  /// WHICH circle, pocket or bazm (patch 138). Null for personal and org,
+  /// which name no entity.
+  ///
+  /// ⚠️ BEFORE THIS COLUMN THE AUDIENCE CAME FROM THE AUTHOR. `tasks_select`
+  /// resolved a circle task as "people in the AUTHOR's circle" — and the
+  /// Nazim has no circle, so a circle task they created reached nobody at
+  /// all. It saved, it showed on their own list, and it went nowhere.
+  final String? scopeId;
   final DateTime createdAt;
 
   const Task({
@@ -40,6 +49,7 @@ class Task {
     required this.isCompleted,
     this.completedAt,
     required this.scope,
+    this.scopeId,
     required this.createdAt,
   });
 
@@ -72,6 +82,7 @@ class Task {
     completedAt:    json['completed_at'] != null
                     ? DateTime.parse(json['completed_at'] as String) : null,
     scope:          json['scope'] as String,
+        scopeId: json['scope_id'] as String?,
     createdAt:      DateTime.parse(json['created_at'] as String),
   );
 

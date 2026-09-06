@@ -264,7 +264,7 @@ class _BudgetsForMonthProviderElement
   int get month => (origin as BudgetsForMonthProvider).month;
 }
 
-String _$myBudgetHash() => r'aa6a31f84b5257f736ad36c66f370cfecae73f08';
+String _$myBudgetHash() => r'270bab3f7bb1a58e7baca486522a8a80400f16a4';
 
 /// The caller's OWN budget for a month, or null if the Nazim has not set one.
 ///

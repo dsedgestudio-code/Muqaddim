@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/push_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/adhan_settings_provider.dart';
 import '../providers/auth_provider.dart';
@@ -42,6 +43,10 @@ class _AppState extends ConsumerState<App> {
     // adhan would work for seven days and then stop, with nothing to notice.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) ref.read(adhanSettingsProvider.notifier).refresh();
+      // Re-registered on every launch, not only on sign-in: a token can be
+      // reissued by a restore, a cleared storage or an OS upgrade, and the
+      // device would otherwise go quiet with nothing to say why.
+      PushService.registerForCurrentUser();
     });
   }
 
@@ -60,6 +65,11 @@ class _AppState extends ConsumerState<App> {
     ref.listen(currentProfileProvider, (previous, next) {
       if (previous?.valueOrNull?.id == next.valueOrNull?.id) return;
       ref.read(adhanSettingsProvider.notifier).refresh();
+      // The push token is per ACCOUNT, not per device — FCM hands the app one
+      // token per install, so a second person signing in on the same phone
+      // must take it over or they would keep receiving the first person's
+      // notifications. `register_device` (127 §3) is an upsert that MOVES it.
+      PushService.registerForCurrentUser();
     });
 
     return MaterialApp.router(

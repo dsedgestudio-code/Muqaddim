@@ -56,6 +56,14 @@ class RudadCanvasScreen extends ConsumerStatefulWidget {
 }
 
 class _RudadCanvasScreenState extends ConsumerState<RudadCanvasScreen> {
+  /// Which sheet of a multi-page form is showing.
+  ///
+  /// ⚠️ NOT PERSISTED, AND DELIBERATELY SO. The page is where the reader
+  /// happens to be looking, not part of the report — saving it would mean a
+  /// draft reopened on whichever sheet it was closed on, which is surprising
+  /// rather than helpful. `_values` holds every page's answers regardless of
+  /// which one is drawn.
+  int _page = 0;
   final _values = <String, String>{};
 
   /// Ids the app supplied and the person has not touched. Shrinks as they edit,
@@ -154,10 +162,20 @@ class _RudadCanvasScreenState extends ConsumerState<RudadCanvasScreen> {
                           values: _values,
                           autofilledIds: _autofilled,
                           onTapField: submitted ? null : _edit,
+                          page: _page,
                         ),
                       ),
                     ),
                   ),
+                  // ⚠️ ONLY WHEN THERE IS SOMETHING TO SWITCH BETWEEN. A page
+                  // control over a single-sheet form is a dead affordance,
+                  // and every other report in this app is one sheet.
+                  if (_template.pages.length > 1)
+                    _PageSwitcher(
+                      page: _page,
+                      count: _template.pages.length,
+                      onChanged: (i) => setState(() => _page = i),
+                    ),
                   if (!submitted)
                     SafeArea(
                       top: false,
@@ -560,4 +578,47 @@ class _EntrySheetState extends State<_EntrySheet> {
     }
     Navigator.of(context).pop(_controller.text.trim());
   }
+}
+
+/// Which sheet of a multi-page report is showing.
+///
+/// Rendered only for a form that HAS more than one page — see its call site.
+class _PageSwitcher extends StatelessWidget {
+  final int page;
+  final int count;
+  final ValueChanged<int> onChanged;
+
+  const _PageSwitcher({
+    required this.page,
+    required this.count,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(
+            horizontal: spaceScreen, vertical: spaceSmall),
+        child: Row(
+          children: [
+            for (var i = 0; i < count; i++)
+              Expanded(
+                child: Padding(
+                  padding: EdgeInsets.only(right: i == count - 1 ? 0 : spaceSmall),
+                  child: OutlinedButton(
+                    onPressed: () => onChanged(i),
+                    style: OutlinedButton.styleFrom(
+                      backgroundColor: i == page
+                          ? context.accent.withValues(alpha: 0.12)
+                          : null,
+                      side: BorderSide(
+                        color: i == page ? context.accent : context.hairline,
+                      ),
+                    ),
+                    child: Text('Page ${i + 1}'),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      );
 }

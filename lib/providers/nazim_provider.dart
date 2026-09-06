@@ -33,8 +33,7 @@ class RoofkaEntry {
   bool get isUnassigned => responsibilities.isEmpty;
 
   /// Where they sit — the pocket if pocket-scoped, otherwise the circle.
-  String get scopeLabel =>
-      pocketName ?? circleName ?? 'No circle';
+  String get scopeLabel => pocketName ?? circleName ?? 'No circle';
 }
 
 /// The Nazim's Roufka list — PROMOTED people only.
@@ -182,8 +181,7 @@ class ProfileAdmin extends _$ProfileAdmin {
 /// `uniq_one_pocket_incharge_per_pocket` (99 §5) makes at most one row
 /// possible, so `maybeSingle` is exact rather than optimistic.
 @riverpod
-Future<Profile?> pocketIncharge(
-    PocketInchargeRef ref, String pocketId) async {
+Future<Profile?> pocketIncharge(PocketInchargeRef ref, String pocketId) async {
   final data = await supabase
       .from('profiles')
       .select('*')
@@ -198,8 +196,7 @@ Future<Profile?> pocketIncharge(
 /// picker, which must be able to reach someone who holds nothing yet.
 @riverpod
 Future<List<Profile>> allProfiles(AllProfilesRef ref) async {
-  final data =
-      await supabase.from('profiles').select('*').order('full_name');
+  final data = await supabase.from('profiles').select('*').order('full_name');
   return (data as List)
       .map((e) => Profile.fromJson(e as Map<String, dynamic>))
       .toList();
@@ -256,6 +253,7 @@ Future<List<RudadReport>> currentMonthRudad(CurrentMonthRudadRef ref) async {
 
 /// Everything the cockpit grid needs, in one place.
 @riverpod
+
 /// ⚠️ ONE ROUND TRIP. THIS WAS THE LAG.
 ///
 /// It awaited SEVEN providers in series, and each one is a whole table: every
@@ -331,17 +329,32 @@ class RoleAssignment extends _$RoleAssignment {
   ///
   /// Valid roles: circle_incharge, bazm_incharge, pocket_incharge, finance,
   /// library, roofka. Anything else is rejected server-side.
+  /// ⚠️ [bazmId] IS REQUIRED FOR `bazm_incharge` SINCE PATCH 131, AND THE
+  /// FOUR-ARGUMENT RPC NO LONGER EXISTS. `assign_role` was replaced by a
+  /// five-argument version and the old signature DROPPED rather than left
+  /// beside it — Postgres would have kept both as overloads, and a caller
+  /// still passing four would silently have got the old behaviour, which
+  /// demoted EVERY Bazm In-Charge in the organisation whenever one was
+  /// appointed. Correct while the schema allowed only one; a coup once patch
+  /// 130 made several Bazms possible.
+  ///
+  /// Passing no bazm for a `bazm_incharge` now raises server-side, and that is
+  /// deliberate: the appointment would otherwise succeed and leave the person
+  /// seeing nothing, because every Bazm-scoped policy keys on
+  /// `bazm_id = my_bazm_id()`.
   Future<void> assign({
     required String profileId,
     required String newRole,
     String? circleId,
     String? pocketId,
+    String? bazmId,
   }) async {
     await supabase.rpc('assign_role', params: {
       'p_profile_id': profileId,
       'p_new_role': newRole,
       'p_circle_id': circleId,
       'p_pocket_id': pocketId,
+      'p_bazm_id': bazmId,
     });
 
     ref.invalidate(roofkaListProvider);

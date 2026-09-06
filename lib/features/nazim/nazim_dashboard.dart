@@ -197,8 +197,10 @@ class NazimDashboard extends ConsumerWidget {
         context.go(Routes.nazim);
       case 1:
         context.push('${Routes.nazim}/circles');
+      // Was `${Routes.nazim}/bazm` — see AppBottomNav._nazimTabs: that slot is
+      // now the shared Leaderboard, and the pocket list moved to More.
       case 2:
-        context.push('${Routes.nazim}/bazm');
+        context.push(Routes.leaderboard);
       case 3:
         context.push('${Routes.nazim}/members');
       case 4:

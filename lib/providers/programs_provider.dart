@@ -285,9 +285,7 @@ Future<List<Program>> orgPrograms(OrgProgramsRef ref) async {
 Future<Program?> programById(ProgramByIdRef ref, String programId) async {
   // Carries `attendance`, which a trigger derives from marks and guest count —
   // so this refreshes when somebody else finishes marking the register.
-  refreshOnChange(ref,
-      table: 'programs',
-      filter: eqFilter('id', programId));
+  refreshOnChange(ref, table: 'programs', filter: eqFilter('id', programId));
   final data = await supabase
       .from('programs')
       .select('*, profiles(full_name)')
@@ -336,8 +334,35 @@ Future<List<MarkTarget>> programRoster(
           id: r['id'] as String,
           name: r['full_name'] as String? ?? 'Unnamed',
           entityType: 'org_member',
-          subtitle: _history(
-              (r['streak'] as num?)?.toInt() ?? 0, r['last_attended']),
+          subtitle:
+              _history((r['streak'] as num?)?.toInt() ?? 0, r['last_attended']),
+        ),
+    ];
+  }
+
+  // A BAZM PROGRAMME IS EVERY POCKET MEMBER, ACROSS EVERY POCKET.
+  //
+  // ⚠️ IT MUST BE TESTED BEFORE THE FALLBACK BELOW. A bazm programme has
+  // neither a circleId nor a pocketId — exactly like the Nazim's org-wide
+  // one — so without this branch it would fall through and draw the whole
+  // organisation's profiles instead of the pockets' members. The two are
+  // different rosters of different people from different tables.
+  if (program.isBazmProgram) {
+    final data = await supabase
+        .from('org_members_view')
+        .select('*')
+        .eq('member_type', 'pocket')
+        .eq('is_active', true)
+        .order('full_name');
+    return [
+      for (final r in (data as List).cast<Map<String, dynamic>>())
+        (
+          id: r['id'] as String,
+          name: r['full_name'] as String? ?? 'Unnamed',
+          entityType: 'org_member',
+          // The pocket is the useful subtitle here and not on a pocket
+          // programme: on this roster everyone comes from a different one.
+          subtitle: r['pocket_name'] as String? ?? 'Pocket member',
         ),
     ];
   }
@@ -365,9 +390,8 @@ Future<List<MarkTarget>> programRoster(
 /// not 365. The old attendance screen said "day streak" and was wrong by a
 /// factor of seven.
 String _history(int streak, Object? lastAttended) {
-  final last = lastAttended == null
-      ? null
-      : DateTime.tryParse(lastAttended as String);
+  final last =
+      lastAttended == null ? null : DateTime.tryParse(lastAttended as String);
   return [
     if (streak > 0) '$streak in a row',
     if (last != null) 'last ${last.day}/${last.month}' else 'never attended',
@@ -376,11 +400,9 @@ String _history(int streak, Object? lastAttended) {
 
 /// Who is already marked present, whatever kind of entity they are.
 @riverpod
-Future<Set<String>> programMarks(
-    ProgramMarksRef ref, String programId) async {
+Future<Set<String>> programMarks(ProgramMarksRef ref, String programId) async {
   refreshOnChange(ref,
-      table: 'attendance_records',
-      filter: eqFilter('program_id', programId));
+      table: 'attendance_records', filter: eqFilter('program_id', programId));
   final data = await supabase
       .from('attendance_records')
       .select('entity_id')

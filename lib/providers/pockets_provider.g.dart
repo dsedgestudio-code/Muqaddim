@@ -441,7 +441,7 @@ class _PocketByIdProviderElement
   String? get pocketId => (origin as PocketByIdProvider).pocketId;
 }
 
-String _$pocketsNotifierHash() => r'27c090ed9bd201982969c0391eb8666316c92a06';
+String _$pocketsNotifierHash() => r'7836a6cc36b90d324ce63c38be2e413af79abd8c';
 
 /// Pockets, scoped automatically by RLS.
 ///

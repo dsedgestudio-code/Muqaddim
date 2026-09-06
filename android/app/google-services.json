@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "517761080106",
+    "project_id": "muqaddim-fc7cb",
+    "storage_bucket": "muqaddim-fc7cb.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:517761080106:android:a84a2a102d01a3dc039c53",
+        "android_client_info": {
+          "package_name": "com.jamiyat.muqaddim"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBmZzlZVbGsqo0QhnLHXZY6XCqicw669Uw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

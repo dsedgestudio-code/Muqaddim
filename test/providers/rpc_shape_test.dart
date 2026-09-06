@@ -88,6 +88,22 @@ void main() {
         .toSet();
   }
 
+  /// The SQL body of a function — between `AS $$` and the closing `$$` — as
+  /// opposed to [returnsTableColumns], which only reads the declared shape.
+  /// Some contracts are not about which columns exist but about what a
+  /// column's VALUE is: `leaderboard_members` and `leaderboard_circles`
+  /// declare byte-identical `RETURNS TABLE`s, so the shape check above cannot
+  /// tell the live board's hardcoded constants apart from the sealed board's
+  /// real figures. Only the body can.
+  String functionBody(String fn) {
+    final body = RegExp(r'AS \$\$([\s\S]*?)\$\$\s*LANGUAGE')
+        .firstMatch(fromLastDefinition(fn))
+        ?.group(1);
+    expect(body, isNotNull,
+        reason: '$fn body not found between AS \$\$ and \$\$ LANGUAGE');
+    return body!;
+  }
+
   /// The `['key']` literals a Dart function body reads.
   Set<String> keysReadBy(String file, String marker) {
     // ⚠️ NORMALISE THE LINE ENDINGS FIRST. `git config core.autocrlf` is true
@@ -157,5 +173,82 @@ void main() {
         reason: '\nreturns: ${declared.toList()..sort()}\n'
             'This is the check that would have caught the Bazm dashboard '
             'reporting zero pending expenses forever.');
+  });
+
+  group('leaderboard boards', () {
+    // Every key LeaderboardStanding.fromJson reads. If 118 is edited and a
+    // column renamed, this fails instead of the app silently reading null and
+    // coercing it to 0 — the failure mode behind 107, monthly_report_full and
+    // bazm_dashboard_summary.
+    const keys = {
+      'rank_position',
+      'prev_rank_position',
+      'entity_id',
+      'display_name',
+      'avatar_url',
+      'streak',
+      'consistency',
+      'is_ranked',
+      'is_mine',
+    };
+
+    for (final fn in [
+      'leaderboard_circles',
+      'leaderboard_pockets',
+      'leaderboard_members',
+    ]) {
+      test('$fn returns every key the model reads', () {
+        expect(returnsTableColumns(fn), containsAll(keys));
+      });
+
+      test('$fn returns no points column', () {
+        final cols = returnsTableColumns(fn);
+        expect(cols.where((c) => c.contains('point') || c.contains('necki')),
+            isEmpty,
+            reason: 'CLAUDE.md rule 21 — points are never on a leaderboard');
+      });
+    }
+
+    // `leaderboard_members` and `leaderboard_circles` declare the exact same
+    // nine-column `RETURNS TABLE` — the check above cannot tell them apart.
+    // But two of those columns carry opposite meanings depending on which
+    // function sent them, and `LeaderboardStanding.fromJson` is board-agnostic
+    // (no branch on which board a row came from), so nothing in the Dart
+    // enforces this — only the SQL body does. This is that pin.
+    test(
+        'leaderboard_members hardcodes prev_rank_position and consistency — '
+        'a climb or "NEW" indicator built on prevRankPosition would mark '
+        'every member a permanent debut, because that column is a constant '
+        'on this board, not a debut marker', () {
+      final body = functionBody('leaderboard_members');
+      expect(body, contains('NULL::int'),
+          reason: 'leaderboard_members must keep sending a hardcoded '
+              'NULL::int for prev_rank_position — that board is live, not '
+              'sealed, so it has no previous reveal to compare against. If '
+              'this now selects a real column, every doc comment on '
+              'LeaderboardStanding.prevRankPosition describing this as a '
+              'permanent constant is wrong, and a climb/"NEW" indicator that '
+              'trusted the null would misfire.');
+      expect(body, contains('0::numeric'),
+          reason: 'leaderboard_members must keep sending a hardcoded '
+              '0::numeric for consistency — it is not a measurement on this '
+              'board. If this now selects a real column, a consistency badge '
+              'built on the member board would show a real rate where the '
+              'model documents a constant.');
+    });
+
+    test(
+        'leaderboard_circles selects real prev_rank_position and consistency '
+        'values, not the member board\'s hardcodes', () {
+      final body = functionBody('leaderboard_circles');
+      expect(body, contains('ls.prev_rank_position'),
+          reason: 'leaderboard_circles must read prev_rank_position off the '
+              'sealed snapshot (ls.prev_rank_position), not hardcode it — '
+              'null on this board genuinely means "first tracked period".');
+      expect(body, contains('ls.consistency'),
+          reason: 'leaderboard_circles must read consistency off the sealed '
+              'snapshot (ls.consistency), not hardcode it — it is a real '
+              'share of members with a live streak.');
+    });
   });
 }

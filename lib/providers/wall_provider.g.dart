@@ -63,7 +63,7 @@ final wallRsvpProvider = AutoDisposeFutureProvider<
 
 typedef WallRsvpRef = AutoDisposeFutureProviderRef<
     ({Map<String, RsvpTally> counts, Map<String, String> mine})>;
-String _$orgWallHash() => r'dde290e37a711396347c555de987be1041426b88';
+String _$orgWallHash() => r'4716e0767b5ff543ac6626f4267ac5b7ac4b15fd';
 
 /// The Nazim's wall — one noticeboard for the whole Jamiyat.
 ///
@@ -327,6 +327,223 @@ class _RsvpRespondersProviderElement
 
   @override
   String get postId => (origin as RsvpRespondersProvider).postId;
+}
+
+String _$wallForCircleHash() => r'e8b6dec7ac8a7be6a5ece980861be37dcd11910a';
+
+/// One named circle's wall, read-only — the Nazim looking into a circle from
+/// the circle-walls overview.
+///
+/// ⚠️ A FAMILY, NOT A REUSE OF `circleWall`. That provider resolves the
+/// caller's OWN circle from their profile and is right for a Circle In-Charge;
+/// a Nazim has no `circle_id`, so it would return an empty list for them. The
+/// circle being read has to be named by the caller.
+///
+/// RLS already allows this and needs no widening: `wall_select_circle`
+/// (00_schema §950) leads with `is_nazim()`. For anyone else this returns only
+/// a circle they could already read — a Circle In-Charge passing their own id
+/// gets their own wall, and passing someone else's gets nothing rather than an
+/// error, which is the correct shape for a policy-enforced read.
+///
+/// Copied from [wallForCircle].
+@ProviderFor(wallForCircle)
+const wallForCircleProvider = WallForCircleFamily();
+
+/// One named circle's wall, read-only — the Nazim looking into a circle from
+/// the circle-walls overview.
+///
+/// ⚠️ A FAMILY, NOT A REUSE OF `circleWall`. That provider resolves the
+/// caller's OWN circle from their profile and is right for a Circle In-Charge;
+/// a Nazim has no `circle_id`, so it would return an empty list for them. The
+/// circle being read has to be named by the caller.
+///
+/// RLS already allows this and needs no widening: `wall_select_circle`
+/// (00_schema §950) leads with `is_nazim()`. For anyone else this returns only
+/// a circle they could already read — a Circle In-Charge passing their own id
+/// gets their own wall, and passing someone else's gets nothing rather than an
+/// error, which is the correct shape for a policy-enforced read.
+///
+/// Copied from [wallForCircle].
+class WallForCircleFamily
+    extends Family<AsyncValue<List<Map<String, dynamic>>>> {
+  /// One named circle's wall, read-only — the Nazim looking into a circle from
+  /// the circle-walls overview.
+  ///
+  /// ⚠️ A FAMILY, NOT A REUSE OF `circleWall`. That provider resolves the
+  /// caller's OWN circle from their profile and is right for a Circle In-Charge;
+  /// a Nazim has no `circle_id`, so it would return an empty list for them. The
+  /// circle being read has to be named by the caller.
+  ///
+  /// RLS already allows this and needs no widening: `wall_select_circle`
+  /// (00_schema §950) leads with `is_nazim()`. For anyone else this returns only
+  /// a circle they could already read — a Circle In-Charge passing their own id
+  /// gets their own wall, and passing someone else's gets nothing rather than an
+  /// error, which is the correct shape for a policy-enforced read.
+  ///
+  /// Copied from [wallForCircle].
+  const WallForCircleFamily();
+
+  /// One named circle's wall, read-only — the Nazim looking into a circle from
+  /// the circle-walls overview.
+  ///
+  /// ⚠️ A FAMILY, NOT A REUSE OF `circleWall`. That provider resolves the
+  /// caller's OWN circle from their profile and is right for a Circle In-Charge;
+  /// a Nazim has no `circle_id`, so it would return an empty list for them. The
+  /// circle being read has to be named by the caller.
+  ///
+  /// RLS already allows this and needs no widening: `wall_select_circle`
+  /// (00_schema §950) leads with `is_nazim()`. For anyone else this returns only
+  /// a circle they could already read — a Circle In-Charge passing their own id
+  /// gets their own wall, and passing someone else's gets nothing rather than an
+  /// error, which is the correct shape for a policy-enforced read.
+  ///
+  /// Copied from [wallForCircle].
+  WallForCircleProvider call(
+    String circleId,
+  ) {
+    return WallForCircleProvider(
+      circleId,
+    );
+  }
+
+  @override
+  WallForCircleProvider getProviderOverride(
+    covariant WallForCircleProvider provider,
+  ) {
+    return call(
+      provider.circleId,
+    );
+  }
+
+  static const Iterable<ProviderOrFamily>? _dependencies = null;
+
+  @override
+  Iterable<ProviderOrFamily>? get dependencies => _dependencies;
+
+  static const Iterable<ProviderOrFamily>? _allTransitiveDependencies = null;
+
+  @override
+  Iterable<ProviderOrFamily>? get allTransitiveDependencies =>
+      _allTransitiveDependencies;
+
+  @override
+  String? get name => r'wallForCircleProvider';
+}
+
+/// One named circle's wall, read-only — the Nazim looking into a circle from
+/// the circle-walls overview.
+///
+/// ⚠️ A FAMILY, NOT A REUSE OF `circleWall`. That provider resolves the
+/// caller's OWN circle from their profile and is right for a Circle In-Charge;
+/// a Nazim has no `circle_id`, so it would return an empty list for them. The
+/// circle being read has to be named by the caller.
+///
+/// RLS already allows this and needs no widening: `wall_select_circle`
+/// (00_schema §950) leads with `is_nazim()`. For anyone else this returns only
+/// a circle they could already read — a Circle In-Charge passing their own id
+/// gets their own wall, and passing someone else's gets nothing rather than an
+/// error, which is the correct shape for a policy-enforced read.
+///
+/// Copied from [wallForCircle].
+class WallForCircleProvider
+    extends AutoDisposeFutureProvider<List<Map<String, dynamic>>> {
+  /// One named circle's wall, read-only — the Nazim looking into a circle from
+  /// the circle-walls overview.
+  ///
+  /// ⚠️ A FAMILY, NOT A REUSE OF `circleWall`. That provider resolves the
+  /// caller's OWN circle from their profile and is right for a Circle In-Charge;
+  /// a Nazim has no `circle_id`, so it would return an empty list for them. The
+  /// circle being read has to be named by the caller.
+  ///
+  /// RLS already allows this and needs no widening: `wall_select_circle`
+  /// (00_schema §950) leads with `is_nazim()`. For anyone else this returns only
+  /// a circle they could already read — a Circle In-Charge passing their own id
+  /// gets their own wall, and passing someone else's gets nothing rather than an
+  /// error, which is the correct shape for a policy-enforced read.
+  ///
+  /// Copied from [wallForCircle].
+  WallForCircleProvider(
+    String circleId,
+  ) : this._internal(
+          (ref) => wallForCircle(
+            ref as WallForCircleRef,
+            circleId,
+          ),
+          from: wallForCircleProvider,
+          name: r'wallForCircleProvider',
+          debugGetCreateSourceHash:
+              const bool.fromEnvironment('dart.vm.product')
+                  ? null
+                  : _$wallForCircleHash,
+          dependencies: WallForCircleFamily._dependencies,
+          allTransitiveDependencies:
+              WallForCircleFamily._allTransitiveDependencies,
+          circleId: circleId,
+        );
+
+  WallForCircleProvider._internal(
+    super._createNotifier, {
+    required super.name,
+    required super.dependencies,
+    required super.allTransitiveDependencies,
+    required super.debugGetCreateSourceHash,
+    required super.from,
+    required this.circleId,
+  }) : super.internal();
+
+  final String circleId;
+
+  @override
+  Override overrideWith(
+    FutureOr<List<Map<String, dynamic>>> Function(WallForCircleRef provider)
+        create,
+  ) {
+    return ProviderOverride(
+      origin: this,
+      override: WallForCircleProvider._internal(
+        (ref) => create(ref as WallForCircleRef),
+        from: from,
+        name: null,
+        dependencies: null,
+        allTransitiveDependencies: null,
+        debugGetCreateSourceHash: null,
+        circleId: circleId,
+      ),
+    );
+  }
+
+  @override
+  AutoDisposeFutureProviderElement<List<Map<String, dynamic>>> createElement() {
+    return _WallForCircleProviderElement(this);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is WallForCircleProvider && other.circleId == circleId;
+  }
+
+  @override
+  int get hashCode {
+    var hash = _SystemHash.combine(0, runtimeType.hashCode);
+    hash = _SystemHash.combine(hash, circleId.hashCode);
+
+    return _SystemHash.finish(hash);
+  }
+}
+
+mixin WallForCircleRef
+    on AutoDisposeFutureProviderRef<List<Map<String, dynamic>>> {
+  /// The parameter `circleId` of this provider.
+  String get circleId;
+}
+
+class _WallForCircleProviderElement
+    extends AutoDisposeFutureProviderElement<List<Map<String, dynamic>>>
+    with WallForCircleRef {
+  _WallForCircleProviderElement(super.provider);
+
+  @override
+  String get circleId => (origin as WallForCircleProvider).circleId;
 }
 
 String _$wallActionsHash() => r'4e700df0be7f03ecc287bb21b1208327f5a354be';

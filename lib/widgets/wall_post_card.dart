@@ -91,9 +91,19 @@ class WallPostCard extends StatelessWidget {
                   // Was a CircleAvatar. The design system bans it, and now
                   // that members can have a photo this is where it shows up
                   // most — a wall is the one screen that is mostly faces.
+                  // 126: on a circle or pocket wall the tile is the WALL's
+                  // own picture, not the author's face. Only that entity's
+                  // In-Charge can post here (the wall_insert policy in 99v),
+                  // so every post is the circle speaking officially — and
+                  // D-017's requirement, that the reader can see who acted in
+                  // an official capacity, is carried by the NAME below, which
+                  // is still the author's.
+                  //
+                  // The org wall has no entity, so it falls through to the
+                  // author's face — the only identity a post there has.
                   Avatar(
-                    url: post.authorAvatarUrl,
-                    name: post.authorName,
+                    url: post.wallAvatarUrl ?? post.authorAvatarUrl,
+                    name: post.wallName ?? post.authorName,
                     size: MedallionSize.small,
                   ),
                   const SizedBox(width: spaceMedium),

@@ -6,7 +6,7 @@ part of 'settings_provider.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$orgSettingsHash() => r'0343855935426616e4d3026e9fa3eecb3977162a';
+String _$orgSettingsHash() => r'6823611adcd81aba600f9d9a91df991bff166b3c';
 
 /// Organisation-level settings, stored in `org_settings` rather than hardcoded.
 ///
@@ -51,6 +51,27 @@ final orgNameProvider = AutoDisposeProvider<String>.internal(
 );
 
 typedef OrgNameRef = AutoDisposeProviderRef<String>;
+String _$orgSettingsActionsHash() =>
+    r'4bace442d08098a5fee299ed341609cb8742044b';
+
+/// Writing them back. Nazim only — `org_settings_write` checks `is_nazim()`,
+/// and since patch 141 `authenticated` holds no DELETE or TRUNCATE grant on
+/// this table at all.
+///
+/// Copied from [OrgSettingsActions].
+@ProviderFor(OrgSettingsActions)
+final orgSettingsActionsProvider =
+    AutoDisposeNotifierProvider<OrgSettingsActions, void>.internal(
+  OrgSettingsActions.new,
+  name: r'orgSettingsActionsProvider',
+  debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
+      ? null
+      : _$orgSettingsActionsHash,
+  dependencies: null,
+  allTransitiveDependencies: null,
+);
+
+typedef _$OrgSettingsActions = AutoDisposeNotifier<void>;
 String _$themeModeSettingHash() => r'16db0537ae03554c52b84bac420b42346591956c';
 
 /// Light or dark, and the switch that changes it.

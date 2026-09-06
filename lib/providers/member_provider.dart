@@ -1,4 +1,3 @@
-
 import 'package:image_picker/image_picker.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -70,8 +69,8 @@ Future<List<EarnedAchievement>> myAchievements(MyAchievementsRef ref) async {
       .map((e) => e as Map<String, dynamic>)
       .where((e) => e['achievements'] != null)
       .map((e) => EarnedAchievement(
-            achievement: Achievement.fromJson(
-                e['achievements'] as Map<String, dynamic>),
+            achievement:
+                Achievement.fromJson(e['achievements'] as Map<String, dynamic>),
             earnedAt: DateTime.parse(e['earned_at'] as String),
             celebrated: e['celebrated_at'] != null,
           ))
@@ -91,8 +90,8 @@ Future<List<EarnedAchievement>> myAchievements(MyAchievementsRef ref) async {
 Future<void> markAchievementsCelebrated(List<String> achievementIds) async {
   if (achievementIds.isEmpty) return;
   try {
-    await supabase.rpc('mark_achievements_celebrated',
-        params: {'p_ids': achievementIds});
+    await supabase
+        .rpc('mark_achievements_celebrated', params: {'p_ids': achievementIds});
   } catch (_) {
     // Left uncelebrated; it will be offered again next launch.
   }
@@ -243,7 +242,9 @@ Future<List<Map<String, dynamic>>> myCircleWall(MyCircleWallRef ref) async {
 
   final data = await supabase
       .from('wall_posts')
-      .select('*, profiles!wall_posts_posted_by_fkey(full_name, avatar_url), programs(name, held_on)')
+      .select('*, profiles!wall_posts_posted_by_fkey(full_name, avatar_url), '
+          'programs(name, held_on), circles(name, avatar_url), '
+          'pockets(name, avatar_url)')
       .eq('wall_type', 'circle')
       .eq('circle_id', profile.circleId!)
       .order('created_at', ascending: false)
@@ -357,9 +358,7 @@ class MemberProfileActions extends _$MemberProfileActions {
     // at a URL somebody may already have.
     if (file == null) await deleteAvatar(previousUrl);
 
-    await supabase
-        .from('profiles')
-        .update({'avatar_url': url}).eq('id', id);
+    await supabase.from('profiles').update({'avatar_url': url}).eq('id', id);
 
     ref.invalidate(currentProfileProvider);
   }

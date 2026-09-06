@@ -23,14 +23,19 @@
 /// pass and unchanged.
 ///
 /// ── HOW TO RE-SURVEY ──────────────────────────────────────────────────────
-/// Nazim → More → Rudad calibration. Pinch to zoom, tap a box, nudge it, then
-/// "Copy Dart" and paste over the `fields:` list below.
+/// The tool itself was never deleted — `lib/features/rudad/
+/// rudad_calibration_screen.dart` still exists, pinch-to-zoom, nudge pad and
+/// "Copy Dart" intact — but its route and its Nazim → More tile were removed
+/// 2026-09-04 on owner instruction: the forms are calibrated and a one-time
+/// tool has no reason to keep occupying the nav. To re-survey, re-add its
+/// `GoRoute` under `Routes.nazim` in `router.dart` (see git history for the
+/// exact entry, or `nazim_more_screen.dart`'s history for the tile), run the
+/// survey, then remove both again.
 ///
-/// ⚠️ This note used to say the tool "has since been removed" and pointed at
-/// git history to find it. There is no git repository here, so it was simply
-/// gone — and a survey instrument you cannot re-run is a survey you cannot
-/// correct. It is now a permanent screen:
-/// `lib/features/rudad/rudad_calibration_screen.dart`.
+/// ⚠️ PREVIOUSLY this note said the SAME THING about an even earlier version
+/// of the tool, before this project had a git repository to find it in. Do
+/// not let that happen twice — the entry above is the recovery path, kept
+/// deliberately concrete.
 ///
 /// ⚠️ A FIELD'S `id` IS ITS IDENTITY. Answers are stored against it in
 /// `rudad_reports.data`, so renaming one silently orphans every report already
@@ -75,6 +80,15 @@ class RudadField {
   /// Options for [RudadFieldType.choice].
   final List<String> options;
 
+  /// Which page of the scan this box is on, zero-based.
+  ///
+  /// ⚠️ DEFAULTS TO 0 SO EVERY EXISTING FIELD IS UNCHANGED. The circle and
+  /// pocket forms are a single sheet and always were; only the Nazim report
+  /// runs to two. A field whose page does not exist on its template is not
+  /// drawn, which is a silent way to lose a box — `RudadTemplate.pages`
+  /// asserts the two agree.
+  final int page;
+
   const RudadField({
     required this.id,
     required this.label,
@@ -84,6 +98,7 @@ class RudadField {
     required this.h,
     this.type = RudadFieldType.number,
     this.options = const [],
+    this.page = 0,
   });
 
   /// A copy with new geometry, for the calibration screen.
@@ -101,6 +116,7 @@ class RudadField {
         h: h ?? this.h,
         type: type,
         options: options,
+        page: page,
       );
 
   bool get isEditable =>
@@ -113,22 +129,46 @@ class RudadField {
 }
 
 /// A form scan and the fields laid over it.
-class RudadTemplate {
-  final String key; // 'circle' | 'pocket'
+/// One sheet of a form.
+///
+/// ⚠️ EVERY PAGE CARRIES ITS OWN ASPECT RATIO, AND THAT IS NOT PEDANTRY.
+/// The two Nazim scans are 986x1595 and 970x1600 — 0.618 against 0.606. They
+/// are separate photographs of separate sheets, so a template-wide ratio
+/// would stretch one of them and every fractional coordinate on it would
+/// land slightly wrong, in a way that looks like sloppy calibration rather
+/// than a bug.
+class RudadPage {
   final String asset;
 
   /// Width / height of the scan. Fixes the canvas aspect so fractional
   /// coordinates land in the right place regardless of the widget's box.
   final double aspectRatio;
 
+  const RudadPage({required this.asset, required this.aspectRatio});
+}
+
+class RudadTemplate {
+  final String key; // 'circle' | 'pocket' | 'bazm_summary' | 'nazim'
+
+  /// One entry per sheet. Single-page forms have exactly one.
+  final List<RudadPage> pages;
+
   final List<RudadField> fields;
 
   const RudadTemplate({
     required this.key,
-    required this.asset,
-    required this.aspectRatio,
+    required this.pages,
     required this.fields,
   });
+
+  /// The first page, for the many call sites that predate multi-page forms
+  /// and only ever deal with single-sheet templates.
+  String get asset => pages.first.asset;
+  double get aspectRatio => pages.first.aspectRatio;
+
+  /// The fields on one sheet, in declaration order.
+  List<RudadField> fieldsOn(int page) =>
+      [for (final f in fields) if (f.page == page) f];
 
   RudadField? byId(String id) {
     for (final f in fields) {
@@ -146,8 +186,9 @@ class RudadTemplate {
 
 const circleTemplate = RudadTemplate(
   key: 'circle',
-  asset: 'assets/rudad/circle_rudad.jpeg',
-  aspectRatio: 1050 / 1500,
+  pages: [
+    RudadPage(asset: 'assets/rudad/circle_rudad.jpeg', aspectRatio: 1050 / 1500),
+  ],
   // ── SURVEYED 2026-08-27, exported from the in-app calibration screen ──────
   //
   // Every coordinate below was measured against the real scan by the Nazim in
@@ -163,8 +204,9 @@ const circleTemplate = RudadTemplate(
   //
   // The POCKET template was checked in the same pass and needed no change.
   //
-  // To re-survey: Nazim → More → Rudad calibration → Copy Dart, then paste
-  // over this list.
+  // To re-survey: the calibration screen's route was removed from the nav
+  // 2026-09-04 (see this file's top doc comment) — re-add its `GoRoute`
+  // temporarily, then Copy Dart and paste over this list.
   fields: [
     RudadField(
       id: 'circle_name', label: 'Circle / Usra',
@@ -559,8 +601,9 @@ const circleTemplate = RudadTemplate(
 
 const pocketTemplate = RudadTemplate(
   key: 'pocket',
-  asset: 'assets/rudad/pocket_rudad.jpeg',
-  aspectRatio: 1484 / 1046,
+  pages: [
+    RudadPage(asset: 'assets/rudad/pocket_rudad.jpeg', aspectRatio: 1484 / 1046),
+  ],
   fields: [
     // ── Header ────────────────────────────────────────────────────────────
     RudadField(id: 'rihaishi_ilaqa', label: 'Residential area',
@@ -706,10 +749,915 @@ const pocketTemplate = RudadTemplate(
 );
 
 /// Both templates, by key.
+
+// ═══════════════════════════════════════════════════════════════════════════
+// نظم کی رپورٹ — Nazim report. TWO PAGES.
+//
+// The finish line of the whole chain: circles and Bazms file their own yearly
+// reports, and this one aggregates THOSE rather than re-adding every monthly
+// row. Nothing follows it but a PDF.
+//
+// ⚠️ THE ONLY TWO-PAGE FORM IN THE APP, AND THE PAGES ARE NOT THE SAME SHAPE.
+// 986×1595 and 970×1600 — 0.618 against 0.606. They are separate photographs
+// of separate sheets, so each `RudadPage` carries its own aspect ratio. A
+// single template-wide ratio would stretch one of them and put every
+// coordinate on it slightly out, which reads as bad calibration rather than a
+// bug.
+//
+// SURVEYED 2026-09-05 — every coordinate below was measured against the real
+// scan by the Nazim in `/nazim/rudad-calibration` and exported, exactly as
+// the circle form was on 2026-08-27. They are not estimates, so a misaligned
+// box IS a defect now rather than expected drift.
+//
+// ⚠️ THE EXPORT CARRIES NO `page:` MARKERS, and the pages are not separable
+// from the numbers alone: both sheets run y from ~0.06 to ~0.95, so a
+// page-2 field looks exactly like a page-1 field to anything reading
+// coordinates. The split was carried over from the previous block by ID and
+// then checked against the export order — page 1 ends at
+// `trb_bahn_attendance` (y 0.9488) and page 2 begins at `bazm_units_start`
+// (y 0.0625), which is where the survey's y resets. If this block is ever
+// replaced wholesale again, re-attach the pages the same way: dropping them
+// silently files 86 boxes onto the wrong sheet, and every one of them will
+// still render.
+//
+// Page 1 — شعبہ تنظیم, شعبہ دعوت, شعبہ تربیت.
+// Page 2 — بزم, بیت المال, distribution, remarks.
+// 185 fields.
+// ═══════════════════════════════════════════════════════════════════════════
+
+const nazimTemplate = RudadTemplate(
+  key: 'nazim',
+  pages: [
+    RudadPage(asset: 'assets/rudad/nazim_report_page_1.jpeg', aspectRatio: 986 / 1595),
+    RudadPage(asset: 'assets/rudad/nazim_report_page_2.jpeg', aspectRatio: 970 / 1600),
+  ],
+  fields: [
+    RudadField(
+      id: 'unit_name', label: 'Unit / Muqam name',
+      x: 0.7708, y: 0.0602, w: 0.1521, h: 0.0163,
+      type: RudadFieldType.readonly,
+    ),
+    RudadField(
+      id: 'area', label: 'Area',
+      x: 0.6563, y: 0.0602, w: 0.1116, h: 0.0163,
+      type: RudadFieldType.readonly,
+    ),
+    RudadField(
+      id: 'group_name', label: 'Group / Abad',
+      x: 0.5185, y: 0.0613, w: 0.1318, h: 0.0163,
+      type: RudadFieldType.readonly,
+    ),
+    RudadField(
+      id: 'report_session', label: 'Session',
+      x: 0.4057, y: 0.0602, w: 0.0913, h: 0.0163,
+      type: RudadFieldType.readonly,
+    ),
+    RudadField(
+      id: 'shuba', label: 'Shuba',
+      x: 0.3043, y: 0.0602, w: 0.0913, h: 0.0163,
+      type: RudadFieldType.readonly,
+    ),
+    RudadField(
+      id: 'reports_received', label: 'Reports received / expected',
+      x: 0.1521, y: 0.0602, w: 0.1420, h: 0.0163,
+    ),
+    RudadField(
+      id: 'report_date', label: 'Date',
+      x: 0.0304, y: 0.0602, w: 0.1116, h: 0.0163,
+      type: RudadFieldType.readonly,
+    ),
+    RudadField(
+      id: 'org_arkan_start', label: 'Arkan — start',
+      x: 0.6492, y: 0.1593, w: 0.1521, h: 0.0263,
+    ),
+    RudadField(
+      id: 'org_arkan_end', label: 'Arkan — end',
+      x: 0.4970, y: 0.1593, w: 0.1521, h: 0.0243,
+    ),
+    RudadField(
+      id: 'org_arkan_increase', label: 'Arkan — increase',
+      x: 0.3448, y: 0.1593, w: 0.1471, h: 0.0263,
+    ),
+    RudadField(
+      id: 'org_arkan_decrease', label: 'Arkan — decrease',
+      x: 0.2027, y: 0.1593, w: 0.1421, h: 0.0263,
+    ),
+    RudadField(
+      id: 'org_arkan_detail', label: 'Arkan — details',
+      x: 0.0205, y: 0.1593, w: 0.1821, h: 0.0263,
+      type: RudadFieldType.text,
+    ),
+    RudadField(
+      id: 'org_rafqa_start', label: 'Rufaqa — start',
+      x: 0.6492, y: 0.1843, w: 0.1521, h: 0.0263,
+    ),
+    RudadField(
+      id: 'org_rafqa_end', label: 'Rufaqa — end',
+      x: 0.4920, y: 0.1843, w: 0.1571, h: 0.0263,
+    ),
+    RudadField(
+      id: 'org_rafqa_increase', label: 'Rufaqa — increase',
+      x: 0.3448, y: 0.1843, w: 0.1471, h: 0.0263,
+    ),
+    RudadField(
+      id: 'org_rafqa_decrease', label: 'Rufaqa — decrease',
+      x: 0.1977, y: 0.1843, w: 0.1471, h: 0.0263,
+    ),
+    RudadField(
+      id: 'org_rafqa_detail', label: 'Rufaqa — details',
+      x: 0.0205, y: 0.1843, w: 0.1771, h: 0.0263,
+      type: RudadFieldType.text,
+    ),
+    RudadField(
+      id: 'org_karkunan_start', label: 'Karkunan — start',
+      x: 0.6492, y: 0.2094, w: 0.1521, h: 0.0313,
+    ),
+    RudadField(
+      id: 'org_karkunan_end', label: 'Karkunan — end',
+      x: 0.4920, y: 0.2094, w: 0.1571, h: 0.0313,
+    ),
+    RudadField(
+      id: 'org_karkunan_increase', label: 'Karkunan — increase',
+      x: 0.3448, y: 0.2094, w: 0.1471, h: 0.0313,
+    ),
+    RudadField(
+      id: 'org_karkunan_decrease', label: 'Karkunan — decrease',
+      x: 0.2027, y: 0.2094, w: 0.1421, h: 0.0313,
+    ),
+    RudadField(
+      id: 'org_karkunan_detail', label: 'Karkunan — details',
+      x: 0.0205, y: 0.2094, w: 0.1821, h: 0.0313,
+      type: RudadFieldType.text,
+    ),
+    RudadField(
+      id: 'org_kul_start', label: 'Total — start',
+      x: 0.6492, y: 0.2395, w: 0.1521, h: 0.0313,
+    ),
+    RudadField(
+      id: 'org_kul_end', label: 'Total — end',
+      x: 0.4920, y: 0.2395, w: 0.1571, h: 0.0313,
+    ),
+    RudadField(
+      id: 'org_kul_increase', label: 'Total — increase',
+      x: 0.3448, y: 0.2395, w: 0.1471, h: 0.0313,
+    ),
+    RudadField(
+      id: 'org_kul_decrease', label: 'Total — decrease',
+      x: 0.2027, y: 0.2395, w: 0.1421, h: 0.0313,
+    ),
+    RudadField(
+      id: 'org_kul_detail', label: 'Total — details',
+      x: 0.0205, y: 0.2395, w: 0.1821, h: 0.0313,
+      type: RudadFieldType.text,
+    ),
+    RudadField(
+      id: 'circles_total', label: 'Circles — total',
+      x: 0.7192, y: 0.2759, w: 0.1017, h: 0.0313,
+    ),
+    RudadField(
+      id: 'circles_asnad', label: 'Circles — asnad',
+      x: 0.5398, y: 0.2797, w: 0.0967, h: 0.0263,
+    ),
+    RudadField(
+      id: 'karkunan_total', label: 'Karkunan — total',
+      x: 0.3499, y: 0.2803, w: 0.0967, h: 0.0263,
+    ),
+    RudadField(
+      id: 'asnad_total', label: 'Asnad — total',
+      x: 0.1778, y: 0.2803, w: 0.1067, h: 0.0263,
+    ),
+    RudadField(
+      id: 'kami_total', label: 'Kami — total',
+      x: 0.0206, y: 0.2803, w: 0.1067, h: 0.0263,
+    ),
+    RudadField(
+      id: 'ijt_intikhab_planned', label: 'Intikhab ijtima — planned',
+      x: 0.5834, y: 0.3461, w: 0.1773, h: 0.0263,
+    ),
+    RudadField(
+      id: 'ijt_intikhab_held', label: 'Intikhab ijtima — held',
+      x: 0.3911, y: 0.3461, w: 0.1921, h: 0.0263,
+    ),
+    RudadField(
+      id: 'ijt_intikhab_attendance', label: 'Intikhab ijtima — attendance',
+      x: 0.2084, y: 0.3461, w: 0.1826, h: 0.0263,
+    ),
+    RudadField(
+      id: 'ijt_intikhab_no_report', label: 'Intikhab ijtima — reports missing',
+      x: 0.0255, y: 0.3461, w: 0.1828, h: 0.0263,
+    ),
+    RudadField(
+      id: 'ijt_karkunan_planned', label: 'Karkunan ijtima — planned',
+      x: 0.5803, y: 0.3744, w: 0.1823, h: 0.0263,
+    ),
+    RudadField(
+      id: 'ijt_karkunan_held', label: 'Karkunan ijtima — held',
+      x: 0.3911, y: 0.3712, w: 0.1921, h: 0.0263,
+    ),
+    RudadField(
+      id: 'ijt_karkunan_attendance', label: 'Karkunan ijtima — attendance',
+      x: 0.2084, y: 0.3712, w: 0.1826, h: 0.0263,
+    ),
+    RudadField(
+      id: 'ijt_karkunan_no_report', label: 'Karkunan ijtima — reports missing',
+      x: 0.0255, y: 0.3712, w: 0.1828, h: 0.0263,
+    ),
+    RudadField(
+      id: 'ijt_circle_meeting_planned', label: 'Circle meeting — planned',
+      x: 0.5832, y: 0.4020, w: 0.1773, h: 0.0263,
+    ),
+    RudadField(
+      id: 'ijt_circle_meeting_held', label: 'Circle meeting — held',
+      x: 0.3861, y: 0.4012, w: 0.1971, h: 0.0263,
+    ),
+    RudadField(
+      id: 'ijt_circle_meeting_attendance', label: 'Circle meeting — attendance',
+      x: 0.2084, y: 0.4012, w: 0.1776, h: 0.0263,
+    ),
+    RudadField(
+      id: 'ijt_circle_meeting_no_report', label: 'Circle meeting — reports missing',
+      x: 0.0205, y: 0.4012, w: 0.1828, h: 0.0263,
+    ),
+    RudadField(
+      id: 'dawah_dars_quran_planned', label: 'Dars-e-Quran — planned',
+      x: 0.5780, y: 0.5254, w: 0.1421, h: 0.0263,
+    ),
+    RudadField(
+      id: 'dawah_dars_quran_held_circle', label: 'Dars-e-Quran — held (circle)',
+      x: 0.4268, y: 0.5238, w: 0.1517, h: 0.0263,
+    ),
+    RudadField(
+      id: 'dawah_dars_quran_att_circle', label: 'Dars-e-Quran — attendance (circle)',
+      x: 0.2768, y: 0.5251, w: 0.1520, h: 0.0263,
+    ),
+    RudadField(
+      id: 'dawah_dars_quran_held_area', label: 'Dars-e-Quran — held (area)',
+      x: 0.1551, y: 0.5244, w: 0.1216, h: 0.0263,
+    ),
+    RudadField(
+      id: 'dawah_dars_quran_att_area', label: 'Dars-e-Quran — attendance (area)',
+      x: 0.0190, y: 0.5251, w: 0.1366, h: 0.0263,
+    ),
+    RudadField(
+      id: 'dawah_rabita_party_planned', label: 'Rabita party — planned',
+      x: 0.5752, y: 0.5495, w: 0.1421, h: 0.0313,
+    ),
+    RudadField(
+      id: 'dawah_rabita_party_held_circle', label: 'Rabita party — held (circle)',
+      x: 0.4278, y: 0.5502, w: 0.1467, h: 0.0263,
+    ),
+    RudadField(
+      id: 'dawah_rabita_party_att_circle', label: 'Rabita party — attendance (circle)',
+      x: 0.2747, y: 0.5508, w: 0.1470, h: 0.0263,
+    ),
+    RudadField(
+      id: 'dawah_rabita_party_held_area', label: 'Rabita party — held (area)',
+      x: 0.1551, y: 0.5514, w: 0.1216, h: 0.0263,
+    ),
+    RudadField(
+      id: 'dawah_rabita_party_att_area', label: 'Rabita party — attendance (area)',
+      x: 0.0221, y: 0.5514, w: 0.1316, h: 0.0263,
+    ),
+    RudadField(
+      id: 'dawah_extra_1_planned', label: 'Dawah — other 1 — planned',
+      x: 0.5780, y: 0.5806, w: 0.1421, h: 0.0263,
+    ),
+    RudadField(
+      id: 'dawah_extra_1_held_circle', label: 'Dawah — other 1 — held (circle)',
+      x: 0.4268, y: 0.5797, w: 0.1467, h: 0.0263,
+    ),
+    RudadField(
+      id: 'dawah_extra_1_att_circle', label: 'Dawah — other 1 — attendance (circle)',
+      x: 0.2790, y: 0.5806, w: 0.1470, h: 0.0263,
+    ),
+    RudadField(
+      id: 'dawah_extra_1_held_area', label: 'Dawah — other 1 — held (area)',
+      x: 0.1523, y: 0.5806, w: 0.1266, h: 0.0263,
+    ),
+    RudadField(
+      id: 'dawah_extra_1_att_area', label: 'Dawah — other 1 — attendance (area)',
+      x: 0.0200, y: 0.5753, w: 0.1316, h: 0.0313,
+    ),
+    RudadField(
+      id: 'dawah_extra_2_planned', label: 'Dawah — other 2 — planned',
+      x: 0.5721, y: 0.6062, w: 0.1521, h: 0.0163,
+    ),
+    RudadField(
+      id: 'dawah_extra_2_held_circle', label: 'Dawah — other 2 — held (circle)',
+      x: 0.4268, y: 0.6049, w: 0.1467, h: 0.0213,
+    ),
+    RudadField(
+      id: 'dawah_extra_2_att_circle', label: 'Dawah — other 2 — attendance (circle)',
+      x: 0.2788, y: 0.6068, w: 0.1420, h: 0.0213,
+    ),
+    RudadField(
+      id: 'dawah_extra_2_held_area', label: 'Dawah — other 2 — held (area)',
+      x: 0.1530, y: 0.6062, w: 0.1266, h: 0.0213,
+    ),
+    RudadField(
+      id: 'dawah_extra_2_att_area', label: 'Dawah — other 2 — attendance (area)',
+      x: 0.0222, y: 0.6055, w: 0.1316, h: 0.0213,
+    ),
+    RudadField(
+      id: 'taqseem_kutub', label: 'Kutub — distributed',
+      x: 0.7380, y: 0.6381, w: 0.1217, h: 0.0163,
+    ),
+    RudadField(
+      id: 'taqseem_count', label: 'Kutub — count',
+      x: 0.5874, y: 0.6400, w: 0.1067, h: 0.0163,
+    ),
+    RudadField(
+      id: 'taqseem_tarteeb', label: 'Kutub — arranged by',
+      x: 0.2721, y: 0.6369, w: 0.1076, h: 0.0163,
+      type: RudadFieldType.text,
+    ),
+    RudadField(
+      id: 'mutalia_quran', label: 'Mutalia Quran o Seerat',
+      x: 0.5656, y: 0.6620, w: 0.1773, h: 0.0240,
+    ),
+    RudadField(
+      id: 'mutalia_partner', label: 'Mutalia — partner',
+      x: 0.2951, y: 0.6570, w: 0.1826, h: 0.0290,
+      type: RudadFieldType.text,
+    ),
+    RudadField(
+      id: 'mutalia_attendance', label: 'Mutalia — attendance',
+      x: 0.0221, y: 0.6558, w: 0.1931, h: 0.0313,
+    ),
+    RudadField(
+      id: 'rabita_tulaba', label: 'Rabita talaba',
+      x: 0.7032, y: 0.6860, w: 0.1320, h: 0.0313,
+    ),
+    RudadField(
+      id: 'rabita_gul', label: 'Gul rabita',
+      x: 0.3062, y: 0.6891, w: 0.1174, h: 0.0263,
+    ),
+    RudadField(
+      id: 'rabita_tarteeb', label: 'Rabita — arranged by',
+      x: 0.0155, y: 0.6847, w: 0.1337, h: 0.0290,
+      type: RudadFieldType.text,
+    ),
+    RudadField(
+      id: 'library_kutub', label: 'Library — books',
+      x: 0.6288, y: 0.7185, w: 0.1420, h: 0.0163,
+    ),
+    RudadField(
+      id: 'library_asnad', label: 'Library — asnad',
+      x: 0.4767, y: 0.7185, w: 0.1318, h: 0.0163,
+    ),
+    RudadField(
+      id: 'library_taqseem', label: 'Library — distributed',
+      x: 0.3347, y: 0.7185, w: 0.1217, h: 0.0163,
+    ),
+    RudadField(
+      id: 'library_naqd', label: 'Library — cash',
+      x: 0.1927, y: 0.7185, w: 0.1217, h: 0.0163,
+    ),
+    RudadField(
+      id: 'library_tarteeb', label: 'Library — arranged by',
+      x: 0.0355, y: 0.7185, w: 0.1420, h: 0.0163,
+      type: RudadFieldType.text,
+    ),
+    RudadField(
+      id: 'qiyam_number', label: 'Qiyam — number',
+      x: 0.7690, y: 0.7877, w: 0.1217, h: 0.0263,
+    ),
+    RudadField(
+      id: 'azkar_karkunan', label: 'Azkar — karkunan',
+      x: 0.4992, y: 0.7858, w: 0.1277, h: 0.0263,
+    ),
+    RudadField(
+      id: 'azdani_nasihat', label: 'Azdani nasihat',
+      x: 0.2899, y: 0.7846, w: 0.1224, h: 0.0263,
+    ),
+    RudadField(
+      id: 'azkar_karkunan_2', label: 'Azkar — karkunan (2)',
+      x: 0.0221, y: 0.7890, w: 0.1276, h: 0.0213,
+    ),
+    RudadField(
+      id: 'qiyam_roz_shab', label: 'Qiyam roz o shab',
+      x: 0.4382, y: 0.8135, w: 0.2497, h: 0.0263,
+      type: RudadFieldType.text,
+    ),
+    RudadField(
+      id: 'tanzeem_tafheem', label: 'Tafheem / taraqqi',
+      x: 0.0179, y: 0.8141, w: 0.2403, h: 0.0263,
+      type: RudadFieldType.text,
+    ),
+    RudadField(
+      id: 'trb_sair_planned', label: 'Tarbiyati sair — planned',
+      x: 0.4111, y: 0.8409, w: 0.1771, h: 0.0263,
+    ),
+    RudadField(
+      id: 'trb_sair_held', label: 'Tarbiyati sair — held',
+      x: 0.2235, y: 0.8464, w: 0.1724, h: 0.0163,
+    ),
+    RudadField(
+      id: 'trb_sair_attendance', label: 'Tarbiyati sair — attendance',
+      x: 0.0086, y: 0.8458, w: 0.2028, h: 0.0163,
+    ),
+    RudadField(
+      id: 'trb_islami_circle_planned', label: 'Islami circle — planned',
+      x: 0.4121, y: 0.8666, w: 0.1771, h: 0.0313,
+    ),
+    RudadField(
+      id: 'trb_islami_circle_held', label: 'Islami circle — held',
+      x: 0.2111, y: 0.8702, w: 0.1974, h: 0.0263,
+    ),
+    RudadField(
+      id: 'trb_islami_circle_attendance', label: 'Islami circle — attendance',
+      x: 0.0159, y: 0.8702, w: 0.2028, h: 0.0263,
+    ),
+    RudadField(
+      id: 'trb_akhlaqi_planned', label: 'Akhlaqi nizam — planned',
+      x: 0.4111, y: 0.8960, w: 0.1771, h: 0.0263,
+    ),
+    RudadField(
+      id: 'trb_akhlaqi_held', label: 'Akhlaqi nizam — held',
+      x: 0.2122, y: 0.8978, w: 0.2024, h: 0.0263,
+    ),
+    RudadField(
+      id: 'trb_akhlaqi_attendance', label: 'Akhlaqi nizam — attendance',
+      x: 0.0221, y: 0.8966, w: 0.2028, h: 0.0263,
+    ),
+    RudadField(
+      id: 'trb_infiradi_planned', label: 'Infiradi khel — planned',
+      x: 0.4071, y: 0.9200, w: 0.1771, h: 0.0313,
+    ),
+    RudadField(
+      id: 'trb_infiradi_held', label: 'Infiradi khel — held',
+      x: 0.2111, y: 0.9224, w: 0.1974, h: 0.0263,
+    ),
+    RudadField(
+      id: 'trb_infiradi_attendance', label: 'Infiradi khel — attendance',
+      x: 0.0165, y: 0.9231, w: 0.2028, h: 0.0213,
+    ),
+    RudadField(
+      id: 'trb_bahn_planned', label: 'Shuba bahn — mubahisat — planned',
+      x: 0.4082, y: 0.9501, w: 0.1771, h: 0.0263,
+    ),
+    RudadField(
+      id: 'trb_bahn_held', label: 'Shuba bahn — mubahisat — held',
+      x: 0.2142, y: 0.9494, w: 0.1974, h: 0.0263,
+    ),
+    RudadField(
+      id: 'trb_bahn_attendance', label: 'Shuba bahn — mubahisat — attendance',
+      x: 0.0221, y: 0.9488, w: 0.1928, h: 0.0263,
+    ),
+    RudadField(
+      id: 'bazm_units_start', label: 'Bazm units — start',
+      x: 0.6672, y: 0.0625, w: 0.1237, h: 0.0163,
+      page: 1,
+    ),
+    RudadField(
+      id: 'bazm_units_increase', label: 'Bazm units — increase',
+      x: 0.3179, y: 0.0606, w: 0.1856, h: 0.0163,
+      page: 1,
+    ),
+    RudadField(
+      id: 'bazm_units_decrease', label: 'Bazm units — decrease',
+      x: 0.0243, y: 0.0631, w: 0.1649, h: 0.0163,
+      page: 1,
+    ),
+    RudadField(
+      id: 'bazm_shaheen_start', label: 'Shaheen — start',
+      x: 0.5946, y: 0.0880, w: 0.0884, h: 0.0163,
+      page: 1,
+    ),
+    RudadField(
+      id: 'bazm_shaheen_end', label: 'Shaheen — end',
+      x: 0.3930, y: 0.0816, w: 0.1034, h: 0.0263,
+      page: 1,
+    ),
+    RudadField(
+      id: 'bazm_shaheen_increase', label: 'Shaheen — increase',
+      x: 0.2065, y: 0.0804, w: 0.1040, h: 0.0263,
+      page: 1,
+    ),
+    RudadField(
+      id: 'bazm_shaheen_decrease', label: 'Shaheen — decrease',
+      x: 0.0359, y: 0.0797, w: 0.0840, h: 0.0263,
+      page: 1,
+    ),
+    RudadField(
+      id: 'bazm_members_start', label: 'Members — start',
+      x: 0.5996, y: 0.1110, w: 0.0784, h: 0.0213,
+      page: 1,
+    ),
+    RudadField(
+      id: 'bazm_members_end', label: 'Members — end',
+      x: 0.3985, y: 0.1046, w: 0.1034, h: 0.0313,
+      page: 1,
+    ),
+    RudadField(
+      id: 'bazm_members_increase', label: 'Members — increase',
+      x: 0.2118, y: 0.1072, w: 0.0990, h: 0.0263,
+      page: 1,
+    ),
+    RudadField(
+      id: 'bazm_members_decrease', label: 'Members — decrease',
+      x: 0.0348, y: 0.1066, w: 0.0890, h: 0.0263,
+      page: 1,
+    ),
+    RudadField(
+      id: 'bza_tafreehi_planned', label: 'Tafreehi — planned',
+      x: 0.4033, y: 0.1637, w: 0.1946, h: 0.0313,
+      page: 1,
+    ),
+    RudadField(
+      id: 'bza_tafreehi_held', label: 'Tafreehi — held',
+      x: 0.2227, y: 0.1637, w: 0.1803, h: 0.0263,
+      page: 1,
+    ),
+    RudadField(
+      id: 'bza_tafreehi_attendance', label: 'Tafreehi — attendance',
+      x: 0.0361, y: 0.1637, w: 0.1862, h: 0.0263,
+      page: 1,
+    ),
+    RudadField(
+      id: 'bza_dawati_planned', label: 'Dawati — planned',
+      x: 0.4033, y: 0.1938, w: 0.1946, h: 0.0263,
+      page: 1,
+    ),
+    RudadField(
+      id: 'bza_dawati_held', label: 'Dawati — held',
+      x: 0.2177, y: 0.1888, w: 0.1853, h: 0.0313,
+      page: 1,
+    ),
+    RudadField(
+      id: 'bza_dawati_attendance', label: 'Dawati — attendance',
+      x: 0.0361, y: 0.1888, w: 0.1812, h: 0.0313,
+      page: 1,
+    ),
+    RudadField(
+      id: 'bza_tarbiyati_planned', label: 'Tarbiyati — planned',
+      x: 0.4033, y: 0.2188, w: 0.1946, h: 0.0263,
+      page: 1,
+    ),
+    RudadField(
+      id: 'bza_tarbiyati_held', label: 'Tarbiyati — held',
+      x: 0.2177, y: 0.2188, w: 0.1853, h: 0.0263,
+      page: 1,
+    ),
+    RudadField(
+      id: 'bza_tarbiyati_attendance', label: 'Tarbiyati — attendance',
+      x: 0.0361, y: 0.2188, w: 0.1812, h: 0.0263,
+      page: 1,
+    ),
+    RudadField(
+      id: 'bza_samaji_planned', label: 'Samaji nashisten — planned',
+      x: 0.4033, y: 0.2450, w: 0.1996, h: 0.0313,
+      page: 1,
+    ),
+    RudadField(
+      id: 'bza_samaji_held', label: 'Samaji nashisten — held',
+      x: 0.2177, y: 0.2450, w: 0.1853, h: 0.0313,
+      page: 1,
+    ),
+    RudadField(
+      id: 'bza_samaji_attendance', label: 'Samaji nashisten — attendance',
+      x: 0.0361, y: 0.2450, w: 0.1812, h: 0.0313,
+      page: 1,
+    ),
+    RudadField(
+      id: 'bza_taqreeb_planned', label: 'Taqreeb taqseem itlaat — planned',
+      x: 0.4033, y: 0.2750, w: 0.1946, h: 0.0263,
+      page: 1,
+    ),
+    RudadField(
+      id: 'bza_taqreeb_held', label: 'Taqreeb taqseem itlaat — held',
+      x: 0.2177, y: 0.2750, w: 0.1853, h: 0.0263,
+      page: 1,
+    ),
+    RudadField(
+      id: 'bza_taqreeb_attendance', label: 'Taqreeb taqseem itlaat — attendance',
+      x: 0.0361, y: 0.2750, w: 0.1812, h: 0.0313,
+      page: 1,
+    ),
+    RudadField(
+      id: 'namaz_guard_taqseem', label: 'Namaz guard — distributed',
+      x: 0.6371, y: 0.3329, w: 0.1743, h: 0.0263,
+      page: 1,
+    ),
+    RudadField(
+      id: 'namaz_guard_members', label: 'Namaz guard — members',
+      x: 0.3218, y: 0.3325, w: 0.2018, h: 0.0263,
+      page: 1,
+    ),
+    RudadField(
+      id: 'namaz_guard_nazm', label: 'Namaz guard — nazm',
+      x: 0.0346, y: 0.3325, w: 0.2015, h: 0.0263,
+      type: RudadFieldType.text,
+      page: 1,
+    ),
+    RudadField(
+      id: 'bazm_library_kutub', label: 'Bazm library — books',
+      x: 0.5942, y: 0.3588, w: 0.2093, h: 0.0263,
+      page: 1,
+    ),
+    RudadField(
+      id: 'bazm_library_taqseem', label: 'Bazm library — distributed',
+      x: 0.3224, y: 0.3588, w: 0.2112, h: 0.0263,
+      page: 1,
+    ),
+    RudadField(
+      id: 'bazm_library_date', label: 'Bazm library — date',
+      x: 0.0346, y: 0.3588, w: 0.2171, h: 0.0263,
+      type: RudadFieldType.text,
+      page: 1,
+    ),
+    RudadField(
+      id: 'bmal_sarah_qadar', label: 'Amanat — sarah sameen',
+      x: 0.4951, y: 0.4343, w: 0.1196, h: 0.0163,
+      page: 1,
+    ),
+    RudadField(
+      id: 'bmal_raseed_qadar', label: 'Amanat — receipt amount',
+      x: 0.2538, y: 0.4337, w: 0.1312, h: 0.0163,
+      page: 1,
+    ),
+    RudadField(
+      id: 'bmal_raseed_numbers', label: 'Amanat — receipt numbers',
+      x: 0.0359, y: 0.4337, w: 0.1215, h: 0.0163,
+      type: RudadFieldType.text,
+      page: 1,
+    ),
+    RudadField(
+      id: 'bmal_karkunan_qarz', label: 'Amanat karkunan — qarz-e-hasana',
+      x: 0.6495, y: 0.4950, w: 0.1340, h: 0.0163,
+      page: 1,
+    ),
+    RudadField(
+      id: 'bmal_karkunan_wasool', label: 'Amanat karkunan — recovered',
+      x: 0.4845, y: 0.4950, w: 0.1546, h: 0.0163,
+      page: 1,
+    ),
+    RudadField(
+      id: 'bmal_karkunan_markaz', label: 'Amanat karkunan — sent to markaz',
+      x: 0.3402, y: 0.4950, w: 0.1340, h: 0.0163,
+      page: 1,
+    ),
+    RudadField(
+      id: 'bmal_karkunan_akhrajat', label: 'Amanat karkunan — expenses',
+      x: 0.1856, y: 0.4950, w: 0.1443, h: 0.0163,
+      page: 1,
+    ),
+    RudadField(
+      id: 'bmal_karkunan_baqi', label: 'Amanat karkunan — balance',
+      x: 0.0361, y: 0.4950, w: 0.1392, h: 0.0163,
+      page: 1,
+    ),
+    RudadField(
+      id: 'bmal_muawineen_qarz', label: 'Amanat muawineen — qarz-e-hasana',
+      x: 0.6495, y: 0.5200, w: 0.1340, h: 0.0163,
+      page: 1,
+    ),
+    RudadField(
+      id: 'bmal_muawineen_wasool', label: 'Amanat muawineen — recovered',
+      x: 0.4845, y: 0.5200, w: 0.1546, h: 0.0163,
+      page: 1,
+    ),
+    RudadField(
+      id: 'bmal_muawineen_markaz', label: 'Amanat muawineen — sent to markaz',
+      x: 0.3402, y: 0.5200, w: 0.1340, h: 0.0163,
+      page: 1,
+    ),
+    RudadField(
+      id: 'bmal_muawineen_akhrajat', label: 'Amanat muawineen — expenses',
+      x: 0.1856, y: 0.5200, w: 0.1443, h: 0.0163,
+      page: 1,
+    ),
+    RudadField(
+      id: 'bmal_muawineen_baqi', label: 'Amanat muawineen — balance',
+      x: 0.0361, y: 0.5200, w: 0.1392, h: 0.0163,
+      page: 1,
+    ),
+    RudadField(
+      id: 'bmal_salana_qarz', label: 'Salana fund — qarz-e-hasana',
+      x: 0.6495, y: 0.5450, w: 0.1340, h: 0.0163,
+      page: 1,
+    ),
+    RudadField(
+      id: 'bmal_salana_wasool', label: 'Salana fund — recovered',
+      x: 0.4845, y: 0.5450, w: 0.1546, h: 0.0163,
+      page: 1,
+    ),
+    RudadField(
+      id: 'bmal_salana_markaz', label: 'Salana fund — sent to markaz',
+      x: 0.3402, y: 0.5450, w: 0.1340, h: 0.0163,
+      page: 1,
+    ),
+    RudadField(
+      id: 'bmal_salana_akhrajat', label: 'Salana fund — expenses',
+      x: 0.1856, y: 0.5450, w: 0.1443, h: 0.0163,
+      page: 1,
+    ),
+    RudadField(
+      id: 'bmal_salana_baqi', label: 'Salana fund — balance',
+      x: 0.0361, y: 0.5450, w: 0.1392, h: 0.0163,
+      page: 1,
+    ),
+    RudadField(
+      id: 'bmal_zakat_qarz', label: 'Zakat fund — qarz-e-hasana',
+      x: 0.6495, y: 0.5675, w: 0.1340, h: 0.0163,
+      page: 1,
+    ),
+    RudadField(
+      id: 'bmal_zakat_wasool', label: 'Zakat fund — recovered',
+      x: 0.4845, y: 0.5675, w: 0.1546, h: 0.0163,
+      page: 1,
+    ),
+    RudadField(
+      id: 'bmal_zakat_markaz', label: 'Zakat fund — sent to markaz',
+      x: 0.3402, y: 0.5675, w: 0.1340, h: 0.0163,
+      page: 1,
+    ),
+    RudadField(
+      id: 'bmal_zakat_akhrajat', label: 'Zakat fund — expenses',
+      x: 0.1856, y: 0.5675, w: 0.1443, h: 0.0163,
+      page: 1,
+    ),
+    RudadField(
+      id: 'bmal_zakat_baqi', label: 'Zakat fund — balance',
+      x: 0.0361, y: 0.5675, w: 0.1392, h: 0.0163,
+      page: 1,
+    ),
+    RudadField(
+      id: 'exp_1_detail', label: 'Expense 1 — detail',
+      x: 0.6290, y: 0.6146, w: 0.2371, h: 0.0263,
+      type: RudadFieldType.text,
+      page: 1,
+    ),
+    RudadField(
+      id: 'exp_1_amount', label: 'Expense 1 — amount',
+      x: 0.4905, y: 0.6133, w: 0.1384, h: 0.0263,
+      page: 1,
+    ),
+    RudadField(
+      id: 'exp_2_detail', label: 'Expense 2 — detail',
+      x: 0.6279, y: 0.6401, w: 0.2371, h: 0.0263,
+      type: RudadFieldType.text,
+      page: 1,
+    ),
+    RudadField(
+      id: 'exp_2_amount', label: 'Expense 2 — amount',
+      x: 0.4884, y: 0.6382, w: 0.1384, h: 0.0263,
+      page: 1,
+    ),
+    RudadField(
+      id: 'exp_3_detail', label: 'Expense 3 — detail',
+      x: 0.6268, y: 0.6645, w: 0.2371, h: 0.0263,
+      type: RudadFieldType.text,
+      page: 1,
+    ),
+    RudadField(
+      id: 'exp_3_amount', label: 'Expense 3 — amount',
+      x: 0.4894, y: 0.6652, w: 0.1384, h: 0.0263,
+      page: 1,
+    ),
+    RudadField(
+      id: 'exp_4_detail', label: 'Expense 4 — detail',
+      x: 0.6290, y: 0.6901, w: 0.2371, h: 0.0263,
+      type: RudadFieldType.text,
+      page: 1,
+    ),
+    RudadField(
+      id: 'exp_4_amount', label: 'Expense 4 — amount',
+      x: 0.4884, y: 0.6920, w: 0.1434, h: 0.0213,
+      page: 1,
+    ),
+    RudadField(
+      id: 'exp_5_detail', label: 'Expense 5 — detail',
+      x: 0.1630, y: 0.6152, w: 0.2421, h: 0.0263,
+      type: RudadFieldType.text,
+      page: 1,
+    ),
+    RudadField(
+      id: 'exp_5_amount', label: 'Expense 5 — amount',
+      x: 0.0382, y: 0.6139, w: 0.1234, h: 0.0263,
+      page: 1,
+    ),
+    RudadField(
+      id: 'exp_6_detail', label: 'Expense 6 — detail',
+      x: 0.1651, y: 0.6401, w: 0.2421, h: 0.0263,
+      type: RudadFieldType.text,
+      page: 1,
+    ),
+    RudadField(
+      id: 'exp_6_amount', label: 'Expense 6 — amount',
+      x: 0.0382, y: 0.6389, w: 0.1284, h: 0.0263,
+      page: 1,
+    ),
+    RudadField(
+      id: 'exp_7_detail', label: 'Expense 7 — detail',
+      x: 0.1641, y: 0.6664, w: 0.2421, h: 0.0213,
+      type: RudadFieldType.text,
+      page: 1,
+    ),
+    RudadField(
+      id: 'exp_7_amount', label: 'Expense 7 — amount',
+      x: 0.0350, y: 0.6658, w: 0.1284, h: 0.0263,
+      page: 1,
+    ),
+    RudadField(
+      id: 'exp_total', label: 'Expenses — total',
+      x: 0.0382, y: 0.6901, w: 0.1234, h: 0.0263,
+      page: 1,
+    ),
+    RudadField(
+      id: 'risala_hadaf', label: 'Risala — target',
+      x: 0.6392, y: 0.7200, w: 0.1140, h: 0.0263,
+      page: 1,
+    ),
+    RudadField(
+      id: 'risala_aae', label: 'Risala — received',
+      x: 0.4442, y: 0.7223, w: 0.0987, h: 0.0263,
+      page: 1,
+    ),
+    RudadField(
+      id: 'risala_taqseem', label: 'Risala — distributed',
+      x: 0.2337, y: 0.7250, w: 0.0956, h: 0.0213,
+      page: 1,
+    ),
+    RudadField(
+      id: 'risala_taqseem_2', label: 'Risala — distributed (other)',
+      x: 0.0319, y: 0.7300, w: 0.0962, h: 0.0163,
+      page: 1,
+    ),
+    RudadField(
+      id: 'haftroza_hadaf', label: 'Haft-roza — target',
+      x: 0.6392, y: 0.7450, w: 0.1140, h: 0.0313,
+      page: 1,
+    ),
+    RudadField(
+      id: 'haftroza_aae', label: 'Haft-roza — received',
+      x: 0.4358, y: 0.7537, w: 0.1237, h: 0.0163,
+      page: 1,
+    ),
+    RudadField(
+      id: 'haftroza_taqseem', label: 'Haft-roza — distributed',
+      x: 0.1443, y: 0.7537, w: 0.1856, h: 0.0163,
+      page: 1,
+    ),
+    RudadField(
+      id: 'haftroza_taqseem_2', label: 'Haft-roza — distributed (other)',
+      x: 0.0419, y: 0.7550, w: 0.0912, h: 0.0163,
+      page: 1,
+    ),
+    RudadField(
+      id: 'shirkat_hadsoi', label: 'Shirkat — halqa',
+      x: 0.6060, y: 0.7873, w: 0.1546, h: 0.0163,
+      page: 1,
+    ),
+    RudadField(
+      id: 'shirkat_zoni', label: 'Shirkat — zonal',
+      x: 0.3323, y: 0.7854, w: 0.1753, h: 0.0163,
+      page: 1,
+    ),
+    RudadField(
+      id: 'shirkat_markazi', label: 'Shirkat — markazi',
+      x: 0.0464, y: 0.7841, w: 0.1959, h: 0.0163,
+      page: 1,
+    ),
+    RudadField(
+      id: 'ashya_taqseem', label: 'Items for distribution',
+      x: 0.0430, y: 0.8078, w: 0.7816, h: 0.0250,
+      type: RudadFieldType.text,
+      page: 1,
+    ),
+    RudadField(
+      id: 'koi_aur_baat', label: 'Anything else',
+      x: 0.0357, y: 0.8329, w: 0.8166, h: 0.0500,
+      type: RudadFieldType.text,
+      page: 1,
+    ),
+    RudadField(
+      id: 'tabsara', label: 'Remarks',
+      x: 0.0408, y: 0.8896, w: 0.8557, h: 0.0537,
+      type: RudadFieldType.multiline,
+      page: 1,
+    ),
+    RudadField(
+      id: 'signature_date', label: 'Date',
+      x: 0.1398, y: 0.9527, w: 0.2062, h: 0.0163,
+      type: RudadFieldType.readonly,
+      page: 1,
+    ),
+    RudadField(
+      id: 'incharge_name', label: 'Nazim name',
+      x: 0.5963, y: 0.9527, w: 0.2371, h: 0.0163,
+      type: RudadFieldType.readonly,
+      page: 1,
+    ),
+  ],
+);
+
 const rudadTemplates = <String, RudadTemplate>{
   'circle': circleTemplate,
   'pocket': pocketTemplate,
   // A Bazm summary is the pocket form, pre-filled by aggregating every pocket
   // report under it. Same boxes, same coordinates, different source of numbers.
   'bazm_summary': pocketTemplate,
+  // The two-page yearly report at the top of the chain.
+  'nazim': nazimTemplate,
 };

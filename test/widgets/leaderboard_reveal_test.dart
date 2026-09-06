@@ -1,0 +1,199 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:muqaddim/app/theme.dart';
+import 'package:muqaddim/features/shared/leaderboard_reveal.dart';
+import 'package:muqaddim/models/leaderboard_detail.dart';
+import 'package:muqaddim/models/leaderboard_standing.dart';
+import 'package:muqaddim/providers/leaderboard_provider.dart';
+
+import '../support/preview_fonts.dart';
+
+const _champion = LeaderboardStanding(
+  rankPosition: 1,
+  prevRankPosition: 2,
+  entityId: 'circle-jama',
+  displayName: 'CIRCLE JAMA',
+  avatarUrl: null,
+  streak: 0,
+  consistency: 1.0,
+  isRanked: true,
+  isMine: false,
+);
+
+const _detail = LeaderboardDetail(
+  rankPosition: 1,
+  programsHeld: 35,
+  attendances: 146,
+  activeMembers: 5,
+  consistency: 1.0,
+  isRanked: true,
+  seasonYear: 2026,
+  periodIndex: 24,
+);
+
+Future<void> _pump(
+  WidgetTester tester, {
+  RevealPhase phase = RevealPhase.countdown,
+}) async {
+  tester.view.physicalSize = const Size(1170, 2000);
+  tester.view.devicePixelRatio = 3.0;
+  addTearDown(tester.view.reset);
+
+  await tester.pumpWidget(ProviderScope(
+    overrides: [
+      standingDetailProvider(board: 'circle', entityId: 'circle-jama')
+          .overrideWith((ref) async => _detail),
+    ],
+    child: MaterialApp(
+      theme: buildAppTheme(),
+      debugShowCheckedModeBanner: false,
+      home: Scaffold(
+        backgroundColor: colorNavy,
+        body: LeaderboardRevealOverlay(
+          champion: _champion,
+          board: 'circle',
+          initialPhase: phase,
+        ),
+      ),
+    ),
+  ));
+  await tester.pump();
+}
+
+void main() {
+  setUpAll(loadPreviewFonts);
+
+  group('LeaderboardRevealGate', () {
+    setUp(() => LeaderboardRevealGate.debugStore = {});
+    tearDown(() => LeaderboardRevealGate.debugStore = null);
+
+    final day = DateTime.utc(2026, 9, 5); // period 24 of 2026
+
+    test('a fresh install is marked seen, not celebrated', () {
+      // Someone opening the app for the first time has no standing to compare
+      // against — a ceremony would read as a splash screen.
+      expect(LeaderboardRevealGate.claim(day), isFalse);
+    });
+
+    test('the first open of a NEW period claims it', () {
+      LeaderboardRevealGate.claim(day);
+      // Ten days on is the next period.
+      expect(LeaderboardRevealGate.claim(day.add(const Duration(days: 10))),
+          isTrue);
+    });
+
+    test('a second open in the same period does not', () {
+      LeaderboardRevealGate.claim(day);
+      final next = day.add(const Duration(days: 10));
+      expect(LeaderboardRevealGate.claim(next), isTrue);
+      expect(LeaderboardRevealGate.claim(next), isFalse);
+      // Later the same period, still no. One day, not four: periods run ten
+      // days from 1 January, and 2026-09-15 sits at index 25 while 09-19 has
+      // already rolled into 26 — a "+4 days is surely the same period"
+      // assumption that failed here first time and would have read as a bug
+      // in the gate rather than in the test.
+      expect(LeaderboardRevealGate.claim(next.add(const Duration(days: 1))),
+          isFalse);
+    });
+
+    test('someone who misses a period still gets the next reveal', () {
+      // The people most worth showing a crowning to are the ones who were not
+      // looking on the day — a date test would skip them entirely.
+      LeaderboardRevealGate.claim(day);
+      expect(LeaderboardRevealGate.claim(day.add(const Duration(days: 35))),
+          isTrue);
+    });
+
+    test('claiming marks even when the caller shows nothing', () {
+      // `claim` marks as it answers, deliberately: a caller that returned
+      // early would otherwise leave the period unmarked and re-fire on every
+      // open. Asserted so a refactor into a pure predicate fails here.
+      final next = day.add(const Duration(days: 10));
+      LeaderboardRevealGate.claim(day);
+      LeaderboardRevealGate.claim(next);
+      expect(LeaderboardRevealGate.claim(next), isFalse);
+    });
+  });
+
+  group('the overlay', () {
+    testWidgets('counts down from ten and can be skipped', (tester) async {
+      await _pump(tester);
+      expect(find.text('10'), findsOneWidget);
+      expect(find.text('Tap to skip'), findsOneWidget);
+
+      await tester.pump(const Duration(milliseconds: 320));
+      expect(find.text('9'), findsOneWidget);
+
+      await tester.tap(find.text('Tap to skip'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      // Past the countdown, on the crowning.
+      expect(find.textContaining('CHAMPION'), findsOneWidget);
+    });
+
+    testWidgets('the countdown runs out on its own', (tester) async {
+      await _pump(tester);
+      // Nine ticks takes it from 10 to 1, the tenth switches phase.
+      for (var i = 0; i < 11; i++) {
+        await tester.pump(const Duration(milliseconds: 320));
+      }
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('1'), findsNothing);
+      expect(find.textContaining('CHAMPION'), findsOneWidget);
+    });
+
+    testWidgets('the crowning names the champion', (tester) async {
+      await _pump(tester, phase: RevealPhase.wreath);
+      expect(find.text('CIRCLE JAMA'), findsOneWidget);
+      expect(find.text('CHAMPION OF THIS PERIOD'), findsOneWidget);
+    });
+
+    testWidgets('the summary shows the same figures the sheet does',
+        (tester) async {
+      // Not a coincidence to be maintained — both surfaces render
+      // `LeaderboardSummaryBody`. This asserts the wiring, so splitting them
+      // back into two widgets fails here.
+      await _pump(tester, phase: RevealPhase.summary);
+      await tester.pumpAndSettle();
+      expect(find.text('35'), findsOneWidget);
+      expect(find.text('146'), findsOneWidget);
+      expect(find.text('Back to the board'), findsOneWidget);
+    });
+
+    testWidgets('the summary never shows a score', (tester) async {
+      await _pump(tester, phase: RevealPhase.summary);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('points', findRichText: true), findsNothing);
+      expect(find.textContaining('Score', findRichText: true), findsNothing);
+    });
+  });
+
+  // One golden per phase. The ceremony is three seconds long and nobody will
+  // ever pause it to check the typography — these are how it gets looked at.
+  for (final (name, phase) in [
+    ('countdown', RevealPhase.countdown),
+    ('crowning', RevealPhase.wreath),
+    ('summary', RevealPhase.summary),
+  ]) {
+    testWidgets(
+      'reveal — $name',
+      (tester) async {
+        await _pump(tester, phase: phase);
+        // ⚠️ NOT `pumpAndSettle`. The wreath phase is a Lottie, and settling
+        // runs it to its last frame — which fires `onComplete` and advances to
+        // the summary, so the "crowning" golden photographed the summary
+        // card. Two fixed pumps let the provider's future resolve without
+        // driving the animation to its end.
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 200));
+        await expectLater(
+          find.byType(MaterialApp),
+          matchesGoldenFile('../preview/leaderboard_reveal_$name.png'),
+        );
+      },
+      tags: 'preview',
+    );
+  }
+}

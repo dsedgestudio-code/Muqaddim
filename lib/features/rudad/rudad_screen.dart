@@ -118,27 +118,45 @@ class _RudadScreenState extends ConsumerState<RudadScreen> {
 
               if (scope.reportType == 'bazm_summary') _BazmNote(),
 
-              const SectionHeader(title: 'Months'),
-              for (var m = 1; m <= 12; m++)
-                _MonthRow(
-                  month: m,
-                  report: mine[m],
-                  onTap: () => _open(scope, m),
-                ),
+              // The Nazim files no monthly report — see `_RudadScope.of`.
+              // Showing twelve empty month rows to the one person who never
+              // fills them is the dead-affordance defect in its purest form.
+              if (scope.reportType != 'nazim') ...[
+                const SectionHeader(title: 'Months'),
+                for (var m = 1; m <= 12; m++)
+                  _MonthRow(
+                    month: m,
+                    report: mine[m],
+                    onTap: () => _open(scope, m),
+                  ),
+              ],
 
               // ── Yearly ────────────────────────────────────────────────
-              // Hidden until every month is in. A yearly report built from
-              // gaps would be a summary of an incomplete year presented as a
-              // complete one.
-              if (submitted == 12) ...[
-                const SectionHeader(title: 'Yearly report'),
+              // Hidden until the year is actually complete. A yearly report
+              // built from gaps would be a summary of an incomplete year
+              // presented as a complete one.
+              //
+              // ⚠️ "COMPLETE" MEANS SOMETHING DIFFERENT FOR THE NAZIM. Every
+              // other scope files twelve months and rolls them up, so twelve
+              // submitted months is the gate. The Nazim files no months at
+              // all — their report aggregates the YEARLY reports the circles
+              // and Bazms have already filed, so the gate is whether any of
+              // those exist. Using the twelve-month test for them would hide
+              // the card forever.
+              const SectionHeader(title: 'Yearly report'),
+              if (scope.reportType == 'nazim')
+                _NazimYearlyGate(
+                  year: _year,
+                  existing: yearly,
+                  onGenerate: (sources) => _openNazimYearly(scope, sources),
+                )
+              else if (submitted == 12)
                 _YearlyCard(
                   year: _year,
                   existing: yearly,
                   onGenerate: () => _openYearly(scope, mine),
-                ),
-              ] else ...[
-                const SectionHeader(title: 'Yearly report'),
+                )
+              else
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: spaceScreen),
                   child: Text(
@@ -147,7 +165,6 @@ class _RudadScreenState extends ConsumerState<RudadScreen> {
                     style: AppTextStyles.bodyMedium,
                   ),
                 ),
-              ],
             ],
           );
         },
@@ -160,8 +177,10 @@ class _RudadScreenState extends ConsumerState<RudadScreen> {
     // then reviewed. Everything else starts from its own autofill.
     Map<String, String>? seed;
     if (scope.reportType == 'bazm_summary') {
-      final pockets =
-          await ref.read(pocketReportsForMonthProvider(_year, month).future);
+      // `scope.entityId` is the Bazm — the roll-up covers ITS pockets, not
+      // every pocket in the organisation.
+      final pockets = await ref.read(
+          pocketReportsForMonthProvider(_year, month, scope.entityId).future);
       if (!mounted) return;
 
       if (pockets.isEmpty) {
@@ -214,6 +233,111 @@ class _RudadScreenState extends ConsumerState<RudadScreen> {
 
     if (saved == true && mounted) ref.invalidate(rudadYearProvider(_year));
   }
+
+  /// The Nazim's yearly report, seeded from the yearlies beneath it.
+  ///
+  /// ⚠️ THE SOURCES ARE PASSED IN, NOT FETCHED HERE. The gate widget has
+  /// already loaded and counted them to decide whether to offer the button at
+  /// all; fetching again would be a second round trip that could disagree
+  /// with what the person just read on screen.
+  Future<void> _openNazimYearly(
+      _RudadScope scope, List<RudadReport> sources) async {
+    final template = rudadTemplates['nazim']!;
+
+    // ⚠️ SEEDED WITH THE NAZIM TEMPLATE, NOT THE SOURCES’ OWN. The circle and
+    // Bazm reports being rolled up use different forms with different field
+    // ids; `aggregateReports` matches on id, so only the fields this form and
+    // those forms share carry over. Everything else starts empty for the
+    // Nazim to fill — which is correct: page 2 asks for treasury figures no
+    // circle report has ever held.
+    final seed = aggregateReports(template, sources);
+
+    final saved = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => RudadCanvasScreen(
+          reportType: 'nazim',
+          // No entity: the report belongs to the organisation.
+          entityId: null,
+          year: _year,
+          month: 0,
+          isYearly: true,
+          seedValues: seed,
+        ),
+      ),
+    );
+
+    if (saved == true && mounted) ref.invalidate(rudadYearProvider(_year));
+  }
+}
+
+/// The Nazim's yearly card, and the reason it is or is not offered.
+///
+/// ⚠️ IT SHOWS WHAT IT IS WAITING FOR. An unexplained absent button is the
+/// worst version of this: the Nazim would see nothing and have no way to know
+/// that the reason is a circle which has not filed. So the count is stated
+/// either way.
+class _NazimYearlyGate extends ConsumerWidget {
+  final int year;
+  final RudadReport? existing;
+  final void Function(List<RudadReport>) onGenerate;
+
+  const _NazimYearlyGate({
+    required this.year,
+    required this.existing,
+    required this.onGenerate,
+  });
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final async = ref.watch(yearlyReportsBeneathProvider(year));
+
+    return async.when(
+      loading: () => const Padding(
+        padding: EdgeInsets.symmetric(horizontal: spaceScreen),
+        child: Text('Checking what has been filed…'),
+      ),
+      error: (e, _) => ErrorState.fromError(
+          e, () => ref.invalidate(yearlyReportsBeneathProvider(year))),
+      data: (sources) {
+        if (sources.isEmpty) {
+          return Padding(
+            padding: const EdgeInsets.symmetric(horizontal: spaceScreen),
+            child: Text(
+              'No circle or Bazm has filed a yearly report for $year yet. '
+              'Yours rolls those up, so there is nothing to summarise.',
+              style: AppTextStyles.bodyMedium,
+            ),
+          );
+        }
+
+        final circles = sources.where((r) => r.reportType == 'circle').length;
+        final bazms = sources.length - circles;
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                  spaceScreen, 0, spaceScreen, spaceSmall),
+              child: Text(
+                'Rolling up $circles circle and $bazms Bazm yearly '
+                'report${sources.length == 1 ? "" : "s"}. Read it, correct it '
+                'and file it — the figures are arithmetic and arithmetic does '
+                'not know when somebody mistyped.',
+                style: AppTextStyles.labelSmall
+                    .copyWith(color: context.textSecondary),
+              ),
+            ),
+            _YearlyCard(
+              year: year,
+              existing: existing,
+              onGenerate: () => onGenerate(sources),
+            ),
+          ],
+        );
+      },
+    );
+  }
 }
 
 /// Which report this person files, and for what.
@@ -226,8 +350,16 @@ class _RudadScope {
   static _RudadScope? of(Profile p) {
     if (p.isCircleIncharge) return _RudadScope('circle', p.circleId);
     if (p.isPocketIncharge) return _RudadScope('pocket', p.pocketId);
-    // A Bazm summary belongs to no single pocket, so it carries no scope id.
-    if (p.isBazmIncharge) return const _RudadScope('bazm_summary', null);
+    // A Bazm summary belongs to no single POCKET — but it does belong to a
+    // Bazm, and since patch 132 the database refuses one that does not say
+    // which (`rudad_bazm_needs_id`). This carried null until then, which
+    // was correct while only one Bazm could exist.
+    if (p.isBazmIncharge) return _RudadScope('bazm_summary', p.bazmId);
+    // ⚠️ THE NAZIM'S REPORT IS YEARLY AND ONLY YEARLY. There are no monthly
+    // Nazim rows: circles and Bazms file the months, each rolls its own year
+    // up, and this gathers those. It carries no scope id because it belongs
+    // to the organisation rather than to any circle, pocket or Bazm.
+    if (p.isNazim) return const _RudadScope('nazim', null);
     return null;
   }
 }

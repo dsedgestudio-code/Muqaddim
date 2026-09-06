@@ -60,7 +60,7 @@ class PreCloseReport {
 Future<PreCloseReport> preCloseChecks(
     PreCloseChecksRef ref, int year, int month) async {
   final repo = ref.watch(financeRepositoryProvider);
-  
+
   // ⚠️ FOUR ROUND TRIPS, IN PARALLEL — and this provider is itself awaited by
   // `financeAttention`, so every wait added here was a wait the Finance
   // dashboard took before it could paint anything at all. Serially these were
@@ -117,21 +117,31 @@ Future<PreCloseReport> preCloseChecks(
 
 /// Closed months, newest first.
 @riverpod
-Future<List<({int year, int month, double closingBalance, DateTime closedAt, String? reportPath, DateTime? seenAt})>>
-    closedMonths(ClosedMonthsRef ref) async {
+Future<
+    List<
+        ({
+          int year,
+          int month,
+          double closingBalance,
+          DateTime closedAt,
+          String? reportPath,
+          DateTime? seenAt
+        })>> closedMonths(ClosedMonthsRef ref) async {
   final repo = ref.watch(financeRepositoryProvider);
   final data = await repo.fetchClosedMonths();
 
-  return data.map((r) => (
-        year: (r['year'] as num).toInt(),
-        month: (r['month'] as num).toInt(),
-        closingBalance: _num(r['closing_balance']),
-        closedAt: DateTime.parse(r['closed_at'] as String),
-        reportPath: r['report_pdf_url'] as String?,
-        seenAt: r['seen_at'] == null
-            ? null
-            : DateTime.parse(r['seen_at'] as String),
-      )).toList();
+  return data
+      .map((r) => (
+            year: (r['year'] as num).toInt(),
+            month: (r['month'] as num).toInt(),
+            closingBalance: _num(r['closing_balance']),
+            closedAt: DateTime.parse(r['closed_at'] as String),
+            reportPath: r['report_pdf_url'] as String?,
+            seenAt: r['seen_at'] == null
+                ? null
+                : DateTime.parse(r['seen_at'] as String),
+          ))
+      .toList();
 }
 
 /// The opening balance recorded for a year, or null if none was ever set.
@@ -152,7 +162,7 @@ Future<MonthlyReport> monthlyReportData(
   final profile = ref.watch(currentProfileProvider).valueOrNull;
   final orgNameStr = ref.watch(orgNameProvider);
   final repo = ref.watch(financeRepositoryProvider);
-  
+
   // The month's figures and the running Zakat obligation together — the
   // statement needs both and they come from different places.
   final (data, allTime) = await (
@@ -295,7 +305,8 @@ class MonthCloseActions extends _$MonthCloseActions {
   /// reopening the month, and so the Nazim's screen can offer "file it again"
   /// for months closed before `106` existed.
   Future<void> fileMonthlyStatement(int year, int month) async {
-    final report = await ref.read(monthlyReportDataProvider(year, month).future);
+    final report =
+        await ref.read(monthlyReportDataProvider(year, month).future);
 
     // Bytes, never a `dart:io` file — the same rule every upload in this app
     // follows, and the reason this works in a browser as well as on a phone.
@@ -310,8 +321,8 @@ class MonthCloseActions extends _$MonthCloseActions {
     final csv = await uploadFinanceReport(
       year: year,
       month: month,
-      bytes: Uint8List.fromList(
-          utf8.encode('\u{FEFF}${reportCsvText(report)}')),
+      bytes:
+          Uint8List.fromList(utf8.encode('\u{FEFF}${reportCsvText(report)}')),
       isPdf: false,
     );
 

@@ -30,6 +30,28 @@ class Pocket {
   final bool isActive;
   final DateTime createdAt;
 
+  /// The pocket's own picture (patch 126), written only through
+  /// `set_pocket_avatar()` by this pocket's own In-Charge. NULL means the
+  /// pocket's monogram — never the In-Charge's face. See [Circle.avatarUrl].
+  ///
+  /// ⚠️ IT COMES THROUGH `pockets_view`, WHICH NAMES ITS COLUMNS. Unlike
+  /// `circles`, which every screen reads with `select('*')`, pockets go
+  /// through a view with an explicit column list — 126 §3a rewrote it to
+  /// append this one. Without that the field would be null forever with no
+  /// error anywhere.
+  final String? avatarUrl;
+
+  /// WHO RUNS IT (patch 130). Distinct from [circleId], which is WHERE IT
+  /// IS — geography, granting the Circle In-Charge no authority.
+  ///
+  /// ⚠️ NULLABLE, AND NULL IS A REAL STATE: a pocket created before it was
+  /// placed under a Bazm. Every Bazm-scoped policy keys on this, so a null
+  /// here means no Bazm In-Charge can see the pocket at all.
+  final String? bazmId;
+
+  /// Joined for display from `pockets_view` (patch 135).
+  final String? bazmName;
+
   const Pocket({
     required this.id,
     required this.circleId,
@@ -38,6 +60,9 @@ class Pocket {
     this.description,
     this.memberCount = 0,
     this.isActive = true,
+    this.avatarUrl,
+    this.bazmId,
+    this.bazmName,
     required this.createdAt,
   });
 
@@ -53,6 +78,9 @@ class Pocket {
     memberCount: (json['member_count'] as num?)?.toInt() ?? 0,
     // Defaults to true: a row read before the column existed is active.
     isActive:    (json['is_active'] as bool?) ?? true,
+    avatarUrl:   json['avatar_url'] as String?,
+    bazmId:      json['bazm_id'] as String?,
+    bazmName:    json['bazm_name'] as String?,
     createdAt:   DateTime.parse(json['created_at'] as String),
   );
 }

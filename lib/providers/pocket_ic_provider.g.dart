@@ -97,7 +97,7 @@ final myPocketExpensesProvider =
 );
 
 typedef MyPocketExpensesRef = AutoDisposeFutureProviderRef<List<Expense>>;
-String _$myPocketWallHash() => r'ebf39b6622282fcb0fafcd35296626e5fd9dfb5a';
+String _$myPocketWallHash() => r'05ca7f9a1339b7538af46c6aa671c485eb38de7d';
 
 /// This pocket's wall.
 ///
@@ -390,5 +390,34 @@ final pocketIcActionsProvider =
 );
 
 typedef _$PocketIcActions = AutoDisposeNotifier<void>;
+String _$pocketAvatarActionsHash() =>
+    r'3f93418f40d706764e8dce8595f6d0da35e15b0e';
+
+/// Setting the POCKET's own picture.
+///
+/// A separate notifier rather than a method on an existing one: nothing else
+/// in this file writes, and every other provider here is a plain read.
+///
+/// ⚠️ THE WRITE GOES THROUGH AN RPC, NOT A PATCH ON `pockets`. Same shape as
+/// the circle side — `pockets` has a Nazim-only UPDATE policy, and a policy
+/// wide enough to let an In-Charge write `avatar_url` is wide enough to let
+/// them write `is_active`. `set_pocket_avatar()` (126 §2) writes one column
+/// after checking that the caller is THIS pocket's In-Charge, not merely an
+/// In-Charge somewhere.
+///
+/// Copied from [PocketAvatarActions].
+@ProviderFor(PocketAvatarActions)
+final pocketAvatarActionsProvider =
+    AutoDisposeNotifierProvider<PocketAvatarActions, void>.internal(
+  PocketAvatarActions.new,
+  name: r'pocketAvatarActionsProvider',
+  debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
+      ? null
+      : _$pocketAvatarActionsHash,
+  dependencies: null,
+  allTransitiveDependencies: null,
+);
+
+typedef _$PocketAvatarActions = AutoDisposeNotifier<void>;
 // ignore_for_file: type=lint
 // ignore_for_file: subtype_of_sealed_class, invalid_use_of_internal_member, invalid_use_of_visible_for_testing_member

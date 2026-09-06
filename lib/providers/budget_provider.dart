@@ -23,8 +23,7 @@ part 'budget_provider.g.dart';
 /// RLS decides what comes back: the Nazim and Finance see all of them, an
 /// In-Charge sees only their own.
 @riverpod
-Future<List<BudgetStatus>> budgetsForMonth(
-    Ref ref, int year, int month) async {
+Future<List<BudgetStatus>> budgetsForMonth(Ref ref, int year, int month) async {
   final data = await supabase
       .from('budget_status')
       .select('*')
@@ -46,7 +45,9 @@ Future<List<BudgetStatus>> budgetsForMonth(
 @riverpod
 Future<BudgetStatus?> myBudget(Ref ref, int year, int month) async {
   final profile = ref.watch(currentProfileProvider).valueOrNull;
-  if (profile == null || profile.isNazim || profile.isFinanceRoofka) return null;
+  if (profile == null || profile.isNazim || profile.isFinanceRoofka) {
+    return null;
+  }
 
   final all = await ref.watch(budgetsForMonthProvider(year, month).future);
   if (all.isEmpty) return null;
@@ -65,7 +66,8 @@ Future<BudgetStatus?> myBudget(Ref ref, int year, int month) async {
 Future<List<BudgetExtensionRequest>> budgetExtensions(Ref ref) async {
   final data = await supabase
       .from('budget_extension_requests')
-      .select('*, profiles!budget_extension_requests_requested_by_fkey(full_name)')
+      .select(
+          '*, profiles!budget_extension_requests_requested_by_fkey(full_name)')
       .order('status')
       .order('created_at', ascending: false)
       // A ledger of decisions, bounded. Nobody scrolls a year of these, and an

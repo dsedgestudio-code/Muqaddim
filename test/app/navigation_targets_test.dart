@@ -22,6 +22,7 @@ import 'package:muqaddim/models/profile.dart';
 /// instance and no widget pumping: both facts are plain text in the repository.
 void main() {
   linksMustBeReachableByTheirOwnRole();
+  circleOnlyAffordancesStayGatedOnTheMemberDashboard();
 
   test('every literal navigation target resolves to a registered route', () {
     final registered = _registeredPaths();
@@ -301,5 +302,53 @@ void linksMustBeReachableByTheirOwnRole() {
             'to its dashboard — the tap looks like it did nothing. Either give '
             'that role its own copy of the route, or do not show the link.\n'
             '  ${offenders.join('\n  ')}');
+  });
+}
+
+/// ⚠️ A DIFFERENT SHAPE OF DEAD AFFORDANCE: the route is real and the role may
+/// open it, but the SCREEN behind it can never hold anything for this member.
+///
+/// `dashboardFor` sends a member with no circle AND no pocket to `/waiting`,
+/// but one who belongs to a pocket only — no circle — is "placed" and lands
+/// on `MemberDashboard` with `circleId == null`. For that member the gathering
+/// streak footer and the Circle wall tile are permanently, structurally empty:
+/// `myCircleWall` (member_provider.dart) returns `const []` whenever
+/// `circleId == null`, and the streak can only be built from circle
+/// programmes. Both must stay conditioned on having a circle, the same way
+/// `MembershipBanner` above them disappears once one exists.
+///
+/// This cannot be a route-reachability check like the ones above — the route
+/// IS reachable and the role IS allowed it. So it reads the dashboard's own
+/// source, the same technique `_registeredPaths`/`_navigationTargets` already
+/// use, and fails if a future edit drops the guard.
+void circleOnlyAffordancesStayGatedOnTheMemberDashboard() {
+  test('circle wall tile and gathering streak stay hidden with no circle',
+      () {
+    final src = File('lib/features/member/member_dashboard.dart')
+        .readAsStringSync()
+        .replaceAll('\r\n', '\n');
+
+    expect(src, contains('profile.circleId != null'),
+        reason: 'no `circleId != null` check found on the member dashboard — '
+            'has the pocket-only-member guard been removed?');
+
+    expect(
+      RegExp(r"if\s*\(hasCircle\)\s*\n\s*CockpitCardData\(\s*\n\s*label:\s*'Circle wall'")
+          .hasMatch(src),
+      isTrue,
+      reason: 'the Circle wall cockpit tile must stay wrapped in '
+          '`if (hasCircle)` — without a circle, `myCircleWall` always returns '
+          'an empty list, so the tile opens to a wall that can never hold '
+          'anything for this member.',
+    );
+
+    expect(
+      RegExp(r'footer:\s*hasCircle\s*\?').hasMatch(src),
+      isTrue,
+      reason: 'the gathering-streak footer on PrayerCheckCard must stay '
+          'conditioned on `hasCircle` — that streak can only be built by '
+          'attending circle programmes, so it is permanently zero without '
+          'one.',
+    );
   });
 }

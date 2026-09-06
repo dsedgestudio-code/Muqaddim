@@ -91,8 +91,21 @@ dependencies:
   timezone: ^0.9.4
   shared_preferences: ^2.2.2
 
-  # Push Notifications — handled by Supabase Realtime (supabase_flutter, above).
-  # Firebase removed per project decision; no firebase_core / firebase_messaging.
+  # ── Push notifications ───────────────────────────────────────────────────
+  #
+  # ⚠️ FIREBASE IS BACK, AND ONLY FOR THIS. It was removed in August 2025 on
+  # the reading that Supabase Realtime was "push". It is not: Realtime is a
+  # WebSocket the running process holds, so every notification in this app —
+  # a filed Rudad, the monthly reminder, a wall post, a budget decision — was
+  # a badge you could only see once you had already opened the app. The
+  # 2026-09-05 audit found exactly one thing that reached a closed phone, and
+  # it was the locally scheduled adhan.
+  #
+  # firebase_core + firebase_messaging are the whole footprint. No analytics,
+  # no crashlytics, no auth — Supabase remains the only backend, and Firebase
+  # is a delivery pipe for notifications the database already writes.
+  firebase_core: ^3.6.0
+  firebase_messaging: ^15.1.3
 
   # Utilities
   intl: ^0.19.0
@@ -152,4 +165,18 @@ flutter:
       fonts:
         - asset: assets/fonts/NotoNaskhArabic-Regular.ttf
         - asset: assets/fonts/NotoNaskhArabic-Bold.ttf
+          weight: 700
+    # Leaderboard podium names only (BUILD_23 redesign) — a high-contrast
+    # display serif, the counterpart to Poppins/Inter's humanist sans, for the
+    # one screen whose reference explicitly called for one. A single Bold cut
+    # (~124KB) rather than the family's full range: every call site is a short
+    # display name at a fixed emphasis, never body copy, so Regular/SemiBold
+    # would be dead weight. OFL-licensed (Google Fonts), bundled as a .ttf
+    # rather than fetched at runtime via the `google_fonts` package — that
+    # package is deliberately not a dependency of this app: a network fetch
+    # before first paint is not acceptable here, the same reason Poppins and
+    # Inter are bundled rather than pulled from Google's CDN.
+    - family: PlayfairDisplay
+      fonts:
+        - asset: assets/fonts/PlayfairDisplay-Bold.ttf
           weight: 700

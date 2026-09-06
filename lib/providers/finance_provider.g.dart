@@ -6,7 +6,7 @@ part of 'finance_provider.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$financeRevisionHash() => r'f8289e575a5167b196656d0613aa6b550b2d3589';
+String _$financeRevisionHash() => r'5c801da9a06a3d54757594c2d56c6cfe9e7e1990';
 
 /// Ticks whenever any table under the money moves.
 ///
@@ -53,6 +53,19 @@ String _$financeRevisionHash() => r'f8289e575a5167b196656d0613aa6b550b2d3589';
 ///
 /// Returns the moment of the change rather than a constant, because Riverpod
 /// does not notify watchers when a rebuild produces an equal value.
+/// ⚠️ WRITTEN OUT ONE CALL PER TABLE, AND NOT AS A LOOP OVER A LIST.
+///
+/// `test/realtime_publication_test.dart` finds subscriptions by grepping for
+/// `table: '<literal>'`. A loop passing `table: table` matches that regex
+/// nowhere, so the first draft of this provider subscribed to seven tables that
+/// the guard could not see — and the guard was proved blind by deleting an
+/// `ADD TABLE` from `115` and watching it still pass.
+///
+/// That is the same silent failure this whole mechanism exists to prevent,
+/// reintroduced one layer up: the code would have looked subscribed, the test
+/// would have looked green, and a missing table would have shown up as
+/// "finance just doesn't refresh" months later. `115` writes its nine
+/// statements out longhand for this exact reason. So does this.
 ///
 /// Copied from [financeRevision].
 @ProviderFor(financeRevision)

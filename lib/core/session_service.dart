@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'push_service.dart';
 
 import '../app/theme.dart';
 import 'offline_queue_service.dart';
@@ -64,6 +65,10 @@ class SessionService {
   static Future<void> signOut(BuildContext context,
       {required bool isOnline}) async {
     if (!await confirmSignOut(context, isOnline: isOnline)) return;
+    // ⚠️ BEFORE signOut, NOT AFTER. `unregister_device` still needs a session
+    // to reach PostgREST; called afterwards it is an anonymous request, the
+    // row survives, and the phone goes on ringing for someone who has left it.
+    await PushService.unregister();
     await supabase.auth.signOut();
   }
 }

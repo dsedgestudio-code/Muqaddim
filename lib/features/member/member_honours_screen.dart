@@ -1,22 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../app/router.dart';
 import '../../app/theme.dart';
 import '../../models/achievement.dart';
 import '../../models/profile.dart';
 import '../../providers/gamification_provider.dart';
 import '../../providers/member_provider.dart';
 import '../../providers/prayer_log_provider.dart';
-import '../../widgets/app_header.dart';
-import '../../widgets/avatar.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/error_state.dart';
 import '../../widgets/icon_medallion.dart';
+import '../../widgets/member_streak_card.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/shimmer_list.dart';
-import '../../widgets/streak_badge.dart';
 import '../shared/role_shell.dart';
-import 'member_dashboard.dart';
 
 /// Everything this member has been given, earned, or been made.
 ///
@@ -42,6 +41,20 @@ import 'member_dashboard.dart';
 /// do — but only the next one per track. Hiding the ladder entirely would kill
 /// the one mechanic that works: "three more to Ten Strong" is the engine, and
 /// forty locked rows is noise a procrastinator scrolls past.
+///
+/// ── SECOND REDESIGN: THE OWNER'S OWN REWORKED MOCK ────────────────────────
+/// Takes the mock's STRUCTURE — a solid navy app bar (not the gradient
+/// `AppHeader` every other secondary screen wears), the Standing plaque, the
+/// per-track earned-then-next cards, an ornamental close — and none of its
+/// gold-and-cream colouring: every colour below is already in `theme.dart`.
+/// See `_HonoursAppBar` for why it matches `LeaderboardAppBar` on the sibling
+/// screen rather than inventing a second dialect.
+///
+/// The circle board is GONE from here — it lives at `/leaderboard` now (see
+/// that screen's own doc comment on why item 15's fix moved a second time).
+/// The mock still draws a circle block at the top even so; `_CircleNudge`
+/// is this build's read of that block as a pointer rather than a rebuilt
+/// board — see its own doc comment for why.
 class MemberHonoursScreen extends ConsumerWidget {
   const MemberHonoursScreen({super.key});
 
@@ -52,38 +65,28 @@ class MemberHonoursScreen extends ConsumerWidget {
 
     final catalogueAsync = ref.watch(achievementsProvider);
     final earned = ref.watch(myAchievementsProvider).valueOrNull ?? const [];
-    final board = ref.watch(circleLeaderboardProvider).valueOrNull ?? const [];
     final titles = ref.watch(myTitlesProvider).valueOrNull ?? const [];
 
-    final header = AppHeader(
-      title: 'Honours',
-      subtitle: earned.isEmpty
-          ? 'What you are given, earn, and become'
-          : '${earned.length} earned',
-    );
-
-    // ⚠️ THE SHELL IS ONLY FOR THE ROLE THAT HAS AN HONOURS TAB — S9.2.
+    // ⚠️ NO ROLE HAS AN HONOURS TAB ANY MORE — S9.2 TAKEN FURTHER.
     //
-    // This screen moved to a shared `/honours` so that In-Charges, Finance and
-    // the librarian can reach their own record. They have no Honours tab, so
-    // wrapping them in `RoleShell(currentIndex: 1)` would light up whichever
-    // tab happens to sit at index 1 of THEIR nav — Members for a Circle
-    // In-Charge, Collection for Finance — while they sit on a screen that is
-    // not that tab. They arrive here by pushing, so a back button is the
-    // correct chrome and the plain Scaffold gives them one.
-    Widget shell(Widget body) => profile.isMember
-        ? RoleShell(
-            profile: profile,
-            currentIndex: 1,
-            onTabSelected: (i) => memberTab(context, i),
-            appBar: header,
-            body: body,
-          )
-        : Scaffold(
-            backgroundColor: context.pageSurface,
-            appBar: header,
-            body: body,
-          );
+    // This used to reserve `RoleShell(currentIndex: 1)` for a member alone,
+    // because `AppBottomNav._memberTabs` index 1 used to BE Honours — every
+    // other role reached this screen by pushing and got the plain `Scaffold`
+    // a push deserves, and the comment here warned against guessing THEIR
+    // index instead of leaving them on that branch.
+    //
+    // Index 1 on that nav is now Leaderboard (a concurrent change, see
+    // `AppBottomNav._memberTabs`'s own comment), and this screen lives at its
+    // own pushed route for a member exactly as it already did for everyone
+    // else — the leaderboard app bar's hexagon, `SharedMoreTiles`, and
+    // `MemberMoreScreen` all reach it that way. So the member branch that used
+    // to exist here is gone rather than repointed at a new index: there is no
+    // tab left, for any role, that this screen could correctly light.
+    Widget shell(Widget body) => Scaffold(
+          backgroundColor: context.pageSurface,
+          appBar: _HonoursAppBar(earnedCount: earned.length),
+          body: body,
+        );
 
     return shell(catalogueAsync.when(
         loading: () => const ShimmerList(),
@@ -112,49 +115,14 @@ class MemberHonoursScreen extends ConsumerWidget {
               padding:
                   const EdgeInsets.only(bottom: navCapsuleHeight + spaceXL),
               children: [
-                // ── 1. The circle ────────────────────────────────────────
+                // ── 1. The circle — a pointer, not a board ────────────────
                 //
-                // ⚠️ MOVED TO THE TOP AND GIVEN COLOUR — BUILD_18 item 15,
-                // the owner's call. It used to be the LAST thing on the
-                // screen, in grey, below three tiers of badges: the one
-                // section that is about other people, buried under everything
-                // that is about you. A leaderboard nobody scrolls to is not a
-                // leaderboard.
-                //
-                // ⚠️ GATHERINGS ONLY. Prayer is never ranked — the moment it
-                // is competitive, lying to the app starts having a payoff, and
-                // Necki points are private even from the person who earned
-                // them (rule 21). Moving this section up does not widen what
-                // it shows by one field.
-                const SectionHeader(title: 'Your circle'),
-                if (board.isEmpty)
-                  Padding(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: spaceScreen),
-                    child: Text('Nobody has a streak yet.',
-                        style: AppTextStyles.bodyMedium
-                            .copyWith(color: context.textSecondary)),
-                  )
-                else ...[
-                  _Podium(rows: board.take(3).toList()),
-                  for (final row in board.skip(3))
-                    _LeaderboardRow(
-                      position: row.position,
-                      name: row.fullName,
-                      streak: row.streak,
-                      isMe: row.isMe,
-                    ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                        spaceScreen, spaceSmall, spaceScreen, 0),
-                    child: Text(
-                      'Ranked by gatherings attended in a row. Nothing else '
-                      'about anyone is shown here.',
-                      style: AppTextStyles.labelSmall
-                          .copyWith(color: context.textSecondary),
-                    ),
-                  ),
-                ],
+                // ⚠️ THE BOARD ITSELF LEFT THIS SCREEN — it lives at
+                // `/leaderboard` now, with its own loading, error and empty
+                // states already solved there. See `_CircleNudge`'s own doc
+                // comment for why this is a link rather than a second copy
+                // of that board's data.
+                const _CircleNudge(),
 
                 // ── 2. Standing ──────────────────────────────────────────
                 // The loudest thing about YOU, and the only tier that says
@@ -163,6 +131,25 @@ class MemberHonoursScreen extends ConsumerWidget {
                   const SectionHeader(title: 'Standing'),
                   _StandingPlaque(entries: standing),
                 ],
+
+                // ── 2b. The streak, and the next rung ────────────────────
+                //
+                // ⚠️ HERE RATHER THAN ON THE MEMBER DASHBOARD, WHICH IS
+                // WHERE IT USED TO LIVE AND NOT RENDER. That screen
+                // deliberately collapsed its progress band into one card,
+                // because two stacked cards of equal weight read as two
+                // competing scores. This screen has the opposite problem to
+                // solve: it lists every tier that can be earned and never
+                // said how close the reader is to the next one. The card
+                // answers exactly that, immediately above the tracks that
+                // raise the question.
+                Consumer(builder: (context, ref, _) {
+                  final e = ref.watch(gamificationNotifierProvider).valueOrNull;
+                  return MemberStreakCard(
+                    streak: e?.streak ?? 0,
+                    longest: e?.longestStreak ?? 0,
+                  );
+                }),
 
                 // ── 3. Earned, by track ──────────────────────────────────
                 for (final track in _Track.values)
@@ -200,6 +187,8 @@ class MemberHonoursScreen extends ConsumerWidget {
                   );
                 }),
 
+                // ── 5. Closing ────────────────────────────────────────────
+                const _ClosingOrnament(),
               ],
             ),
           );
@@ -550,146 +539,166 @@ class _BelongingChip extends StatelessWidget {
   }
 }
 
-class _LeaderboardRow extends StatelessWidget {
-  final int position;
-  final String name;
-  final int streak;
-  final bool isMe;
+/// The screen's own app bar — solid navy, the same flat treatment
+/// `LeaderboardAppBar` wears on the sibling `/leaderboard` screen, not the
+/// gradient `AppHeader` every other secondary screen carries.
+///
+/// ⚠️ DELIBERATE, NOT AN OVERSIGHT — same reasoning `LeaderboardAppBar`'s own
+/// doc comment gives for its screen. The Standing plaque a little further
+/// down already spends the app's one hero gradient (`context.headerGradient`,
+/// the same ramp `DashboardHeader` and `LeaderboardHeaderCard` use); stacking
+/// a second gradient band directly above it would have the two competing for
+/// the same attention. A flat navy bar reads as a frame around the plaque
+/// instead, and it is what the owner's own reworked mock shows.
+///
+/// The hexagon action mirrors `LeaderboardAppBar.onHonours` in the other
+/// direction: that bar's hexagon opens `/honours`, this one opens
+/// `/leaderboard`. Worth having now specifically because neither screen sits
+/// on a member's bottom nav any more that would otherwise lead to the other —
+/// see `AppBottomNav._memberTabs`, where the old Honours tab is Leaderboard
+/// today.
+class _HonoursAppBar extends StatelessWidget implements PreferredSizeWidget {
+  final int earnedCount;
 
-  const _LeaderboardRow({
-    required this.position,
-    required this.name,
-    required this.streak,
-    required this.isMe,
-  });
+  const _HonoursAppBar({required this.earnedCount});
+
+  static const double _height = 64;
+
+  @override
+  Size get preferredSize => const Size.fromHeight(_height);
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      // Was colorSkyLight — a near-white band across a dark screen. The
-      // member's own row is tinted from the accent so they can find themselves
-      // without reading every name, in either theme.
-      color: isMe ? context.accent.withValues(alpha: 0.12) : null,
-      padding: const EdgeInsets.symmetric(
-          horizontal: spaceScreen, vertical: spaceMedium),
-      child: Row(
+    return AppBar(
+      toolbarHeight: _height,
+      backgroundColor: context.isDark ? colorDarkBg : colorNavy,
+      elevation: 0,
+      scrolledUnderElevation: 0,
+      surfaceTintColor: Colors.transparent,
+      shadowColor: Colors.transparent,
+      centerTitle: false,
+      titleSpacing: spaceScreen,
+      title: Column(
+        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(
-            width: 32,
-            child: Text('$position',
-                style: AppTextStyles.numberMedium.copyWith(
-                  color: isMe ? context.accent : context.textSecondary,
-                )),
-          ),
-          Expanded(
-            child: Text(
-              isMe ? '$name  (you)' : name,
-              style: AppTextStyles.bodyLarge.copyWith(
-                color: isMe ? context.textPrimary : context.textSecondary,
-              ),
-            ),
-          ),
-          StreakBadge(streak: streak),
+          Text('Honours',
+              style: AppTextStyles.headlineLarge.copyWith(color: colorWhite)),
+          Text('$earnedCount earned',
+              style: AppTextStyles.labelSmall.copyWith(color: colorSkyLight)),
         ],
       ),
-    );
-  }
-}
-
-/// The top three, in colour — BUILD_18 item 15.
-///
-/// ⚠️ THE APP'S BLUE, NOT GOLD-SILVER-BRONZE. Metallics are the reflex here and
-/// they are wrong twice over: they belong to a sporting register this app does
-/// not use, and two of the three are low-contrast against both surfaces. The
-/// ranking is carried by SIZE and POSITION — first is centre and tallest — with
-/// the palette's own three tints for reinforcement, which is the encoding the
-/// rest of the app already reads.
-///
-/// Second, first, third, left to right. A podium read 1-2-3 in a row is a list
-/// with a decoration on it; the arrangement is what makes it a podium.
-class _Podium extends StatelessWidget {
-  final List<LeaderboardEntry> rows;
-
-  const _Podium({required this.rows});
-
-  @override
-  Widget build(BuildContext context) {
-    // Fewer than three people is a real state in a new circle, and a podium
-    // with two empty plinths would look broken rather than early.
-    final byPosition = {for (final r in rows) r.position: r};
-    final order = [2, 1, 3].where(byPosition.containsKey).toList();
-
-    return Container(
-      margin: const EdgeInsets.fromLTRB(
-          spaceScreen, spaceSmall, spaceScreen, spaceMedium),
-      padding: const EdgeInsets.symmetric(
-          horizontal: spaceMedium, vertical: spaceLarge),
-      decoration: BoxDecoration(
-        gradient: context.headerGradient,
-        borderRadius: BorderRadius.circular(radiusCard),
-        boxShadow: shadowCard,
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-        children: [
-          for (final p in order)
-            Flexible(child: _Plinth(entry: byPosition[p]!)),
-        ],
-      ),
-    );
-  }
-}
-
-class _Plinth extends StatelessWidget {
-  final LeaderboardEntry entry;
-
-  const _Plinth({required this.entry});
-
-  @override
-  Widget build(BuildContext context) {
-    final first = entry.position == 1;
-
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Avatar(
-          // The leaderboard RPC returns rank and streak only (rule 21 keeps it
-          // that narrow), so there is no photo to pass — the initials are what
-          // this widget falls back to and all that is available.
-          url: null,
-          name: entry.fullName,
-          size: first ? MedallionSize.large : MedallionSize.small,
-        ),
-        const SizedBox(height: spaceSmall),
-        Text(
-          '${entry.position}',
-          // ⚠️ EXPLICIT LIGHT COLOURS ON THIS BAND. The text styles carry no
-          // colour of their own, so they would inherit the page's onSurface —
-          // which on the gradient is the same navy the gradient starts at.
-          style: AppTextStyles.numberMedium.copyWith(
-              color: first ? colorGold : colorAccentLight),
-        ),
-        Text(
-          // First name only. Three full names across a 320dp phone truncate to
-          // initials, and a podium you cannot read the names off is a pattern,
-          // not a leaderboard.
-          entry.isMe ? 'You' : entry.fullName.split(' ').first,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          textAlign: TextAlign.center,
-          style: AppTextStyles.labelLarge.copyWith(color: colorWhite),
-        ),
-        const SizedBox(height: spaceMicro),
-        // ⚠️ SCALED DOWN, NOT LEFT TO OVERFLOW. `StreakBadge` is an icon and a
-        // number in a Row and it fits everywhere else in the app — but a third
-        // of a 320dp screen at 1.6 text scale is about 93dp, and it runs over
-        // by four. Covered by `layout_overflow_test`.
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          child: StreakBadge(streak: entry.streak),
+      iconTheme: const IconThemeData(color: colorWhite),
+      actionsIconTheme: const IconThemeData(color: colorWhite),
+      actions: [
+        IconButton(
+          onPressed: () => context.push(Routes.leaderboard),
+          icon: const Icon(Icons.hexagon_outlined),
+          tooltip: 'Leaderboard',
         ),
       ],
+    );
+  }
+}
+
+/// A one-line pointer to the circle board — not the board itself.
+///
+/// ── WHY NOT THE MOCK'S OWN EMPTY-STATE COPY ───────────────────────────────
+/// The owner's mock still draws a circle block at the top of the Honours
+/// screen even though the board it used to show has moved to `/leaderboard`
+/// — flagged in the build report as an assumption, not read here as a
+/// certainty. Reproducing its exact live copy ("Nobody has a streak yet…")
+/// would mean fetching and re-ranking the same circle standings
+/// `LeaderboardHeaderCard` already fetches and renders, on the screen that
+/// exists specifically so this one does not have to — the identical
+/// duplication BUILD_18 item 15 already spent an item fixing once (a
+/// leaderboard nobody scrolls to is not a leaderboard), just relocated to a
+/// second screen instead of removed. A static link costs nothing to keep in
+/// sync, never disagrees with the real board about who is winning, and sends
+/// a reader to the one place that answers the question live.
+class _CircleNudge extends StatelessWidget {
+  const _CircleNudge();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+          spaceScreen, spaceStandard, spaceScreen, 0),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(radiusSmall),
+        onTap: () => context.push(Routes.leaderboard),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: spaceMicro),
+          child: Row(
+            children: [
+              Icon(Icons.leaderboard_rounded,
+                  size: 16, color: context.textMuted),
+              const SizedBox(width: spaceSmall),
+              Expanded(
+                child: Text(
+                  'Circle streaks and rankings now live on the Leaderboard.',
+                  style: AppTextStyles.labelSmall
+                      .copyWith(color: context.textSecondary),
+                ),
+              ),
+              Icon(Icons.chevron_right_rounded,
+                  size: 16, color: context.textMuted),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The ornamental close beneath the last section — the same
+/// divider-diamond-divider-then-a-line vocabulary
+/// `LeaderboardClosingOrnament` draws on the sibling screen (see that
+/// class's own doc comment for the reasoning). Rebuilt locally rather than
+/// imported because its closing line is fixed text there and this screen's
+/// line is the app's own for Honours specifically — the two screens read as
+/// one family without sharing a call site that would force one to change
+/// the other's words.
+class _ClosingOrnament extends StatelessWidget {
+  const _ClosingOrnament();
+
+  @override
+  Widget build(BuildContext context) {
+    final line = context.hairline;
+    return Padding(
+      padding:
+          const EdgeInsets.fromLTRB(spaceXL, spaceLarge, spaceXL, spaceSmall),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Expanded(child: Divider(color: line, height: 1)),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: spaceSmall),
+                child: Transform.rotate(
+                  angle: 0.785398, // 45°, a diamond rather than a square.
+                  child: Container(
+                    width: 7,
+                    height: 7,
+                    decoration: BoxDecoration(
+                      border:
+                          Border.all(color: context.textMuted, width: 1.2),
+                    ),
+                  ),
+                ),
+              ),
+              Expanded(child: Divider(color: line, height: 1)),
+            ],
+          ),
+          const SizedBox(height: spaceMedium),
+          Text(
+            'Every step you take brings khayr to your circle.',
+            textAlign: TextAlign.center,
+            style: AppTextStyles.labelSmall.copyWith(color: context.textMuted),
+          ),
+        ],
+      ),
     );
   }
 }

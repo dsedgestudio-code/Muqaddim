@@ -44,6 +44,13 @@ class RudadCalibrationScreen extends StatefulWidget {
 class _RudadCalibrationScreenState extends State<RudadCalibrationScreen> {
   String _templateKey = 'circle';
 
+  /// Which sheet of a multi-page form is being surveyed.
+  ///
+  /// ⚠️ RESET WHENEVER THE TEMPLATE CHANGES. Page 1 exists on every form;
+  /// page 2 does not, and holding a stale index across a switch would index
+  /// past the end of a single-sheet template.
+  int _page = 0;
+
   /// The working copy. Never mutate the const template — these are the
   /// shipped coordinates, and an accidental in-place edit would silently
   /// change what every other screen renders.
@@ -60,6 +67,23 @@ class _RudadCalibrationScreenState extends State<RudadCalibrationScreen> {
 
   RudadTemplate get _template => rudadTemplates[_templateKey]!;
 
+  /// Select a box, following it to whichever sheet it lives on.
+  ///
+  /// ⚠️ WITHOUT THE PAGE HOP, PREV/NEXT WALKS OFF THE SCREEN. The buttons
+  /// step through `_fields`, which spans every sheet — so on a two-page form
+  /// they would happily select a box the canvas is not drawing, and the panel
+  /// would edit something invisible.
+  void _select(int i) {
+    setState(() {
+      _selected = i;
+      _page = _fields[i].page;
+    });
+  }
+
+  /// The sheet being surveyed. Clamped so a stale index cannot throw.
+  RudadPage get _sheet =>
+      _template.pages[_page.clamp(0, _template.pages.length - 1)];
+
   @override
   void dispose() {
     _view.dispose();
@@ -69,6 +93,7 @@ class _RudadCalibrationScreenState extends State<RudadCalibrationScreen> {
   void _switchTemplate(String key) {
     setState(() {
       _templateKey = key;
+      _page = 0;
       _fields = List.of(rudadTemplates[key]!.fields);
       _selected = null;
       _view.value = Matrix4.identity();
@@ -156,6 +181,9 @@ class _RudadCalibrationScreenState extends State<RudadCalibrationScreen> {
               segments: const [
                 ButtonSegment(value: 'circle', label: Text('Circle')),
                 ButtonSegment(value: 'pocket', label: Text('Pocket')),
+                // The Nazim form ships with ESTIMATED coordinates rather
+                // than a survey — this tool is how they become real.
+                ButtonSegment(value: 'nazim', label: Text('Nazim')),
               ],
               selected: {_templateKey},
               showSelectedIcon: false,
@@ -163,45 +191,73 @@ class _RudadCalibrationScreenState extends State<RudadCalibrationScreen> {
             ),
           ),
 
+          // Only for a form that has more than one sheet.
+          if (_template.pages.length > 1)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                  spaceScreen, 0, spaceScreen, spaceSmall),
+              child: SegmentedButton<int>(
+                segments: [
+                  for (var i = 0; i < _template.pages.length; i++)
+                    ButtonSegment(value: i, label: Text('Page ${i + 1}')),
+                ],
+                selected: {_page},
+                showSelectedIcon: false,
+                onSelectionChanged: (s) => setState(() {
+                  _page = s.first;
+                  // Jump to a box that is actually on the new sheet — index
+                  // 0 is almost always on page one.
+                  final first = _fields.indexWhere((f) => f.page == _page);
+                  _selected = first < 0 ? null : first;
+                }),
+              ),
+            ),
+
           Expanded(
             child: InteractiveViewer(
               transformationController: _view,
               maxScale: 8,
               child: Center(
                 child: AspectRatio(
-                  aspectRatio: _template.aspectRatio,
+                  aspectRatio: _sheet.aspectRatio,
                   child: LayoutBuilder(
                     builder: (context, box) => Stack(
                       children: [
                         Positioned.fill(
-                          child: Image.asset(_template.asset, fit: BoxFit.fill),
+                          child: Image.asset(_sheet.asset, fit: BoxFit.fill),
                         ),
+                        // ⚠️ THIS SHEET ONLY — but the index is still the
+                        // one into `_fields`, because `_selected`, `_adjust`
+                        // and the export all address the full list. Filtering
+                        // the LIST instead would renumber every box the
+                        // moment the page changed.
                         for (final (i, f) in _fields.indexed)
-                          Positioned(
-                            left: f.x * box.maxWidth,
-                            top: f.y * box.maxHeight,
-                            width: f.w * box.maxWidth,
-                            height: f.h * box.maxHeight,
-                            child: _Box(
-                              field: f,
-                              selected: i == _selected,
-                              onTap: () {
-                                AppFeedback.tap();
-                                setState(() => _selected = i);
-                              },
-                              // Drag moves in FRACTIONS, converted from the
-                              // laid-out box — so a drag means the same
-                              // distance whether the user is zoomed out to
-                              // the whole page or in on one row.
-                              onDrag: (d) {
-                                setState(() => _selected = i);
-                                _adjust(
-                                  dx: d.dx / box.maxWidth,
-                                  dy: d.dy / box.maxHeight,
-                                );
-                              },
+                          if (f.page == _page)
+                            Positioned(
+                              left: f.x * box.maxWidth,
+                              top: f.y * box.maxHeight,
+                              width: f.w * box.maxWidth,
+                              height: f.h * box.maxHeight,
+                              child: _Box(
+                                field: f,
+                                selected: i == _selected,
+                                onTap: () {
+                                  AppFeedback.tap();
+                                  setState(() => _selected = i);
+                                },
+                                // Drag moves in FRACTIONS, converted from the
+                                // laid-out box — so a drag means the same
+                                // distance whether the user is zoomed out to
+                                // the whole page or in on one row.
+                                onDrag: (d) {
+                                  setState(() => _selected = i);
+                                  _adjust(
+                                    dx: d.dx / box.maxWidth,
+                                    dy: d.dy / box.maxHeight,
+                                  );
+                                },
+                              ),
                             ),
-                          ),
                       ],
                     ),
                   ),
@@ -218,12 +274,10 @@ class _RudadCalibrationScreenState extends State<RudadCalibrationScreen> {
             onSize: (dw, dh) => _adjust(dw: dw * _step, dh: dh * _step),
             onPrev: _fields.isEmpty
                 ? null
-                : () => setState(() => _selected =
-                    ((_selected ?? 0) - 1) % _fields.length),
+                : () => _select(((_selected ?? 0) - 1) % _fields.length),
             onNext: _fields.isEmpty
                 ? null
-                : () => setState(() => _selected =
-                    ((_selected ?? -1) + 1) % _fields.length),
+                : () => _select(((_selected ?? -1) + 1) % _fields.length),
           ),
         ],
       ),

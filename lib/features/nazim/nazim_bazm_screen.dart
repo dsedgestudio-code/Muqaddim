@@ -24,6 +24,14 @@ import 'nazim_circles_screen.dart';
 /// heading here says where a pocket sits, never who controls it — pockets
 /// answer to the Bazm In-Charge. The subtitle on each heading states that
 /// outright so the UI cannot be misread as an authority tree.
+///
+/// ⚠️ NO LONGER A BOTTOM-NAV TAB. Its slot in `AppBottomNav._nazimTabs` is now
+/// the shared Leaderboard — Circle is the only org-structure tab, and a
+/// circle's own pockets are one drill-down away from `CircleDetailScreen`.
+/// This screen (and its "Add Pocket" action) still exists for the org-wide
+/// view and for creating a pocket, reached from `NazimMoreScreen`'s "Pockets"
+/// tile instead — hence `currentIndex: 4` below, matching every other screen
+/// More pushes to (see `nazim_wall_screen.dart`, `circle_walls_screen.dart`).
 class NazimBazmScreen extends ConsumerWidget {
   const NazimBazmScreen({super.key});
 
@@ -38,7 +46,7 @@ class NazimBazmScreen extends ConsumerWidget {
 
     return RoleShell(
       profile: profile,
-      currentIndex: 2,
+      currentIndex: 4,
       onTabSelected: (i) => nazimTab(context, i),
       appBar: const AppHeader(title: 'Bazm'),
       // BUILD_06's [Add Pocket] button, and it belongs here rather than on the

@@ -14,8 +14,8 @@ import '../../providers/pockets_provider.dart';
 import '../../providers/programs_provider.dart';
 import '../shared/program_period_screen.dart';
 import '../../widgets/app_card.dart';
-import '../../widgets/app_header.dart';
 import '../../widgets/avatar.dart';
+import '../../widgets/app_header.dart';
 import '../../widgets/icon_medallion.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/error_state.dart';
@@ -33,10 +33,12 @@ import '../../widgets/status_badge.dart';
 /// promotes one, at which point they appear there with this circle's name
 /// beside them. Demotion sends them back here.
 ///
-/// The pocket section is READ-ONLY and says so. A circle groups pockets
-/// geographically and grants no authority over them (CLAUDE.md rules 17, 29) —
-/// even for the Nazim this list is here for orientation, with management under
-/// the Bazm tab.
+/// The pocket section grants no AUTHORITY over what it lists — a circle groups
+/// pockets geographically only (CLAUDE.md rules 17, 29), and nothing here can
+/// retire, rename or reassign one. Each card IS drillable, into the same
+/// [PocketDetailScreen] the (now-removed) Bazm tab used to list — Circle is
+/// the only org-structure tab left in the bottom nav, so this drill-down is
+/// how a Nazim reaches a pocket's detail from here.
 class CircleDetailScreen extends ConsumerWidget {
   final String circleId;
 
@@ -73,7 +75,8 @@ class CircleDetailScreen extends ConsumerWidget {
                 const PopupMenuItem(value: 'rename', child: Text('Rename')),
                 PopupMenuItem(
                   value: 'active',
-                  child: Text(circle.isActive ? 'Retire circle' : 'Restore circle'),
+                  child: Text(
+                      circle.isActive ? 'Retire circle' : 'Restore circle'),
                 ),
               ],
             ),
@@ -90,6 +93,22 @@ class CircleDetailScreen extends ConsumerWidget {
           return ListView(
             padding: const EdgeInsets.only(bottom: spaceXL),
             children: [
+              // ── The circle itself ────────────────────────
+              // 126: its own picture, monogram when unset. READ-ONLY here.
+              // Only the circle's own In-Charge may set it — the owner's
+              // decision, explicitly not the Nazim — so this screen shows the
+              // picture and offers no way to change it. A camera badge the
+              // server would refuse with 42501 is the dead-affordance defect
+              // this project keeps finding, so there is none.
+              if (circle != null)
+                AppCard(
+                  title: circle.name,
+                  subtitle: circle.avatarUrl == null
+                      ? 'No picture set — its In-Charge can add one.'
+                      : 'Set by its In-Charge.',
+                  leading: Avatar(url: circle.avatarUrl, name: circle.name),
+                ),
+
               // ── Who runs it ────────────────────────────────────────────
               SectionHeader(
                 title: 'Circle In-Charge',
@@ -107,8 +126,8 @@ class CircleDetailScreen extends ConsumerWidget {
                   AppCard(
                     title: ic.fullName,
                     subtitle: 'Circle In-Charge',
-                    leading: const Icon(Icons.shield_outlined,
-                        color: colorPrimary),
+                    leading:
+                        const Icon(Icons.shield_outlined, color: colorPrimary),
                   ),
 
               // ── Roufka from this circle ────────────────────────────────
@@ -190,12 +209,13 @@ class CircleDetailScreen extends ConsumerWidget {
                     ),
                   ),
 
-              // ── Read-only pockets ──────────────────────────────────────
+              // ── Pockets, drillable ──────────────────────────────────────
               SectionHeader(title: 'Pockets  ·  ${pockets.length}'),
               const Padding(
                 padding: EdgeInsets.symmetric(horizontal: spaceScreen),
                 child: Text(
-                  'Geographic grouping only. Pockets are managed under Bazm.',
+                  'Geographic grouping only — pockets answer to the Bazm '
+                  'In-Charge. Tap one for its detail.',
                   style: AppTextStyles.labelSmall,
                 ),
               ),
@@ -205,6 +225,13 @@ class CircleDetailScreen extends ConsumerWidget {
                   title: pk.name,
                   subtitle:
                       '${pk.memberCount} member${pk.memberCount == 1 ? '' : 's'}',
+                  trailing: const Icon(Icons.chevron_right,
+                      color: colorTextSecondary),
+                  // Circle is now the only org-structure tab in the bottom
+                  // nav (owner instruction, 2026-09-04) — this is how a
+                  // pocket grouped under this circle is reached at all,
+                  // beside NazimMoreScreen's org-wide "Pockets" tile.
+                  onTap: () => context.push('${Routes.nazim}/bazm/${pk.id}'),
                 ),
 
               // ── What the circle actually did ───────────────────────────
@@ -237,8 +264,7 @@ class CircleDetailScreen extends ConsumerWidget {
     return parts.isEmpty ? 'Roufka · unassigned' : parts.join(' · ');
   }
 
-  Future<void> _promote(
-      BuildContext context, WidgetRef ref, Profile p) async {
+  Future<void> _promote(BuildContext context, WidgetRef ref, Profile p) async {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -299,9 +325,8 @@ class CircleDetailScreen extends ConsumerWidget {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(retiring
-            ? 'Retire ${circle.name}?'
-            : 'Restore ${circle.name}?'),
+        title: Text(
+            retiring ? 'Retire ${circle.name}?' : 'Restore ${circle.name}?'),
         content: Text(
           retiring
               ? 'It disappears from lists and from the registration picker, so '
@@ -472,8 +497,8 @@ class _AccountlessNote extends ConsumerWidget {
     if (missing <= 0) return const SizedBox.shrink();
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(
-          spaceScreen, 0, spaceScreen, spaceSmall),
+      padding:
+          const EdgeInsets.fromLTRB(spaceScreen, 0, spaceScreen, spaceSmall),
       child: Text(
         '$missing more ${missing == 1 ? 'person is' : 'people are'} on the '
         "In-Charge's roster without an app account, so $roster in total. They "

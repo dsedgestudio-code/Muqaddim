@@ -33,23 +33,37 @@ class RudadCanvas extends StatelessWidget {
   /// can change.
   final void Function(RudadField field)? onTapField;
 
+  /// Which sheet to draw, zero-based.
+  ///
+  /// ⚠️ ONLY THE NAZIM REPORT HAS MORE THAN ONE. Everything else passes 0
+  /// and behaves exactly as it did before two-page forms existed.
+  final int page;
+
   const RudadCanvas({
     required this.template,
     required this.values,
     this.autofilledIds = const {},
     this.onTapField,
+    this.page = 0,
     super.key,
   });
 
   @override
   Widget build(BuildContext context) {
+    // Clamped rather than asserted: a caller that remembers a page number
+    // across a template change should show sheet one, not crash.
+    final sheet = template.pages[page.clamp(0, template.pages.length - 1)];
+
     return InteractiveViewer(
       minScale: 1,
       // Five is enough to read a dense table cell on a small phone without the
       // JPEG turning to mush. Raise it once the scans are SVG.
       maxScale: 5,
       child: AspectRatio(
-        aspectRatio: template.aspectRatio,
+        // Each sheet has its OWN ratio — the two Nazim scans differ by more
+        // than a percent, and using the template's first page for both would
+        // put every coordinate on page two slightly out.
+        aspectRatio: sheet.aspectRatio,
         child: LayoutBuilder(
           builder: (context, box) {
             final w = box.maxWidth;
@@ -60,9 +74,13 @@ class RudadCanvas extends StatelessWidget {
               children: [
                 // The form itself. Nothing is drawn over the Urdu — every value
                 // sits in a box the paper form left blank.
-                Image.asset(template.asset, fit: BoxFit.fill),
+                Image.asset(sheet.asset, fit: BoxFit.fill),
 
-                for (final f in template.fields)
+                // ⚠️ THIS SHEET'S FIELDS ONLY. Drawing every field on every
+                // page would stack page two's boxes on top of page one at
+                // the same fractional coordinates — which renders as a form
+                // covered in duplicate values rather than as an error.
+                for (final f in template.fieldsOn(page))
                   Positioned(
                     left: f.x * w,
                     top: f.y * h,

@@ -1,13 +1,12 @@
 @Tags(['preview'])
 library;
 
-import 'dart:io';
-
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:muqaddim/app/theme.dart';
+
+import 'support/preview_fonts.dart';
 import 'package:muqaddim/core/money.dart';
 import 'package:muqaddim/features/auth/login_screen.dart';
 import 'package:muqaddim/features/shared/catalogue_screen.dart';
@@ -15,7 +14,10 @@ import 'package:muqaddim/models/book.dart';
 import 'package:muqaddim/providers/library_provider.dart';
 import 'package:muqaddim/features/finance/finance_dashboard.dart';
 import 'package:muqaddim/features/finance/year_strip.dart';
-import 'package:muqaddim/features/member/member_dashboard.dart';
+import 'package:muqaddim/core/leaderboard_period.dart';
+import 'package:muqaddim/widgets/member_streak_card.dart';
+import 'package:muqaddim/features/shared/leaderboard_screen.dart';
+import 'package:muqaddim/models/leaderboard_standing.dart';
 import 'package:muqaddim/providers/finance_attention_provider.dart';
 import 'package:muqaddim/providers/finance_provider.dart';
 import 'package:muqaddim/features/auth/onboarding/onboarding_state.dart';
@@ -62,59 +64,20 @@ void main() {
   financePreview();
   financeChartsPreview();
   memberLadderPreview();
+  leaderboardPreview();
   statesPreview();
   authPreview();
   onboardingPreview();
   cataloguePreview();
   hadithPreview();
-  setUpAll(() async {
-    TestWidgetsFlutterBinding.ensureInitialized();
+  // Shared with every other file that writes a golden — see
+  // `test/support/preview_fonts.dart` for why it is not inlined here any more.
+  setUpAll(loadPreviewFonts);
 
-    // Without this every string renders as a row of black boxes and the
-    // screenshot tells you nothing about the typography.
-    for (final family in ['Poppins', 'Inter', 'NotoNaskhArabic']) {
-      final loader = FontLoader(family);
-      for (final file in Directory('assets/fonts')
-          .listSync()
-          .whereType<File>()
-          .where((f) => f.path.contains(family))) {
-        loader.addFont(
-            file.readAsBytes().then((b) => ByteData.view(b.buffer)));
-      }
-      await loader.load();
-    }
-
-    // Icons ship with the SDK, not the app, so they need finding rather than
-    // listing. Without them every Icon draws as an empty square and the
-    // preview cannot show whether an icon reads at 18pt.
-    //
-    // ⚠️ This used to guess ONE path off `Platform.resolvedExecutable` and
-    // skip silently when it missed — and it always missed. Under `flutter
-    // test` the resolved executable is the engine's `flutter_tester`
-    // (bin/cache/artifacts/engine/<platform>), not the Dart SDK's `bin`, so
-    // the font was never loaded and every preview ever rendered had hollow
-    // squares where its icons should be. A silent fallback in a tool whose
-    // only job is to be looked at is worse than no tool.
-    //
-    // So: walk up to the SDK's `cache` directory and look under it, and SHOUT
-    // if it is not there rather than quietly producing a misleading picture.
-    final icons = _findMaterialIcons();
-    if (icons == null) {
-      // Not a test failure — the preview still renders everything else, and
-      // failing the run would block a design change over a missing font.
-      // ignore: avoid_print
-      print('⚠️  MaterialIcons font not found — icons in this preview will '
-          'render as empty squares. Do not judge iconography from it.');
-    } else {
-      await (FontLoader('MaterialIcons')
-            ..addFont(
-                icons.readAsBytes().then((b) => ByteData.view(b.buffer))))
-          .load();
-    }
-  });
-
-
-  for (final (name, mode) in [('light', ThemeMode.light), ('dark', ThemeMode.dark)]) {
+  for (final (name, mode) in [
+    ('light', ThemeMode.light),
+    ('dark', ThemeMode.dark)
+  ]) {
     testWidgets('dashboard system — $name', (tester) async {
       tester.view.physicalSize = const Size(1170, 2300);
       tester.view.devicePixelRatio = 3.0;
@@ -266,8 +229,7 @@ void secondaryPreview() {
               padding: const EdgeInsets.only(bottom: spaceXL),
               children: [
                 Padding(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: spaceScreen),
+                  padding: const EdgeInsets.symmetric(horizontal: spaceScreen),
                   child: Wrap(spacing: spaceSmall, children: [
                     const Chip(label: Text('All')),
                     Chip(
@@ -299,20 +261,17 @@ void secondaryPreview() {
                   onTap: () {},
                 ),
                 const SectionHeader(title: 'Loading', tight: true),
-                const SizedBox(
-                    height: 190, child: ShimmerList(itemCount: 2)),
+                const SizedBox(height: 190, child: ShimmerList(itemCount: 2)),
                 const SectionHeader(title: 'Actions', tight: true),
                 Padding(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: spaceScreen),
+                  padding: const EdgeInsets.symmetric(horizontal: spaceScreen),
                   child: Column(children: [
                     PrimaryButton(
                         label: 'Add Book',
                         icon: Icons.add_rounded,
                         onPressed: () {}),
                     const SizedBox(height: spaceMedium),
-                    const PrimaryButton(
-                        label: 'Saving', isLoading: true),
+                    const PrimaryButton(label: 'Saving', isLoading: true),
                     const SizedBox(height: spaceMedium),
                     OutlinedButton(
                         onPressed: () {}, child: const Text('Export CSV')),
@@ -398,31 +357,6 @@ void statesPreview() {
       );
     });
   }
-}
-
-/// Locate the SDK's MaterialIcons font, wherever this Flutter install put it.
-///
-/// Walks up from the running executable looking for the `cache` directory that
-/// every Flutter SDK has under `bin/`, then checks the known locations beneath
-/// it. Returns null if none of them hold the font.
-File? _findMaterialIcons() {
-  const relative = [
-    'dart-sdk/bin/resources/devtools/assets/fonts/MaterialIcons-Regular.otf',
-    'artifacts/material_fonts/MaterialIcons-Regular.otf',
-  ];
-
-  for (Directory? dir = File(Platform.resolvedExecutable).parent;
-      dir != null && dir.path != dir.parent.path;
-      dir = dir.parent) {
-    if (dir.uri.pathSegments.where((s) => s.isNotEmpty).lastOrNull != 'cache') {
-      continue;
-    }
-    for (final rel in relative) {
-      final candidate = File('${dir.path}/$rel');
-      if (candidate.existsSync()) return candidate;
-    }
-  }
-  return null;
 }
 
 /// The sign-in screen, which is the first thing anyone ever sees and was the
@@ -707,32 +641,28 @@ void financeChartsPreview() {
               children: [
                 const SectionHeader(title: 'The year'),
                 const YearStrip(months: flows, selected: 8),
-
                 const SectionHeader(title: 'Budget — under'),
                 Padding(
                   padding: const EdgeInsets.all(spaceScreen),
                   child: Row(children: [
-                    ProgressRing(
-                        value: 0.62, color: context.accent, size: 88),
+                    ProgressRing(value: 0.62, color: context.accent, size: 88),
                     const SizedBox(width: spaceStandard),
                     Text('PKR 62,000 spent\nPKR 38,000 left of 100,000',
                         style: AppTextStyles.bodyMedium
                             .copyWith(color: context.textSecondary)),
                   ]),
                 ),
-
                 const SectionHeader(title: 'Budget — over', isAlert: true),
                 Padding(
                   padding: const EdgeInsets.all(spaceScreen),
                   child: Row(children: [
                     // 1.4 — the arc must fill once and stop, and the number
                     // must still say 140%.
-                    const ProgressRing(
-                        value: 1.4, color: colorRed, size: 88),
+                    const ProgressRing(value: 1.4, color: colorRed, size: 88),
                     const SizedBox(width: spaceStandard),
                     Text('PKR 140,000 spent\nPKR 40,000 over 100,000',
-                        style: AppTextStyles.bodyMedium
-                            .copyWith(color: colorRed)),
+                        style:
+                            AppTextStyles.bodyMedium.copyWith(color: colorRed)),
                   ]),
                 ),
               ],
@@ -798,6 +728,306 @@ void memberLadderPreview() {
       await expectLater(
         find.byType(MaterialApp),
         matchesGoldenFile('preview/member_ladder_$name.png'),
+      );
+    });
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// LEADERBOARD — gradient header card, segmented control, ranked + building
+// ═══════════════════════════════════════════════════════════════════════════
+//
+// Renders `LeaderboardHeaderCard` and `LeaderboardRow` directly with fixture
+// data rather than the full `LeaderboardScreen` — the same choice
+// `memberLadderPreview` makes for `MemberStreakCard` just above. The screen
+// itself is wired to three Supabase RPCs through `currentProfileProvider` and
+// the three board providers; standing those up would mean faking a signed-in
+// session for a screenshot. The two widgets below carry the entire visual
+// claim being checked — the gradient card and the ranked-vs-building row —
+// and are real production widgets, not a re-typed approximation of them.
+//
+// ⚠️ THIS IS A TRANSCRIPT OF LIVE DATA, NOT INVENTED — captured 2026-09-04
+// by calling `leaderboard_circles()`, `leaderboard_pockets()` and
+// `leaderboard_members()` as a seeded member of CIRCLE NOOR (viewer: Waqas
+// Ahmed). Every name, streak and consistency figure below is a value one of
+// those RPCs actually returned that day, not a plausible-looking number
+// picked for the screenshot — the owner's instruction was explicit: no fake
+// data, real data only. Two fields are the exception, and neither is
+// user-facing: `entityId` is a placeholder slug standing in for the real
+// opaque UUID (no widget below ever renders it), and `prevRankPosition` was
+// not part of the query the owner ran, so every row carries `null` there —
+// harmless, because nothing in this file reads it yet (grep `lib/` for
+// `prevRankPosition` before adding anything that would).
+//
+// To refresh: sign in as a seeded member, call the three RPCs again, and
+// replace the literals below with whatever comes back — the shape of the
+// output, not just the numbers. Two things this transcript happens to
+// contain that a hand-picked fixture would be tempted to smooth away:
+//   - a genuine RANK() tie: on the members board, Adeel Rashid and Junaid
+//     Baig both sit at rank_position 2, and the row after them is 4, not 3.
+//     That gap is `RANK()` behaving correctly, not a bug to "fix" away.
+//   - a genuine unranked circle: CIRCLE TAQWA has is_ranked: false (below
+//     the 3-member floor) and belongs in the BUILDING section with no rank
+//     number.
+//
+// Two goldens, not one, because no single board shows everything this
+// transcript demonstrates. `LeaderboardStanding.isRanked` is hardcoded true
+// on every member row (see the model's own doc comment), so a BUILDING row
+// can never occur on the members board — only circles and pockets ever go
+// unranked. And `streak` is a real measured number only on the members
+// board; circles and pockets hardcode it to 0. So:
+//   - CIRCLES: the header card, the ranked list, and the one real BUILDING
+//     row (CIRCLE TAQWA).
+//   - MEMBERS: the tie, and real streak badges instead of hardcoded zeros.
+void leaderboardPreview() {
+  // CIRCLE NOOR — Waqas Ahmed's own circle, rank 2 of 4.
+  const ownCircle = LeaderboardStanding(
+    rankPosition: 2,
+    prevRankPosition: null,
+    entityId: 'circle-noor',
+    displayName: 'CIRCLE NOOR',
+    avatarUrl: null,
+    streak: 0,
+    consistency: 0.6000,
+    isRanked: true,
+    isMine: true,
+  );
+
+  // `leaderboard_circles()` — 4 rows, captured live.
+  const circles = [
+    LeaderboardStanding(
+      rankPosition: 1,
+      prevRankPosition: null,
+      entityId: 'circle-jama',
+      displayName: 'CIRCLE JAMA',
+      avatarUrl: null,
+      streak: 0,
+      consistency: 1.0000,
+      isRanked: true,
+      isMine: false,
+    ),
+    // Matches the header card's own standing above — the same circle, the
+    // same position, so the two bands of this golden agree with each other.
+    ownCircle,
+    LeaderboardStanding(
+      rankPosition: 3,
+      prevRankPosition: null,
+      entityId: 'circle-firdaus',
+      displayName: 'CIRCLE FIRDAUS',
+      avatarUrl: null,
+      streak: 0,
+      consistency: 0.2500,
+      isRanked: true,
+      isMine: false,
+    ),
+  ];
+
+  const building = [
+    // Real below-the-floor circle: CIRCLE TAQWA has 2 active members
+    // against a 3-member ranking floor. rank_position is null here — not
+    // whatever `RANK()` artefact the RPC actually emitted for it — because
+    // `LeaderboardStanding` forces that regardless of isRanked, same as
+    // `fromJson` does for a real row (Spec §4: no rank number, ever).
+    LeaderboardStanding(
+      rankPosition: null,
+      prevRankPosition: null,
+      entityId: 'circle-taqwa',
+      displayName: 'CIRCLE TAQWA',
+      avatarUrl: null,
+      streak: 0,
+      consistency: 0.0000,
+      isRanked: false,
+      isMine: false,
+    ),
+  ];
+
+  // `leaderboard_members()` — 5 rows, CIRCLE NOOR's own roster. Contains the
+  // genuine RANK() tie described above: two rows share rank_position 2, and
+  // the next is 4.
+  const members = [
+    LeaderboardStanding(
+      rankPosition: 1,
+      prevRankPosition: null,
+      entityId: 'member-tariq-farooq',
+      displayName: 'Tariq Farooq',
+      avatarUrl: null,
+      streak: 4,
+      consistency: 0,
+      isRanked: true,
+      isMine: false,
+    ),
+    LeaderboardStanding(
+      rankPosition: 2,
+      prevRankPosition: null,
+      entityId: 'member-adeel-rashid',
+      displayName: 'Adeel Rashid',
+      avatarUrl: null,
+      streak: 3,
+      consistency: 0,
+      isRanked: true,
+      isMine: false,
+    ),
+    // The tie: same rank_position 2 as the row above.
+    LeaderboardStanding(
+      rankPosition: 2,
+      prevRankPosition: null,
+      entityId: 'member-junaid-baig',
+      displayName: 'Junaid Baig',
+      avatarUrl: null,
+      streak: 3,
+      consistency: 0,
+      isRanked: true,
+      isMine: false,
+    ),
+    // rank_position jumps to 4, not 3 — RANK() skips over the tied slot.
+    LeaderboardStanding(
+      rankPosition: 4,
+      prevRankPosition: null,
+      entityId: 'member-zubair-malik',
+      displayName: 'Zubair Malik',
+      avatarUrl: null,
+      streak: 2,
+      consistency: 0,
+      isRanked: true,
+      isMine: false,
+    ),
+    LeaderboardStanding(
+      rankPosition: 5,
+      prevRankPosition: null,
+      entityId: 'member-waqas-ahmed',
+      displayName: 'Waqas Ahmed',
+      avatarUrl: null,
+      streak: 1,
+      consistency: 0,
+      isRanked: true,
+      isMine: true,
+    ),
+  ];
+
+  for (final (name, mode) in [
+    ('light', ThemeMode.light),
+    ('dark', ThemeMode.dark)
+  ]) {
+    // ⚠️ REDESIGNED (BUILD_23). The owner rejected the previous version — a
+    // gradient card and a flat list of rows — as generic. This scene now
+    // renders the real app bar, the podium, and the ornamental close, in
+    // addition to the widgets it always rendered, so the golden actually
+    // shows the redesign rather than the layout it replaced.
+    testWidgets('leaderboard — $name', (tester) async {
+      tester.view.physicalSize = const Size(1170, 2700);
+      tester.view.devicePixelRatio = 3.0;
+      addTearDown(tester.view.reset);
+
+      // ⚠️ THE COUNTDOWN LINE READS THE CLOCK. `previewClock` is the SAME
+      // pinned instant `DashboardHeader` uses everywhere else in this file —
+      // see the note on it above `main()`. Computed here with the exact
+      // function the real screen calls, so this golden and the real
+      // countdown can never quietly drift apart from each other. Shown here
+      // because CIRCLES is a sealed board — see `LeaderboardScreen.build`'s
+      // own comment for why MEMBERS (below) never shows this line.
+      final daysLeft = daysUntilNextLeaderboardReveal(previewClock);
+
+      await tester.pumpWidget(MaterialApp(
+        theme: buildAppTheme(),
+        darkTheme: buildDarkTheme(),
+        themeMode: mode,
+        debugShowCheckedModeBanner: false,
+        home: Builder(
+          builder: (context) => Scaffold(
+            backgroundColor: context.pageSurface,
+            // The real, solid, flat app bar — not the gradient `AppHeader`
+            // every other screen wears. See `LeaderboardAppBar`'s own doc
+            // comment for why this screen departs from that.
+            appBar: LeaderboardAppBar(onHonours: () {}),
+            body: ListView(
+              padding: const EdgeInsets.only(top: spaceLarge, bottom: spaceXL),
+              children: [
+                const LeaderboardHeaderCard(standing: ownCircle),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                      spaceScreen, spaceMedium, spaceScreen, 0),
+                  // The real widget, not a re-typed Row — see its own doc
+                  // comment on why it is public.
+                  child: LeaderboardCountdownLine(daysLeft: daysLeft),
+                ),
+                LeaderboardTabs(
+                  selected: LeaderboardBoard.circles,
+                  onSelected: (_) {},
+                ),
+                // All 3 ranked circles fit on the podium itself — this
+                // transcript has no 4th-place-and-below circle, so
+                // `RankProgressHeader` is demonstrated in the MEMBERS scene
+                // below instead, where a real one exists.
+                const LeaderboardPodium(
+                    standings: circles, board: LeaderboardBoard.circles),
+                const SectionHeader(title: 'Building'),
+                const LeaderboardListCard(
+                    rows: building, board: LeaderboardBoard.circles),
+                const LeaderboardClosingOrnament(),
+              ],
+            ),
+          ),
+        ),
+      ));
+      await tester.pumpAndSettle(const Duration(seconds: 1));
+
+      await expectLater(
+        find.byType(MaterialApp),
+        matchesGoldenFile('preview/leaderboard_$name.png'),
+      );
+    });
+
+    // The MEMBERS board — the only one of the three where a tie and a real
+    // (non-zero, non-hardcoded) streak badge can appear together, and the one
+    // with a genuine 4th-and-5th place to demonstrate `RankProgressHeader`
+    // and the card list beneath the podium. No countdown line and no header
+    // card here, matching what the real MEMBERS board never shows (see
+    // `LeaderboardScreen.build`'s own comment on why the countdown is hidden
+    // on this board specifically).
+    testWidgets('leaderboard members — $name', (tester) async {
+      tester.view.physicalSize = const Size(1170, 2000);
+      tester.view.devicePixelRatio = 3.0;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(MaterialApp(
+        theme: buildAppTheme(),
+        darkTheme: buildDarkTheme(),
+        themeMode: mode,
+        debugShowCheckedModeBanner: false,
+        home: Builder(
+          builder: (context) => Scaffold(
+            backgroundColor: context.pageSurface,
+            body: ListView(
+              padding: const EdgeInsets.only(top: spaceLarge, bottom: spaceXL),
+              children: [
+                LeaderboardTabs(
+                  selected: LeaderboardBoard.members,
+                  onSelected: (_) {},
+                ),
+                // Tariq (1), Adeel (2) and Junaid (2) — the genuine tie, on
+                // the podium itself. Each disc shows its OWN rank_position,
+                // so the tie renders as two discs both reading "2", honestly.
+                LeaderboardPodium(
+                  standings: members.take(3).toList(),
+                  board: LeaderboardBoard.members,
+                ),
+                const RankProgressHeader(),
+                // Zubair (4th — RANK() skips 3 after the tie) and Waqas
+                // (5th, the viewer).
+                LeaderboardListCard(
+                    rows: members.skip(3).toList(),
+                    board: LeaderboardBoard.members),
+                const LeaderboardClosingOrnament(),
+              ],
+            ),
+          ),
+        ),
+      ));
+      await tester.pumpAndSettle(const Duration(seconds: 1));
+
+      await expectLater(
+        find.byType(MaterialApp),
+        matchesGoldenFile('preview/leaderboard_members_$name.png'),
       );
     });
   }
@@ -910,7 +1140,6 @@ void cataloguePreview() {
   }
 }
 
-
 /// The header and the hadith together, which is the only way to judge either.
 ///
 /// The card floats UP into the header's bottom edge, so neither widget is
@@ -933,7 +1162,6 @@ void hadithPreview() {
           themeMode: mode,
           debugShowCheckedModeBanner: false,
           home: Scaffold(
-            
             body: ListView(
               padding: EdgeInsets.zero,
               children: [
@@ -948,8 +1176,8 @@ void hadithPreview() {
                     'category': 'general',
                     'english_meaning':
                         'The believers most complete in faith are those best '
-                        'in character, and the best of you are those best to '
-                        'their families.',
+                            'in character, and the best of you are those best to '
+                            'their families.',
                     'urdu_meaning':
                         'اہلِ ایمان میں سب سے کامل وہ ہیں جن کے اخلاق اچھے ہوں۔',
                     'narrator': 'Abu Hurairah',

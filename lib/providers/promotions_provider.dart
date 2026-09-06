@@ -71,7 +71,8 @@ class PromotionRequest {
 /// my_circle_id()` to a Circle In-Charge. Filtering again in Dart would put
 /// that rule in a second place where it can drift.
 @riverpod
-Future<List<PromotionRequest>> promotionRequests(PromotionRequestsRef ref) async {
+Future<List<PromotionRequest>> promotionRequests(
+    PromotionRequestsRef ref) async {
   final data = await supabase
       .from('pocket_to_circle_requests')
       .select('*, org_members(full_name), pockets(name), circles(name)')

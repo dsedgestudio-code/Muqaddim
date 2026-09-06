@@ -12,6 +12,8 @@ import 'package:muqaddim/widgets/app_header.dart';
 import 'package:muqaddim/widgets/cockpit_grid.dart';
 import 'package:muqaddim/widgets/error_state.dart';
 import 'package:muqaddim/widgets/icon_medallion.dart';
+import 'package:muqaddim/features/shared/leaderboard_screen.dart';
+import 'package:muqaddim/models/leaderboard_standing.dart';
 import 'package:muqaddim/widgets/month_chips.dart';
 import 'package:muqaddim/widgets/prayer_check_card.dart';
 import 'package:muqaddim/widgets/progress_card.dart';
@@ -490,6 +492,157 @@ void main() {
                 plinth(3, 'Hafiz Muhammad Usman', false),
               ],
             ),
+          ),
+        );
+      });
+
+      // The leaderboard header card — a long circle name against the fixed
+      // "YOUR CIRCLE" label and position line, all in white on the gradient.
+      //
+      // ⚠️ DELIBERATE STRESS INPUT, NOT THE LIVE TRANSCRIPT. The real data
+      // captured 2026-09-04 (see `leaderboardPreview` in
+      // `design_preview_test.dart`) has the viewer's own circle as "CIRCLE
+      // NOOR" — 11 characters, nowhere near long enough to prove this card
+      // survives a genuinely long name. The 38-character name and the
+      // rank/consistency figures below are invented specifically to stress
+      // the layout at 320dp × 1.6 text scale; only the golden fixtures are a
+      // transcript of the real database, and this name must stay long even
+      // though no real circle is this long today.
+      testWidgets('LeaderboardHeaderCard $at', (tester) async {
+        await layout(
+          tester,
+          width: width,
+          textScale: scale,
+          child: const LeaderboardHeaderCard(
+            standing: LeaderboardStanding(
+              rankPosition: 2,
+              prevRankPosition: 5,
+              entityId: 'c1',
+              displayName: 'Gulshan-e-Iqbal Circle — Northern Zone',
+              avatarUrl: null,
+              streak: 0,
+              consistency: 0.82,
+              isRanked: true,
+              isMine: true,
+            ),
+          ),
+        );
+      });
+
+      // The leaderboard row, three digits deep. `FittedBox` around the
+      // trailing badge is what keeps a 3-digit streak from running over a
+      // 320dp card at 1.6x text — the same fix `_Plinth` above needed for the
+      // Honours podium.
+      //
+      // ⚠️ BOTH ROWS ARE DELIBERATE STRESS INPUTS, NOT THE LIVE TRANSCRIPT.
+      // The real data captured 2026-09-04 (see `leaderboardPreview` in
+      // `design_preview_test.dart`) tops out at a streak of 4, and its
+      // longest real name is well under 20 characters — nowhere near enough
+      // to prove this row survives the worst case. "Muhammad Abdur Rahman
+      // Siddiqui" (30 characters) and `streak: 128` (3 digits) exist purely
+      // to test past anything seen live; they must not be "corrected" down
+      // to real-looking numbers. The building row's real-world analog is
+      // CIRCLE TAQWA (2 active members, below the 3-member ranking floor,
+      // `isRanked: false`) — but its actual name is only 12 characters, too
+      // short to stress this column, so "Nazimabad Circle — Newly Formed"
+      // stays invented too, for the same reason.
+      testWidgets('LeaderboardRow $at', (tester) async {
+        await layout(
+          tester,
+          width: width,
+          textScale: scale,
+          child: const Column(children: [
+            LeaderboardRow(
+              board: LeaderboardBoard.members,
+              standing: LeaderboardStanding(
+                rankPosition: 1,
+                prevRankPosition: null,
+                entityId: 'm1',
+                displayName: 'Muhammad Abdur Rahman Siddiqui',
+                avatarUrl: null,
+                streak: 128,
+                consistency: 0,
+                isRanked: true,
+                isMine: true,
+              ),
+            ),
+            // A building entry — no rank number, an icon instead.
+            LeaderboardRow(
+              board: LeaderboardBoard.circles,
+              standing: LeaderboardStanding(
+                rankPosition: null,
+                prevRankPosition: null,
+                entityId: 'c2',
+                displayName: 'Nazimabad Circle — Newly Formed',
+                avatarUrl: null,
+                streak: 0,
+                consistency: 0.4,
+                isRanked: false,
+                isMine: false,
+              ),
+            ),
+          ]),
+        );
+      });
+
+      // The leaderboard's new podium (BUILD_23) — the centrepiece of the
+      // redesign, and structurally the most fragile thing on the screen: a
+      // Row of three flexible columns, the centre one carrying a laurel
+      // flanking its avatar on top of everything `LeaderboardRow` above
+      // already has to survive (a long name, a 3-digit streak, the "(you)"
+      // marker). `FittedBox` around the laurel+avatar group and around the
+      // trailing badge is what keeps this from overflowing at 320dp × 1.6 —
+      // this fails if either is dropped.
+      //
+      // ⚠️ DELIBERATE STRESS INPUT, NOT THE LIVE TRANSCRIPT — same reasoning
+      // as `LeaderboardRow` above. Real names top out well under 20
+      // characters; these three are 25-33 characters specifically to prove
+      // the podium survives worse than anything captured live, and the tied
+      // rank_position (2 and 2) exercises the genuine `RANK()` tie this
+      // podium has to render honestly (two discs both reading "2").
+      testWidgets('LeaderboardPodium $at', (tester) async {
+        await layout(
+          tester,
+          width: width,
+          textScale: scale,
+          child: const LeaderboardPodium(
+            board: LeaderboardBoard.members,
+            standings: [
+              LeaderboardStanding(
+                rankPosition: 1,
+                prevRankPosition: null,
+                entityId: 'm1',
+                displayName: 'Muhammad Abdur Rahman Siddiqui',
+                avatarUrl: null,
+                streak: 128,
+                consistency: 0,
+                isRanked: true,
+                isMine: true,
+              ),
+              LeaderboardStanding(
+                rankPosition: 2,
+                prevRankPosition: null,
+                entityId: 'm2',
+                displayName: 'Hafiz Muhammad Usman Ghani',
+                avatarUrl: null,
+                streak: 47,
+                consistency: 0,
+                isRanked: true,
+                isMine: false,
+              ),
+              // The genuine tie: same rank_position as the row above.
+              LeaderboardStanding(
+                rankPosition: 2,
+                prevRankPosition: null,
+                entityId: 'm3',
+                displayName: 'Abdul Rehman Bin Muhammad Tariq',
+                avatarUrl: null,
+                streak: 47,
+                consistency: 0,
+                isRanked: true,
+                isMine: false,
+              ),
+            ],
           ),
         );
       });

@@ -138,7 +138,7 @@ final circleLeaderboardProvider =
 
 typedef CircleLeaderboardRef
     = AutoDisposeFutureProviderRef<List<LeaderboardEntry>>;
-String _$myCircleWallHash() => r'624f84f0611f745f5f6002d99378531feab23a44';
+String _$myCircleWallHash() => r'1303b65bec99d645a0d8a85cfc59309f14c807e8';
 
 /// Posts on this member's circle wall. READ ONLY.
 ///

@@ -10,6 +10,8 @@ import '../../providers/announcements_provider.dart';
 import '../../providers/pocket_ic_provider.dart';
 import '../../widgets/announcement_banner.dart';
 import '../../widgets/app_card.dart';
+import '../../widgets/entity_avatar_picker.dart';
+import '../../widgets/icon_medallion.dart';
 import '../../widgets/cockpit_grid.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/error_state.dart';
@@ -39,8 +41,10 @@ class PocketDashboard extends ConsumerWidget {
 
     final summaryAsync = ref.watch(pocketSummaryProvider);
     final pocket = ref.watch(myPocketProvider).valueOrNull;
-    final leaders = ref.watch(pocketStreakLeadersProvider).valueOrNull ?? const [];
-    final absent = ref.watch(absentFromLastProgramProvider).valueOrNull ?? const [];
+    final leaders =
+        ref.watch(pocketStreakLeadersProvider).valueOrNull ?? const [];
+    final absent =
+        ref.watch(absentFromLastProgramProvider).valueOrNull ?? const [];
     final announcement = ref.watch(latestAnnouncementProvider).valueOrNull;
 
     return RoleShell(
@@ -57,26 +61,29 @@ class PocketDashboard extends ConsumerWidget {
           loading: () => const ShimmerList(itemCount: 5, itemHeight: 90),
           error: (e, _) => ListView(children: [
             const SizedBox(height: 120),
-            ErrorState.fromError(e, () => ref.invalidate(pocketSummaryProvider)),
+            ErrorState.fromError(
+                e, () => ref.invalidate(pocketSummaryProvider)),
           ]),
           data: (s) {
             if (pocket == null) {
               return const EmptyState(
                 illustration: EmptyStateArt.members,
                 title: 'No pocket assigned',
-                subtitle: 'The Nazim assigns a pocket to its In-Charge. Once assigned, everything appears here.',
+                subtitle:
+                    'The Nazim assigns a pocket to its In-Charge. Once assigned, everything appears here.',
               );
             }
 
             return ListView(
-              padding: const EdgeInsets.only(bottom: navCapsuleHeight + spaceXL),
+              padding:
+                  const EdgeInsets.only(bottom: navCapsuleHeight + spaceXL),
               children: [
                 // 1. Hero Card
                 DashboardHeader(
                   name: profile.fullName,
                   subtitle: 'Pocket In-Charge  ·  ${s.memberCount} members  ·  '
                       '${s.programsThisMonth} programmes this month',
-                  ),
+                ),
 
                 // BUILD_09's quick actions row — same widget, same reason.
                 //
@@ -85,6 +92,11 @@ class PocketDashboard extends ConsumerWidget {
                 // PROGRAMME, and there is no way to know which one is meant
                 // until one is picked.
                 const SizedBox(height: spaceSmall),
+                // The pocket's own face — and, for its In-Charge, the only place
+                // to set it. See `PocketIdentityCard` below.
+                const SizedBox(height: spaceSmall),
+                const PocketIdentityCard(),
+
                 QuickActionsRow(actions: [
                   QuickAction(
                     icon: Icons.add_circle_outline,
@@ -114,9 +126,11 @@ class PocketDashboard extends ConsumerWidget {
                 ],
 
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(spaceScreen, spaceSmall, spaceScreen, 0),
+                  padding: const EdgeInsets.fromLTRB(
+                      spaceScreen, spaceSmall, spaceScreen, 0),
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                     decoration: BoxDecoration(
                       color: colorSkyLight.withValues(alpha: 0.4),
                       borderRadius: BorderRadius.circular(radiusPill),
@@ -125,7 +139,8 @@ class PocketDashboard extends ConsumerWidget {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.location_on_rounded, size: 14, color: colorPrimary),
+                        const Icon(Icons.location_on_rounded,
+                            size: 14, color: colorPrimary),
                         const SizedBox(width: 6),
                         Text(
                           '${pocket.name}  ·  ${pocket.circleName}',
@@ -199,10 +214,12 @@ class PocketDashboard extends ConsumerWidget {
                   for (final p in _recent(ref))
                     AppCard(
                       title: p.name,
-                      subtitle: '${p.heldOn.day}/${p.heldOn.month}/${p.heldOn.year}  ·  Attendance',
+                      subtitle:
+                          '${p.heldOn.day}/${p.heldOn.month}/${p.heldOn.year}  ·  Attendance',
                       trailingText: '${p.attendance}/${s.memberCount} members',
                       accentStripeColor: colorPrimary,
-                      onTap: () => context.push('${Routes.pocket}/attendance/${p.id}'),
+                      onTap: () =>
+                          context.push('${Routes.pocket}/attendance/${p.id}'),
                     ),
 
                 // 4. Attendance Leaders
@@ -226,7 +243,9 @@ class PocketDashboard extends ConsumerWidget {
                   for (final m in absent.take(3))
                     AppCard(
                       title: m.fullName,
-                      subtitle: m.phone?.isNotEmpty == true ? m.phone : 'No phone recorded',
+                      subtitle: m.phone?.isNotEmpty == true
+                          ? m.phone
+                          : 'No phone recorded',
                       isAlert: true,
                       accentStripeColor: colorRed,
                     ),
@@ -257,5 +276,48 @@ void pocketTab(BuildContext context, int index) {
       context.go('${Routes.pocket}/rudad');
     case 4:
       context.go('${Routes.pocket}/more');
+  }
+}
+
+/// The pocket's own face, and the one place its In-Charge can change it.
+///
+/// The circle side's twin — see `CircleIdentityCard` in `circle_dashboard.dart`
+/// for the reasoning, which is identical: the picture belongs to the entity,
+/// only that entity's own In-Charge may set it (not the Nazim), and the control
+/// lives where that person already is.
+///
+/// ⚠️ `canEdit` CHECKS SCOPE, NOT ROLE. `myPocket` already resolves to the
+/// caller's OWN pocket, so the role flag is the only remaining condition here —
+/// but `set_pocket_avatar()` re-checks both server-side, and if this ever
+/// starts rendering some other pocket it must gain the id comparison the
+/// circle card makes.
+class PocketIdentityCard extends ConsumerWidget {
+  const PocketIdentityCard({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final profile = watchProfile(ref);
+    final pocket = ref.watch(myPocketProvider).valueOrNull;
+    if (pocket == null) return const SizedBox.shrink();
+
+    final canEdit = profile?.isPocketIncharge ?? false;
+
+    return AppCard(
+      title: pocket.name,
+      subtitle: canEdit
+          ? (pocket.avatarUrl == null
+              ? 'Tap the tile to give your pocket a picture.'
+              : 'This is how your pocket appears on the board.')
+          : 'Your pocket.',
+      leading: EntityAvatarPicker(
+        avatarUrl: pocket.avatarUrl,
+        name: pocket.name,
+        canEdit: canEdit,
+        size: MedallionSize.medium,
+        onChanged: (file) => ref
+            .read(pocketAvatarActionsProvider.notifier)
+            .setPocketAvatar(file, previousUrl: pocket.avatarUrl),
+      ),
+    );
   }
 }

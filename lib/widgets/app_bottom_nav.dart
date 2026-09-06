@@ -43,7 +43,13 @@ class AppBottomNav extends StatelessWidget {
   static const _nazimTabs = [
     TabConfig(icon: Icons.dashboard_rounded, label: 'Dashboard'),
     TabConfig(icon: Icons.groups_rounded, label: 'Circles'),
-    TabConfig(icon: Icons.location_city_rounded, label: 'Bazm'),
+    // Was Bazm (location_city_rounded), the org-wide list of pockets. Owner
+    // instruction: Circle is the only org-structure tab now — pockets are one
+    // drill-down inside a circle (see CircleDetailScreen's pocket cards), and
+    // this slot carries the shared leaderboard instead. The pocket list and
+    // its "Add Pocket" action did not disappear — see NazimMoreScreen's
+    // "Pockets" tile, which now owns that route.
+    TabConfig(icon: Icons.leaderboard_rounded, label: 'Leaderboard'),
     TabConfig(icon: Icons.people_alt_rounded, label: 'Members'),
     TabConfig(icon: Icons.more_horiz_rounded, label: 'More'),
   ];
@@ -88,7 +94,11 @@ class AppBottomNav extends StatelessWidget {
 
   static const _memberTabs = [
     TabConfig(icon: Icons.home_rounded, label: 'Home'),
-    TabConfig(icon: Icons.workspace_premium_rounded, label: 'Honours'),
+    // Was Honours (workspace_premium_rounded) pointed at `/honours`. The
+    // ladder screen is what this tab is for now — Honours still exists at
+    // its own route and is one tap away from the leaderboard's app bar, plus
+    // `SharedMoreTiles`, so nothing that worked before became unreachable.
+    TabConfig(icon: Icons.leaderboard_rounded, label: 'Leaderboard'),
     TabConfig(icon: Icons.forum_rounded, label: 'Wall'),
     TabConfig(icon: Icons.more_horiz_rounded, label: 'More'),
   ];

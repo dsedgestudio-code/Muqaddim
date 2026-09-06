@@ -22,7 +22,7 @@ final openTasksProvider = AutoDisposeFutureProvider<List<Task>>.internal(
 );
 
 typedef OpenTasksRef = AutoDisposeFutureProviderRef<List<Task>>;
-String _$tasksNotifierHash() => r'49e6da183c0594489b76cf11639a6ff25754d634';
+String _$tasksNotifierHash() => r'faef5380e7580e96bb8f6fa1c375a2572ddeb16d';
 
 /// Tasks visible to the caller.
 ///

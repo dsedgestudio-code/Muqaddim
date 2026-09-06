@@ -12,6 +12,7 @@ import '../../providers/circles_provider.dart';
 import '../../providers/nazim_provider.dart';
 import '../../providers/pockets_provider.dart';
 import '../../widgets/app_card.dart';
+import '../../widgets/avatar.dart';
 import '../../widgets/csv_export_button.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/error_state.dart';
@@ -92,6 +93,10 @@ class _NazimCirclesScreenState extends ConsumerState<NazimCirclesScreen> {
               for (final c in circles)
                 AppCard(
                   title: c.name,
+                  // 126: the circle's own picture, monogram when unset. NOT
+                  // the In-Charge's face — a circle is not a person, and the
+                  // office changes hands.
+                  leading: Avatar(url: c.avatarUrl, name: c.name),
                   subtitle: c.description?.isNotEmpty == true
                       ? c.description
                       : _pocketLine(pockets, c.id),
@@ -272,8 +277,10 @@ void nazimTab(BuildContext context, int index) {
       context.go(Routes.nazim);
     case 1:
       context.go('${Routes.nazim}/circles');
+    // Was `${Routes.nazim}/bazm` — that slot is now the shared Leaderboard
+    // (see AppBottomNav._nazimTabs). The pocket list moved to More.
     case 2:
-      context.go('${Routes.nazim}/bazm');
+      context.go(Routes.leaderboard);
     case 3:
       context.go('${Routes.nazim}/members');
     case 4:

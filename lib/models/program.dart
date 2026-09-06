@@ -18,6 +18,17 @@ class Program {
   final String id;
   final String? circleId;
   final String? pocketId;
+
+  /// `circle` | `pocket` | `bazm` | `org` — `programs.scope` (patch 129).
+  ///
+  /// ⚠️ THE IDS ALONE CANNOT TELL YOU THE SCOPE. A Bazm programme and the
+  /// Nazim's org-wide programme BOTH have `circle_id` and `pocket_id` null,
+  /// because the Bazm is a role rather than an entity (there is no `bazms`
+  /// table — `uniq_one_bazm_incharge` allows exactly one In-Charge in the
+  /// organisation, so there is no id to point at). This column is the only
+  /// thing that distinguishes them, and the database enforces that it agrees
+  /// with the ids via `programs_scope_matches_ids`.
+  final String scope;
   final String loggedBy;
   final String loggedByName;   // joined
   final String? rudadId;
@@ -50,6 +61,7 @@ class Program {
     required this.id,
     this.circleId,
     this.pocketId,
+    this.scope = 'org',
     required this.loggedBy,
     required this.loggedByName,
     this.rudadId,
@@ -64,8 +76,24 @@ class Program {
   bool get isPocketProgram  => pocketId != null;
   bool get isCircleProgram  => circleId != null;
 
+  /// Held by the Bazm for all its pockets at once — not any one pocket, so
+  /// it carries no `pocketId` and no pocket score or Rudad counts it.
+  bool get isBazmProgram => scope == 'bazm';
+
   /// Held by the Nazim for the whole Jamiyat rather than by one scope.
-  bool get isOrgProgram => circleId == null && pocketId == null;
+  ///
+  /// ⚠️ NOT `scope == 'org'`, AND THE TEST SUITE CAUGHT WHY. [scope] defaults
+  /// to `'org'`, so a circle programme constructed without one — which every
+  /// existing caller does — would have reported itself as organisation-wide.
+  /// A model that can contradict itself depending on what the caller
+  /// remembered to pass is worse than one that derives what it can.
+  ///
+  /// So: no ids AND not a Bazm gathering. The ids rule out circle and pocket;
+  /// the scope rules out the one other kind that also has no ids. The database
+  /// enforces the same agreement from the other side
+  /// (`programs_scope_matches_ids`, patch 129).
+  bool get isOrgProgram =>
+      circleId == null && pocketId == null && scope != 'bazm';
 
   /// How many of the total were named. The complement of [guestCount], and the
   /// number the attendance screen is actually editing.
@@ -78,6 +106,10 @@ class Program {
     id:           json['id'] as String,
     circleId:     json['circle_id'] as String?,
     pocketId:     json['pocket_id'] as String?,
+    // Defaulted rather than cast: a row read from a database where 129 has
+    // not been applied has no such column, and reading it as an org-wide
+    // programme is what every such row was before the patch existed.
+    scope:        json['scope'] as String? ?? 'org',
     loggedBy:     json['logged_by'] as String,
     // Nested embed is the normal path; the flat column is accepted so a
     // hand-merged or view-sourced row parses too, rather than silently
@@ -107,6 +139,7 @@ class Program {
   Map<String, dynamic> toJson() => {
     'circle_id':   circleId,
     'pocket_id':   pocketId,
+    'scope':       scope,
     'logged_by':   loggedBy,
     'rudad_id':    rudadId,
     'name':        name,

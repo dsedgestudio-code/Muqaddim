@@ -4,16 +4,23 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/router.dart';
 import '../../providers/budget_provider.dart';
+import '../../providers/problem_report_provider.dart';
 import '../../widgets/more_tile.dart';
 import '../shared/more_scaffold.dart';
 import 'nazim_circles_screen.dart';
 
 /// The Nazim's fifth tab.
 ///
-/// ⚠️ THE SETUP TOOLS MOVED TO `admin`. They used to sit between Rudad and the
-/// heatmap — Rudad calibration in particular, which is a one-time alignment of
-/// the form scan and is not something anybody does twice. Mixing a one-time
-/// tool into the daily list trains the thumb to land beside it.
+/// ⚠️ THE SETUP TOOLS MOVED TO `admin`.
+///
+/// Rudad calibration used to live here and has since been removed entirely —
+/// the survey is done and the app is calibrated, so the tool has no reason to
+/// stay in the nav (see `router.dart` for where its route was removed).
+///
+/// "Pockets" below is new for the same reason it is gone from the bottom nav:
+/// Circle is now the only org-structure tab, and a circle's own pockets are a
+/// drill-down inside `CircleDetailScreen`. This tile is what keeps the
+/// org-wide pocket list and the "Add Pocket" action reachable at all.
 class NazimMoreScreen extends ConsumerWidget {
   const NazimMoreScreen({super.key});
 
@@ -22,12 +29,58 @@ class NazimMoreScreen extends ConsumerWidget {
     final pendingBudgets =
         (ref.watch(pendingBudgetExtensionsProvider).valueOrNull ?? const [])
             .length;
+    final openReports =
+        (ref.watch(allProblemReportsProvider).valueOrNull ?? const [])
+            .where((r) => r.status == 'open')
+            .length;
 
     return MoreScaffold(
       currentIndex: 4,
       onTabSelected: (i) => nazimTab(context, i),
       sections: [
         MoreSection('Oversight', [
+          // Owner instruction, 2026-09-04: the org-wide pocket list lost its
+          // bottom-nav tab (that slot is now Leaderboard), so this is its new
+          // home — same screen, same "Add Pocket" action, reached by push
+          // instead of by tab.
+          // ⚠️ BACK, BECAUSE THE NAZIM FORM IS NOT SURVEYED YET. The tool was
+          // retired on 2026-09-04 once the circle and pocket forms had been
+          // measured. The Nazim report then arrived with 185 fields placed by
+          // eye off the scan, and they need the same treatment those two got.
+          MoreTile(
+            icon: Icons.straighten_rounded,
+            label: 'Rudad calibration',
+            subtitle: 'Drag each box onto the real form, then export the '
+                'coordinates.',
+            onTap: () => context.push('${Routes.nazim}/rudad-calibration'),
+          ),
+          // ⚠️ THE NAZIM'S OWN REPORT, NOT THE REVIEW SCREEN. `/nazim/rudad`
+          // is where they read everybody else's; this is where they file the
+          // one at the top of the chain. Two different jobs that share a word,
+          // and conflating them is why this needed its own tile.
+          MoreTile(
+            icon: Icons.summarize_outlined,
+            label: 'My yearly report',
+            subtitle: 'The organisation\'s report, rolled up from the circles '
+                'and Bazms.',
+            onTap: () => context.push('${Routes.nazim}/my-rudad'),
+          ),
+          // The tier between the Nazim and the pockets. Without this tile the
+          // Bazm entity is unreachable: nothing else in the app can create one
+          // or say which pockets it runs, which would make patches 130–135 a
+          // subsystem built at both ends and connected at neither.
+          MoreTile(
+            icon: Icons.hub_outlined,
+            label: 'Bazms',
+            subtitle: 'Create a Bazm and choose the pockets it runs.',
+            onTap: () => context.push('${Routes.nazim}/bazms'),
+          ),
+          MoreTile(
+            icon: Icons.account_tree_rounded,
+            label: 'Pockets',
+            subtitle: 'Every pocket, grouped by circle. Add a new one here.',
+            onTap: () => context.push('${Routes.nazim}/bazm'),
+          ),
           // BUILD_18 item 29.
           MoreTile(
             icon: Icons.forum_outlined,
@@ -82,6 +135,18 @@ class NazimMoreScreen extends ConsumerWidget {
         ]),
         MoreSection('Daily', [
           MoreTile(
+            icon: Icons.flag_circle_outlined,
+            label: 'Weekly challenge',
+            subtitle: 'One goal for the week, scored on attendance.',
+            onTap: () => context.push('${Routes.nazim}/weekly-challenge'),
+          ),
+          MoreTile(
+            icon: Icons.campaign_outlined,
+            label: 'Send a nudge',
+            subtitle: 'A short message, pushed to whoever needs it.',
+            onTap: () => context.push('${Routes.nazim}/nudge'),
+          ),
+          MoreTile(
             icon: Icons.checklist_rounded,
             label: 'Tasks',
             subtitle: 'What you owe, and what you asked of others.',
@@ -96,6 +161,25 @@ class NazimMoreScreen extends ConsumerWidget {
         ]),
       ],
       admin: [
+        // ⚠️ ADMIN RATHER THAN OVERSIGHT, AND WITH A COUNT. Every account
+        // has a "Report a problem" tile; this is where those land, and a
+        // report nobody opens is worse than no report button at all — it
+        // teaches people that filing achieves nothing.
+        MoreTile(
+          icon: Icons.tune_rounded,
+          label: 'Organisation',
+          subtitle: 'The name on your reports, and where you are.',
+          onTap: () => context.push('${Routes.nazim}/settings'),
+        ),
+        MoreTile(
+          icon: Icons.flag_outlined,
+          label: 'Reported problems',
+          subtitle: openReports == 0
+              ? 'What people ran into, and your answers.'
+              : '$openReports waiting on an answer.',
+          alert: openReports > 0,
+          onTap: () => context.push('${Routes.nazim}/problem-reports'),
+        ),
         // Read-only and permanent, but nobody opens it in the course of a day —
         // it is what you reach for when something has already gone wrong.
         MoreTile(
@@ -103,12 +187,6 @@ class NazimMoreScreen extends ConsumerWidget {
           label: 'Audit log',
           subtitle: 'Role changes, expense submissions, sign-ins.',
           onTap: () => context.push('${Routes.nazim}/audit'),
-        ),
-        MoreTile(
-          icon: Icons.center_focus_strong_rounded,
-          label: 'Rudad calibration',
-          subtitle: 'Line the boxes up with the form scan. Done once.',
-          onTap: () => context.push('${Routes.nazim}/rudad-calibration'),
         ),
       ],
     );

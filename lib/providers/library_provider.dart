@@ -1,4 +1,3 @@
-
 import 'package:file_picker/file_picker.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -29,10 +28,8 @@ part 'library_provider.g.dart';
 class BooksNotifier extends _$BooksNotifier {
   @override
   Future<List<Book>> build() async {
-    final data = await supabase
-        .from('books_availability')
-        .select('*')
-        .order('title');
+    final data =
+        await supabase.from('books_availability').select('*').order('title');
     return (data as List)
         .map((e) => Book.fromJson(e as Map<String, dynamic>))
         .toList();
@@ -69,7 +66,8 @@ class BooksNotifier extends _$BooksNotifier {
   /// The previous file is removed only after the new one is up: the object
   /// name carries a random suffix, so a failed upload must not leave the book
   /// pointing at a file that has already been deleted.
-  Future<void> setPdf(String bookId, PlatformFile file, {String? previousUrl}) async {
+  Future<void> setPdf(String bookId, PlatformFile file,
+      {String? previousUrl}) async {
     // Both handed straight through: `uploadBookPdf` decides which to use from
     // `kIsWeb`, because only it knows that streaming from disk is the whole
     // point on a low-end phone.
@@ -259,8 +257,7 @@ class LoanActions extends _$LoanActions {
   Future<void> markReturned(String loanId, {DateTime? on}) async {
     await supabase.from('book_loans').update({
       'is_returned': true,
-      'returned_at':
-          (on ?? DateTime.now()).toIso8601String().split('T').first,
+      'returned_at': (on ?? DateTime.now()).toIso8601String().split('T').first,
     }).eq('id', loanId);
     _refresh();
   }

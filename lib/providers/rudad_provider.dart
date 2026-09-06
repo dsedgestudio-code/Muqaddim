@@ -221,7 +221,8 @@ Future<RudadAutofill> rudadAutofill(
 
   // ── Library stock — circle form only ────────────────────────────────────
   if (isCircle) {
-    final books = await supabase.from('books_availability').select('total_copies');
+    final books =
+        await supabase.from('books_availability').select('total_copies');
     final total = (books as List).fold<int>(
         0, (t, b) => t + (((b as Map)['total_copies'] as num?)?.toInt() ?? 0));
     put('library_kutub', total);
@@ -280,6 +281,10 @@ class RudadActions extends _$RudadActions {
       'report_type': reportType,
       if (reportType == 'circle') 'circle_id': entityId,
       if (reportType == 'pocket') 'pocket_id': entityId,
+      // Required by `rudad_bazm_needs_id` (patch 132): a summary that does
+      // not name its Bazm is refused, because two Bazms filing for the same
+      // month would otherwise be indistinguishable rows.
+      if (reportType == 'bazm_summary') 'bazm_id': entityId,
       'submitted_by': me,
       'year': year,
       'month': month,
@@ -316,6 +321,10 @@ class RudadActions extends _$RudadActions {
       'report_type': reportType,
       if (reportType == 'circle') 'circle_id': entityId,
       if (reportType == 'pocket') 'pocket_id': entityId,
+      // Required by `rudad_bazm_needs_id` (patch 132): a summary that does
+      // not name its Bazm is refused, because two Bazms filing for the same
+      // month would otherwise be indistinguishable rows.
+      if (reportType == 'bazm_summary') 'bazm_id': entityId,
       'submitted_by': me,
       'year': year,
       'month': month,
@@ -366,11 +375,23 @@ class RudadActions extends _$RudadActions {
 
 /// Every submitted pocket report for a month, for the Bazm rollup.
 @riverpod
+/// [bazmId] scopes the roll-up to one Bazm.
+///
+/// ⚠️ EXPLICIT, NOT LEFT TO RLS. `rudad_select_bazm_ic` (patch 134) already
+/// narrows a Bazm In-Charge to their own pockets' reports, so this query
+/// would return the right rows for them WITHOUT the filter. It would return
+/// every pocket report in the organisation for a Nazim. A query that is
+/// correct only because a policy narrows it for the current role is one role
+/// change away from being wrong — the same defect found in `circleWall`.
 Future<List<RudadReport>> pocketReportsForMonth(
-    PocketReportsForMonthRef ref, int year, int month) async {
+    PocketReportsForMonthRef ref, int year, int month, String? bazmId) async {
+  if (bazmId == null) return const [];
   final data = await supabase
       .from('rudad_reports')
-      .select('*, profiles(full_name), pockets(name)')
+      // !inner so the filter on the embedded pocket actually restricts the
+      // rows rather than merely nulling the embed.
+      .select('*, profiles(full_name), pockets!inner(name, bazm_id)')
+      .eq('pockets.bazm_id', bazmId)
       .eq('report_type', 'pocket')
       .eq('year', year)
       .eq('month', month)
@@ -431,4 +452,36 @@ Map<String, String> aggregateReports(
   // Computed fields are recalculated from the summed inputs rather than
   // summed themselves, so the totals on the rollup are internally consistent.
   return applyAutoCalc(template, out);
+}
+
+/// The yearly reports the Nazim's own report is built from.
+///
+/// ── THE NAZIM'S REPORT AGGREGATES YEARLIES, NOT MONTHS ────────────────────
+/// Every other roll-up in this file gathers twelve monthly rows. The Nazim's
+/// gathers the twelve-month roll-ups that circles and Bazms have already
+/// filed — so a figure is summed once, by the people who own it, and the
+/// Nazim's report is a summary of summaries rather than a re-count.
+///
+/// ⚠️ SUBMITTED ONLY. A draft is somebody still working; folding one in would
+/// put a number in the organisation's final account of the year that its own
+/// author had not finished checking.
+///
+/// ⚠️ POCKETS ARE ABSENT ON PURPOSE. A Bazm's yearly already contains its
+/// pockets — `aggregateReports` rolled them up on the way in. Adding pocket
+/// reports here would count every pocket twice, once directly and once through
+/// its Bazm, and the error would look like enthusiasm rather than a bug.
+@riverpod
+Future<List<RudadReport>> yearlyReportsBeneath(
+    YearlyReportsBeneathRef ref, int year) async {
+  final data = await supabase
+      .from('rudad_reports')
+      .select('*, profiles(full_name), circles(name), bazms(name)')
+      .inFilter('report_type', ['circle', 'bazm_summary'])
+      .eq('year', year)
+      .eq('is_yearly', true)
+      .eq('status', 'submitted')
+      .order('report_type');
+  return (data as List)
+      .map((e) => RudadReport.fromJson(e as Map<String, dynamic>))
+      .toList();
 }

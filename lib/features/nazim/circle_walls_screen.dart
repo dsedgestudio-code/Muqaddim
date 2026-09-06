@@ -64,9 +64,7 @@ class CircleWallsScreen extends ConsumerWidget {
                           ? 'Nothing posted yet'
                           : '${r.authorName ?? "Someone"}: ${r.content}',
                       leading: Icon(
-                        r.isSilent
-                            ? Icons.forum_outlined
-                            : Icons.forum_rounded,
+                        r.isSilent ? Icons.forum_outlined : Icons.forum_rounded,
                         color: r.isSilent ? context.textMuted : colorPrimary,
                       ),
                       // Replies are the reason this is not just a list of last
@@ -76,11 +74,19 @@ class CircleWallsScreen extends ConsumerWidget {
                           ? null
                           : '${r.replies} '
                               'repl${r.replies == 1 ? 'y' : 'ies'}',
-                      // Into the circle itself, not into the post: the useful
-                      // next step from "this circle has gone quiet" is the
-                      // circle, and the post is already quoted above.
-                      onTap: () =>
-                          context.push('${Routes.nazim}/circles/${r.circleId}'),
+                      // ⚠️ WAS `${Routes.nazim}/circles/<id>` — THE PROMOTION
+                      // SCREEN, whose first section is "Circle In-Charge ·
+                      // Assign". The comment that used to sit here argued for
+                      // "the circle", which is right, and then named the page
+                      // you go to in order to STAFF a circle rather than to
+                      // read it. So a Nazim tapping a quoted post landed on an
+                      // assign-an-In-Charge page with no way back to the wall
+                      // they had just been reading a line of.
+                      //
+                      // The useful next step from one quoted post is the rest
+                      // of the posts.
+                      onTap: () => context
+                          .push('${Routes.nazim}/circle-walls/${r.circleId}'),
                     );
                   },
                 ),

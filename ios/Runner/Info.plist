@@ -81,5 +81,20 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<!-- ══ Push notifications ══════════════════════════════════════════════
+	     `remote-notification` is what lets iOS wake the app to run the
+	     background message handler when a data payload arrives. Without it a
+	     notification still DISPLAYS, but `FirebaseMessaging.onBackgroundMessage`
+	     never runs — which is the half of push that does work rather than the
+	     half that shows a banner.
+
+	     ⚠️ THIS ALONE IS NOT ENOUGH. iOS push also needs the aps-environment
+	     entitlement (see Runner.entitlements) AND an APNs key uploaded to the
+	     Firebase console. Any one of the three missing gives the same symptom:
+	     no token, no error. -->
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>remote-notification</string>
+	</array>
 </dict>
 </plist>

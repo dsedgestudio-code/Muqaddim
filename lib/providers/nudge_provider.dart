@@ -84,6 +84,36 @@ Future<List<NudgeEntry>> myNudges(MyNudgesRef ref) async {
       .toList();
 }
 
+/// Scopes that must name what they are aimed at.
+///
+/// Mirrors `nudge_entity_needs_target` (patch 137 §3). Sending one of these
+/// with a null target is refused by the database, and sending a target with
+/// any OTHER scope is refused too — the constraint runs both ways.
+bool nudgeScopeNeedsTarget(String scope) =>
+    const {'circle', 'bazm', 'pocket', 'specific'}.contains(scope);
+
+/// How many people this nudge would reach, excluding the sender.
+///
+/// ⚠️ WORTH SHOWING BECAUSE SOME AUDIENCES REACH NOBODY. There is no Bazm
+/// In-Charge and nobody in the finance or library departments on the live
+/// org today, so those nudges send successfully and notify zero people.
+/// Counting server-side rather than here: the client cannot see the profiles
+/// it would need to count, and `nudge_audience_count` returns a number and
+/// never identities.
+@riverpod
+Future<int?> nudgeAudienceCount(
+  NudgeAudienceCountRef ref, {
+  required String scope,
+  String? targetId,
+}) async {
+  if (nudgeScopeNeedsTarget(scope) && targetId == null) return null;
+  final n = await supabase.rpc(
+    'nudge_audience_count',
+    params: {'p_scope': scope, 'p_target': targetId},
+  );
+  return n as int?;
+}
+
 @riverpod
 class NudgeActions extends _$NudgeActions {
   @override
@@ -91,9 +121,15 @@ class NudgeActions extends _$NudgeActions {
 
   /// Send a nudge. Nazim only — `nazim_nudges_insert` checks `is_nazim()`.
   ///
-  /// [scope] must be one of the four the CHECK constraint allows, and
-  /// [targetId] is required for `specific` and meaningless otherwise.
+  /// [scope] must be one of the eleven the CHECK constraint allows, and
+  /// [targetId] is REQUIRED for the four that name something.
   /// `sender_id` is left to the database rather than sent from here.
+  ///
+  /// ⚠️ SINCE PATCH 140 A NUDGE ALSO NOTIFIES. An AFTER INSERT trigger
+  /// resolves the audience and writes `in_app_notifications` rows, which
+  /// patch 127 fans out to phones. Before that the feature stored a row and
+  /// waited for the recipient to open the app of their own accord — which
+  /// is the one thing a nudge exists to not rely on.
   Future<void> send({
     required String message,
     String scope = 'all',
@@ -103,7 +139,11 @@ class NudgeActions extends _$NudgeActions {
       // ⚠️ NOT NULL WITH NO DEFAULT. Omitting this is why every send failed.
       'target_scope': scope,
       'message': message,
-      if (scope == 'specific') 'target_id': targetId,
+      // ⚠️ FOUR SCOPES, NOT ONE. Patch 137 added `circle`, `bazm` and
+      // `pocket`, and `nudge_entity_needs_target` refuses each of them
+      // without an id — this used to attach one for `specific` alone, so
+      // every entity-targeted nudge would have been rejected outright.
+      if (nudgeScopeNeedsTarget(scope)) 'target_id': targetId,
     });
     ref.invalidate(myNudgesProvider);
   }

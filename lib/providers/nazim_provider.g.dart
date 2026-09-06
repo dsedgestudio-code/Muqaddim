@@ -525,7 +525,7 @@ final profileAdminProvider =
 );
 
 typedef _$ProfileAdmin = AutoDisposeNotifier<void>;
-String _$roleAssignmentHash() => r'e65ccd8a27ffb514cea249767ad64d108eb27164';
+String _$roleAssignmentHash() => r'26b618e04484996a2f35ec0d8ddeb5832224e280';
 
 /// Role changes.
 ///

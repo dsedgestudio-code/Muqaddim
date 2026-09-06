@@ -6,7 +6,7 @@ part of 'audit_provider.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$auditLogHash() => r'4b11314ec41b4c8dc5c63e852c0aa8dd70129c2a';
+String _$auditLogHash() => r'658721a9d06962a3cd988908a3c47ef3a5b539b0';
 
 /// Copied from Dart SDK
 class _SystemHash {

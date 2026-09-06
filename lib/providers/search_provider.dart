@@ -89,8 +89,9 @@ List<FundEntry> filteredDonations(FilteredDonationsRef ref) {
 
   final now = DateTime.now();
   final query = SearchQuery(ref.watch(searchNotifierProvider));
-  final entries = ref.watch(fundForMonthProvider(now.year, now.month)).valueOrNull ??
-      const <FundEntry>[];
+  final entries =
+      ref.watch(fundForMonthProvider(now.year, now.month)).valueOrNull ??
+          const <FundEntry>[];
 
   return entries
       .where((e) => query.matches([e.donorName, e.description]))

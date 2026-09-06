@@ -1,0 +1,327 @@
+// GENERATED CODE - DO NOT MODIFY BY HAND
+
+part of 'leaderboard_provider.dart';
+
+// **************************************************************************
+// RiverpodGenerator
+// **************************************************************************
+
+String _$circleBoardHash() => r'c1d149807606788302f71fa50a025dca2871d98f';
+
+/// Circles, org-wide. Every member can see this, not just the Nazim.
+///
+/// `leaderboard_circles()` is VOLATILE, not STABLE — it can build the
+/// period's snapshot on first read via `leaderboard_current_season()`. A
+/// STABLE declaration here would make PostgREST pick a read-only transaction
+/// and that write would fail with 25006, so this is not something to "fix"
+/// if it is ever revisited.
+///
+/// Copied from [circleBoard].
+@ProviderFor(circleBoard)
+final circleBoardProvider =
+    AutoDisposeFutureProvider<List<LeaderboardStanding>>.internal(
+  circleBoard,
+  name: r'circleBoardProvider',
+  debugGetCreateSourceHash:
+      const bool.fromEnvironment('dart.vm.product') ? null : _$circleBoardHash,
+  dependencies: null,
+  allTransitiveDependencies: null,
+);
+
+typedef CircleBoardRef
+    = AutoDisposeFutureProviderRef<List<LeaderboardStanding>>;
+String _$pocketBoardHash() => r'fb0436381aa199f454269eb25fab1e741d3d0dab';
+
+/// Pockets, org-wide. Empty until pocket scores are written — see
+/// `leaderboard_pockets()` in 118 §4; the snapshot builder only writes
+/// `board = 'circle'` rows so far, so an empty list here is an ordinary
+/// state, not an error.
+///
+/// Copied from [pocketBoard].
+@ProviderFor(pocketBoard)
+final pocketBoardProvider =
+    AutoDisposeFutureProvider<List<LeaderboardStanding>>.internal(
+  pocketBoard,
+  name: r'pocketBoardProvider',
+  debugGetCreateSourceHash:
+      const bool.fromEnvironment('dart.vm.product') ? null : _$pocketBoardHash,
+  dependencies: null,
+  allTransitiveDependencies: null,
+);
+
+typedef PocketBoardRef
+    = AutoDisposeFutureProviderRef<List<LeaderboardStanding>>;
+String _$memberBoardHash() => r'ac74f2ccd2806bbbc286eb8f3cddff59b5f0c6ec';
+
+/// The people in the caller's own circle, ranked on streak.
+///
+/// `leaderboard_members()` is STABLE and live — it ranks on current streak
+/// rather than reading a sealed snapshot.
+///
+/// Copied from [memberBoard].
+@ProviderFor(memberBoard)
+final memberBoardProvider =
+    AutoDisposeFutureProvider<List<LeaderboardStanding>>.internal(
+  memberBoard,
+  name: r'memberBoardProvider',
+  debugGetCreateSourceHash:
+      const bool.fromEnvironment('dart.vm.product') ? null : _$memberBoardHash,
+  dependencies: null,
+  allTransitiveDependencies: null,
+);
+
+typedef MemberBoardRef
+    = AutoDisposeFutureProviderRef<List<LeaderboardStanding>>;
+String _$standingDetailHash() => r'50f1675a55e1f51fc1712083fb4c722f10ae65be';
+
+/// Copied from Dart SDK
+class _SystemHash {
+  _SystemHash._();
+
+  static int combine(int hash, int value) {
+    // ignore: parameter_assignments
+    hash = 0x1fffffff & (hash + value);
+    // ignore: parameter_assignments
+    hash = 0x1fffffff & (hash + ((0x0007ffff & hash) << 10));
+    return hash ^ (hash >> 6);
+  }
+
+  static int finish(int hash) {
+    // ignore: parameter_assignments
+    hash = 0x1fffffff & (hash + ((0x03ffffff & hash) << 3));
+    // ignore: parameter_assignments
+    hash = hash ^ (hash >> 11);
+    return 0x1fffffff & (hash + ((0x00003fff & hash) << 15));
+  }
+}
+
+/// The breakdown behind one circle's or pocket's place — patch 125's
+/// `leaderboard_standing_detail()`.
+///
+/// ⚠️ `board` IS 'circle' OR 'pocket', NEVER 'member'. The RPC raises 22023 on
+/// anything else, deliberately: the member board is live rather than sealed,
+/// so a member has no snapshot row to explain and no programmes of their own
+/// to count. Passing 'member' is a programming error and is meant to be loud —
+/// do not "fix" it here by returning null.
+///
+/// Family-keyed on both arguments so two entities' sheets do not share a cache
+/// entry. `keepAlive` is deliberately OFF: the standing this describes is
+/// sealed for ten days, but the sheet is transient, and holding every tapped
+/// circle's detail for the life of the app buys nothing a reader would notice.
+///
+/// Copied from [standingDetail].
+@ProviderFor(standingDetail)
+const standingDetailProvider = StandingDetailFamily();
+
+/// The breakdown behind one circle's or pocket's place — patch 125's
+/// `leaderboard_standing_detail()`.
+///
+/// ⚠️ `board` IS 'circle' OR 'pocket', NEVER 'member'. The RPC raises 22023 on
+/// anything else, deliberately: the member board is live rather than sealed,
+/// so a member has no snapshot row to explain and no programmes of their own
+/// to count. Passing 'member' is a programming error and is meant to be loud —
+/// do not "fix" it here by returning null.
+///
+/// Family-keyed on both arguments so two entities' sheets do not share a cache
+/// entry. `keepAlive` is deliberately OFF: the standing this describes is
+/// sealed for ten days, but the sheet is transient, and holding every tapped
+/// circle's detail for the life of the app buys nothing a reader would notice.
+///
+/// Copied from [standingDetail].
+class StandingDetailFamily extends Family<AsyncValue<LeaderboardDetail?>> {
+  /// The breakdown behind one circle's or pocket's place — patch 125's
+  /// `leaderboard_standing_detail()`.
+  ///
+  /// ⚠️ `board` IS 'circle' OR 'pocket', NEVER 'member'. The RPC raises 22023 on
+  /// anything else, deliberately: the member board is live rather than sealed,
+  /// so a member has no snapshot row to explain and no programmes of their own
+  /// to count. Passing 'member' is a programming error and is meant to be loud —
+  /// do not "fix" it here by returning null.
+  ///
+  /// Family-keyed on both arguments so two entities' sheets do not share a cache
+  /// entry. `keepAlive` is deliberately OFF: the standing this describes is
+  /// sealed for ten days, but the sheet is transient, and holding every tapped
+  /// circle's detail for the life of the app buys nothing a reader would notice.
+  ///
+  /// Copied from [standingDetail].
+  const StandingDetailFamily();
+
+  /// The breakdown behind one circle's or pocket's place — patch 125's
+  /// `leaderboard_standing_detail()`.
+  ///
+  /// ⚠️ `board` IS 'circle' OR 'pocket', NEVER 'member'. The RPC raises 22023 on
+  /// anything else, deliberately: the member board is live rather than sealed,
+  /// so a member has no snapshot row to explain and no programmes of their own
+  /// to count. Passing 'member' is a programming error and is meant to be loud —
+  /// do not "fix" it here by returning null.
+  ///
+  /// Family-keyed on both arguments so two entities' sheets do not share a cache
+  /// entry. `keepAlive` is deliberately OFF: the standing this describes is
+  /// sealed for ten days, but the sheet is transient, and holding every tapped
+  /// circle's detail for the life of the app buys nothing a reader would notice.
+  ///
+  /// Copied from [standingDetail].
+  StandingDetailProvider call({
+    required String board,
+    required String entityId,
+  }) {
+    return StandingDetailProvider(
+      board: board,
+      entityId: entityId,
+    );
+  }
+
+  @override
+  StandingDetailProvider getProviderOverride(
+    covariant StandingDetailProvider provider,
+  ) {
+    return call(
+      board: provider.board,
+      entityId: provider.entityId,
+    );
+  }
+
+  static const Iterable<ProviderOrFamily>? _dependencies = null;
+
+  @override
+  Iterable<ProviderOrFamily>? get dependencies => _dependencies;
+
+  static const Iterable<ProviderOrFamily>? _allTransitiveDependencies = null;
+
+  @override
+  Iterable<ProviderOrFamily>? get allTransitiveDependencies =>
+      _allTransitiveDependencies;
+
+  @override
+  String? get name => r'standingDetailProvider';
+}
+
+/// The breakdown behind one circle's or pocket's place — patch 125's
+/// `leaderboard_standing_detail()`.
+///
+/// ⚠️ `board` IS 'circle' OR 'pocket', NEVER 'member'. The RPC raises 22023 on
+/// anything else, deliberately: the member board is live rather than sealed,
+/// so a member has no snapshot row to explain and no programmes of their own
+/// to count. Passing 'member' is a programming error and is meant to be loud —
+/// do not "fix" it here by returning null.
+///
+/// Family-keyed on both arguments so two entities' sheets do not share a cache
+/// entry. `keepAlive` is deliberately OFF: the standing this describes is
+/// sealed for ten days, but the sheet is transient, and holding every tapped
+/// circle's detail for the life of the app buys nothing a reader would notice.
+///
+/// Copied from [standingDetail].
+class StandingDetailProvider
+    extends AutoDisposeFutureProvider<LeaderboardDetail?> {
+  /// The breakdown behind one circle's or pocket's place — patch 125's
+  /// `leaderboard_standing_detail()`.
+  ///
+  /// ⚠️ `board` IS 'circle' OR 'pocket', NEVER 'member'. The RPC raises 22023 on
+  /// anything else, deliberately: the member board is live rather than sealed,
+  /// so a member has no snapshot row to explain and no programmes of their own
+  /// to count. Passing 'member' is a programming error and is meant to be loud —
+  /// do not "fix" it here by returning null.
+  ///
+  /// Family-keyed on both arguments so two entities' sheets do not share a cache
+  /// entry. `keepAlive` is deliberately OFF: the standing this describes is
+  /// sealed for ten days, but the sheet is transient, and holding every tapped
+  /// circle's detail for the life of the app buys nothing a reader would notice.
+  ///
+  /// Copied from [standingDetail].
+  StandingDetailProvider({
+    required String board,
+    required String entityId,
+  }) : this._internal(
+          (ref) => standingDetail(
+            ref as StandingDetailRef,
+            board: board,
+            entityId: entityId,
+          ),
+          from: standingDetailProvider,
+          name: r'standingDetailProvider',
+          debugGetCreateSourceHash:
+              const bool.fromEnvironment('dart.vm.product')
+                  ? null
+                  : _$standingDetailHash,
+          dependencies: StandingDetailFamily._dependencies,
+          allTransitiveDependencies:
+              StandingDetailFamily._allTransitiveDependencies,
+          board: board,
+          entityId: entityId,
+        );
+
+  StandingDetailProvider._internal(
+    super._createNotifier, {
+    required super.name,
+    required super.dependencies,
+    required super.allTransitiveDependencies,
+    required super.debugGetCreateSourceHash,
+    required super.from,
+    required this.board,
+    required this.entityId,
+  }) : super.internal();
+
+  final String board;
+  final String entityId;
+
+  @override
+  Override overrideWith(
+    FutureOr<LeaderboardDetail?> Function(StandingDetailRef provider) create,
+  ) {
+    return ProviderOverride(
+      origin: this,
+      override: StandingDetailProvider._internal(
+        (ref) => create(ref as StandingDetailRef),
+        from: from,
+        name: null,
+        dependencies: null,
+        allTransitiveDependencies: null,
+        debugGetCreateSourceHash: null,
+        board: board,
+        entityId: entityId,
+      ),
+    );
+  }
+
+  @override
+  AutoDisposeFutureProviderElement<LeaderboardDetail?> createElement() {
+    return _StandingDetailProviderElement(this);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is StandingDetailProvider &&
+        other.board == board &&
+        other.entityId == entityId;
+  }
+
+  @override
+  int get hashCode {
+    var hash = _SystemHash.combine(0, runtimeType.hashCode);
+    hash = _SystemHash.combine(hash, board.hashCode);
+    hash = _SystemHash.combine(hash, entityId.hashCode);
+
+    return _SystemHash.finish(hash);
+  }
+}
+
+mixin StandingDetailRef on AutoDisposeFutureProviderRef<LeaderboardDetail?> {
+  /// The parameter `board` of this provider.
+  String get board;
+
+  /// The parameter `entityId` of this provider.
+  String get entityId;
+}
+
+class _StandingDetailProviderElement
+    extends AutoDisposeFutureProviderElement<LeaderboardDetail?>
+    with StandingDetailRef {
+  _StandingDetailProviderElement(super.provider);
+
+  @override
+  String get board => (origin as StandingDetailProvider).board;
+  @override
+  String get entityId => (origin as StandingDetailProvider).entityId;
+}
+// ignore_for_file: type=lint
+// ignore_for_file: subtype_of_sealed_class, invalid_use_of_internal_member, invalid_use_of_visible_for_testing_member
