@@ -539,17 +539,18 @@ class _BelongingChip extends StatelessWidget {
   }
 }
 
-/// The screen's own app bar — solid navy, the same flat treatment
-/// `LeaderboardAppBar` wears on the sibling `/leaderboard` screen, not the
-/// gradient `AppHeader` every other secondary screen carries.
+/// The screen's own app bar, matching every other screen's.
 ///
-/// ⚠️ DELIBERATE, NOT AN OVERSIGHT — same reasoning `LeaderboardAppBar`'s own
-/// doc comment gives for its screen. The Standing plaque a little further
-/// down already spends the app's one hero gradient (`context.headerGradient`,
-/// the same ramp `DashboardHeader` and `LeaderboardHeaderCard` use); stacking
-/// a second gradient band directly above it would have the two competing for
-/// the same attention. A flat navy bar reads as a frame around the plaque
-/// instead, and it is what the owner's own reworked mock shows.
+/// ⚠️ IT WAS SOLID NAVY UNTIL 2026-09-06, mirroring `LeaderboardAppBar` on
+/// the sibling `/leaderboard` screen. Both have been returned to the shared
+/// `appBarTheme` on the owner's instruction: those two were the only screens
+/// in the app wearing their own chrome, and "the same as the leaderboard" is
+/// not consistency when the leaderboard is itself the odd one out.
+///
+/// The old reasoning — that a flat navy bar frames the Standing plaque below
+/// rather than competing with its gradient — still holds as a claim about
+/// contrast. It lost to the plainer fact that a reader moving between
+/// screens should not see the furniture change.
 ///
 /// The hexagon action mirrors `LeaderboardAppBar.onHonours` in the other
 /// direction: that bar's hexagon opens `/honours`, this one opens
@@ -571,11 +572,6 @@ class _HonoursAppBar extends StatelessWidget implements PreferredSizeWidget {
   Widget build(BuildContext context) {
     return AppBar(
       toolbarHeight: _height,
-      backgroundColor: context.isDark ? colorDarkBg : colorNavy,
-      elevation: 0,
-      scrolledUnderElevation: 0,
-      surfaceTintColor: Colors.transparent,
-      shadowColor: Colors.transparent,
       centerTitle: false,
       titleSpacing: spaceScreen,
       title: Column(
@@ -584,13 +580,14 @@ class _HonoursAppBar extends StatelessWidget implements PreferredSizeWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text('Honours',
-              style: AppTextStyles.headlineLarge.copyWith(color: colorWhite)),
+              style: AppTextStyles.headlineLarge
+                  .copyWith(color: context.textPrimary)),
           Text('$earnedCount earned',
-              style: AppTextStyles.labelSmall.copyWith(color: colorSkyLight)),
+              style: AppTextStyles.labelSmall
+                  .copyWith(color: context.textSecondary)),
         ],
       ),
-      iconTheme: const IconThemeData(color: colorWhite),
-      actionsIconTheme: const IconThemeData(color: colorWhite),
+
       actions: [
         IconButton(
           onPressed: () => context.push(Routes.leaderboard),

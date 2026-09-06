@@ -78,3 +78,81 @@ Future<LeaderboardDetail?> standingDetail(
   if (rows.isEmpty) return null;
   return LeaderboardDetail.fromJson(rows.first as Map<String, dynamic>);
 }
+
+/// One member's breakdown, for the sheet behind a plinth on the member board.
+///
+/// ⚠️ NOT `standingDetail`. That one explains a SEALED SNAPSHOT and raises
+/// 22023 on `board = 'member'` by design — the member board is live, so a
+/// member has no snapshot row to explain. `member_standing_detail()` (patch
+/// 146) reads the current figures instead.
+///
+/// ⚠️ IT DELIBERATELY READS ANOTHER PERSON'S ATTENDANCE, which `att_select_scoped`
+/// forbids a member to do directly. The RPC is SECURITY DEFINER and returns
+/// exactly four figures — streak, best streak, programmes attended, best medal.
+/// Never points (rule 21), never prayer data.
+class MemberStandingDetail {
+  final String displayName;
+  final String? avatarUrl;
+  final int streak;
+  final int longestStreak;
+  final int programsAttended;
+
+  /// 1, 2 or 3 — the best medal ever held. Null for somebody who has never
+  /// placed, which is most people.
+  final int? bestMedal;
+
+  const MemberStandingDetail({
+    required this.displayName,
+    this.avatarUrl,
+    required this.streak,
+    required this.longestStreak,
+    required this.programsAttended,
+    this.bestMedal,
+  });
+
+  factory MemberStandingDetail.fromJson(Map<String, dynamic> j) =>
+      MemberStandingDetail(
+        displayName: j['display_name'] as String? ?? '',
+        avatarUrl: j['avatar_url'] as String?,
+        streak: (j['streak'] as num?)?.toInt() ?? 0,
+        longestStreak: (j['longest_streak'] as num?)?.toInt() ?? 0,
+        programsAttended: (j['programs_attended'] as num?)?.toInt() ?? 0,
+        bestMedal: (j['best_medal'] as num?)?.toInt(),
+      );
+}
+
+@riverpod
+Future<MemberStandingDetail?> memberStandingDetail(
+  MemberStandingDetailRef ref,
+  String profileId,
+) async {
+  final rows = await supabase.rpc(
+    'member_standing_detail',
+    params: {'p_profile': profileId},
+  ) as List;
+  // Empty is a real state: a member deactivated between the board loading and
+  // the sheet opening. The sheet says so rather than showing zeroes.
+  if (rows.isEmpty) return null;
+  return MemberStandingDetail.fromJson(rows.first as Map<String, dynamic>);
+}
+
+/// How many of each medal a member holds — gold first, then silver, then
+/// bronze. Tiers never won are absent rather than zero (patch 148), so the
+/// caller draws one badge per returned row and nothing for the rest.
+@riverpod
+Future<List<({int medal, int count})>> memberMedalCounts(
+  MemberMedalCountsRef ref,
+  String profileId,
+) async {
+  final rows = await supabase.rpc(
+    'member_medal_counts',
+    params: {'p_profile': profileId},
+  ) as List;
+  return [
+    for (final r in rows.cast<Map<String, dynamic>>())
+      (
+        medal: (r['rank_position'] as num).toInt(),
+        count: (r['medals'] as num).toInt(),
+      ),
+  ];
+}

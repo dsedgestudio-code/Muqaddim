@@ -323,5 +323,299 @@ class _StandingDetailProviderElement
   @override
   String get entityId => (origin as StandingDetailProvider).entityId;
 }
+
+String _$memberStandingDetailHash() =>
+    r'e228b09aabe1843f3876302658f6091b300bd054';
+
+/// See also [memberStandingDetail].
+@ProviderFor(memberStandingDetail)
+const memberStandingDetailProvider = MemberStandingDetailFamily();
+
+/// See also [memberStandingDetail].
+class MemberStandingDetailFamily
+    extends Family<AsyncValue<MemberStandingDetail?>> {
+  /// See also [memberStandingDetail].
+  const MemberStandingDetailFamily();
+
+  /// See also [memberStandingDetail].
+  MemberStandingDetailProvider call(
+    String profileId,
+  ) {
+    return MemberStandingDetailProvider(
+      profileId,
+    );
+  }
+
+  @override
+  MemberStandingDetailProvider getProviderOverride(
+    covariant MemberStandingDetailProvider provider,
+  ) {
+    return call(
+      provider.profileId,
+    );
+  }
+
+  static const Iterable<ProviderOrFamily>? _dependencies = null;
+
+  @override
+  Iterable<ProviderOrFamily>? get dependencies => _dependencies;
+
+  static const Iterable<ProviderOrFamily>? _allTransitiveDependencies = null;
+
+  @override
+  Iterable<ProviderOrFamily>? get allTransitiveDependencies =>
+      _allTransitiveDependencies;
+
+  @override
+  String? get name => r'memberStandingDetailProvider';
+}
+
+/// See also [memberStandingDetail].
+class MemberStandingDetailProvider
+    extends AutoDisposeFutureProvider<MemberStandingDetail?> {
+  /// See also [memberStandingDetail].
+  MemberStandingDetailProvider(
+    String profileId,
+  ) : this._internal(
+          (ref) => memberStandingDetail(
+            ref as MemberStandingDetailRef,
+            profileId,
+          ),
+          from: memberStandingDetailProvider,
+          name: r'memberStandingDetailProvider',
+          debugGetCreateSourceHash:
+              const bool.fromEnvironment('dart.vm.product')
+                  ? null
+                  : _$memberStandingDetailHash,
+          dependencies: MemberStandingDetailFamily._dependencies,
+          allTransitiveDependencies:
+              MemberStandingDetailFamily._allTransitiveDependencies,
+          profileId: profileId,
+        );
+
+  MemberStandingDetailProvider._internal(
+    super._createNotifier, {
+    required super.name,
+    required super.dependencies,
+    required super.allTransitiveDependencies,
+    required super.debugGetCreateSourceHash,
+    required super.from,
+    required this.profileId,
+  }) : super.internal();
+
+  final String profileId;
+
+  @override
+  Override overrideWith(
+    FutureOr<MemberStandingDetail?> Function(MemberStandingDetailRef provider)
+        create,
+  ) {
+    return ProviderOverride(
+      origin: this,
+      override: MemberStandingDetailProvider._internal(
+        (ref) => create(ref as MemberStandingDetailRef),
+        from: from,
+        name: null,
+        dependencies: null,
+        allTransitiveDependencies: null,
+        debugGetCreateSourceHash: null,
+        profileId: profileId,
+      ),
+    );
+  }
+
+  @override
+  AutoDisposeFutureProviderElement<MemberStandingDetail?> createElement() {
+    return _MemberStandingDetailProviderElement(this);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is MemberStandingDetailProvider &&
+        other.profileId == profileId;
+  }
+
+  @override
+  int get hashCode {
+    var hash = _SystemHash.combine(0, runtimeType.hashCode);
+    hash = _SystemHash.combine(hash, profileId.hashCode);
+
+    return _SystemHash.finish(hash);
+  }
+}
+
+mixin MemberStandingDetailRef
+    on AutoDisposeFutureProviderRef<MemberStandingDetail?> {
+  /// The parameter `profileId` of this provider.
+  String get profileId;
+}
+
+class _MemberStandingDetailProviderElement
+    extends AutoDisposeFutureProviderElement<MemberStandingDetail?>
+    with MemberStandingDetailRef {
+  _MemberStandingDetailProviderElement(super.provider);
+
+  @override
+  String get profileId => (origin as MemberStandingDetailProvider).profileId;
+}
+
+String _$memberMedalCountsHash() => r'55392583beba9a015ff1504bbe0be8fc9f17010a';
+
+/// How many of each medal a member holds — gold first, then silver, then
+/// bronze. Tiers never won are absent rather than zero (patch 148), so the
+/// caller draws one badge per returned row and nothing for the rest.
+///
+/// Copied from [memberMedalCounts].
+@ProviderFor(memberMedalCounts)
+const memberMedalCountsProvider = MemberMedalCountsFamily();
+
+/// How many of each medal a member holds — gold first, then silver, then
+/// bronze. Tiers never won are absent rather than zero (patch 148), so the
+/// caller draws one badge per returned row and nothing for the rest.
+///
+/// Copied from [memberMedalCounts].
+class MemberMedalCountsFamily
+    extends Family<AsyncValue<List<({int medal, int count})>>> {
+  /// How many of each medal a member holds — gold first, then silver, then
+  /// bronze. Tiers never won are absent rather than zero (patch 148), so the
+  /// caller draws one badge per returned row and nothing for the rest.
+  ///
+  /// Copied from [memberMedalCounts].
+  const MemberMedalCountsFamily();
+
+  /// How many of each medal a member holds — gold first, then silver, then
+  /// bronze. Tiers never won are absent rather than zero (patch 148), so the
+  /// caller draws one badge per returned row and nothing for the rest.
+  ///
+  /// Copied from [memberMedalCounts].
+  MemberMedalCountsProvider call(
+    String profileId,
+  ) {
+    return MemberMedalCountsProvider(
+      profileId,
+    );
+  }
+
+  @override
+  MemberMedalCountsProvider getProviderOverride(
+    covariant MemberMedalCountsProvider provider,
+  ) {
+    return call(
+      provider.profileId,
+    );
+  }
+
+  static const Iterable<ProviderOrFamily>? _dependencies = null;
+
+  @override
+  Iterable<ProviderOrFamily>? get dependencies => _dependencies;
+
+  static const Iterable<ProviderOrFamily>? _allTransitiveDependencies = null;
+
+  @override
+  Iterable<ProviderOrFamily>? get allTransitiveDependencies =>
+      _allTransitiveDependencies;
+
+  @override
+  String? get name => r'memberMedalCountsProvider';
+}
+
+/// How many of each medal a member holds — gold first, then silver, then
+/// bronze. Tiers never won are absent rather than zero (patch 148), so the
+/// caller draws one badge per returned row and nothing for the rest.
+///
+/// Copied from [memberMedalCounts].
+class MemberMedalCountsProvider
+    extends AutoDisposeFutureProvider<List<({int medal, int count})>> {
+  /// How many of each medal a member holds — gold first, then silver, then
+  /// bronze. Tiers never won are absent rather than zero (patch 148), so the
+  /// caller draws one badge per returned row and nothing for the rest.
+  ///
+  /// Copied from [memberMedalCounts].
+  MemberMedalCountsProvider(
+    String profileId,
+  ) : this._internal(
+          (ref) => memberMedalCounts(
+            ref as MemberMedalCountsRef,
+            profileId,
+          ),
+          from: memberMedalCountsProvider,
+          name: r'memberMedalCountsProvider',
+          debugGetCreateSourceHash:
+              const bool.fromEnvironment('dart.vm.product')
+                  ? null
+                  : _$memberMedalCountsHash,
+          dependencies: MemberMedalCountsFamily._dependencies,
+          allTransitiveDependencies:
+              MemberMedalCountsFamily._allTransitiveDependencies,
+          profileId: profileId,
+        );
+
+  MemberMedalCountsProvider._internal(
+    super._createNotifier, {
+    required super.name,
+    required super.dependencies,
+    required super.allTransitiveDependencies,
+    required super.debugGetCreateSourceHash,
+    required super.from,
+    required this.profileId,
+  }) : super.internal();
+
+  final String profileId;
+
+  @override
+  Override overrideWith(
+    FutureOr<List<({int medal, int count})>> Function(
+            MemberMedalCountsRef provider)
+        create,
+  ) {
+    return ProviderOverride(
+      origin: this,
+      override: MemberMedalCountsProvider._internal(
+        (ref) => create(ref as MemberMedalCountsRef),
+        from: from,
+        name: null,
+        dependencies: null,
+        allTransitiveDependencies: null,
+        debugGetCreateSourceHash: null,
+        profileId: profileId,
+      ),
+    );
+  }
+
+  @override
+  AutoDisposeFutureProviderElement<List<({int medal, int count})>>
+      createElement() {
+    return _MemberMedalCountsProviderElement(this);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is MemberMedalCountsProvider && other.profileId == profileId;
+  }
+
+  @override
+  int get hashCode {
+    var hash = _SystemHash.combine(0, runtimeType.hashCode);
+    hash = _SystemHash.combine(hash, profileId.hashCode);
+
+    return _SystemHash.finish(hash);
+  }
+}
+
+mixin MemberMedalCountsRef
+    on AutoDisposeFutureProviderRef<List<({int medal, int count})>> {
+  /// The parameter `profileId` of this provider.
+  String get profileId;
+}
+
+class _MemberMedalCountsProviderElement
+    extends AutoDisposeFutureProviderElement<List<({int medal, int count})>>
+    with MemberMedalCountsRef {
+  _MemberMedalCountsProviderElement(super.provider);
+
+  @override
+  String get profileId => (origin as MemberMedalCountsProvider).profileId;
+}
 // ignore_for_file: type=lint
 // ignore_for_file: subtype_of_sealed_class, invalid_use_of_internal_member, invalid_use_of_visible_for_testing_member

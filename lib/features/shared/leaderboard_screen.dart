@@ -21,6 +21,7 @@ import '../member/member_dashboard.dart' show memberTab;
 import '../nazim/nazim_circles_screen.dart' show nazimTab;
 import 'leaderboard_reveal.dart';
 import 'leaderboard_summary_sheet.dart';
+import 'member_standing_sheet.dart';
 import 'role_shell.dart';
 
 /// The three boards, in the segmented control's own order — Spec §4's table.
@@ -47,7 +48,20 @@ enum LeaderboardBoard {
       };
 
   /// Whether this board's standings carry a breakdown worth opening.
-  bool get hasDetail => this != LeaderboardBoard.members;
+  /// Every board opens a breakdown now — but not the SAME one.
+  ///
+  /// ⚠️ THIS WAS `this != LeaderboardBoard.members` AND THE REASON WAS
+  /// SOUND: `leaderboard_standing_detail` raises 22023 on the member board
+  /// by design, because that board is live and a member has no sealed
+  /// snapshot row to explain. What changed is not the reason — it is that
+  /// patch 146 added `member_standing_detail()`, a different RPC reading
+  /// current figures. So the member board has a sheet at last; it simply is
+  /// not this one. See `_openDetail` on the screen.
+  bool get hasDetail => true;
+
+  /// True where the breakdown comes from a SEALED snapshot rather than from
+  /// figures that move. Only the copy differs — both sheets are real.
+  bool get isSealed => this != LeaderboardBoard.members;
 }
 
 /// One screen, three boards, one podium.
@@ -205,17 +219,31 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
     return shell(
       Column(
         children: [
-          LeaderboardHeaderCard(
-            standing: own,
-            // ⚠️ THE MEMBER BOARD, WHICH IS ORG-WIDE FOR EXACTLY THE PEOPLE
-            // WHO REACH THIS BRANCH. `leaderboard_members()` scopes to the
-            // caller's circle when they have one and to the whole
-            // organisation when they do not (patch 139) — so for a viewer
-            // with no circle its first row IS the organisation's leader.
-            // For everyone else `own` is non-null and this is never read.
-            topMember:
-                ref.watch(memberBoardProvider).valueOrNull?.firstOrNull,
-          ),
+          // ⚠️ THE CARD IS NOT ALWAYS THERE, AND THAT IS THE FIX. It answers
+          // "where do I stand", which needs the viewer to HAVE a standing.
+          // For a Nazim, Finance or Library Roufka — nobody with a circle —
+          // it falls back to naming whoever leads the organisation, and that
+          // fallback was rendering on ALL THREE tabs: on Circles and Pockets
+          // it named a PERSON above a board of circles, said the same
+          // sentence a third time, and repeated the plinth directly beneath
+          // it. Owner, 2026-09-06: "on the circle part it just says again,
+          // and on the pocket as well."
+          //
+          // So the fallback is confined to the Members board, where the
+          // leading member is the subject rather than a stray fact. Anyone
+          // WITH a circle keeps the card on every tab — their own standing
+          // is not a repetition of anything.
+          if (own != null || _board == LeaderboardBoard.members)
+            LeaderboardHeaderCard(
+              standing: own,
+              // `leaderboard_members()` scopes to the caller's circle when
+              // they have one and to the whole organisation when they do
+              // not (patch 139) — so for a viewer with no circle its first
+              // row IS the organisation's leader. For everyone else `own`
+              // is non-null and this is never read.
+              topMember:
+                  ref.watch(memberBoardProvider).valueOrNull?.firstOrNull,
+            ),
           // ⚠️ HIDDEN ON THE MEMBERS BOARD — a fix flagged before and never
           // landed. `leaderboard_members()` is STABLE and LIVE (see its own
           // doc comment in `leaderboard_provider.dart`): it reads no
@@ -287,26 +315,24 @@ class LeaderboardAppBar extends StatelessWidget implements PreferredSizeWidget {
 
   @override
   Widget build(BuildContext context) {
+    // ⚠️ IT USED TO BE DEEP NAVY, AND THAT MADE THIS THE ONE SCREEN WITH ITS
+    // OWN CHROME. The reasoning was that a flat navy bar frames the podium
+    // as a stage; the cost was that the Leaderboard and Honours were the
+    // only two screens in the app whose header did not match the others.
+    // Owner instruction, 2026-09-06: make it consistent.
+    //
+    // Everything below is now inherited from the shared `appBarTheme` —
+    // including `scrolledUnderElevation`, which the override was pinning to
+    // 0 and which the theme deliberately uses to fade a shadow in as content
+    // passes beneath the bar. This screen had opted out of that too.
     return AppBar(
-      // Deep navy in both themes — not `context.pageSurface` (the shared
-      // `appBarTheme` default every other screen inherits) and not
-      // `context.headerGradient`'s start stop borrowed as a flat colour,
-      // because dark mode's own ground (`colorDarkBg`) already reads as
-      // "deep navy, near black" on its own — using the LIGHT theme's navy
-      // there would be a lighter band sitting on top of a darker page.
-      backgroundColor: context.isDark ? colorDarkBg : colorNavy,
-      elevation: 0,
-      scrolledUnderElevation: 0,
-      surfaceTintColor: Colors.transparent,
-      shadowColor: Colors.transparent,
       centerTitle: false,
       titleSpacing: spaceScreen,
       title: Text(
         'Leaderboard',
-        style: AppTextStyles.headlineLarge.copyWith(color: colorWhite),
+        style: AppTextStyles.headlineLarge
+            .copyWith(color: context.textPrimary),
       ),
-      iconTheme: const IconThemeData(color: colorWhite),
-      actionsIconTheme: const IconThemeData(color: colorWhite),
       actions: [
         IconButton(
           onPressed: onHonours,
@@ -856,11 +882,22 @@ class LeaderboardPodium extends StatelessWidget {
     // one obvious affordance". The premise was wrong: the RPC is keyed on
     // `(board, entity_id)` and never on rank, so second and third always had
     // exactly as much to say as first. Owner instruction, 2026-09-05.
-    void openSummary(LeaderboardStanding s) => showLeaderboardSummary(
+    // ⚠️ TWO SHEETS, CHOSEN BY BOARD. The circle and pocket boards are
+    // sealed, so their sheet explains the frozen figures the rank was
+    // computed from. The member board is live, so its sheet reads current
+    // ones and says so. Sending a member id to the sealed RPC raises 22023
+    // — deliberately, and this is the branch that keeps that promise.
+    void openSummary(LeaderboardStanding s) {
+      if (board == LeaderboardBoard.members) {
+        showMemberStanding(
           context,
-          standing: s,
-          board: board.rpcBoard,
+          profileId: s.entityId,
+          rank: s.isRanked ? s.rankPosition : null,
         );
+      } else {
+        showLeaderboardSummary(context, standing: s, board: board.rpcBoard);
+      }
+    }
 
     Widget platform(LeaderboardStanding? s, _PodiumTier tier) => Expanded(
           flex: tier.flex,
