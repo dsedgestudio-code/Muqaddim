@@ -1,0 +1,197 @@
+# Forensic scan — 2026-09-06
+
+Run against the live project and the working tree at `f66a9d2`, after patches
+137–149 and the caching, header, profile and ceremony work.
+
+Every finding below was **probed, not reasoned**: role set, real sign-in, real
+`TRUNCATE`, real function call. Where a claim rests on reading code alone it
+says so.
+
+Verified clean at the same time: no table without RLS; no `SECURITY DEFINER`
+function missing a `search_path` pin; every route reachable and every screen
+referenced; no stray `print`, `TODO` or hardcoded host in `lib/`; 807
+unit/widget tests green and `flutter analyze` clean.
+
+---
+
+## 1 · Four of the seven roles have nobody in them — BLOCKING
+
+**Severity:** BLOCKING for device testing · **Confidence:** HIGH, counted live
+
+```
+Nazim              1
+Circle In-Charge   4
+Pocket In-Charge   0
+Bazm In-Charge     0
+Finance            0
+Library            0
+plain members     17
+```
+
+Nobody holds Pocket In-Charge, Bazm In-Charge, Finance or Library. Those four
+dashboards, and every screen behind them, **cannot be opened by anyone** —
+not on a device, not in a test, not by the owner.
+
+It also explains something already seen and half-diagnosed: when the nudge
+composer was built, "Finance", "Library", "All Bazm In-Charges" and "All
+Pocket In-Charges" each resolved to zero recipients. That was read at the time
+as a quiet edge case. It is not an edge case; it is the state of the
+organisation.
+
+**Fix:** assign the four roles via `Nazim → Assign role` before testing.
+`assign_role()` refuses a Bazm In-Charge with no Bazm (patch 131), so a Bazm
+must exist first.
+
+---
+
+## 2 · Six of the seven logins in `.env.local` do not work — BLOCKING
+
+**Severity:** BLOCKING · **Confidence:** HIGH, every account attempted against
+`/auth/v1/token`
+
+```
+FAIL  nazim                 HTTP 400  Invalid login credentials
+FAIL  circle IC             HTTP 400  Invalid login credentials
+OK    pocket IC             HTTP 200
+FAIL  finance               HTTP 400  Invalid login credentials
+FAIL  Bazm IC               HTTP 400  Invalid login credentials
+FAIL  normal member         HTTP 400  Invalid login credentials
+FAIL  other circle member   HTTP 400  Invalid login credentials
+```
+
+Cross-referenced against `auth.users`:
+
+- `admin@muqaddim.com` (recorded as the Nazim) **does not exist**. The real
+  Nazim is `nazimpaposh@gmail.com`.
+- `roofka2@gmail.com`, `roofka3@gmail.com`, `roofka4@gmail.com` — recorded as
+  Bazm In-Charge, member and Finance — **do not exist at all**.
+- `farooqzafar2007@gmail.com` exists but is `role=member`,
+  `is_circle_incharge=false`. It is not a Circle In-Charge.
+- `farooqzafar2047@gmail.com` is the one account that signs in, and it is
+  `role=member`, `is_pocket_incharge=false`. **Not a Pocket In-Charge
+  either** — so no label in that file currently describes what the account is.
+
+**Fix:** the file is hand-maintained notes; correct it against the table above,
+and reset the passwords that are wrong. Not done here: these are live
+credentials and changing them is the owner's call.
+
+---
+
+## 3 · The integration suite has effectively never run — HIGH
+
+**Severity:** HIGH · **Confidence:** HIGH, observed
+
+`flutter test --tags integration` runs **1 test of 33** and prints
+**"All tests passed"**.
+
+That suite is the only thing that checks RLS isolation, the permission model,
+derived totals and RPC shapes against the real database with real accounts. It
+has been reporting success while checking almost nothing, for as long as the
+credentials have been wrong.
+
+⚠️ This is the exact hazard `dart_test.yaml` documents at the top of the file —
+"a test run that cannot fail, which is worse than no test run" — reappearing
+somewhere the author did not look. The comment is about `skip:` under a tag;
+the same outcome arrived through credentials instead.
+
+**Fix:** blocked on §2. Once the logins work the suite runs on its own.
+
+---
+
+## 4 · The skip message names the wrong cause — MEDIUM
+
+**Severity:** MEDIUM · **Confidence:** HIGH, read and confirmed against the
+observed behaviour
+
+`Session.forRole` returns null for four different reasons — no `.env.local`,
+no matching account label, **a rejected sign-in**, and a missing token — and
+every caller reports the same sentence:
+
+> `no <role> account in .env.local`
+
+Six accounts ARE in `.env.local`. The parser finds all seven and the aliases
+match the typos; the logins are what fail. The message sent this scan looking
+at a regex that was working correctly.
+
+**Fix:** distinguish the cases. "account not in .env.local" and "sign-in
+refused for <email>" are different problems with different owners.
+
+---
+
+## 5 · A cached provider went stale where it matters — HIGH · FIXED
+
+**Severity:** HIGH · **Confidence:** HIGH · **Status:** fixed in this pass
+
+`cacheFor` was applied to 27 providers. Two are never invalidated by anything:
+`currentMonthRudad` and `myAttendanceCount`.
+
+`currentMonthRudad` backs the Nazim dashboard's "who has filed this month" —
+the core oversight figure. Filing a Rudad invalidates `rudadNotifier`,
+`rudadYear` and `rudadForPeriod`, but not this one; it is a standalone query,
+not a view of those. And the dashboard's own pull-to-refresh invalidated only
+`nazimSummary`.
+
+So after the caching change, a Rudad filed by a Circle In-Charge was invisible
+to the Nazim for up to three minutes **with no way to force it** — pulling
+down did nothing. Before caching, leaving the screen and returning refetched
+it by accident.
+
+Fixed both ends: the submit path now invalidates it, and the dashboard's
+refresh gesture invalidates everything the screen shows.
+
+`myAttendanceCount` is left cached: attendance is marked by an In-Charge, not
+by the member reading it, so a three-minute delay is not a lie about something
+they just did.
+
+---
+
+## 6 · Nine providers nothing watches — MEDIUM
+
+**Severity:** MEDIUM · **Confidence:** HIGH, zero references outside their own
+definitions
+
+`isAuthenticated`, `isAwaitingProfile`, `bazmById`, `bazmCount`,
+`financeNotifier`, `circleLeaderboard`, `circlePrayerSupport`, `openTasks`,
+`callbackRequests`.
+
+`bazmCount` is the notable one: it exists to gate a Bazm ranking behind "two or
+more Bazms", which is exactly the rule the owner described — and the board it
+was built for was never made, so nothing calls it.
+
+Some of these were already `bugv2.md` CORE-05 and CORE-06a.
+
+---
+
+## 7 · Two functions answer `anon` — LOW
+
+**Severity:** LOW · **Confidence:** HIGH, called as `anon` and observed
+
+Twenty-five `SECURITY DEFINER` functions are executable by `anon`. Thirteen are
+trigger functions and **inert** — probed directly, Postgres refuses with
+`trigger functions can only be called as triggers (0A000)`. Ten more are
+`is_*` / `my_*` predicates that key on `auth.uid()` and return false or null.
+
+Two return real values to `anon`:
+
+- `program_marked_count(uuid)` → returned `4`. Needs a programme UUID, and
+  `anon` cannot list `programs` (SELECT is denied), so it is gated behind an
+  identifier obtained elsewhere.
+- `month_is_closed(int,int)` → returned `false`. Leaks whether a month is
+  closed; not personal data.
+
+Neither is exploitable on its own. Rated LOW deliberately rather than talked
+up: the grants are untidy, not open.
+
+---
+
+## Carried forward, unchanged
+
+- `ios/Runner/adhan_full.mp3` is still the 180-second file, so the adhan stays
+  guarded off on iOS. Android now has the looping 10-second cut.
+- `push_service.dart` has no tap handler — no `onMessageOpenedApp`, no
+  `getInitialMessage` — so no notification deep-links anywhere, including the
+  year-in-review it was designed around.
+- `bugv2.md`'s remaining HIGH findings, deferred by the owner.
+- The dashboard's `supabase_admin` default-privilege gap (patch 144 §2): a
+  table created from the Supabase dashboard still arrives with `anon`
+  TRUNCATE. Not fixable from SQL.

@@ -6,6 +6,7 @@ import '../features/rudad/rudad_field.dart';
 import '../models/rudad_report.dart';
 import '../widgets/month_chips.dart';
 import 'auth_provider.dart';
+import 'nazim_provider.dart';
 
 part 'rudad_provider.g.dart';
 
@@ -370,6 +371,18 @@ class RudadActions extends _$RudadActions {
       month: month,
     ));
     ref.invalidate(rudadYearProvider(year));
+    // ⚠️ THE NAZIM'S DASHBOARD READS A DIFFERENT PROVIDER, and it was never
+    // refreshed here. `currentMonthRudad` is the "who has filed this month"
+    // list — the Nazim's core oversight figure — and it is a standalone query
+    // rather than a view of the ones above, so invalidating them does nothing
+    // for it.
+    //
+    // It was survivable while every provider auto-disposed: leaving the
+    // dashboard and coming back refetched. `cacheFor` removed that accident,
+    // and a Rudad filed by a Circle In-Charge then stayed invisible to the
+    // Nazim for up to three minutes with no way to force it — the dashboard's
+    // own pull-to-refresh did not touch this provider either (now fixed too).
+    ref.invalidate(currentMonthRudadProvider);
   }
 }
 

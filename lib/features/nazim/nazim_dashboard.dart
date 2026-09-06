@@ -54,7 +54,17 @@ class NazimDashboard extends ConsumerWidget {
       body: RefreshIndicator(
         onRefresh: () async {
           AppFeedback.tap();
+          // ⚠️ EVERYTHING THIS SCREEN SHOWS, NOT JUST THE SUMMARY. The gesture
+          // means "refresh what I am looking at", and it was refreshing one of
+          // the three providers behind it — so pulling down on a dashboard
+          // whose Rudad list was stale did nothing and looked broken.
+          //
+          // It mattered less when every provider auto-disposed on navigation;
+          // `cacheFor` holds them for three minutes now, which makes this
+          // gesture the only way to force a refetch rather than a shortcut.
           ref.invalidate(nazimSummaryProvider);
+          ref.invalidate(currentMonthRudadProvider);
+          ref.invalidate(latestAnnouncementProvider);
           await ref.read(nazimSummaryProvider.future);
         },
         child: summaryAsync.when(
