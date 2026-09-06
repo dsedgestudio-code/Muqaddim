@@ -14,7 +14,7 @@ import 'harness.dart';
 /// that has reached the owner's device was a scoping failure. A suite that
 /// only proves features work would have passed while none of them did.
 ///
-/// Read-only except where noted, and the one write cleans up after itself.
+/// Read-only except where noted, and every write cleans up after itself.
 void main() {
   Future<Session?> role(String r) => Session.forRole(r);
 
@@ -31,7 +31,33 @@ void main() {
 
   group('the catalogue is open, the shelf is not (103)', () {
     needs('member', 'a member can read the catalogue', (s) async {
-      expect(await s.rows('books_availability?select=id&limit=5'), isNotEmpty);
+      // ⚠️ THE TEST SEEDS ITS OWN BOOK, AND HAS TO.
+      //
+      // `books` is EMPTY in this project: library uploads wrote to a bucket
+      // whose name PostgREST could not address, so nothing was ever shelved
+      // until patch 143 fixed the name. Against an empty table this check was
+      // failing on its premise, not on the permission it names.
+      //
+      // Reading production content would be no better. PostgREST answers 200
+      // with `[]` whether the rows are absent or RLS hid them, so the ONLY way
+      // to tell "a member may read" from "there was nothing to read" is to put
+      // a known row there and go looking for that row specifically.
+      final librarian = await role('library');
+      if (librarian == null) {
+        markTestSkipped('no library account to shelve a book with');
+        return;
+      }
+      final created = await librarian.post(
+          'books', {'title': 'integration probe — catalogue read'},
+          returning: true);
+      expect(created.statusCode, 201, reason: created.body);
+      final id = (jsonDecode(created.body) as List).first['id'] as String;
+      addTearDown(() => librarian.delete('books?id=eq.$id'));
+
+      expect(await s.rows('books_availability?select=id&id=eq.$id'), isNotEmpty,
+          reason: 'A book the librarian just shelved is invisible to a '
+              'member. 103 opened the catalogue to everyone; if that SELECT '
+              'policy went missing the whole library is dark.');
     });
 
     needs('member', 'a member CANNOT write a book', (s) async {

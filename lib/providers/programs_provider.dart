@@ -168,6 +168,18 @@ class ProgramsNotifier extends _$ProgramsNotifier {
       'logged_by': loggedBy,
       'circle_id': circleId,
       'pocket_id': pocketId,
+      // ⚠️ WITHOUT THIS THE INSERT IS REJECTED. `scope` defaults to 'org', and
+      // patch 129's `programs_scope_matches_ids` forbids 'org' alongside either
+      // id — so every circle programme raised 23514 from the day 129 shipped
+      // until this line existed. Proven against the live database, not reasoned.
+      //
+      // Derived rather than passed in: the ids ARE the scope for the three
+      // kinds this method can log. 'bazm' is the fourth and has no caller here.
+      'scope': pocketId != null
+          ? 'pocket'
+          : circleId != null
+              ? 'circle'
+              : 'org',
       'notes': notes,
     };
 

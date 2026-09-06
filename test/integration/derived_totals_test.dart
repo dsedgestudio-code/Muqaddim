@@ -55,6 +55,10 @@ void main() {
           'held_on': DateTime.now().toIso8601String().split('T').first,
           'logged_by': s.uid,
           'pocket_id': pocketId,
+          // Required since patch 129: 'org' (the default) with a pocket_id
+          // set violates `programs_scope_matches_ids`. Omitting it is exactly
+          // the bug this suite caught in the two app-side row builders.
+          'scope': 'pocket',
           'attendance': 999,
           'guest_count': 2,
         },
