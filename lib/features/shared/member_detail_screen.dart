@@ -11,6 +11,8 @@ import '../../providers/members_provider.dart';
 import '../../providers/titles_provider.dart';
 import '../../widgets/activity_row.dart';
 import '../../widgets/section_header.dart';
+import '../../providers/leaderboard_provider.dart';
+import '../../widgets/medal_badge.dart';
 import '../../widgets/streak_badge.dart';
 
 /// One member, in full. Shared by every role that can see them.
@@ -142,7 +144,34 @@ class MemberDetailBody extends ConsumerWidget {
           ),
 
           if (titles.isNotEmpty) ...[
-            const SectionHeader(title: 'Ceremonial titles'),
+            // ⚠️ ONLY FOR SOMEBODY WITH AN ACCOUNT. `member_medals.profile_id`
+          // references `profiles`, and a pocket member added by hand has no
+          // profile at all (rule 20) — so there is nothing to look up rather
+          // than nothing to show.
+          if (member.profileId != null)
+            Consumer(builder: (context, ref, _) {
+              final medals = ref
+                      .watch(memberMedalCountsProvider(member.profileId!))
+                      .valueOrNull ??
+                  const <({int medal, int count})>[];
+              // Absent, not empty: most members hold none, and a "Medals"
+              // heading over blank space on every roster entry but three
+              // would say nothing except what people have not got.
+              if (medals.isEmpty) return const SizedBox.shrink();
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const SectionHeader(title: 'Medals'),
+                  Padding(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: spaceScreen),
+                    child: MedalRow(counts: medals, showLabels: true),
+                  ),
+                ],
+              );
+            }),
+
+          const SectionHeader(title: 'Ceremonial titles'),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: spaceScreen),
               child: Wrap(

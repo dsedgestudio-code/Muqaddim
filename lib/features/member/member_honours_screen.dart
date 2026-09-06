@@ -15,6 +15,7 @@ import '../../widgets/error_state.dart';
 import '../../widgets/icon_medallion.dart';
 import '../../widgets/member_streak_card.dart';
 import '../../widgets/section_header.dart';
+import '../../widgets/static_lottie.dart';
 import '../../widgets/shimmer_list.dart';
 import '../shared/role_shell.dart';
 
@@ -220,44 +221,65 @@ class MemberHonoursScreen extends ConsumerWidget {
   /// standing is not awarded through the badge system at all: it comes from
   /// `assign_role()` and `member_title_assignments`, and a badge row would be a
   /// second copy of a fact that already lives somewhere authoritative.
-  static List<({String label, String detail, IconData icon})> _standingOf(
-      Profile p, List<String> titles) {
+  /// The one ceremonial title that is won rather than given. Seeded under
+  /// this exact name in `ceremonial_titles` and conferred by
+  /// `confer_circle_champion_title()` (patch 145).
+  static const _championTitle = 'Circle Champion';
+
+  /// ⚠️ `laurel` IS THE ONLY REASON THIS RECORD HAS A FOURTH FIELD. Every
+  /// other standing is a role, and a role gets a glyph. Circle Champion is
+  /// not a role — it is the one thing on this screen that was WON, and the
+  /// laurel is what the leaderboard crowns the winning circle with. Drawing
+  /// it here is what connects the two.
+  static List<
+      ({
+        String label,
+        String detail,
+        IconData icon,
+        String? laurel
+      })> _standingOf(Profile p, List<String> titles) {
     return [
       if (p.isNazim)
         (
           label: 'Nazim',
           detail: 'You hold the organisation.',
           icon: Icons.shield_rounded,
+          laurel: null,
         ),
       if (p.isCircleIncharge)
         (
           label: 'Circle In-Charge',
           detail: 'A circle is yours to run.',
           icon: Icons.groups_rounded,
+          laurel: null,
         ),
       if (p.isBazmIncharge)
         (
           label: 'Bazm In-Charge',
           detail: 'Every pocket answers to you.',
           icon: Icons.account_tree_rounded,
+          laurel: null,
         ),
       if (p.isPocketIncharge)
         (
           label: 'Pocket In-Charge',
           detail: 'A pocket is yours to run.',
           icon: Icons.workspace_premium_rounded,
+          laurel: null,
         ),
       if (p.isFinanceRoofka)
         (
           label: 'Finance',
           detail: 'The organisation\'s money passes through you.',
           icon: Icons.account_balance_wallet_rounded,
+          laurel: null,
         ),
       if (p.isLibraryRoofka)
         (
           label: 'Library',
           detail: 'The books are in your keeping.',
           icon: Icons.menu_book_rounded,
+          laurel: null,
         ),
       // Rufqa on its own, only when no responsibility is held — otherwise the
       // responsibility already says it and this would be a duplicate line.
@@ -266,12 +288,22 @@ class MemberHonoursScreen extends ConsumerWidget {
           label: 'Rufqa',
           detail: 'Promoted by the Nazim.',
           icon: Icons.military_tech_rounded,
+          laurel: null,
         ),
       for (final t in titles)
         (
           label: t,
-          detail: 'Ceremonial title.',
+          // ⚠️ MATCHED ON THE TITLE NAME, which is how it is seeded in
+          // `ceremonial_titles` and how patch 145's conferral looks it up.
+          // A renamed title would silently lose its laurel rather than
+          // break — the plaque falls back to the sparkle and the line below.
+          detail: t == _championTitle
+              ? 'Your circle finished a year in first place.'
+              : 'Ceremonial title.',
           icon: Icons.auto_awesome_rounded,
+          laurel: t == _championTitle
+              ? 'assets/lottie/laurels.json'
+              : null,
         ),
     ];
   }
@@ -466,7 +498,13 @@ class _NextRow extends StatelessWidget {
 /// single fact about a person; splitting it into cards would make it look like
 /// a collection, which is the exact confusion this screen exists to remove.
 class _StandingPlaque extends StatelessWidget {
-  final List<({String label, String detail, IconData icon})> entries;
+  final List<
+      ({
+        String label,
+        String detail,
+        IconData icon,
+        String? laurel
+      })> entries;
 
   const _StandingPlaque({required this.entries});
 
@@ -492,7 +530,17 @@ class _StandingPlaque extends StatelessWidget {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(e.icon, size: 22, color: colorAccentLight),
+                  // ⚠️ THE LAUREL REPLACES THE GLYPH, it does not sit beside
+                  // it. Two marks for one standing reads as two standings.
+                  if (e.laurel != null)
+                    StaticLottie(
+                      asset: e.laurel!,
+                      size: 34,
+                      fallbackIcon: Icons.emoji_events_rounded,
+                      fallbackColor: colorAccentLight,
+                    )
+                  else
+                    Icon(e.icon, size: 22, color: colorAccentLight),
                   const SizedBox(width: spaceMedium),
                   Expanded(
                     child: Column(
