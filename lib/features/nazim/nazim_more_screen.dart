@@ -7,7 +7,6 @@ import '../../providers/budget_provider.dart';
 import '../../providers/problem_report_provider.dart';
 import '../../widgets/more_tile.dart';
 import '../shared/more_scaffold.dart';
-import 'nazim_circles_screen.dart';
 
 /// The Nazim's fifth tab.
 ///
@@ -35,8 +34,6 @@ class NazimMoreScreen extends ConsumerWidget {
             .length;
 
     return MoreScaffold(
-      currentIndex: 4,
-      onTabSelected: (i) => nazimTab(context, i),
       sections: [
         MoreSection('Oversight', [
           // Owner instruction, 2026-09-04: the org-wide pocket list lost its

@@ -30,10 +30,7 @@ class LibraryDashboard extends ConsumerWidget {
     final pending =
         ref.watch(pendingBookRequestsProvider).valueOrNull ?? const [];
 
-    return RoleShell(
-      profile: profile,
-      currentIndex: 0,
-      onTabSelected: (i) => libraryTab(context, i),
+    return Scaffold(
       body: RefreshIndicator(
         onRefresh: () async {
           AppFeedback.tap();
@@ -72,14 +69,14 @@ class LibraryDashboard extends ConsumerWidget {
                     icon: Icons.menu_book_rounded,
                     statusBadge: '${s.totalCopies} copies',
                     statusColor: colorPrimary,
-                    onTap: () => context.push('${Routes.library}/books'),
+                    onTap: () => context.go('${Routes.library}/books'),
                   ),
                   CockpitCardData(
                     label: 'Active Loans',
                     value: s.onLoan,
                     icon: Icons.swap_horiz_rounded,
                     statusBadge: 'Circulation',
-                    onTap: () => context.push('${Routes.library}/loans'),
+                    onTap: () => context.go('${Routes.library}/loans'),
                   ),
                   CockpitCardData(
                     label: 'Overdue Books',
@@ -89,7 +86,7 @@ class LibraryDashboard extends ConsumerWidget {
                     isAlert: s.hasOverdue,
                     statusBadge: s.hasOverdue ? 'Needs return' : 'All returned',
                     statusColor: s.hasOverdue ? colorRed : colorSuccess,
-                    onTap: () => context.push('${Routes.library}/loans'),
+                    onTap: () => context.go('${Routes.library}/loans'),
                   ),
                   CockpitCardData(
                     label: 'Available Stock',
@@ -125,7 +122,7 @@ class LibraryDashboard extends ConsumerWidget {
                   title: 'Overdue Returns  ·  ${overdue.length}',
                   isAlert: true,
                   actionLabel: 'See all',
-                  onAction: () => context.push('${Routes.library}/loans'),
+                  onAction: () => context.go('${Routes.library}/loans'),
                 ),
                 for (final l in overdue.take(4))
                   AppCard(
@@ -134,7 +131,7 @@ class LibraryDashboard extends ConsumerWidget {
                     isAlert: true,
                     accentStripeColor: colorRed,
                     leading: const Icon(Icons.schedule_rounded, color: colorRed, size: 20),
-                    onTap: () => context.push('${Routes.library}/loans'),
+                    onTap: () => context.go('${Routes.library}/loans'),
                   ),
               ],
             ],
@@ -145,15 +142,3 @@ class LibraryDashboard extends ConsumerWidget {
   }
 }
 
-void libraryTab(BuildContext context, int index) {
-  switch (index) {
-    case 0:
-      context.go(Routes.library);
-    case 1:
-      context.go('${Routes.library}/books');
-    case 2:
-      context.go('${Routes.library}/loans');
-    case 3:
-      context.go('${Routes.library}/more');
-  }
-}

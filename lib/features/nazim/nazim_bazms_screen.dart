@@ -15,7 +15,6 @@ import '../../widgets/primary_button.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/shimmer_list.dart';
 import '../shared/role_shell.dart';
-import 'nazim_circles_screen.dart' show nazimTab;
 
 /// The Nazim's Bazms: create one, and place pockets under it.
 ///
@@ -48,16 +47,14 @@ class NazimBazmsScreen extends ConsumerWidget {
     final bazmsAsync = ref.watch(bazmsNotifierProvider);
     final pockets = ref.watch(pocketsNotifierProvider).valueOrNull ?? const [];
 
-    return RoleShell(
-      profile: profile,
+    return Scaffold(
       // 4, matching every other screen More pushes to — see
       // `NazimBazmScreen`'s own note on why this is not a nav tab.
-      currentIndex: 4,
-      onTabSelected: (i) => nazimTab(context, i),
       appBar: const AppHeader(
         title: 'Bazms',
         subtitle: 'Each one runs its own pockets',
       ),
+      floatingActionButtonLocation: aboveNavCapsule,
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _addBazm(context, ref),
         icon: const Icon(Icons.add_circle_outline),

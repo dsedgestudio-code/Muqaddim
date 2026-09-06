@@ -17,7 +17,6 @@ import '../../widgets/primary_button.dart';
 import '../../widgets/shimmer_list.dart';
 import '../../widgets/success_animation.dart';
 import '../shared/role_shell.dart';
-import 'library_dashboard.dart';
 
 /// Every loan the library has made.
 ///
@@ -48,10 +47,7 @@ class _LoansScreenState extends ConsumerState<LoansScreen> {
 
     return Stack(
       children: [
-        RoleShell(
-          profile: profile,
-          currentIndex: 2,
-          onTabSelected: (i) => libraryTab(context, i),
+        Scaffold(
           appBar: AppHeader(
             title: 'Loans',
             actions: [
@@ -66,6 +62,7 @@ class _LoansScreenState extends ConsumerState<LoansScreen> {
               ),
             ],
           ),
+          floatingActionButtonLocation: aboveNavCapsule,
           floatingActionButton: FloatingActionButton.extended(
             onPressed: _issue,
             icon: const Icon(Icons.outbound),

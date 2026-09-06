@@ -9,7 +9,6 @@ import '../../widgets/shimmer_list.dart';
 import '../shared/role_shell.dart';
 import 'aanat_tab.dart';
 import 'collection_csv.dart';
-import 'finance_dashboard.dart';
 import 'fund_tab.dart';
 import 'special_causes_tab.dart';
 import 'zaati_aanat_tab.dart';
@@ -56,10 +55,7 @@ class _CollectionScreenState extends ConsumerState<CollectionScreen>
     final profile = watchProfile(ref);
     if (profile == null) return const Scaffold(body: ShimmerList());
 
-    return RoleShell(
-      profile: profile,
-      currentIndex: 1,
-      onTabSelected: (i) => financeTab(context, i),
+    return Scaffold(
       appBar: AppHeader(
         title: 'Collection',
         actions: [

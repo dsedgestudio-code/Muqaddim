@@ -14,7 +14,6 @@ import '../../widgets/more_tile.dart';
 import '../../widgets/month_chips.dart';
 import '../../widgets/primary_button.dart';
 import '../shared/more_scaffold.dart';
-import 'finance_dashboard.dart';
 
 /// Finance's fifth surface: Zakat, Markaz, past reports, the opening balance,
 /// and the handover briefing.
@@ -39,8 +38,6 @@ class _FinanceMoreScreenState extends ConsumerState<FinanceMoreScreen> {
     final zakat = ref.watch(zakatBalanceProvider(year)).valueOrNull;
 
     return MoreScaffold(
-      currentIndex: 3,
-      onTabSelected: (i) => financeTab(context, i),
       sections: [
         MoreSection('Ledgers', [
           MoreTile(

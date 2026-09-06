@@ -47,10 +47,7 @@ class NazimDashboard extends ConsumerWidget {
     final summaryAsync = ref.watch(nazimSummaryProvider);
     final announcement = ref.watch(latestAnnouncementProvider).valueOrNull;
 
-    return RoleShell(
-      profile: profile,
-      currentIndex: 0,
-      onTabSelected: (i) => _onTab(context, i),
+    return Scaffold(
       body: RefreshIndicator(
         onRefresh: () async {
           AppFeedback.tap();
@@ -157,13 +154,13 @@ class NazimDashboard extends ConsumerWidget {
                       label: 'Member\nHub',
                       icon: Icons.people_alt_rounded,
                       statusBadge: '${s.memberCount} act',
-                      onTap: () => context.push('${Routes.nazim}/members'),
+                      onTap: () => context.go('${Routes.nazim}/members'),
                     ),
                     CockpitCardData(
                       label: 'Circles\n& Bazm',
                       icon: Icons.account_tree_rounded,
                       statusBadge: '${s.circleCount}c·${s.pocketCount}p',
-                      onTap: () => context.push('${Routes.nazim}/circles'),
+                      onTap: () => context.go('${Routes.nazim}/circles'),
                     ),
                     // The Nazim had no wall until 99v — the one person who
                     // speaks to the whole organisation had to relay it through
@@ -201,22 +198,6 @@ class NazimDashboard extends ConsumerWidget {
     return amountOnly(amount);
   }
 
-  void _onTab(BuildContext context, int index) {
-    switch (index) {
-      case 0:
-        context.go(Routes.nazim);
-      case 1:
-        context.push('${Routes.nazim}/circles');
-      // Was `${Routes.nazim}/bazm` — see AppBottomNav._nazimTabs: that slot is
-      // now the shared Leaderboard, and the pocket list moved to More.
-      case 2:
-        context.push(Routes.leaderboard);
-      case 3:
-        context.push('${Routes.nazim}/members');
-      case 4:
-        context.push('${Routes.nazim}/more');
-    }
-  }
 }
 
 /// A single red line when Rudad are outstanding.

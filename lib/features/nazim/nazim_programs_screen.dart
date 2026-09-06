@@ -16,7 +16,6 @@ import '../../widgets/shimmer_list.dart';
 import '../../widgets/success_animation.dart';
 import '../shared/role_shell.dart';
 import '../shared/wall_actions.dart';
-import 'nazim_circles_screen.dart';
 
 /// Gatherings the Nazim holds for the whole Jamiyat.
 ///
@@ -50,14 +49,12 @@ class _NazimProgramsScreenState extends ConsumerState<NazimProgramsScreen> {
 
     return Stack(
       children: [
-        RoleShell(
-          profile: profile,
-          currentIndex: 4,
-          onTabSelected: (i) => nazimTab(context, i),
+        Scaffold(
           appBar: const AppHeader(
             title: 'Jamiyat Programmes',
             subtitle: 'Held for the whole organisation',
           ),
+          floatingActionButtonLocation: aboveNavCapsule,
           floatingActionButton: FloatingActionButton.extended(
             onPressed: _openForm,
             icon: const Icon(Icons.add),

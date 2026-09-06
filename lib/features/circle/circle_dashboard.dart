@@ -49,10 +49,7 @@ class CircleDashboard extends ConsumerWidget {
 
     final pending = requests.where((r) => r.isPending).toList();
 
-    return RoleShell(
-      profile: profile,
-      currentIndex: 0,
-      onTabSelected: (i) => circleTab(context, i),
+    return Scaffold(
       body: RefreshIndicator(
         onRefresh: () async {
           AppFeedback.tap();
@@ -89,17 +86,17 @@ class CircleDashboard extends ConsumerWidget {
                 QuickAction(
                   icon: Icons.add_circle_outline,
                   label: 'Log program',
-                  onTap: () => context.push('${Routes.circle}/programs'),
+                  onTap: () => context.go('${Routes.circle}/programs'),
                 ),
                 QuickAction(
                   icon: Icons.description_outlined,
                   label: 'Submit Rudad',
-                  onTap: () => context.push('${Routes.circle}/rudad'),
+                  onTap: () => context.go('${Routes.circle}/rudad'),
                 ),
                 QuickAction(
                   icon: Icons.people_alt_outlined,
                   label: 'Members',
-                  onTap: () => context.push('${Routes.circle}/members'),
+                  onTap: () => context.go('${Routes.circle}/members'),
                 ),
                 QuickAction(
                   icon: Icons.forum_outlined,
@@ -129,7 +126,7 @@ class CircleDashboard extends ConsumerWidget {
                     icon: Icons.add_circle_rounded,
                     statusBadge: 'Log now',
                     statusColor: colorPrimary,
-                    onTap: () => context.push('${Routes.circle}/programs'),
+                    onTap: () => context.go('${Routes.circle}/programs'),
                   ),
                   CockpitCardData(
                     label: 'Circle Members',
@@ -140,14 +137,14 @@ class CircleDashboard extends ConsumerWidget {
                         : 'Active',
                     statusColor: pending.isNotEmpty ? colorRed : colorSuccess,
                     isAlert: pending.isNotEmpty,
-                    onTap: () => context.push('${Routes.circle}/members'),
+                    onTap: () => context.go('${Routes.circle}/members'),
                   ),
                   CockpitCardData(
                     label: 'Submit Rudad',
                     subtitle: 'Monthly report',
                     icon: Icons.description_rounded,
                     statusBadge: 'Monthly',
-                    onTap: () => context.push('${Routes.circle}/rudad'),
+                    onTap: () => context.go('${Routes.circle}/rudad'),
                   ),
                   CockpitCardData(
                     label: 'Circle Wall',
@@ -284,7 +281,7 @@ class CircleDashboard extends ConsumerWidget {
               SectionHeader(
                 title: "Recent Programs",
                 actionLabel: 'See all',
-                onAction: () => context.push('${Routes.circle}/programs'),
+                onAction: () => context.go('${Routes.circle}/programs'),
               ),
               if (programs.isEmpty)
                 const Padding(
@@ -303,7 +300,7 @@ class CircleDashboard extends ConsumerWidget {
                         '${p.heldOn.day}/${p.heldOn.month}/${p.heldOn.year}  ·  Attendance',
                     trailingText: '${p.attendance} members',
                     accentStripeColor: colorPrimary,
-                    onTap: () => context.push('${Routes.circle}/programs'),
+                    onTap: () => context.go('${Routes.circle}/programs'),
                   ),
             ],
           ),
@@ -313,20 +310,6 @@ class CircleDashboard extends ConsumerWidget {
   }
 }
 
-void circleTab(BuildContext context, int index) {
-  switch (index) {
-    case 0:
-      context.go(Routes.circle);
-    case 1:
-      context.go('${Routes.circle}/members');
-    case 2:
-      context.go('${Routes.circle}/programs');
-    case 3:
-      context.go('${Routes.circle}/rudad');
-    case 4:
-      context.go('${Routes.circle}/more');
-  }
-}
 
 /// The circle's own face, and the one place its In-Charge can change it.
 ///

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../app/theme.dart';
 import '../../models/profile.dart';
@@ -13,6 +14,7 @@ import '../../widgets/achievement_overlay.dart';
 import '../../widgets/app_bottom_nav.dart';
 import '../../widgets/nudge_banner.dart';
 import '../../widgets/offline_banner.dart';
+import '../../widgets/shimmer_list.dart';
 
 /// The frame every role dashboard sits in: role-aware bottom nav, plus the
 /// achievement queue rendered above everything.
@@ -21,22 +23,24 @@ import '../../widgets/offline_banner.dart';
 /// by construction — there is exactly one place that can show a celebration, so
 /// two cannot overlap no matter which screen triggers them. Major achievements
 /// take the full-screen overlay, minor ones the top banner.
+/// ⚠️ THE APP BAR AND THE FAB USED TO LIVE HERE and deliberately do not any
+/// more. Every tab screen passed its own through, which is why all 29 of them
+/// had to know their role's tab index and tab switcher just to draw a title.
+/// The tabs are Navigators now, so each screen owns its own Scaffold and this
+/// one carries only what is genuinely shared: the nav, the offline banner, the
+/// nudge banner and the achievement queue.
 class RoleShell extends ConsumerWidget {
   final Profile profile;
   final int currentIndex;
   final ValueChanged<int> onTabSelected;
 
-  final PreferredSizeWidget? appBar;
   final Widget body;
-  final Widget? floatingActionButton;
 
   const RoleShell({
     required this.profile,
     required this.currentIndex,
     required this.onTabSelected,
     required this.body,
-    this.appBar,
-    this.floatingActionButton,
     super.key,
   });
 
@@ -64,11 +68,10 @@ class RoleShell extends ConsumerWidget {
         Scaffold(
           // The nav is a floating capsule now, so the body runs UNDER it and
           // the page reads as one surface. Scroll views pad past it with
-          // .
+          // navCapsuleHeight, and a tab screen's FAB clears it with
+          // aboveNavCapsule.
           extendBody: true,
-          appBar: appBar,
           body: body,
-          floatingActionButton: floatingActionButton,
           bottomNavigationBar: AppBottomNav(
             profile: profile,
             currentIndex: currentIndex,
@@ -230,3 +233,70 @@ class _NudgeBannerSlot extends StatelessWidget {
     );
   }
 }
+
+/// The frame for a role's TABS, driven by `StatefulShellRoute.indexedStack`.
+///
+/// ── WHY THE TABS STOPPED BEING SEPARATE ROUTES ────────────────────────────
+///
+/// Every tab used to be its own top-level route, and every tab switch was a
+/// `context.go` — a full route replacement. That meant switching tabs threw the
+/// outgoing screen away, rebuilt the incoming one from nothing, and played a
+/// page transition on the way. The owner described the result exactly: leaving
+/// More felt "like a curtain", and the whole app felt like it was "getting
+/// stuck" rather than taking its time.
+///
+/// None of that was a slow query. It was the navigator doing demolition work
+/// four or five times a minute. An `indexedStack` keeps every tab alive in its
+/// own Navigator, so a switch is an index change: no transition, no rebuild,
+/// and each tab keeps its own scroll position and its own back stack.
+///
+/// ⚠️ DRILL-DOWNS ARE DELIBERATELY *NOT* IN A BRANCH. A route declared inside
+/// a branch pushes onto that branch's navigator, so the nav capsule stays over
+/// it — and none of those screens pad for the capsule, so their last row would
+/// sit underneath it. Book detail, stock, requests and the rest stay top-level
+/// siblings of the shell, which puts them on the root navigator and covers the
+/// nav exactly as they did before.
+class RoleTabShell extends ConsumerWidget {
+  final StatefulNavigationShell shell;
+
+  const RoleTabShell(this.shell, {super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final profile = watchProfile(ref);
+    if (profile == null) return const Scaffold(body: ShimmerList());
+
+    return RoleShell(
+      profile: profile,
+      currentIndex: shell.currentIndex,
+      // Tapping the tab you are already on pops that branch back to its root,
+      // which is what every phone does and what makes a deep stack escapable
+      // without hunting for Back.
+      onTabSelected: (i) =>
+          shell.goBranch(i, initialLocation: i == shell.currentIndex),
+      body: shell,
+    );
+  }
+}
+
+/// `endFloat`, raised by the height of the floating nav capsule.
+///
+/// ⚠️ NEEDED ONLY BECAUSE THE SCAFFOLDS ARE NESTED NOW. `RoleShell` owns the
+/// one Scaffold that carries the capsule; a tab screen brings its own Scaffold
+/// for its app bar and body. Flutter lifts a FAB above a bottom bar on the
+/// SAME Scaffold — the inner one has no bottom bar, so without this its FAB
+/// sits underneath the capsule. Thirteen screens have a FAB, so it is said
+/// once here and named on each of them.
+class _AboveNavCapsule extends StandardFabLocation
+    with FabEndOffsetX, FabFloatOffsetY {
+  const _AboveNavCapsule();
+
+  @override
+  double getOffsetY(ScaffoldPrelayoutGeometry geometry, double adjustment) =>
+      super.getOffsetY(geometry, adjustment) - navCapsuleHeight;
+
+  @override
+  String toString() => 'FloatingActionButtonLocation.aboveNavCapsule';
+}
+
+const aboveNavCapsule = _AboveNavCapsule();

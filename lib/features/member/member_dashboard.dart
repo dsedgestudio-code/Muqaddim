@@ -80,10 +80,7 @@ class MemberDashboard extends ConsumerWidget {
         ref.watch(upcomingInvitationsProvider).valueOrNull ?? const [];
     final announcement = ref.watch(latestAnnouncementProvider).valueOrNull;
 
-    return RoleShell(
-      profile: profile,
-      currentIndex: 0,
-      onTabSelected: (i) => memberTab(context, i),
+    return Scaffold(
       body: RefreshIndicator(
         onRefresh: () async {
           AppFeedback.tap();
@@ -189,7 +186,7 @@ class MemberDashboard extends ConsumerWidget {
                         label: 'Circle wall',
                         subtitle: 'News from your In-Charge',
                         icon: Icons.forum_rounded,
-                        onTap: () => context.push('${Routes.member}/wall'),
+                        onTap: () => context.go('${Routes.member}/wall'),
                       ),
                     CockpitCardData(
                       label: 'Prayer & Qibla',
@@ -420,17 +417,5 @@ class _UpcomingCard extends ConsumerWidget {
         ),
       ),
     );
-  }
-}
-void memberTab(BuildContext context, int index) {
-  switch (index) {
-    case 0:
-      context.go(Routes.member);
-    case 1:
-      context.go(Routes.leaderboard);
-    case 2:
-      context.go('${Routes.member}/wall');
-    case 3:
-      context.go('${Routes.member}/more');
   }
 }

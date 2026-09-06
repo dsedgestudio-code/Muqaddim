@@ -72,7 +72,7 @@ class MemberHonoursScreen extends ConsumerWidget {
 
     // ⚠️ NO ROLE HAS AN HONOURS TAB ANY MORE — S9.2 TAKEN FURTHER.
     //
-    // This used to reserve `RoleShell(currentIndex: 1)` for a member alone,
+    // This used to reserve `Scaffold(currentIndex: 1)` for a member alone,
     // because `AppBottomNav._memberTabs` index 1 used to BE Honours — every
     // other role reached this screen by pushing and got the plain `Scaffold`
     // a push deserves, and the comment here warned against guessing THEIR

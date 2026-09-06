@@ -8,7 +8,6 @@ import '../../providers/promotions_provider.dart';
 import '../../widgets/app_card.dart';
 import '../../widgets/more_tile.dart';
 import '../shared/more_scaffold.dart';
-import 'bazm_dashboard.dart';
 
 /// The Bazm In-Charge's fifth tab: the actions that do not earn a tab of their
 /// own, plus the promotions this person has proposed.
@@ -27,8 +26,6 @@ class BazmMoreScreen extends ConsumerWidget {
         ref.watch(promotionRequestsProvider).valueOrNull ?? const [];
 
     return MoreScaffold(
-      currentIndex: 4,
-      onTabSelected: (i) => bazmTab(context, i),
       sections: [
         MoreSection('Manage', [
           MoreTile(
@@ -41,7 +38,7 @@ class BazmMoreScreen extends ConsumerWidget {
             icon: Icons.receipt_long,
             label: 'Review expenses',
             subtitle: 'Send reviewed pocket expenses on to Finance.',
-            onTap: () => context.push('${Routes.bazm}/expenses'),
+            onTap: () => context.go('${Routes.bazm}/expenses'),
           ),
           // ⚠️ MOVED UP, out of the middle of the promotions list. It used to
           // render AFTER the read-only promotions, so an action sat below a

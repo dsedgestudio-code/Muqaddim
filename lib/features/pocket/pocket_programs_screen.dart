@@ -18,7 +18,6 @@ import '../../widgets/shimmer_list.dart';
 import '../../widgets/success_animation.dart';
 import '../shared/role_shell.dart';
 import '../shared/wall_actions.dart';
-import 'pocket_dashboard.dart';
 
 /// Programs this pocket has held, and the form to log one.
 ///
@@ -49,10 +48,7 @@ class _PocketProgramsScreenState extends ConsumerState<PocketProgramsScreen> {
 
     return Stack(
       children: [
-        RoleShell(
-          profile: profile,
-          currentIndex: 2,
-          onTabSelected: (i) => pocketTab(context, i),
+        Scaffold(
           appBar: AppHeader(
             title: 'Programs',
             actions: [
@@ -63,6 +59,7 @@ class _PocketProgramsScreenState extends ConsumerState<PocketProgramsScreen> {
               ),
             ],
           ),
+          floatingActionButtonLocation: aboveNavCapsule,
           floatingActionButton: FloatingActionButton.extended(
             onPressed: _openForm,
             icon: const Icon(Icons.add),

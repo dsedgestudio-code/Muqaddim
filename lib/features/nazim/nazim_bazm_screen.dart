@@ -16,7 +16,6 @@ import '../../widgets/primary_button.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/shimmer_list.dart';
 import '../shared/role_shell.dart';
-import 'nazim_circles_screen.dart';
 
 /// Every pocket, grouped by circle.
 ///
@@ -44,15 +43,13 @@ class NazimBazmScreen extends ConsumerWidget {
     final circles = ref.watch(circlesNotifierProvider).valueOrNull ?? const [];
     final archived = ref.watch(archivedPocketsProvider).valueOrNull ?? const [];
 
-    return RoleShell(
-      profile: profile,
-      currentIndex: 4,
-      onTabSelected: (i) => nazimTab(context, i),
+    return Scaffold(
       appBar: const AppHeader(title: 'Bazm'),
       // BUILD_06's [Add Pocket] button, and it belongs here rather than on the
       // Bazm In-Charge's identical-looking screen: `pockets_insert_nazim`
       // permits INSERT to Nazim alone. The Bazm In-Charge manages every pocket
       // that exists — creating one is a structural change, like a circle.
+      floatingActionButtonLocation: aboveNavCapsule,
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _addPocket(context, ref, circles),
         icon: const Icon(Icons.add_location_alt_outlined),

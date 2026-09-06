@@ -18,7 +18,6 @@ import '../../widgets/month_chips.dart';
 import '../../widgets/shimmer_list.dart';
 import '../shared/role_shell.dart';
 import 'expense_form_sheet.dart';
-import 'finance_dashboard.dart';
 
 /// Every expense that reached Finance, for one month.
 ///
@@ -241,12 +240,10 @@ class _FinanceExpensesScreenState
       return Scaffold(appBar: appBar, body: body, floatingActionButton: fab);
     }
 
-    return RoleShell(
-      profile: profile,
-      currentIndex: 2,
-      onTabSelected: (i) => financeTab(context, i),
+    return Scaffold(
       appBar: appBar,
       body: body,
+      floatingActionButtonLocation: aboveNavCapsule,
       floatingActionButton: fab,
     );
   }

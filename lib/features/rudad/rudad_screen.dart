@@ -32,14 +32,11 @@ import 'rudad_field.dart';
 /// correct and file. That review is required, not a formality: the rollup is
 /// arithmetic, and arithmetic does not know when a pocket mis-typed a figure.
 class RudadScreen extends ConsumerStatefulWidget {
-  final int currentIndex;
-  final void Function(BuildContext, int) onTabSelected;
-
-  const RudadScreen({
-    required this.currentIndex,
-    required this.onTabSelected,
-    super.key,
-  });
+  // The tab index and switcher used to be passed in by each role's route:
+  // three roles file a Rudad and it sat at a different nav index for each.
+  // RoleTabShell reads both off the shell now, so the screen no longer has to
+  // be told where it is.
+  const RudadScreen({super.key});
 
   @override
   ConsumerState<RudadScreen> createState() => _RudadScreenState();
@@ -69,10 +66,7 @@ class _RudadScreenState extends ConsumerState<RudadScreen> {
     final scope = _RudadScope.of(profile);
     final yearAsync = ref.watch(rudadYearProvider(_year));
 
-    return RoleShell(
-      profile: profile,
-      currentIndex: widget.currentIndex,
-      onTabSelected: (i) => widget.onTabSelected(context, i),
+    return Scaffold(
       appBar: const AppHeader(title: 'Rudad'),
       body: yearAsync.when(
         loading: () => const ShimmerList(),

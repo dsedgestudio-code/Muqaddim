@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -86,6 +87,7 @@ import '../features/rudad/rudad_screen.dart';
 import '../features/shared/report_problem_screen.dart';
 import '../features/shared/year_in_review_screen.dart';
 import '../features/shared/role_placeholder_screen.dart';
+import '../features/shared/role_shell.dart';
 import '../features/shared/leaderboard_screen.dart';
 import '../features/shared/my_budget_screen.dart';
 import '../features/shared/search_screen.dart';
@@ -262,6 +264,17 @@ bool isRouteAllowed(Profile profile, String location) {
 bool _isUnder(String location, String root) =>
     location == root || location.startsWith('$root/');
 
+/// The navigator every drill-down is pushed onto.
+///
+/// ⚠️ THE TABS EACH HAVE THEIR OWN NAVIGATOR NOW, AND A DRILL-DOWN MUST NOT
+/// USE IT. A route nested inside a `StatefulShellBranch` pushes onto that
+/// branch's navigator, which leaves the floating nav capsule sitting on top of
+/// it — and none of those screens pad for the capsule, so their last row would
+/// disappear underneath it. Naming the root navigator explicitly, and pointing
+/// every non-tab route at it with `parentNavigatorKey`, keeps them covering the
+/// whole screen exactly as they did when every route was top-level.
+final _rootKey = GlobalKey<NavigatorState>(debugLabel: 'root');
+
 @Riverpod(keepAlive: true)
 GoRouter router(RouterRef ref) {
   // The router is built ONCE and refreshed through a listenable.
@@ -274,6 +287,7 @@ GoRouter router(RouterRef ref) {
   ref.onDispose(refresh.dispose);
 
   return GoRouter(
+    navigatorKey: _rootKey,
     initialLocation: Routes.splash,
     refreshListenable: refresh,
     debugLogDiagnostics: kDebugMode,
@@ -459,29 +473,22 @@ GoRouter router(RouterRef ref) {
       // Note there is deliberately NO route to join requests outside /circle:
       // CLAUDE.md rule 16 says Nazim never sees them, and the cleanest way to
       // guarantee that is for no such path to exist in his subtree at all.
+      // ── Nazim ─────────────────────────────────────────────────────────────
+      StatefulShellRoute.indexedStack(
+        builder: (_, __, shell) => RoleTabShell(shell),
+        branches: [
+          StatefulShellBranch(routes: [
       GoRoute(
         path: Routes.nazim,
         builder: (_, __) => const NazimDashboard(),
         routes: [
-          GoRoute(
-            path: 'circles',
-            builder: (_, __) => const NazimCirclesScreen(),
-            routes: [
-              // The promotion screen: unpromoted members live here, and this
-              // is the only place they can be raised to Rufqa.
-              GoRoute(
-                path: ':id',
-                builder: (_, state) =>
-                    CircleDetailScreen(circleId: state.pathParameters['id']!),
-              ),
-            ],
-          ),
           GoRoute(
             path: 'bazm',
             builder: (_, __) => const NazimBazmScreen(),
             routes: [
               GoRoute(
                 path: ':id',
+                parentNavigatorKey: _rootKey,
                 builder: (_, state) =>
                     PocketDetailScreen(pocketId: state.pathParameters['id']!),
               ),
@@ -507,14 +514,18 @@ GoRouter router(RouterRef ref) {
           // calibration tool that does not exist.
           GoRoute(
             path: 'rudad-calibration',
+            parentNavigatorKey: _rootKey,
             builder: (_, __) => const RudadCalibrationScreen(),
           ),
           GoRoute(
+            // ⚠️ NO `parentNavigatorKey` HERE, UNLIKE ITS NEIGHBOURS. This
+            // screen carried the bottom nav before the shell existed and pads
+            // its list for the capsule, so it pushes onto the Dashboard
+            // branch's navigator and keeps it. The screens around it never had
+            // a nav and have no such padding, which is exactly why they go to
+            // the root navigator instead.
             path: 'my-rudad',
-            builder: (_, __) => const RudadScreen(
-              currentIndex: 4,
-              onTabSelected: nazimTab,
-            ),
+            builder: (_, __) => const RudadScreen(),
           ),
           GoRoute(
             path: 'bazms',
@@ -522,6 +533,7 @@ GoRouter router(RouterRef ref) {
           ),
           GoRoute(
             path: 'circle-walls',
+            parentNavigatorKey: _rootKey,
             builder: (_, __) => const CircleWallsScreen(),
             routes: [
               // The overview's rows used to land on the PROMOTION screen —
@@ -529,6 +541,7 @@ GoRouter router(RouterRef ref) {
               // to that wall.
               GoRoute(
                 path: ':circleId',
+                parentNavigatorKey: _rootKey,
                 builder: (_, state) => CircleWallViewScreen(
                   circleId: state.pathParameters['circleId']!,
                 ),
@@ -543,12 +556,14 @@ GoRouter router(RouterRef ref) {
           // profile — same screen as circle and pocket, different roster.
           GoRoute(
             path: 'attendance/:programId',
+            parentNavigatorKey: _rootKey,
             builder: (ctx, state) => AttendanceScreen(
               programId: state.pathParameters['programId']!,
             ),
           ),
           GoRoute(
             path: 'heatmap',
+            parentNavigatorKey: _rootKey,
             builder: (_, __) => const HeatmapScreen(),
           ),
           // BUILD_16 §2. Nazim only, and structurally so: no other role's
@@ -567,30 +582,32 @@ GoRouter router(RouterRef ref) {
           // `lib/` had ever named the table. Patch 142 opened it.
           GoRoute(
             path: 'weekly-challenge',
+            parentNavigatorKey: _rootKey,
             builder: (_, __) => const WeeklyChallengeScreen(),
           ),
           GoRoute(
             path: 'settings',
+            parentNavigatorKey: _rootKey,
             builder: (_, __) => const OrgSettingsScreen(),
           ),
           GoRoute(
             path: 'nudge',
+            parentNavigatorKey: _rootKey,
             builder: (_, __) => const NudgeComposerScreen(),
           ),
           GoRoute(
             path: 'problem-reports',
+            parentNavigatorKey: _rootKey,
             builder: (_, __) => const ProblemReportsScreen(),
           ),
           GoRoute(
             path: 'audit',
+            parentNavigatorKey: _rootKey,
             builder: (_, __) => const AuditLogScreen(),
           ),
           GoRoute(
-            path: 'members',
-            builder: (_, __) => const NazimMembersScreen(),
-          ),
-          GoRoute(
             path: 'roles',
+            parentNavigatorKey: _rootKey,
             builder: (_, state) {
               final id = state.uri.queryParameters['profile'];
               // Reached without a target: send them back to pick someone
@@ -608,6 +625,7 @@ GoRouter router(RouterRef ref) {
           // Two implementations of a balance is two numbers that can disagree.
           GoRoute(
             path: 'finance',
+            parentNavigatorKey: _rootKey,
             builder: (_, __) => const NazimFinanceScreen(),
             routes: [
               // 106. Where a filed monthly statement is read and acknowledged
@@ -621,10 +639,12 @@ GoRouter router(RouterRef ref) {
               // role, so the same widget serves both.
               GoRoute(
                 path: 'charts',
+                parentNavigatorKey: _rootKey,
                 builder: (_, __) => const FinanceChartsScreen(),
               ),
               GoRoute(
                 path: 'statements',
+                parentNavigatorKey: _rootKey,
                 builder: (_, __) => const NazimStatementsScreen(),
               ),
               // The one thing the Nazim may WRITE here: BUILD_06 gives them
@@ -632,6 +652,7 @@ GoRouter router(RouterRef ref) {
               // `exp_update_scoped` already agrees.
               GoRoute(
                 path: 'expenses',
+                parentNavigatorKey: _rootKey,
                 builder: (_, __) =>
                     const FinanceExpensesScreen(asOverlay: true),
                 routes: [
@@ -641,6 +662,7 @@ GoRouter router(RouterRef ref) {
                   // somewhere they get bounced out of.
                   GoRoute(
                     path: ':id',
+                    parentNavigatorKey: _rootKey,
                     builder: (_, state) => ExpenseDetailScreen(
                         expenseId: state.pathParameters['id']!),
                   ),
@@ -650,23 +672,22 @@ GoRouter router(RouterRef ref) {
               // which had a writer and no reader.
               GoRoute(
                 path: 'flagged',
+                parentNavigatorKey: _rootKey,
                 builder: (_, __) => const FlaggedExpensesScreen(),
               ),
             ],
           ),
           GoRoute(
             path: 'library',
+            parentNavigatorKey: _rootKey,
             builder: (_, __) => const NazimLibraryScreen(),
           ),
           // Finance spec, "Budget per Circle/Pocket". The Nazim sets every
           // ceiling and decides every extension request; nobody else can.
           GoRoute(
             path: 'budgets',
+            parentNavigatorKey: _rootKey,
             builder: (_, __) => const BudgetsScreen(),
-          ),
-          GoRoute(
-            path: 'more',
-            builder: (_, __) => const NazimMoreScreen(),
           ),
           // The Nazim receives Rudad rather than filing one, so their view is
           // bundled by month: a bundle holds every circle report, every pocket
@@ -677,6 +698,7 @@ GoRouter router(RouterRef ref) {
             routes: [
               GoRoute(
                 path: ':year/:month',
+                parentNavigatorKey: _rootKey,
                 builder: (_, state) {
                   // tryParse, not parse: these come off the URL, and a stale
                   // link or a typo threw inside the builder — which is a red
@@ -694,300 +716,462 @@ GoRouter router(RouterRef ref) {
           ),
         ],
       ),
-      GoRoute(
-        path: Routes.circle,
-        builder: (_, __) => const CircleDashboard(),
-        routes: [
-          GoRoute(
-            path: 'members',
-            builder: (_, __) => const CircleMembersScreen(),
-          ),
-          // Join requests live ONLY under /circle. The route guard keeps every
-          // other role out of this subtree, which is how rule 16 is enforced
-          // structurally rather than by hiding a button.
-          GoRoute(
-            path: 'requests',
-            builder: (_, __) => const CircleJoinRequestsScreen(),
-          ),
-          GoRoute(
-            path: 'programs',
-            builder: (_, __) => const CircleProgramsScreen(),
-          ),
-          // A circle could not mark attendance at all before 99v — the screen
-          // was pocket-only and the In-Charge typed a headcount instead. Same
-          // screen, same shape as the pocket route below.
-          GoRoute(
-            path: 'attendance/:programId',
-            builder: (ctx, state) => AttendanceScreen(
-              programId: state.pathParameters['programId']!,
-            ),
-          ),
-          GoRoute(
-            path: 'wall',
-            builder: (_, __) => const CircleWallScreen(),
-          ),
-          // The receiving half of the pocket → circle promotion flow. It sits
-          // under /circle because only the Circle In-Charge can decide one —
-          // the Bazm In-Charge who proposed it has no route here.
-          GoRoute(
-            path: 'promotions',
-            builder: (_, __) => const CirclePromotionRequestsScreen(),
-          ),
-          GoRoute(
-            path: 'rudad',
-            builder: (_, __) => const RudadScreen(
-              currentIndex: 3,
-              onTabSelected: circleTab,
-            ),
-          ),
-          // The In-Charge side of the budget: their own ceiling, and the
-          // request that asks the Nazim to raise it.
-          GoRoute(
-            path: 'budget',
-            builder: (_, __) => const MyBudgetScreen(),
-          ),
-          GoRoute(
-            path: 'more',
-            builder: (_, __) => const CircleMoreScreen(),
-          ),
-        ],
-      ),
-      GoRoute(
-        path: Routes.bazm,
-        builder: (_, __) => const BazmDashboard(),
-        routes: [
-          GoRoute(
-            path: 'pockets',
-            builder: (_, __) => const BazmPocketsScreen(),
-            routes: [
-              GoRoute(
-                path: ':id',
-                builder: (_, state) =>
-                    BazmPocketDetail(pocketId: state.pathParameters['id']!),
-              ),
-            ],
-          ),
-          GoRoute(
-            path: 'members/add',
-            builder: (_, state) => AddPocketMemberScreen(
-              // Pre-selects the pocket when opened from its detail screen.
-              initialPocketId: state.uri.queryParameters['pocket'],
-            ),
-          ),
-          GoRoute(
-            path: 'expenses',
-            builder: (_, __) => const BazmExpenseReview(),
-          ),
-          GoRoute(
-            path: 'rudad',
-            builder: (_, __) => const RudadScreen(
-              currentIndex: 3,
-              onTabSelected: bazmTab,
-            ),
-          ),
-          // The In-Charge side of the budget: their own ceiling, and the
-          // request that asks the Nazim to raise it.
-          GoRoute(
-            path: 'budget',
-            builder: (_, __) => const MyBudgetScreen(),
-          ),
-          GoRoute(
-            path: 'more',
-            builder: (_, __) => const BazmMoreScreen(),
-          ),
-        ],
-      ),
-      GoRoute(
-        path: Routes.pocket,
-        builder: (_, __) => const PocketDashboard(),
-        routes: [
-          GoRoute(
-            path: 'members',
-            builder: (_, __) => const PocketMembersScreen(),
-            routes: [
-              // The Bazm In-Charge's form, reached from the pocket side. Safe
-              // to share: `om_insert_scoped` lets a Pocket In-Charge write only
-              // `pocket_id = my_pocket_id()`, so the query parameter cannot be
-              // edited into a way of filing someone into another pocket.
-              GoRoute(
-                path: 'add',
-                builder: (_, state) => AddPocketMemberScreen(
-                  initialPocketId: state.uri.queryParameters['pocket'],
+          ]),
+          StatefulShellBranch(routes: [
+            GoRoute(
+              path: '${Routes.nazim}/circles',
+              builder: (_, __) => const NazimCirclesScreen(),
+              routes: [
+                // The promotion screen: unpromoted members live here, and this
+                // is the only place they can be raised to Rufqa.
+                GoRoute(
+                  path: ':id',
+                  parentNavigatorKey: _rootKey,
+                  builder: (_, state) =>
+                      CircleDetailScreen(circleId: state.pathParameters['id']!),
                 ),
-              ),
-            ],
-          ),
-          GoRoute(
-            path: 'programs',
-            builder: (_, __) => const PocketProgramsScreen(),
-          ),
-          // Attendance hangs off the program, not the programs list — logging a
-          // program deep-links straight here with the new id.
-          GoRoute(
-            path: 'attendance/:programId',
-            builder: (_, state) => AttendanceScreen(
-              programId: state.pathParameters['programId']!,
+              ],
             ),
-          ),
-          GoRoute(
-            path: 'expenses',
-            builder: (_, __) => const PocketExpensesScreen(),
-          ),
-          GoRoute(
-            path: 'wall',
-            builder: (_, __) => const PocketWallScreen(),
-          ),
-          GoRoute(
-            path: 'rudad',
-            builder: (_, __) => const RudadScreen(
-              currentIndex: 3,
-              onTabSelected: pocketTab,
+          ]),
+          // The Nazim's own path onto the shared board — see the member shell
+          // for why the two roles that own this as a TAB cannot share one.
+          StatefulShellBranch(routes: [
+            GoRoute(
+              path: '${Routes.nazim}/leaderboard',
+              builder: (_, __) => const LeaderboardScreen(),
             ),
-          ),
-          // The In-Charge side of the budget: their own ceiling, and the
-          // request that asks the Nazim to raise it.
-          GoRoute(
-            path: 'budget',
-            builder: (_, __) => const MyBudgetScreen(),
-          ),
-          GoRoute(
-            path: 'more',
-            builder: (_, __) => const PocketMoreScreen(),
-          ),
+          ]),
+          StatefulShellBranch(routes: [
+            GoRoute(
+              path: '${Routes.nazim}/members',
+              builder: (_, __) => const NazimMembersScreen(),
+            ),
+          ]),
+          StatefulShellBranch(routes: [
+            GoRoute(
+              path: '${Routes.nazim}/more',
+              builder: (_, __) => const NazimMoreScreen(),
+            ),
+          ]),
+        ],
+      ),
+      // ── Circle In-Charge ──────────────────────────────────────────────────
+      StatefulShellRoute.indexedStack(
+        builder: (_, __, shell) => RoleTabShell(shell),
+        branches: [
+          StatefulShellBranch(routes: [
+            GoRoute(
+              path: Routes.circle,
+              builder: (_, __) => const CircleDashboard(),
+              routes: [
+                // Join requests live ONLY under /circle. The route guard keeps
+                // every other role out of this subtree, which is how rule 16 is
+                // enforced structurally rather than by hiding a button.
+                GoRoute(
+                  path: 'requests',
+                  parentNavigatorKey: _rootKey,
+                  builder: (_, __) => const CircleJoinRequestsScreen(),
+                ),
+                // A circle could not mark attendance at all before 99v — the
+                // screen was pocket-only and the In-Charge typed a headcount
+                // instead. Same screen, same shape as the pocket route below.
+                GoRoute(
+                  path: 'attendance/:programId',
+                  parentNavigatorKey: _rootKey,
+                  builder: (ctx, state) => AttendanceScreen(
+                    programId: state.pathParameters['programId']!,
+                  ),
+                ),
+                GoRoute(
+                  path: 'wall',
+                  parentNavigatorKey: _rootKey,
+                  builder: (_, __) => const CircleWallScreen(),
+                ),
+                // The receiving half of the pocket → circle promotion flow. It
+                // sits under /circle because only the Circle In-Charge can
+                // decide one — the Bazm In-Charge who proposed it has no route
+                // here.
+                GoRoute(
+                  path: 'promotions',
+                  parentNavigatorKey: _rootKey,
+                  builder: (_, __) => const CirclePromotionRequestsScreen(),
+                ),
+                // The In-Charge side of the budget: their own ceiling, and the
+                // request that asks the Nazim to raise it.
+                GoRoute(
+                  path: 'budget',
+                  parentNavigatorKey: _rootKey,
+                  builder: (_, __) => const MyBudgetScreen(),
+                ),
+              ],
+            ),
+          ]),
+          StatefulShellBranch(routes: [
+            GoRoute(
+              path: '${Routes.circle}/members',
+              builder: (_, __) => const CircleMembersScreen(),
+            ),
+          ]),
+          StatefulShellBranch(routes: [
+            GoRoute(
+              path: '${Routes.circle}/programs',
+              builder: (_, __) => const CircleProgramsScreen(),
+            ),
+          ]),
+          StatefulShellBranch(routes: [
+            GoRoute(
+              path: '${Routes.circle}/rudad',
+              builder: (_, __) => const RudadScreen(),
+            ),
+          ]),
+          StatefulShellBranch(routes: [
+            GoRoute(
+              path: '${Routes.circle}/more',
+              builder: (_, __) => const CircleMoreScreen(),
+            ),
+          ]),
+        ],
+      ),
+      // ── Bazm In-Charge ────────────────────────────────────────────────────
+      StatefulShellRoute.indexedStack(
+        builder: (_, __, shell) => RoleTabShell(shell),
+        branches: [
+          StatefulShellBranch(routes: [
+            GoRoute(
+              path: Routes.bazm,
+              builder: (_, __) => const BazmDashboard(),
+              routes: [
+                GoRoute(
+                  path: 'members/add',
+                  parentNavigatorKey: _rootKey,
+                  builder: (_, state) => AddPocketMemberScreen(
+                    // Pre-selects the pocket when opened from its detail
+                    // screen.
+                    initialPocketId: state.uri.queryParameters['pocket'],
+                  ),
+                ),
+                // The In-Charge side of the budget: their own ceiling, and the
+                // request that asks the Nazim to raise it.
+                GoRoute(
+                  path: 'budget',
+                  parentNavigatorKey: _rootKey,
+                  builder: (_, __) => const MyBudgetScreen(),
+                ),
+              ],
+            ),
+          ]),
+          StatefulShellBranch(routes: [
+            GoRoute(
+              path: '${Routes.bazm}/pockets',
+              builder: (_, __) => const BazmPocketsScreen(),
+              routes: [
+                GoRoute(
+                  path: ':id',
+                  parentNavigatorKey: _rootKey,
+                  builder: (_, state) =>
+                      BazmPocketDetail(pocketId: state.pathParameters['id']!),
+                ),
+              ],
+            ),
+          ]),
+          StatefulShellBranch(routes: [
+            GoRoute(
+              path: '${Routes.bazm}/expenses',
+              builder: (_, __) => const BazmExpenseReview(),
+            ),
+          ]),
+          StatefulShellBranch(routes: [
+            GoRoute(
+              path: '${Routes.bazm}/rudad',
+              builder: (_, __) => const RudadScreen(),
+            ),
+          ]),
+          StatefulShellBranch(routes: [
+            GoRoute(
+              path: '${Routes.bazm}/more',
+              builder: (_, __) => const BazmMoreScreen(),
+            ),
+          ]),
+        ],
+      ),
+      // ── Pocket In-Charge ──────────────────────────────────────────────────
+      StatefulShellRoute.indexedStack(
+        builder: (_, __, shell) => RoleTabShell(shell),
+        branches: [
+          StatefulShellBranch(routes: [
+            GoRoute(
+              path: Routes.pocket,
+              builder: (_, __) => const PocketDashboard(),
+              routes: [
+                // Attendance hangs off the program, not the programs list —
+                // logging a program deep-links straight here with the new id.
+                GoRoute(
+                  path: 'attendance/:programId',
+                  parentNavigatorKey: _rootKey,
+                  builder: (_, state) => AttendanceScreen(
+                    programId: state.pathParameters['programId']!,
+                  ),
+                ),
+                GoRoute(
+                  path: 'expenses',
+                  parentNavigatorKey: _rootKey,
+                  builder: (_, __) => const PocketExpensesScreen(),
+                ),
+                GoRoute(
+                  path: 'wall',
+                  parentNavigatorKey: _rootKey,
+                  builder: (_, __) => const PocketWallScreen(),
+                ),
+                // The In-Charge side of the budget: their own ceiling, and the
+                // request that asks the Nazim to raise it.
+                GoRoute(
+                  path: 'budget',
+                  parentNavigatorKey: _rootKey,
+                  builder: (_, __) => const MyBudgetScreen(),
+                ),
+              ],
+            ),
+          ]),
+          StatefulShellBranch(routes: [
+            GoRoute(
+              path: '${Routes.pocket}/members',
+              builder: (_, __) => const PocketMembersScreen(),
+              routes: [
+                // The Bazm In-Charge's form, reached from the pocket side. Safe
+                // to share: `om_insert_scoped` lets a Pocket In-Charge write
+                // only `pocket_id = my_pocket_id()`, so the query parameter
+                // cannot be edited into a way of filing someone into another
+                // pocket.
+                GoRoute(
+                  path: 'add',
+                  parentNavigatorKey: _rootKey,
+                  builder: (_, state) => AddPocketMemberScreen(
+                    initialPocketId: state.uri.queryParameters['pocket'],
+                  ),
+                ),
+              ],
+            ),
+          ]),
+          StatefulShellBranch(routes: [
+            GoRoute(
+              path: '${Routes.pocket}/programs',
+              builder: (_, __) => const PocketProgramsScreen(),
+            ),
+          ]),
+          StatefulShellBranch(routes: [
+            GoRoute(
+              path: '${Routes.pocket}/rudad',
+              builder: (_, __) => const RudadScreen(),
+            ),
+          ]),
+          StatefulShellBranch(routes: [
+            GoRoute(
+              path: '${Routes.pocket}/more',
+              builder: (_, __) => const PocketMoreScreen(),
+            ),
+          ]),
         ],
       ),
       // Four tabs, not five — a member has no Rudad to file and no register to
       // keep. There is deliberately no route from here to members, programs or
       // expenses; the guard refuses those paths and RLS refuses the data.
-      GoRoute(
-        path: Routes.member,
-        builder: (_, __) => const MemberDashboard(),
-        routes: [
-          GoRoute(
-            path: 'wall',
-            builder: (_, __) => const MemberWallScreen(),
-          ),
-          GoRoute(
-            path: 'more',
-            builder: (_, __) => const MemberMoreScreen(),
-          ),
+      // ── Member ────────────────────────────────────────────────────────────
+      //
+      // ⚠️ THE LEADERBOARD TAB HAS ITS OWN PATH HERE, and so does the Nazim's.
+      // `/leaderboard` stays a shared top-level route because a Circle
+      // In-Charge, a Bazm In-Charge and Finance all reach the board by pushing
+      // it and need a back button out. A branch cannot be shared between two
+      // shells, and the two roles that own it as a TAB sit at different tab
+      // indices anyway — so each gets its own path onto the same screen.
+      StatefulShellRoute.indexedStack(
+        builder: (_, __, shell) => RoleTabShell(shell),
+        branches: [
+          StatefulShellBranch(routes: [
+            GoRoute(
+              path: Routes.member,
+              builder: (_, __) => const MemberDashboard(),
+            ),
+          ]),
+          StatefulShellBranch(routes: [
+            GoRoute(
+              path: '${Routes.member}/leaderboard',
+              builder: (_, __) => const LeaderboardScreen(),
+            ),
+          ]),
+          StatefulShellBranch(routes: [
+            GoRoute(
+              path: '${Routes.member}/wall',
+              builder: (_, __) => const MemberWallScreen(),
+            ),
+          ]),
+          StatefulShellBranch(routes: [
+            GoRoute(
+              path: '${Routes.member}/more',
+              builder: (_, __) => const MemberMoreScreen(),
+            ),
+          ]),
         ],
       ),
       // Finance follows 06_SCREENS_FINANCE.md, which supersedes BUILD_11.
       // Zakat and Markaz are two of the spec's four tabs but sit under More —
       // six bottom-nav items do not fit a phone.
-      GoRoute(
-        path: Routes.finance,
-        builder: (_, __) => const FinanceDashboard(),
-        routes: [
-          GoRoute(
-            path: 'collection',
-            builder: (_, __) => const CollectionScreen(),
-            routes: [
-              GoRoute(
-                path: 'muawineen',
-                builder: (_, __) => const ManageMuawineenScreen(),
-              ),
-              GoRoute(
-                path: 'members',
-                builder: (_, __) => const ManageFinanceMembersScreen(),
-              ),
-            ],
-          ),
-          GoRoute(
-            path: 'expenses',
-            builder: (_, __) => const FinanceExpensesScreen(),
-            routes: [
-              // By id, not by `extra`: a detail screen reached from a
-              // notification or after a process restart has no `extra`.
-              GoRoute(
-                path: ':id',
-                builder: (_, state) => ExpenseDetailScreen(
-                    expenseId: state.pathParameters['id']!),
-              ),
-            ],
-          ),
-          // The monthly summary that used to sit open on the dashboard. It is
-          // a document, so it is produced on request rather than rendered on
-          // every app open.
-          GoRoute(
-            path: 'statement',
-            builder: (_, __) => const FinanceStatementScreen(),
-          ),
-          // Circle is the org's real unit — pockets roll up into it. This is
-          // the axis the finance UI never had.
-          GoRoute(
-            path: 'breakdown',
-            builder: (_, __) => const FinanceBreakdownScreen(),
-          ),
-          GoRoute(
-            path: 'muawein/:id',
-            builder: (_, state) => MuaweinHistoryScreen(
-                muaweinId: state.pathParameters['id']!),
-          ),
-          GoRoute(
-            path: 'zakat',
-            builder: (_, __) => const ZakatScreen(),
-          ),
-          // Read-only for Finance: they are accountable for the books and must
-          // see every ceiling, but the ceilings belong to the Nazim.
-          GoRoute(
-            path: 'budgets',
-            builder: (_, __) => const FinanceBudgetsScreen(),
-          ),
-          // BUILD_18 items 25 and 46 — the year's shape, and the ceilings that
-          // broke to produce it.
-          GoRoute(
-            path: 'charts',
-            builder: (_, __) => const FinanceChartsScreen(),
-          ),
-          GoRoute(
-            path: 'markaz',
-            builder: (_, __) => const MarkazScreen(),
-          ),
-          GoRoute(
-            path: 'close',
-            builder: (_, __) => const MonthCloseScreen(),
-          ),
-          GoRoute(
-            path: 'more',
-            builder: (_, __) => const FinanceMoreScreen(),
-          ),
+      // ── Finance Rufqa ─────────────────────────────────────────────────────
+      StatefulShellRoute.indexedStack(
+        builder: (_, __, shell) => RoleTabShell(shell),
+        branches: [
+          StatefulShellBranch(routes: [
+            GoRoute(
+              path: Routes.finance,
+              builder: (_, __) => const FinanceDashboard(),
+              routes: [
+                // The monthly summary that used to sit open on the dashboard.
+                // It is a document, so it is produced on request rather than
+                // rendered on every app open.
+                GoRoute(
+                  path: 'statement',
+                  parentNavigatorKey: _rootKey,
+                  builder: (_, __) => const FinanceStatementScreen(),
+                ),
+                // Circle is the org's real unit — pockets roll up into it.
+                // This is the axis the finance UI never had.
+                GoRoute(
+                  path: 'breakdown',
+                  parentNavigatorKey: _rootKey,
+                  builder: (_, __) => const FinanceBreakdownScreen(),
+                ),
+                GoRoute(
+                  path: 'muawein/:id',
+                  parentNavigatorKey: _rootKey,
+                  builder: (_, state) => MuaweinHistoryScreen(
+                      muaweinId: state.pathParameters['id']!),
+                ),
+                GoRoute(
+                  path: 'zakat',
+                  parentNavigatorKey: _rootKey,
+                  builder: (_, __) => const ZakatScreen(),
+                ),
+                // Read-only for Finance: they are accountable for the books
+                // and must see every ceiling, but the ceilings belong to the
+                // Nazim.
+                GoRoute(
+                  path: 'budgets',
+                  parentNavigatorKey: _rootKey,
+                  builder: (_, __) => const FinanceBudgetsScreen(),
+                ),
+                // BUILD_18 items 25 and 46 — the year's shape, and the
+                // ceilings that broke to produce it.
+                GoRoute(
+                  path: 'charts',
+                  parentNavigatorKey: _rootKey,
+                  builder: (_, __) => const FinanceChartsScreen(),
+                ),
+                GoRoute(
+                  path: 'markaz',
+                  parentNavigatorKey: _rootKey,
+                  builder: (_, __) => const MarkazScreen(),
+                ),
+                GoRoute(
+                  path: 'close',
+                  parentNavigatorKey: _rootKey,
+                  builder: (_, __) => const MonthCloseScreen(),
+                ),
+              ],
+            ),
+          ]),
+          StatefulShellBranch(routes: [
+            GoRoute(
+              path: '${Routes.finance}/collection',
+              builder: (_, __) => const CollectionScreen(),
+              routes: [
+                GoRoute(
+                  path: 'muawineen',
+                  parentNavigatorKey: _rootKey,
+                  builder: (_, __) => const ManageMuawineenScreen(),
+                ),
+                GoRoute(
+                  path: 'members',
+                  parentNavigatorKey: _rootKey,
+                  builder: (_, __) => const ManageFinanceMembersScreen(),
+                ),
+              ],
+            ),
+          ]),
+          StatefulShellBranch(routes: [
+            GoRoute(
+              path: '${Routes.finance}/expenses',
+              builder: (_, __) => const FinanceExpensesScreen(),
+              routes: [
+                // By id, not by `extra`: a detail screen reached from a
+                // notification or after a process restart has no `extra`.
+                GoRoute(
+                  path: ':id',
+                  parentNavigatorKey: _rootKey,
+                  builder: (_, state) => ExpenseDetailScreen(
+                      expenseId: state.pathParameters['id']!),
+                ),
+              ],
+            ),
+          ]),
+          StatefulShellBranch(routes: [
+            GoRoute(
+              path: '${Routes.finance}/more',
+              builder: (_, __) => const FinanceMoreScreen(),
+            ),
+          ]),
         ],
       ),
-      GoRoute(
-        path: Routes.library,
-        builder: (_, __) => const LibraryDashboard(),
-        routes: [
-          GoRoute(
-            path: 'books',
-            builder: (_, __) => const BooksScreen(),
-            routes: [
-              GoRoute(
-                path: ':id',
-                builder: (_, state) =>
-                    BookDetailScreen(bookId: state.pathParameters['id']!),
-              ),
-            ],
-          ),
-          GoRoute(
-            path: 'loans',
-            builder: (_, __) => const LoansScreen(),
-          ),
-          // BUILD_18 items 13, 38 and 42 — the queue of readers waiting on an
-          // answer, and the breakdown behind the "Available Stock" figure.
-          GoRoute(
-            path: 'requests',
-            builder: (_, __) => const BookRequestsScreen(),
-          ),
-          GoRoute(
-            path: 'stock',
-            builder: (_, __) => const StockScreen(),
-          ),
-          GoRoute(
-            path: 'more',
-            builder: (_, __) => const LibraryMoreScreen(),
-          ),
+      // ── Library In-Charge ─────────────────────────────────────────────────
+      // Four tabs, four branches, four Navigators that stay alive. See
+      // `RoleTabShell` for why the tabs stopped being ordinary routes.
+      StatefulShellRoute.indexedStack(
+        builder: (_, __, shell) => RoleTabShell(shell),
+        branches: [
+          StatefulShellBranch(routes: [
+            GoRoute(
+              path: Routes.library,
+              builder: (_, __) => const LibraryDashboard(),
+              routes: [
+                // BUILD_18 items 13, 38 and 42 — the queue of readers waiting
+                // on an answer, and the breakdown behind "Available Stock".
+                GoRoute(
+                  path: 'requests',
+                  parentNavigatorKey: _rootKey,
+                  builder: (_, __) => const BookRequestsScreen(),
+                ),
+                GoRoute(
+                  path: 'stock',
+                  parentNavigatorKey: _rootKey,
+                  builder: (_, __) => const StockScreen(),
+                ),
+              ],
+            ),
+          ]),
+          StatefulShellBranch(routes: [
+            GoRoute(
+              path: '${Routes.library}/books',
+              builder: (_, __) => const BooksScreen(),
+              routes: [
+                GoRoute(
+                  path: ':id',
+                  parentNavigatorKey: _rootKey,
+                  builder: (_, state) =>
+                      BookDetailScreen(bookId: state.pathParameters['id']!),
+                ),
+              ],
+            ),
+          ]),
+          StatefulShellBranch(routes: [
+            GoRoute(
+              path: '${Routes.library}/loans',
+              builder: (_, __) => const LoansScreen(),
+            ),
+          ]),
+          StatefulShellBranch(routes: [
+            GoRoute(
+              path: '${Routes.library}/more',
+              builder: (_, __) => const LibraryMoreScreen(),
+            ),
+          ]),
         ],
       ),
       // BUILD_14. Shared by every role — see `_sharedPrefixes` above, which

@@ -6,7 +6,6 @@ import '../../app/router.dart';
 import '../../providers/library_provider.dart';
 import '../../widgets/more_tile.dart';
 import '../shared/more_scaffold.dart';
-import 'library_dashboard.dart';
 
 /// The librarian's fourth tab.
 ///
@@ -21,8 +20,6 @@ class LibraryMoreScreen extends ConsumerWidget {
     final overdue = ref.watch(overdueLoansProvider).valueOrNull ?? const [];
 
     return MoreScaffold(
-      currentIndex: 3,
-      onTabSelected: (i) => libraryTab(context, i),
       showUtilities: false,
       sections: [
         MoreSection('Library', [
@@ -34,7 +31,7 @@ class LibraryMoreScreen extends ConsumerWidget {
                 : '${overdue.length} book${overdue.length == 1 ? '' : 's'} '
                     'past their due date.',
             alert: overdue.isNotEmpty,
-            onTap: () => context.push('${Routes.library}/loans'),
+            onTap: () => context.go('${Routes.library}/loans'),
           ),
           MoreTile(
             icon: Icons.pan_tool_alt_outlined,

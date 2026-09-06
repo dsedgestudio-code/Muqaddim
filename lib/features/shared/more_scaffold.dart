@@ -54,11 +54,6 @@ class MoreSection {
 /// What survives is the half that was right: dangerous things live apart from
 /// routine things, in a fixed and learnable place.
 class MoreScaffold extends ConsumerWidget {
-  /// This role's index for its own bottom nav — the More tab.
-  final int currentIndex;
-
-  final ValueChanged<int> onTabSelected;
-
   /// Everyday blocks, in the order the role reads them.
   final List<MoreSection> sections;
 
@@ -74,8 +69,6 @@ class MoreScaffold extends ConsumerWidget {
   final bool showUtilities;
 
   const MoreScaffold({
-    required this.currentIndex,
-    required this.onTabSelected,
     required this.sections,
     this.admin = const [],
     this.showSharedTiles = true,
@@ -85,13 +78,13 @@ class MoreScaffold extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Still watched, and still a gate: `SharedMoreTiles` and `MoreAppSection`
+    // both read the profile, and rendering a More screen for nobody flashes a
+    // signed-out shell for a frame on a cold start.
     final profile = watchProfile(ref);
     if (profile == null) return const Scaffold(body: ShimmerList());
 
-    return RoleShell(
-      profile: profile,
-      currentIndex: currentIndex,
-      onTabSelected: onTabSelected,
+    return Scaffold(
       appBar: const AppHeader(title: 'More'),
       body: ListView(
         // ⚠️ MUST clear the floating nav capsule. `RoleShell` sets

@@ -20,7 +20,6 @@ import '../../widgets/success_animation.dart';
 import '../shared/role_shell.dart';
 import '../shared/program_period_screen.dart';
 import '../shared/wall_actions.dart';
-import 'circle_dashboard.dart';
 
 /// Programs logged by this circle, and the form to add one.
 class CircleProgramsScreen extends ConsumerStatefulWidget {
@@ -73,10 +72,7 @@ class _CircleProgramsScreenState extends ConsumerState<CircleProgramsScreen> {
 
     return Stack(
       children: [
-        RoleShell(
-          profile: profile,
-          currentIndex: 2,
-          onTabSelected: (i) => circleTab(context, i),
+        Scaffold(
           appBar: AppHeader(
             title: 'Programs',
             actions: [
@@ -109,6 +105,7 @@ class _CircleProgramsScreenState extends ConsumerState<CircleProgramsScreen> {
               ),
             ],
           ),
+          floatingActionButtonLocation: aboveNavCapsule,
           floatingActionButton: FloatingActionButton.extended(
             onPressed: _openForm,
             icon: const Icon(Icons.add),

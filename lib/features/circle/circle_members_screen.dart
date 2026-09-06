@@ -18,7 +18,6 @@ import '../../widgets/error_state.dart';
 import '../../widgets/shimmer_list.dart';
 import '../../widgets/streak_badge.dart';
 import '../shared/role_shell.dart';
-import 'circle_dashboard.dart';
 
 /// This circle's members.
 ///
@@ -48,10 +47,7 @@ class _CircleMembersScreenState extends ConsumerState<CircleMembersScreen> {
             .where((r) => r.isPending)
             .length;
 
-    return RoleShell(
-      profile: profile,
-      currentIndex: 1,
-      onTabSelected: (i) => circleTab(context, i),
+    return Scaffold(
       appBar: AppHeader(
         title: 'Members',
         bottom: HeaderSearchField(
@@ -67,6 +63,7 @@ class _CircleMembersScreenState extends ConsumerState<CircleMembersScreen> {
           ),
         ],
       ),
+      floatingActionButtonLocation: aboveNavCapsule,
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => context.push('${Routes.circle}/requests'),
         icon: const Icon(Icons.person_add_alt),

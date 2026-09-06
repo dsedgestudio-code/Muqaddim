@@ -113,7 +113,7 @@ class CircleDetailScreen extends ConsumerWidget {
               SectionHeader(
                 title: 'Circle In-Charge',
                 actionLabel: 'Assign',
-                onAction: () => context.push('${Routes.nazim}/members'),
+                onAction: () => context.go('${Routes.nazim}/members'),
               ),
               if (roofka.where((p) => p.isCircleIncharge).isEmpty)
                 const AppCard(
@@ -136,7 +136,7 @@ class CircleDetailScreen extends ConsumerWidget {
                 actionLabel: roofka.isEmpty ? null : 'See all',
                 onAction: roofka.isEmpty
                     ? null
-                    : () => context.push('${Routes.nazim}/members'),
+                    : () => context.go('${Routes.nazim}/members'),
               ),
               if (roofka.isEmpty)
                 const Padding(

@@ -44,10 +44,7 @@ class _NazimCirclesScreenState extends ConsumerState<NazimCirclesScreen> {
     final pockets = ref.watch(pocketsNotifierProvider).valueOrNull ?? const [];
     final archived = ref.watch(archivedCirclesProvider).valueOrNull ?? const [];
 
-    return RoleShell(
-      profile: profile,
-      currentIndex: 1,
-      onTabSelected: (i) => nazimTab(context, i),
+    return Scaffold(
       appBar: AppHeader(
         title: 'Circles',
         actions: [
@@ -59,6 +56,7 @@ class _NazimCirclesScreenState extends ConsumerState<NazimCirclesScreen> {
           ),
         ],
       ),
+      floatingActionButtonLocation: aboveNavCapsule,
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _addCircle(context, ref),
         icon: const Icon(Icons.add),
@@ -269,21 +267,3 @@ class _NazimCirclesScreenState extends ConsumerState<NazimCirclesScreen> {
   }
 }
 
-/// Shared tab handler for every Nazim screen, so the bottom nav behaves the
-/// same everywhere in the section.
-void nazimTab(BuildContext context, int index) {
-  switch (index) {
-    case 0:
-      context.go(Routes.nazim);
-    case 1:
-      context.go('${Routes.nazim}/circles');
-    // Was `${Routes.nazim}/bazm` — that slot is now the shared Leaderboard
-    // (see AppBottomNav._nazimTabs). The pocket list moved to More.
-    case 2:
-      context.go(Routes.leaderboard);
-    case 3:
-      context.go('${Routes.nazim}/members');
-    case 4:
-      context.go('${Routes.nazim}/more');
-  }
-}

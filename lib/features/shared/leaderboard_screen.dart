@@ -18,8 +18,6 @@ import '../../widgets/section_header.dart';
 import '../../widgets/shimmer_list.dart';
 import '../../widgets/lottie_player.dart';
 import '../../widgets/streak_badge.dart';
-import '../member/member_dashboard.dart' show memberTab;
-import '../nazim/nazim_circles_screen.dart' show nazimTab;
 import 'leaderboard_reveal.dart';
 import 'leaderboard_summary_sheet.dart';
 import 'member_standing_sheet.dart';
@@ -169,56 +167,26 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
       onHonours: () => context.push(Routes.honours),
     );
 
-    // ⚠️ THE SHELL IS ONLY FOR A ROLE THAT HAS A LEADERBOARD TAB — same rule
-    // `MemberHonoursScreen.shell` documents for `/honours`, and the same
-    // mistake is possible in reverse here: a Circle In-Charge or Finance
-    // Rufqa has no Leaderboard tab, so wrapping them in `RoleShell` at some
-    // guessed index would light up whichever tab happens to sit there on
-    // THEIR nav. They reach this screen by pushing, so the plain `Scaffold`
-    // and its back button is correct chrome for them.
+    // ── ⚠️ THIS USED TO BE THREE SCAFFOLDS AND A HAZARD NOTE ─────────────
     //
-    // Two roles DO own this tab today, per `AppBottomNav`'s own tab lists,
-    // and they sit at DIFFERENT indices — a Nazim's Leaderboard tab is not
-    // the member's tab that happens to share a widget:
-    //   `_memberTabs` — index 1 (Home, Leaderboard, Wall, More)
-    //   `_nazimTabs`  — index 2 (Dashboard, Circles, Leaderboard, Members, More)
-    // Tab switching goes through `context.go` (the tab-switcher guard test
-    // requires it), which leaves nothing on the back stack — so a role
-    // reachable ONLY through its own nav that fell through to the plain
-    // `Scaffold` branch would land with no bottom nav and no back button, no
-    // way out short of a force-quit. That shipped once already for the
-    // Nazim's `go(Routes.leaderboard)` before this branch existed. If a
-    // third role ever gains this tab, it needs its OWN case here with ITS
-    // OWN index from `AppBottomNav` — not a fallback that assumes it matches
-    // one of these two.
-    Widget shell(Widget body) {
-      if (profile.isMember) {
-        return RoleShell(
-          profile: profile,
-          currentIndex: 1,
-          onTabSelected: (i) => memberTab(context, i),
-          appBar: header,
-          body: body,
-        );
-      }
-      if (profile.isNazim) {
-        return RoleShell(
-          profile: profile,
-          currentIndex: 2,
-          onTabSelected: (i) => nazimTab(context, i),
-          appBar: header,
-          body: body,
-        );
-      }
-      return Scaffold(
-        backgroundColor: context.pageSurface,
-        appBar: header,
-        body: body,
-      );
-    }
-
-    return shell(
-      Column(
+    // The screen had to work out its own chrome: a member's Leaderboard tab
+    // sits at index 1, a Nazim's at index 2, and every other role reaches the
+    // board by pushing and has no such tab at all. Guessing wrong lit up the
+    // wrong tab, and falling through to the plain branch for a role that could
+    // only arrive by tab left them with no nav and no back button — no way out
+    // short of a force-quit. That actually shipped once.
+    //
+    // None of it is this screen's problem any more. The two roles that own the
+    // board as a tab have their own branch pointing at it (`/nazim/leaderboard`
+    // and `/member/leaderboard`), so the shell supplies the nav and marks the
+    // right tab; everyone else pushes `/leaderboard` onto the root navigator
+    // and `AppHeader` draws them a back button because there is something to
+    // pop. One Scaffold, and a third role gaining this tab now costs a branch
+    // rather than a case in here.
+    return Scaffold(
+      backgroundColor: context.pageSurface,
+      appBar: header,
+      body: Column(
         children: [
           // ── ⚠️ ON EVERY TAB, AND IT NAMES WHAT THAT TAB IS ABOUT ───────
           //

@@ -9,7 +9,6 @@ import '../../widgets/error_state.dart';
 import '../../widgets/shimmer_list.dart';
 import '../shared/role_shell.dart';
 import '../shared/wall_actions.dart';
-import 'nazim_circles_screen.dart';
 
 /// The Nazim's wall — one noticeboard for the whole Jamiyat.
 ///
@@ -35,14 +34,12 @@ class NazimWallScreen extends ConsumerWidget {
 
     final wallAsync = ref.watch(orgWallProvider);
 
-    return RoleShell(
-      profile: me,
-      currentIndex: 4,
-      onTabSelected: (i) => nazimTab(context, i),
+    return Scaffold(
       appBar: const AppHeader(
         title: 'Jamiyat Wall',
         subtitle: 'Rufqa and In-Charges',
       ),
+      floatingActionButtonLocation: aboveNavCapsule,
       floatingActionButton: mayPostToWall(me, 'org')
           ? FloatingActionButton.extended(
               onPressed: () => composeWallPost(

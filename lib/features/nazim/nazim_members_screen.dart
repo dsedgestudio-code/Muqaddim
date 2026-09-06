@@ -17,7 +17,6 @@ import '../../widgets/icon_medallion.dart';
 import '../../widgets/shimmer_list.dart';
 import '../../widgets/status_badge.dart';
 import '../shared/role_shell.dart';
-import 'nazim_circles_screen.dart';
 
 enum _RoofkaFilter {
   all('All'),
@@ -116,10 +115,7 @@ class _NazimMembersScreenState extends ConsumerState<NazimMembersScreen> {
 
     final listAsync = ref.watch(roofkaListProvider);
 
-    return RoleShell(
-      profile: profile,
-      currentIndex: 3,
-      onTabSelected: (i) => nazimTab(context, i),
+    return Scaffold(
       appBar: AppHeader(
         title: 'Rufqa',
         actions: [

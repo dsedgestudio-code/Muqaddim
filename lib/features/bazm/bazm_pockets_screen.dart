@@ -15,7 +15,6 @@ import '../../widgets/empty_state.dart';
 import '../../widgets/error_state.dart';
 import '../../widgets/shimmer_list.dart';
 import '../shared/role_shell.dart';
-import 'bazm_dashboard.dart';
 
 /// Every pocket, grouped by circle.
 ///
@@ -59,10 +58,7 @@ class _BazmPocketsScreenState extends ConsumerState<BazmPocketsScreen> {
           .toLowerCase()
           .compareTo(_circleName(circles, b).toLowerCase()));
 
-    return RoleShell(
-      profile: profile,
-      currentIndex: 1,
-      onTabSelected: (i) => bazmTab(context, i),
+    return Scaffold(
       appBar: AppHeader(
         title: 'Pockets',
         bottom: HeaderSearchField(
@@ -71,6 +67,7 @@ class _BazmPocketsScreenState extends ConsumerState<BazmPocketsScreen> {
         ),
         bottomHeight: HeaderSearchField.height,
       ),
+      floatingActionButtonLocation: aboveNavCapsule,
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => context.push('${Routes.bazm}/members/add'),
         icon: const Icon(Icons.person_add_alt),

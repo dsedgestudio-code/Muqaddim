@@ -20,7 +20,6 @@ import '../../widgets/primary_button.dart';
 import '../../widgets/shimmer_list.dart';
 import '../../widgets/success_animation.dart';
 import '../shared/role_shell.dart';
-import 'library_dashboard.dart';
 
 /// The catalogue.
 class BooksScreen extends ConsumerStatefulWidget {
@@ -45,10 +44,7 @@ class _BooksScreenState extends ConsumerState<BooksScreen> {
 
     return Stack(
       children: [
-        RoleShell(
-          profile: profile,
-          currentIndex: 1,
-          onTabSelected: (i) => libraryTab(context, i),
+        Scaffold(
           appBar: AppHeader(
             title: 'Books',
             bottom: HeaderSearchField(
@@ -64,6 +60,7 @@ class _BooksScreenState extends ConsumerState<BooksScreen> {
               ),
             ],
           ),
+          floatingActionButtonLocation: aboveNavCapsule,
           floatingActionButton: FloatingActionButton.extended(
             onPressed: () => _openForm(),
             icon: const Icon(Icons.add),

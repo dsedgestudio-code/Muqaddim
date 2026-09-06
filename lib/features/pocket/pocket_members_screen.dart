@@ -17,7 +17,6 @@ import '../../widgets/error_state.dart';
 import '../../widgets/shimmer_list.dart';
 import '../../widgets/streak_badge.dart';
 import '../shared/role_shell.dart';
-import 'pocket_dashboard.dart';
 
 /// This pocket's roster.
 ///
@@ -43,10 +42,7 @@ class _PocketMembersScreenState extends ConsumerState<PocketMembersScreen> {
     final membersAsync = ref.watch(myPocketMemberListProvider);
     final members = membersAsync.valueOrNull ?? const <OrgMember>[];
 
-    return RoleShell(
-      profile: profile,
-      currentIndex: 1,
-      onTabSelected: (i) => pocketTab(context, i),
+    return Scaffold(
       appBar: AppHeader(
         title: 'Members',
         actions: [
@@ -57,6 +53,7 @@ class _PocketMembersScreenState extends ConsumerState<PocketMembersScreen> {
           ),
         ],
       ),
+      floatingActionButtonLocation: aboveNavCapsule,
       floatingActionButton: FloatingActionButton.extended(
         // Reuses the Bazm In-Charge's form. `om_insert_scoped` scopes the write
         // for both: a Pocket In-Charge may only insert into `my_pocket_id()`,

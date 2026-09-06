@@ -11,7 +11,6 @@ import '../../widgets/error_state.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/shimmer_list.dart';
 import '../shared/role_shell.dart';
-import 'bazm_dashboard.dart';
 
 /// Pocket expenses awaiting review.
 ///
@@ -42,10 +41,7 @@ class BazmExpenseReview extends ConsumerWidget {
       return 'Unknown pocket';
     }
 
-    return RoleShell(
-      profile: profile,
-      currentIndex: 2,
-      onTabSelected: (i) => bazmTab(context, i),
+    return Scaffold(
       appBar: const AppHeader(title: 'Expense Review'),
       body: pendingAsync.when(
         loading: () => const ShimmerList(itemHeight: 120),

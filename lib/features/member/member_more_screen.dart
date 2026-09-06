@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 import '../../app/router.dart';
 import '../../widgets/more_tile.dart';
 import '../shared/more_scaffold.dart';
-import 'member_dashboard.dart';
 
 /// The member's fourth tab.
 ///
@@ -23,8 +22,6 @@ class MemberMoreScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return MoreScaffold(
-      currentIndex: 3,
-      onTabSelected: (i) => memberTab(context, i),
       showSharedTiles: false,
       showUtilities: false,
       sections: [

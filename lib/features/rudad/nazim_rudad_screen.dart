@@ -19,7 +19,6 @@ import '../../widgets/shimmer_list.dart';
 import '../../widgets/status_badge.dart';
 import '../shared/role_shell.dart';
 import 'nazim_rudad_viewer.dart';
-import '../nazim/nazim_circles_screen.dart';
 
 /// Everything filed, bundled by month.
 ///
@@ -60,10 +59,7 @@ class _NazimRudadScreenState extends ConsumerState<NazimRudadScreen> {
     final yearAsync = ref.watch(rudadYearProvider(_year));
     final expected = _expectedPerMonth(ref);
 
-    return RoleShell(
-      profile: profile,
-      currentIndex: 4,
-      onTabSelected: (i) => nazimTab(context, i),
+    return Scaffold(
       appBar: const AppHeader(title: 'Rudad'),
       body: yearAsync.when(
         loading: () => const ShimmerList(),

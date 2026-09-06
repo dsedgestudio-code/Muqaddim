@@ -510,7 +510,7 @@ class _ExpensesTab extends ConsumerWidget {
                 '${e.expenseDate.day}/${e.expenseDate.month}  ·  by ${e.loggedByName}',
             trailingText: e.amount.toStringAsFixed(0),
             isAlert: true,
-            onTap: () => context.push('${Routes.bazm}/expenses'),
+            onTap: () => context.go('${Routes.bazm}/expenses'),
           ),
       ],
     );

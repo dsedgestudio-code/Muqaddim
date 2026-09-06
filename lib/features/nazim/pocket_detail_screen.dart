@@ -123,7 +123,7 @@ class PocketDetailScreen extends ConsumerWidget {
               SectionHeader(
                 title: 'Pocket In-Charge',
                 actionLabel: 'Assign',
-                onAction: () => context.push('${Routes.nazim}/members'),
+                onAction: () => context.go('${Routes.nazim}/members'),
               ),
               if (incharge == null)
                 const AppCard(

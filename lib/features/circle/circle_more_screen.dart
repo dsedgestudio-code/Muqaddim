@@ -7,7 +7,6 @@ import '../../core/app_feedback.dart';
 import '../../providers/promotions_provider.dart';
 import '../../widgets/more_tile.dart';
 import '../shared/more_scaffold.dart';
-import 'circle_dashboard.dart';
 import 'circle_expense_form.dart';
 
 /// The Circle In-Charge's fifth tab.
@@ -26,8 +25,6 @@ class CircleMoreScreen extends ConsumerWidget {
         ref.watch(promotionRequestsProvider).valueOrNull ?? const [];
 
     return MoreScaffold(
-      currentIndex: 4,
-      onTabSelected: (i) => circleTab(context, i),
       sections: [
         MoreSection('Circle', [
           MoreTile(

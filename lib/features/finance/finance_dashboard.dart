@@ -83,10 +83,7 @@ class FinanceDashboard extends ConsumerWidget {
         ? null
         : trend(thisMonth.outflow, lastMonth.outflow);
 
-    return RoleShell(
-      profile: profile,
-      currentIndex: 0,
-      onTabSelected: (i) => financeTab(context, i),
+    return Scaffold(
       // ⚠️ NO appBar. Finance was the ONLY one of seven dashboards that stacked
       // an AppHeader on top of DashboardHeader — a solid navy bar sitting on
       // the gradient hero, doubling the header and costing ~56pt of the first
@@ -163,7 +160,7 @@ class FinanceDashboard extends ConsumerWidget {
                     icon: Icons.volunteer_activism_rounded,
                     statusBadge: _deltaLabel(inflowTrend),
                     statusColor: _deltaColour(inflowTrend, higherIsBetter: true),
-                    onTap: () => context.push('${Routes.finance}/collection'),
+                    onTap: () => context.go('${Routes.finance}/collection'),
                   ),
                   CockpitCardData(
                     label: 'Expenses',
@@ -176,7 +173,7 @@ class FinanceDashboard extends ConsumerWidget {
                     statusBadge: _deltaLabel(outflowTrend),
                     statusColor:
                         _deltaColour(outflowTrend, higherIsBetter: false),
-                    onTap: () => context.push('${Routes.finance}/expenses'),
+                    onTap: () => context.go('${Routes.finance}/expenses'),
                   ),
                   CockpitCardData(
                     label: 'By Circle',
@@ -219,22 +216,6 @@ class FinanceDashboard extends ConsumerWidget {
   }
 }
 
-/// The Finance bottom-nav destinations, in `_financeTabs` order.
-///
-/// Lives here rather than in the shell because every role's tab map does, and
-/// the four finance screens import this file for it.
-void financeTab(BuildContext context, int index) {
-  switch (index) {
-    case 0:
-      context.go(Routes.finance);
-    case 1:
-      context.go('${Routes.finance}/collection');
-    case 2:
-      context.go('${Routes.finance}/expenses');
-    case 3:
-      context.go('${Routes.finance}/more');
-  }
-}
 
 // ═══════════════════════════════════════════════════════════════════════════
 // Position

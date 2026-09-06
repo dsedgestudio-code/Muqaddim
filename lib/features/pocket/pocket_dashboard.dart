@@ -47,10 +47,7 @@ class PocketDashboard extends ConsumerWidget {
         ref.watch(absentFromLastProgramProvider).valueOrNull ?? const [];
     final announcement = ref.watch(latestAnnouncementProvider).valueOrNull;
 
-    return RoleShell(
-      profile: profile,
-      currentIndex: 0,
-      onTabSelected: (i) => pocketTab(context, i),
+    return Scaffold(
       body: RefreshIndicator(
         onRefresh: () async {
           AppFeedback.tap();
@@ -101,17 +98,17 @@ class PocketDashboard extends ConsumerWidget {
                   QuickAction(
                     icon: Icons.add_circle_outline,
                     label: 'Log program',
-                    onTap: () => context.push('${Routes.pocket}/programs'),
+                    onTap: () => context.go('${Routes.pocket}/programs'),
                   ),
                   QuickAction(
                     icon: Icons.how_to_reg_outlined,
                     label: 'Attendance',
-                    onTap: () => context.push('${Routes.pocket}/programs'),
+                    onTap: () => context.go('${Routes.pocket}/programs'),
                   ),
                   QuickAction(
                     icon: Icons.description_outlined,
                     label: 'Submit Rudad',
-                    onTap: () => context.push('${Routes.pocket}/rudad'),
+                    onTap: () => context.go('${Routes.pocket}/rudad'),
                   ),
                   QuickAction(
                     icon: Icons.forum_outlined,
@@ -170,21 +167,21 @@ class PocketDashboard extends ConsumerWidget {
                       icon: Icons.add_circle_rounded,
                       statusBadge: 'Log now',
                       statusColor: colorPrimary,
-                      onTap: () => context.push('${Routes.pocket}/programs'),
+                      onTap: () => context.go('${Routes.pocket}/programs'),
                     ),
                     CockpitCardData(
                       label: 'Attendance',
                       subtitle: '${s.programsThisMonth} logged',
                       icon: Icons.checklist_rtl_rounded,
                       statusBadge: 'Checklist',
-                      onTap: () => context.push('${Routes.pocket}/programs'),
+                      onTap: () => context.go('${Routes.pocket}/programs'),
                     ),
                     CockpitCardData(
                       label: 'Submit Rudad',
                       subtitle: 'Monthly report',
                       icon: Icons.description_rounded,
                       statusBadge: 'Monthly',
-                      onTap: () => context.push('${Routes.pocket}/rudad'),
+                      onTap: () => context.go('${Routes.pocket}/rudad'),
                     ),
                     CockpitCardData(
                       label: 'Pocket Wall',
@@ -200,7 +197,7 @@ class PocketDashboard extends ConsumerWidget {
                 SectionHeader(
                   title: "Recent Programs",
                   actionLabel: 'See all',
-                  onAction: () => context.push('${Routes.pocket}/programs'),
+                  onAction: () => context.go('${Routes.pocket}/programs'),
                 ),
                 if (!s.hasLoggedAnything)
                   const Padding(
@@ -264,20 +261,6 @@ class PocketDashboard extends ConsumerWidget {
   }
 }
 
-void pocketTab(BuildContext context, int index) {
-  switch (index) {
-    case 0:
-      context.go(Routes.pocket);
-    case 1:
-      context.go('${Routes.pocket}/members');
-    case 2:
-      context.go('${Routes.pocket}/programs');
-    case 3:
-      context.go('${Routes.pocket}/rudad');
-    case 4:
-      context.go('${Routes.pocket}/more');
-  }
-}
 
 /// The pocket's own face, and the one place its In-Charge can change it.
 ///

@@ -121,6 +121,18 @@ Set<String> _registeredPaths() {
     segments.add(m.group(1)!);
   }
 
+  // ⚠️ A BRANCH ROUTE'S PATH IS INTERPOLATED, NOT A BARE SEGMENT.
+  //
+  // `StatefulShellBranch` routes are top-level within their branch, so they
+  // carry an ABSOLUTE path and are written `path: '${Routes.library}/books'`.
+  // The bare-segment regex above cannot see them, and without this every tab
+  // in the app reads as an unregistered destination — which would fail this
+  // test for twenty-odd paths that are perfectly correct.
+  for (final m
+      in RegExp(r"path: '\$\{Routes\.\w+\}/([a-z0-9\-/:]+)'").allMatches(src)) {
+    segments.add(m.group(1)!);
+  }
+
   // TWO levels of nesting, not one. `/finance/collection/muawineen` and
   // `/nazim/finance/statements` are both root + segment + segment, and a
   // one-level cross product reports them as unregistered — which is a false

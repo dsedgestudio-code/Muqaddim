@@ -7,7 +7,6 @@ import '../../providers/pocket_ic_provider.dart';
 import '../../widgets/more_tile.dart';
 import '../shared/more_scaffold.dart';
 import '../shared/role_shell.dart';
-import 'pocket_dashboard.dart';
 
 /// The Pocket In-Charge's fifth tab: everything that does not earn a tab.
 class PocketMoreScreen extends ConsumerWidget {
@@ -23,8 +22,6 @@ class PocketMoreScreen extends ConsumerWidget {
         .length;
 
     return MoreScaffold(
-      currentIndex: 4,
-      onTabSelected: (i) => pocketTab(context, i),
       sections: [
         MoreSection('Pocket', [
           MoreTile(

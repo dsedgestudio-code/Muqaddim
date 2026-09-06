@@ -32,10 +32,7 @@ class BazmDashboard extends ConsumerWidget {
     final circles = ref.watch(circlesNotifierProvider).valueOrNull ?? const [];
     final pending = ref.watch(pendingPocketExpensesProvider).valueOrNull ?? const [];
 
-    return RoleShell(
-      profile: profile,
-      currentIndex: 0,
-      onTabSelected: (i) => bazmTab(context, i),
+    return Scaffold(
       body: RefreshIndicator(
         onRefresh: () async {
           AppFeedback.tap();
@@ -74,7 +71,7 @@ class BazmDashboard extends ConsumerWidget {
                     icon: Icons.account_tree_rounded,
                     statusBadge: 'Manage',
                     statusColor: colorPrimary,
-                    onTap: () => context.push('${Routes.bazm}/pockets'),
+                    onTap: () => context.go('${Routes.bazm}/pockets'),
                   ),
                   CockpitCardData(
                     label: 'Pocket Members',
@@ -105,7 +102,7 @@ class BazmDashboard extends ConsumerWidget {
                     isAlert: s.hasPendingReview,
                     statusBadge: s.hasPendingReview ? 'Needs approval' : 'Cleared',
                     statusColor: s.hasPendingReview ? colorRed : colorSuccess,
-                    onTap: () => context.push('${Routes.bazm}/expenses'),
+                    onTap: () => context.go('${Routes.bazm}/expenses'),
                   ),
                 ],
               ),
@@ -116,7 +113,7 @@ class BazmDashboard extends ConsumerWidget {
                   title: 'Pending Expense Approvals  ·  ${pending.length}',
                   isAlert: true,
                   actionLabel: 'Review',
-                  onAction: () => context.push('${Routes.bazm}/expenses'),
+                  onAction: () => context.go('${Routes.bazm}/expenses'),
                 ),
                 for (final e in pending.take(3))
                   AppCard(
@@ -125,7 +122,7 @@ class BazmDashboard extends ConsumerWidget {
                     trailingText: pkr(e.amount),
                     isAlert: true,
                     accentStripeColor: colorRed,
-                    onTap: () => context.push('${Routes.bazm}/expenses'),
+                    onTap: () => context.go('${Routes.bazm}/expenses'),
                   ),
               ],
 
@@ -166,17 +163,3 @@ class BazmDashboard extends ConsumerWidget {
   }
 }
 
-void bazmTab(BuildContext context, int index) {
-  switch (index) {
-    case 0:
-      context.go(Routes.bazm);
-    case 1:
-      context.go('${Routes.bazm}/pockets');
-    case 2:
-      context.go('${Routes.bazm}/expenses');
-    case 3:
-      context.go('${Routes.bazm}/rudad');
-    case 4:
-      context.go('${Routes.bazm}/more');
-  }
-}

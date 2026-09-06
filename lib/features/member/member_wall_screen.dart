@@ -10,7 +10,6 @@ import '../../widgets/shimmer_list.dart';
 import '../../providers/wall_provider.dart';
 import '../shared/wall_actions.dart';
 import '../shared/role_shell.dart';
-import 'member_dashboard.dart';
 
 /// The circle wall, read-only.
 ///
@@ -28,10 +27,7 @@ class MemberWallScreen extends ConsumerWidget {
 
     final wallAsync = ref.watch(myCircleWallProvider);
 
-    return RoleShell(
-      profile: profile,
-      currentIndex: 2,
-      onTabSelected: (i) => memberTab(context, i),
+    return Scaffold(
       appBar: const AppHeader(title: 'Circle Wall'),
       body: wallAsync.when(
         loading: () => const ShimmerList(itemHeight: 120),
