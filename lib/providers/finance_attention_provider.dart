@@ -7,6 +7,7 @@ import '../widgets/month_chips.dart' show MonthChips;
 import 'budget_provider.dart';
 import 'finance_provider.dart';
 import 'month_close_provider.dart';
+import '../core/provider_cache.dart';
 
 part 'finance_attention_provider.g.dart';
 
@@ -58,6 +59,8 @@ class AttentionItem {
 
 @riverpod
 Future<List<AttentionItem>> financeAttention(Ref ref) async {
+  // Survives a tab switch — see `cacheFor`.
+  cacheFor(ref);
   final now = DateTime.now();
   final year = now.year;
   final month = now.month;

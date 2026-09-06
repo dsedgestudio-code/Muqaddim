@@ -2,6 +2,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../core/supabase_service.dart';
 import '../models/profile.dart';
 import '../models/rudad_report.dart';
+import '../core/provider_cache.dart';
 
 part 'nazim_provider.g.dart';
 
@@ -47,6 +48,8 @@ class RoofkaEntry {
 /// "who, where, doing what" without a second lookup.
 @riverpod
 Future<List<RoofkaEntry>> roofkaList(RoofkaListRef ref) async {
+  // Survives a tab switch — see `cacheFor`.
+  cacheFor(ref);
   // ⚠️ THE NAMES COME BACK WITH THE ROW. This used to fetch every circle and
   // every pocket in the organisation as two further round trips, then walk both
   // lists linearly per profile to resolve two strings — an O(n·m) scan in Dart
@@ -237,6 +240,8 @@ Future<List<Profile>> circleProfiles(
 /// it.
 @riverpod
 Future<List<RudadReport>> currentMonthRudad(CurrentMonthRudadRef ref) async {
+  // Survives a tab switch — see `cacheFor`.
+  cacheFor(ref);
   final now = DateTime.now();
 
   final data = await supabase
@@ -269,6 +274,8 @@ Future<List<RudadReport>> currentMonthRudad(CurrentMonthRudadRef ref) async {
 /// The RPC is SECURITY INVOKER, so every count still runs under the caller's
 /// own RLS and reports exactly what this person may see.
 Future<NazimSummary> nazimSummary(NazimSummaryRef ref) async {
+  // Survives a tab switch — see `cacheFor`.
+  cacheFor(ref);
   final rows = await supabase.rpc('nazim_summary');
   final r = (rows as List).cast<Map<String, dynamic>>().firstOrNull ?? const {};
 

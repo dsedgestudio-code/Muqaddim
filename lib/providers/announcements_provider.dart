@@ -2,6 +2,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../core/realtime.dart';
 import '../core/supabase_service.dart';
 import '../models/announcement.dart';
+import '../core/provider_cache.dart';
 
 part 'announcements_provider.g.dart';
 
@@ -70,6 +71,8 @@ class AnnouncementsNotifier extends _$AnnouncementsNotifier {
 /// The newest announcement, for the dashboard banner.
 @riverpod
 Future<Announcement?> latestAnnouncement(LatestAnnouncementRef ref) async {
+  // Survives a tab switch — see `cacheFor`.
+  cacheFor(ref);
   final all = await ref.watch(announcementsNotifierProvider.future);
   return all.isEmpty ? null : all.first;
 }

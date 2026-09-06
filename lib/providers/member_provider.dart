@@ -9,6 +9,7 @@ import '../core/supabase_service.dart';
 import '../models/achievement.dart';
 import '../models/program.dart';
 import 'auth_provider.dart';
+import '../core/provider_cache.dart';
 
 part 'member_provider.g.dart';
 
@@ -32,6 +33,8 @@ part 'member_provider.g.dart';
 /// this count is self-scoped by RLS rather than by the filter.
 @riverpod
 Future<int> myAttendanceCount(MyAttendanceCountRef ref) async {
+  // Survives a tab switch — see `cacheFor`.
+  cacheFor(ref);
   final profile = ref.watch(currentProfileProvider).valueOrNull;
   if (profile == null) return 0;
 
@@ -55,6 +58,8 @@ Future<int> myAttendanceCount(MyAttendanceCountRef ref) async {
 /// policy, so a member cannot award themselves.
 @riverpod
 Future<List<EarnedAchievement>> myAchievements(MyAchievementsRef ref) async {
+  // Survives a tab switch — see `cacheFor`.
+  cacheFor(ref);
   final profile = ref.watch(currentProfileProvider).valueOrNull;
   if (profile == null) return const [];
 

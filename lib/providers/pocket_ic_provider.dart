@@ -17,6 +17,7 @@ import 'leaderboard_provider.dart';
 import 'members_provider.dart';
 import 'pockets_provider.dart';
 import 'programs_provider.dart';
+import '../core/provider_cache.dart';
 
 part 'pocket_ic_provider.g.dart';
 
@@ -40,6 +41,8 @@ part 'pocket_ic_provider.g.dart';
 /// The pocket this person runs, or null if they run none.
 @riverpod
 Future<Pocket?> myPocket(MyPocketRef ref) async {
+  // Survives a tab switch — see `cacheFor`.
+  cacheFor(ref);
   final pocketId = ref.watch(currentProfileProvider).valueOrNull?.pocketId;
   if (pocketId == null) return null;
 
@@ -67,6 +70,8 @@ Future<List<OrgMember>> myPocketMemberList(MyPocketMemberListRef ref) async {
 /// Programs logged for this pocket, newest first.
 @riverpod
 Future<List<Program>> myPocketPrograms(MyPocketProgramsRef ref) async {
+  // Survives a tab switch — see `cacheFor`.
+  cacheFor(ref);
   final pocketId = ref.watch(currentProfileProvider).valueOrNull?.pocketId;
   if (pocketId == null) return const [];
   refreshOnChange(ref,
@@ -158,6 +163,8 @@ Future<Set<String>> programAttendance(
 /// One round trip. This awaited the whole roster and every programme the pocket
 /// has ever held, to produce two counts and the newest row.
 Future<PocketSummary> pocketSummary(PocketSummaryRef ref) async {
+  // Survives a tab switch — see `cacheFor`.
+  cacheFor(ref);
   final rows = await supabase.rpc('pocket_summary');
   final r = (rows as List).cast<Map<String, dynamic>>().firstOrNull ?? const {};
 
@@ -205,6 +212,8 @@ class PocketSummary {
 @riverpod
 Future<List<OrgMember>> absentFromLastProgram(
     AbsentFromLastProgramRef ref) async {
+  // Survives a tab switch — see `cacheFor`.
+  cacheFor(ref);
   // The summary has to land first — it names the programme the other two are
   // about. After that the roster and the marks have nothing to do with each
   // other, so they go together: two round trips rather than three.
@@ -241,6 +250,8 @@ Future<List<OrgMember>> absentFromLastProgram(
 /// is nothing here to leak.
 @riverpod
 Future<List<OrgMember>> pocketStreakLeaders(PocketStreakLeadersRef ref) async {
+  // Survives a tab switch — see `cacheFor`.
+  cacheFor(ref);
   final members = await ref.watch(myPocketMemberListProvider.future);
   final ranked = [...members.where((m) => m.streak > 0)]
     ..sort((a, b) => b.streak.compareTo(a.streak));

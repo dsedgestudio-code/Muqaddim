@@ -3,6 +3,7 @@ import '../core/supabase_service.dart';
 import '../models/achievement.dart';
 import '../models/member_engagement.dart';
 import 'auth_provider.dart';
+import '../core/provider_cache.dart';
 
 part 'gamification_provider.g.dart';
 
@@ -18,6 +19,8 @@ part 'gamification_provider.g.dart';
 class GamificationNotifier extends _$GamificationNotifier {
   @override
   Future<MemberEngagement?> build() async {
+    // Survives a tab switch — see `cacheFor`.
+    cacheFor(ref);
     final profile = ref.watch(currentProfileProvider).valueOrNull;
     if (profile == null) return null;
 

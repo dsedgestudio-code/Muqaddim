@@ -654,18 +654,36 @@ class _RiseFadeTransition extends PageTransitionsBuilder {
     // If a fade is ever genuinely wanted here, the way to buy it is
     // `ZoomPageTransitionsBuilder(allowSnapshotting: true)`, which rasterises
     // the page ONCE and animates the snapshot — not a per-frame saveLayer.
+    // ⚠️ THE TRAVEL WAS 0.045 AND 0.02, AND IT WAS TOO LITTLE TO SEE.
+    //
+    // Owner, 2026-09-06, describing the back-navigation from More: it felt
+    // like the screen above had been pulled up like a curtain — and asked
+    // whether that was real. It was, barely. A mid-flight golden
+    // (`page_transition_preview_test.dart`) settled it: 4.5% of the viewport
+    // is about 27 logical pixels, and `curveEmphasized` spends most of that
+    // inside the first 60ms of a 300ms route. The frame at one FIFTH of the
+    // duration already showed the incoming page nearly home.
+    //
+    // So the motion was not wrong, it was inaudible. The distance is roughly
+    // doubled — the eye follows travel, not opacity, and this is the one
+    // lever available: `PageTransitionsBuilder` cannot set the duration, which
+    // `MaterialPageRoute` fixes at 300ms.
+    //
+    // Still transform-only. Everything in the comment above about `saveLayer`
+    // and full-screen buffers stands; a longer distance costs nothing extra.
     return SlideTransition(
       position: Tween<Offset>(
-        begin: const Offset(0, 0.045),
+        begin: const Offset(0, 0.085),
         end: Offset.zero,
       ).animate(curved),
-      // The outgoing page drifts up very slightly, so the two are never both
-      // static — that overlap is what makes the pair read as one movement
-      // rather than a hard cut. Also transform-only.
+      // The outgoing page drifts up, so the two are never both static — that
+      // overlap is what makes the pair read as one movement rather than a hard
+      // cut, and it is the "curtain" the owner noticed. Deliberately less than
+      // the incoming travel: the page being left should yield, not race away.
       child: SlideTransition(
         position: Tween<Offset>(
           begin: Offset.zero,
-          end: const Offset(0, -0.02),
+          end: const Offset(0, -0.045),
         ).animate(CurvedAnimation(
           parent: secondaryAnimation,
           curve: curveEmphasized,

@@ -3,6 +3,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../core/realtime.dart';
 import '../core/repositories/finance_repository.dart';
 import 'zakat_provider.dart';
+import '../core/provider_cache.dart';
 
 part 'finance_provider.g.dart';
 
@@ -185,6 +186,8 @@ DateTime financeRevision(FinanceRevisionRef ref) {
 /// This month's summary card.
 @riverpod
 Future<MonthlySummary> monthlySummary(MonthlySummaryRef ref) async {
+  // Survives a tab switch — see `cacheFor`.
+  cacheFor(ref);
   ref.watch(financeRevisionProvider);
   final repo = ref.watch(financeRepositoryProvider);
   final now = DateTime.now();
@@ -227,6 +230,8 @@ class MonthFlow {
 /// April against what they think is March.
 @riverpod
 Future<List<MonthFlow>> yearFlow(YearFlowRef ref, int year) async {
+  // Survives a tab switch — see `cacheFor`.
+  cacheFor(ref);
   ref.watch(financeRevisionProvider);
   final repo = ref.watch(financeRepositoryProvider);
   final rows = await repo.fetchYearMonths(year);

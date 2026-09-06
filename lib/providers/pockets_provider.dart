@@ -1,6 +1,7 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../core/supabase_service.dart';
 import '../models/pocket.dart';
+import '../core/provider_cache.dart';
 
 part 'pockets_provider.g.dart';
 
@@ -30,6 +31,8 @@ class PocketsNotifier extends _$PocketsNotifier {
   /// the add-member form would otherwise let someone be filed into it.
   @override
   Future<List<Pocket>> build() async {
+    // Survives a tab switch — see `cacheFor`.
+    cacheFor(ref);
     final data = await supabase
         .from('pockets_view')
         .select('*')

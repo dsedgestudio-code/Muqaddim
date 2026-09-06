@@ -5,6 +5,7 @@ import '../models/expense.dart';
 import '../models/pocket.dart';
 import 'members_provider.dart';
 import 'pockets_provider.dart';
+import '../core/provider_cache.dart';
 
 part 'bazm_provider.g.dart';
 
@@ -40,6 +41,8 @@ Future<List<Expense>> pendingPocketExpenses(
 @riverpod
 Future<Map<String, List<Pocket>>> pocketsGroupedByCircle(
     PocketsGroupedByCircleRef ref) async {
+  // Survives a tab switch — see `cacheFor`.
+  cacheFor(ref);
   final pockets = await ref.watch(pocketsNotifierProvider.future);
   final grouped = <String, List<Pocket>>{};
   for (final p in pockets) {
@@ -51,6 +54,8 @@ Future<Map<String, List<Pocket>>> pocketsGroupedByCircle(
 /// Headline numbers for the Bazm dashboard hero card and cockpit grid.
 @riverpod
 Future<BazmSummary> bazmSummary(BazmSummaryRef ref) async {
+  // Survives a tab switch — see `cacheFor`.
+  cacheFor(ref);
   final repo = ref.watch(organizationRepositoryProvider);
   final data = await repo.fetchBazmSummary();
 

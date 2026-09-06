@@ -1,6 +1,7 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../core/supabase_service.dart';
 import '../models/circle.dart';
+import '../core/provider_cache.dart';
 
 part 'circles_provider.g.dart';
 
@@ -14,6 +15,8 @@ part 'circles_provider.g.dart';
 class CirclesNotifier extends _$CirclesNotifier {
   @override
   Future<List<Circle>> build() async {
+    // Survives a tab switch — see `cacheFor`.
+    cacheFor(ref);
     final data = await supabase
         .from('circles')
         .select('*')
@@ -75,6 +78,8 @@ class CirclesNotifier extends _$CirclesNotifier {
 /// live ones so a retirement can be undone; nothing else reads this.
 @riverpod
 Future<List<Circle>> archivedCircles(ArchivedCirclesRef ref) async {
+  // Survives a tab switch — see `cacheFor`.
+  cacheFor(ref);
   final data = await supabase
       .from('circles')
       .select('*')
@@ -88,6 +93,8 @@ Future<List<Circle>> archivedCircles(ArchivedCirclesRef ref) async {
 /// One circle by id, for detail screens.
 @riverpod
 Future<Circle?> circleById(CircleByIdRef ref, String? circleId) async {
+  // Survives a tab switch — see `cacheFor`.
+  cacheFor(ref);
   if (circleId == null) return null;
   final data = await supabase
       .from('circles')

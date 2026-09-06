@@ -17,6 +17,7 @@ import 'circles_provider.dart';
 import 'leaderboard_provider.dart';
 import 'pockets_provider.dart';
 import 'programs_provider.dart';
+import '../core/provider_cache.dart';
 
 part 'circle_ic_provider.g.dart';
 
@@ -97,6 +98,8 @@ Future<List<OrgMember>> myCircleMembers(MyCircleMembersRef ref) async {
 /// Programs logged by this circle.
 @riverpod
 Future<List<Program>> myCirclePrograms(MyCircleProgramsRef ref) async {
+  // Survives a tab switch — see `cacheFor`.
+  cacheFor(ref);
   final profile = ref.watch(currentProfileProvider).valueOrNull;
   final circleId = profile?.circleId;
   if (circleId == null) return const [];
@@ -120,6 +123,8 @@ Future<List<Program>> myCirclePrograms(MyCircleProgramsRef ref) async {
 /// programmes. One shape for all three, and nothing arrives that is not shown.
 @riverpod
 Future<List<Pocket>> myCirclePockets(MyCirclePocketsRef ref) async {
+  // Survives a tab switch — see `cacheFor`.
+  cacheFor(ref);
   final profile = ref.watch(currentProfileProvider).valueOrNull;
   final circleId = profile?.circleId;
   if (circleId == null) return const [];
@@ -139,6 +144,8 @@ Future<List<Pocket>> myCirclePockets(MyCirclePocketsRef ref) async {
 /// here that could drift from them.
 @riverpod
 Future<CircleSummary> circleSummary(CircleSummaryRef ref) async {
+  // Survives a tab switch — see `cacheFor`.
+  cacheFor(ref);
   final rows = await supabase.rpc('circle_summary');
   final r = (rows as List).cast<Map<String, dynamic>>().firstOrNull ?? const {};
 

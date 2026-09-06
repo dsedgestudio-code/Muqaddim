@@ -1,5 +1,6 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../core/provider_cache.dart';
 import '../core/supabase_service.dart';
 import '../models/leaderboard_detail.dart';
 import '../models/leaderboard_standing.dart';
@@ -27,24 +28,35 @@ List<LeaderboardStanding> _parse(dynamic data) => (data as List)
 /// and that write would fail with 25006, so this is not something to "fix"
 /// if it is ever revisited.
 @riverpod
-Future<List<LeaderboardStanding>> circleBoard(CircleBoardRef ref) async =>
-    _parse(await supabase.rpc('leaderboard_circles'));
+Future<List<LeaderboardStanding>> circleBoard(CircleBoardRef ref) async {
+  // Sealed for ten days — it cannot go stale inside the cache window.
+  cacheFor(ref);
+  return _parse(await supabase.rpc('leaderboard_circles'));
+}
 
 /// Pockets, org-wide. Empty until pocket scores are written — see
 /// `leaderboard_pockets()` in 118 §4; the snapshot builder only writes
 /// `board = 'circle'` rows so far, so an empty list here is an ordinary
 /// state, not an error.
 @riverpod
-Future<List<LeaderboardStanding>> pocketBoard(PocketBoardRef ref) async =>
-    _parse(await supabase.rpc('leaderboard_pockets'));
+Future<List<LeaderboardStanding>> pocketBoard(PocketBoardRef ref) async {
+  // Sealed for ten days — it cannot go stale inside the cache window.
+  cacheFor(ref);
+  return _parse(await supabase.rpc('leaderboard_pockets'));
+}
 
 /// The people in the caller's own circle, ranked on streak.
 ///
 /// `leaderboard_members()` is STABLE and live — it ranks on current streak
 /// rather than reading a sealed snapshot.
 @riverpod
-Future<List<LeaderboardStanding>> memberBoard(MemberBoardRef ref) async =>
-    _parse(await supabase.rpc('leaderboard_members'));
+Future<List<LeaderboardStanding>> memberBoard(MemberBoardRef ref) async {
+  // ⚠️ SHORTER THAN THE OTHER TWO, DELIBERATELY. This board is live rather
+  // than sealed, so the cache is here to cover a tab switch and nothing
+  // more — thirty seconds, not three minutes.
+  cacheFor(ref, const Duration(seconds: 30));
+  return _parse(await supabase.rpc('leaderboard_members'));
+}
 
 /// The breakdown behind one circle's or pocket's place — patch 125's
 /// `leaderboard_standing_detail()`.
