@@ -195,3 +195,66 @@ up: the grants are untidy, not open.
 - The dashboard's `supabase_admin` default-privilege gap (patch 144 §2): a
   table created from the Supabase dashboard still arrives with `anon`
   TRUNCATE. Not fixable from SQL.
+
+---
+
+# Update — 2026-09-06, later
+
+## 1, 2 and 3 are resolved
+
+Seven dummy accounts now exist on `@muqaddim.internal`, six of them created
+through the Admin API and given their role by `set_member_rank` then
+`assign_role` — the only path the database permits. The circle dummy was
+pointed at `dora`, which had no In-Charge and no members, because
+**`assign_role` TRANSFERS**: aiming it at any other circle would have demoted
+that circle's real In-Charge.
+
+`.env.local` was rewritten to the strict `TEST_<ROLE>_` shape. Seven stale
+free-form lines were commented out rather than deleted — they were binding
+`account('member')` to a nonexistent address and shadowing the new entries.
+
+The integration suite went from **1 test running** to **25 passing, 8
+skipped**. Every remaining skip wants a Nazim login (see below).
+
+## 8 · Circle and pocket programmes could not be logged at all — HIGH · FIXED
+
+**Severity:** HIGH · **Confidence:** HIGH, proven by inserting the app's exact
+row shapes against the live database · **Status:** fixed
+
+The unblocked suite immediately found something the scan itself had missed.
+Patch 129 added `programs.scope` with a DEFAULT of `'org'` and the constraint
+`programs_scope_matches_ids`, which forbids `'org'` alongside a `circle_id` or
+a `pocket_id`. Neither app-side row builder ever set the column:
+
+```
+REFUSED   circle_programs_screen row (circle_id)  23514
+REFUSED   pocket_ic_provider row  (pocket_id)     23514
+ACCEPTED  nazim_programs_screen row (neither)
+```
+
+So a Circle In-Charge and a Pocket In-Charge could not log a programme at all,
+and had not been able to since 129 shipped. Only the Nazim's organisation-wide
+programme — the one case with no ids — still worked.
+
+⚠️ **This is the third instance of the same defect class**: built at both ends,
+connected at neither. The column was added, backfilled, constrained, policed
+and tested in SQL; the two places that write the table were never told. Every
+Dart-side signal was green throughout — clean analyze, 807 passing tests —
+because the broken contract lives in Postgres.
+
+Fixed in both builders, with a repository-reading guard test that fails if the
+column is dropped again.
+
+## The last skip: there is no test Nazim
+
+Eight tests still skip, all of them wanting a `nazim` account.
+
+`assign_role` refuses `'nazim'` and `set_member_rank` accepts only
+`'roofka'`/`'member'` — **the database has no path to appoint a Nazim**, by
+design. Creating a dummy one means writing the role directly, past the
+privilege trigger, producing a SECOND account with total organisational
+control and a recorded password.
+
+Not done here. It is a real security decision and it is the owner's to make.
+The alternatives are to reset the real Nazim's password (which locks out a
+live person) or to leave those eight checks skipping.
