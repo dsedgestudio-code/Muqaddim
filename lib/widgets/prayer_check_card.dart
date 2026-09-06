@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../app/theme.dart';
-import 'lottie_player.dart';
+import 'celebration_overlay.dart';
 import '../core/app_feedback.dart';
 import '../providers/prayer_log_provider.dart';
 import 'icon_medallion.dart';
@@ -56,7 +56,6 @@ class PrayerCheckCard extends ConsumerStatefulWidget {
 
 class _PrayerCheckCardState extends ConsumerState<PrayerCheckCard> {
   /// The prayer whose success flourish is playing, if any.
-  String? _celebrating;
 
   @override
   Widget build(BuildContext context) {
@@ -122,8 +121,7 @@ class _PrayerCheckCardState extends ConsumerState<PrayerCheckCard> {
                     // in, which would read as a day being wiped.
                     done: logged?.contains(p.value) ?? false,
                     enabled: logged != null,
-                    // Cleared by the player itself when it finishes.
-                    celebrating: _celebrating == p.value,
+
                     onTap: () async {
                       AppFeedback.tap();
                       final was = logged!.contains(p.value);
@@ -141,8 +139,16 @@ class _PrayerCheckCardState extends ConsumerState<PrayerCheckCard> {
                         //
                         // Only on TICKING. Unticking is a correction — a
                         // celebration for undoing something reads as mockery.
-                        if (!was && mounted) {
-                          setState(() => _celebrating = p.value);
+                        // ⚠️ ON THE SCREEN, NOT ON THE CHIP. Owner,
+                        // 2026-09-06. A 48px flourish inside a 48px chip
+                        // is a busy tick, not a celebration. This is a
+                        // large centred one that ignores pointers, so the
+                        // next prayer stays tappable while it plays.
+                        if (!was && context.mounted) {
+                          CelebrationOverlay.play(
+                            context,
+                            asset: 'assets/lottie/prayer_success.json',
+                          );
                         }
                       } catch (_) {
                         if (!context.mounted) return;
@@ -151,9 +157,7 @@ class _PrayerCheckCardState extends ConsumerState<PrayerCheckCard> {
                                 'keep — try again in a moment.');
                       }
                     },
-                    onCelebrationDone: () {
-                      if (mounted) setState(() => _celebrating = null);
-                    },
+
                   ),
               ],
             ),
@@ -211,42 +215,20 @@ class _PrayerChip extends StatelessWidget {
   final bool enabled;
   final VoidCallback onTap;
 
-  /// Plays the success flourish over this chip — S2.1.
-  final bool celebrating;
-  final VoidCallback onCelebrationDone;
 
   const _PrayerChip({
     required this.prayer,
     required this.done,
     required this.enabled,
     required this.onTap,
-    this.celebrating = false,
-    required this.onCelebrationDone,
   });
 
+  // ⚠️ THE FLOURISH IS NO LONGER HERE. It used to be a 48px Lottie stacked
+  // over this chip; it now plays full-screen from `CelebrationOverlay`, so
+  // this widget is only the chip again. The "stays tappable while it plays"
+  // property that mattered here is preserved there by `IgnorePointer`.
   @override
-  Widget build(BuildContext context) {
-    final chip = _chip(context);
-    if (!celebrating) return chip;
-
-    return Stack(
-      alignment: Alignment.center,
-      children: [
-        chip,
-        // ⚠️ IGNORES POINTERS. The chip underneath stays tappable through the
-        // flourish — an animation that eats the next tap would punish somebody
-        // logging two prayers quickly, which is the normal case at Maghrib.
-        IgnorePointer(
-          child: LottiePlayer(
-            asset: 'assets/lottie/prayer_success.json',
-            size: 48,
-            fallbackIcon: Icons.check_circle_rounded,
-            onComplete: onCelebrationDone,
-          ),
-        ),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => _chip(context);
 
   Widget _chip(BuildContext context) {
     return ChoiceChip(

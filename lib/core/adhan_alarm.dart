@@ -1,6 +1,8 @@
 /// The adhan, scheduled as a real OS alarm. See the class doc on [AdhanAlarm].
 library;
 
+import 'dart:typed_data' show Int32List;
+
 import 'package:flutter/foundation.dart'
     show debugPrint, defaultTargetPlatform, kIsWeb, TargetPlatform;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -125,9 +127,9 @@ class AdhanAlarm {
   /// Everything on the iOS side works — the entitlement, the bundled mp3, its
   /// Copy Bundle Resources phase, the `zonedSchedule` call. What does not work
   /// is the ADHAN. iOS caps a custom `UNNotificationSound` at 30 seconds and
-  /// silently substitutes the DEFAULT system sound above that; `adhan_full.mp3`
-  /// is 180 seconds (192 kbps, 4.3 MB). So an iPhone with these switches on
-  /// gets a notification at each prayer time that goes *ding*.
+  /// silently substitutes the DEFAULT system sound above that. So an iPhone
+  /// with these switches on gets a notification at each prayer time that goes
+  /// *ding*.
   ///
   /// A switch labelled "Call the adhan" that plays a system chime is a switch
   /// that lies, and this file already refuses that elsewhere — see
@@ -135,11 +137,21 @@ class AdhanAlarm {
   /// on and silent. Saying "not on iPhone yet" is the honest version of the
   /// same rule.
   ///
-  /// ⚠️ TO TURN iOS BACK ON, SHIP A CUT UNDER 30 SECONDS — do not merely delete
-  /// the platform test. Add the trimmed file as its own [AdhanSound], which is
-  /// three places and not one (the enum, `android/app/src/main/res/raw/`, and
-  /// the Runner target's Copy Bundle Resources phase), then let iOS select it.
-  /// The 3-minute recording can stay for Android, which has no such cap.
+  /// ⚠️ THE ANDROID CUT IS NOW 10 SECONDS AND THE iOS ONE IS STILL 180. Owner
+  /// replaced `android/…/res/raw/adhan_full.mp3` on 2026-09-06 with a 10-second
+  /// cut (320 kbps, 389 KB), looped by FLAG_INSISTENT in `_detailsFor`.
+  /// `ios/Runner/adhan_full.mp3` was NOT replaced and is still the 180-second,
+  /// 4.3 MB recording — so the cap still bites on iOS and this guard is still
+  /// telling the truth.
+  ///
+  /// ⚠️ TO TURN iOS BACK ON: replace `ios/Runner/adhan_full.mp3` with the same
+  /// 10-second cut and widen [isSupported] to include iOS. Two things to know
+  /// before doing it. Replacing the file in the folder is not enough if the
+  /// Copy Bundle Resources entry is keyed to the old one, and iOS has no
+  /// equivalent of FLAG_INSISTENT — a notification sound plays ONCE there, so
+  /// an iPhone gets ten seconds of adhan where Android gets a repeating call.
+  /// That is a real difference in what the feature does, not a detail, and it
+  /// should be a decision rather than a surprise.
   ///
   /// `defaultTargetPlatform`, not `Platform.isAndroid`: `dart:io` is not
   /// importable in a web build and this file is reached from the login screen.
@@ -338,11 +350,23 @@ class AdhanAlarm {
       _idBase - 1,
       'Adhan',
       'This is how the reminder will sound.',
-      _detailsFor(sound),
+      // ⚠️ NOT INSISTENT, UNLIKE THE REAL ALARM. A preview that repeats
+      // until dismissed is a demonstration the person has to fight their way
+      // out of — and the one thing they were testing was whether it works,
+      // not whether they can silence it. The real thing loops; this plays
+      // once and stops.
+      _detailsFor(sound, insistent: false),
     );
   }
 
-  static NotificationDetails _detailsFor(AdhanSound sound) =>
+  /// The notification shape, for both the scheduled alarm and the preview.
+  ///
+  /// [insistent] loops the sound until the notification is dismissed. True
+  /// for the real alarm, false for the preview — see `preview`.
+  static NotificationDetails _detailsFor(
+    AdhanSound sound, {
+    bool insistent = true,
+  }) =>
       NotificationDetails(
         android: AndroidNotificationDetails(
           sound.channelId,
@@ -361,6 +385,24 @@ class AdhanAlarm {
           enableVibration: true,
           category: AndroidNotificationCategory.alarm,
           fullScreenIntent: false,
+          // ⚠️ FLAG_INSISTENT (4) — THE SOUND REPEATS UNTIL THE NOTIFICATION IS
+          // DISMISSED. The adhan file is ten seconds, and ten seconds of sound
+          // is a chime, not a call to prayer — somebody in another room misses
+          // it entirely. Android has no "loop this notification sound N times"
+          // option; insistent is the only one, and it is what alarm clocks use.
+          //
+          // ⚠️ IT REPEATS FOREVER, WHICH IS THE POINT AND ALSO THE RISK. The
+          // ringing stops when the notification is dismissed or tapped, so it
+          // will keep going until somebody touches the phone. That is what an
+          // alarm means; it is NOT what a reminder means, which is why this is
+          // on the adhan and must not be copied onto ordinary notifications.
+          //
+          // ⚠️ NEVER ON THE SILENT VARIANT. There is nothing to repeat, and
+          // the flag would loop the VIBRATION instead — a phone that buzzes
+          // without stopping and never says why.
+          additionalFlags: (sound.isSilent || !insistent)
+              ? null
+              : Int32List.fromList(<int>[4]),
         ),
         iOS: DarwinNotificationDetails(
           presentSound: !sound.isSilent,
