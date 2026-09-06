@@ -126,9 +126,12 @@ class _Opening extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // ⚠️ "Your" WAS AN EYEBROW OVER THE YEAR AND IT IS GONE. A label stacked
+    // above a heading is banned outright in this app's quality bar — the
+    // heading carries its own weight. The year stands alone as the subject and
+    // the sentence beneath does the explaining.
     return _Slide(
       children: [
-        Text('Your', style: _quiet),
         Text('${r.year}', style: _huge),
         const SizedBox(height: spaceLarge),
         Text(
@@ -138,13 +141,6 @@ class _Opening extends StatelessWidget {
           style: _lead,
           textAlign: TextAlign.center,
         ),
-        const SizedBox(height: spaceXL),
-        if (r.gatherings > 0)
-          Text(
-            'You were there ${r.gatherings} times.',
-            style: _lead.copyWith(color: colorSkyLight),
-            textAlign: TextAlign.center,
-          ),
       ],
     );
   }
@@ -164,62 +160,85 @@ class _Figures extends StatelessWidget {
     'July', 'August', 'September', 'October', 'November', 'December',
   ];
 
+  /// ⚠️ THIS SLIDE WAS THE BANNED HERO-METRIC TEMPLATE, SIX TIMES OVER.
+  ///
+  /// Big number, small label, repeated — the quality bar names that shape
+  /// explicitly as a thing to refuse, and stacking six of them made a dashboard
+  /// painted navy rather than a story. TASTE/Layout: "tables and cards repeated
+  /// page after page were explicitly rejected as reading generic."
+  ///
+  /// It is now sentences with the figure set inside them, which is how a person
+  /// would actually say it out loud. TASTE/Typography: "where a design has
+  /// personality, it should come from type and composition rather than from
+  /// applied effects." The number carries the emphasis by weight and size; the
+  /// words around it carry the meaning, so no label is needed under anything.
   @override
   Widget build(BuildContext context) {
+    final lines = <({String lead, String figure, String tail})>[
+      if (r.gatherings > 0)
+        (lead: 'You were there ', figure: '${r.gatherings}', tail: ' times.'),
+      // ⚠️ FAJR NAMED SEPARATELY. It is the one nobody logs by accident, so it
+      // says something about the person that a total does not.
+      if (r.fajr > 0)
+        (lead: 'You logged ', figure: '${r.fajr}', tail: ' Fajr prayers.'),
+      if (r.prayerDays > 0 && r.fajr == 0)
+        (lead: 'You prayed on ', figure: '${r.prayerDays}', tail: ' days.'),
+      if (r.books > 0)
+        (
+          lead: 'You borrowed ',
+          figure: '${r.books}',
+          tail: r.books == 1 ? ' book.' : ' books.'
+        ),
+      if (r.bestStreak > 0)
+        (
+          lead: 'Your longest run reached ',
+          figure: '${r.bestStreak}',
+          tail: '.'
+        ),
+    ];
+
     return _Slide(
       children: [
-        Text('In numbers', style: _quiet),
-        const SizedBox(height: spaceLarge),
-
-        if (r.gatherings > 0)
-          _Line(value: '${r.gatherings}', label: 'gatherings attended'),
-        // ⚠️ FAJR NAMED SEPARATELY. It is the one nobody logs by accident, so
-        // it says something about the person that a total does not.
-        if (r.fajr > 0) _Line(value: '${r.fajr}', label: 'Fajr prayers logged'),
-        if (r.prayerDays > 0)
-          _Line(value: '${r.prayerDays}', label: 'days you logged a prayer'),
-        if (r.books > 0) _Line(value: '${r.books}', label: 'books borrowed'),
-        if (r.achievements > 0)
-          _Line(value: '${r.achievements}', label: 'honours earned'),
-        if (r.bestStreak > 0)
-          _Line(value: '${r.bestStreak}', label: 'your longest run, ever'),
-
-        if (r.busiestMonth != null) ...[
+        for (final l in lines) ...[
+          _Statement(lead: l.lead, figure: l.figure, tail: l.tail),
           const SizedBox(height: spaceLarge),
+        ],
+        if (r.busiestMonth != null)
           Text(
             '${_months[r.busiestMonth!]} was your busiest month.',
-            style: _lead.copyWith(color: colorSkyLight),
+            style: _lead.copyWith(color: colorSkyLight, fontSize: 17),
             textAlign: TextAlign.center,
           ),
-        ],
       ],
     );
   }
 }
 
-class _Line extends StatelessWidget {
-  final String value;
-  final String label;
+/// One fact, said as a sentence with its number inside it.
+class _Statement extends StatelessWidget {
+  final String lead;
+  final String figure;
+  final String tail;
 
-  const _Line({required this.value, required this.label});
+  const _Statement({
+    required this.lead,
+    required this.figure,
+    required this.tail,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: spaceMedium),
-      child: Column(
+    return Text.rich(
+      TextSpan(
         children: [
-          // FittedBox: a four-figure prayer count at 1.6x text scale is wider
-          // than the phone.
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(value, style: _big),
-          ),
-          Text(label,
-              style: _quiet.copyWith(fontSize: 13),
-              textAlign: TextAlign.center),
+          TextSpan(text: lead, style: _sentence),
+          // The figure is the only thing that changes weight and scale. That
+          // IS the hierarchy — no colour change, no separate label row.
+          TextSpan(text: figure, style: _figure),
+          TextSpan(text: tail, style: _sentence),
         ],
       ),
+      textAlign: TextAlign.center,
     );
   }
 }
@@ -251,9 +270,9 @@ class _Moments extends StatelessWidget {
 
     return _Slide(
       children: [
-        Text('What happened', style: _quiet),
-        const SizedBox(height: spaceLarge),
-
+        // ⚠️ NO HEADING HERE EITHER. "What happened" was an eyebrow over a
+        // list; the dated rows say what they are without being announced, and
+        // the medals above them are self-evident.
         if (medals.isNotEmpty) ...[
           MedalRow(counts: medals, size: 52, showLabels: false),
           const SizedBox(height: spaceLarge),
@@ -311,9 +330,16 @@ class _Moments extends StatelessWidget {
 /// ceremony, not a page, and a light-mode version of it would be a different
 /// screen wearing the same words.
 final _huge = AppTextStyles.displayLarge.copyWith(color: colorWhite, height: 1);
-final _big = AppTextStyles.displayLarge.copyWith(color: colorWhite, fontSize: 52);
 final _lead = AppTextStyles.headlineMedium.copyWith(color: colorWhite);
 final _quiet = AppTextStyles.overline.copyWith(color: colorAccentLight);
+
+/// The words of a statement, and the figure inside it. One scale step and one
+/// weight step apart — enough that the number is the emphasis, close enough
+/// that they read as one sentence rather than a number with a caption.
+final _sentence = AppTextStyles.headlineMedium
+    .copyWith(color: colorWhite, fontSize: 26, height: 1.35);
+final _figure = AppTextStyles.displayLarge
+    .copyWith(color: colorAccentLight, fontSize: 40, height: 1.35);
 
 class _Slide extends StatelessWidget {
   final List<Widget> children;

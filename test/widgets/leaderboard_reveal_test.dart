@@ -130,7 +130,7 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       // Past the countdown, on the crowning.
-      expect(find.textContaining('CHAMPION'), findsOneWidget);
+      expect(find.textContaining('Champion'), findsOneWidget);
     });
 
     testWidgets('the countdown runs out on its own', (tester) async {
@@ -141,13 +141,13 @@ void main() {
       }
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.text('1'), findsNothing);
-      expect(find.textContaining('CHAMPION'), findsOneWidget);
+      expect(find.textContaining('Champion'), findsOneWidget);
     });
 
     testWidgets('the crowning names the champion', (tester) async {
       await _pump(tester, phase: RevealPhase.wreath);
       expect(find.text('CIRCLE JAMA'), findsOneWidget);
-      expect(find.text('CHAMPION OF THIS PERIOD'), findsOneWidget);
+      expect(find.text('Champion of this period'), findsOneWidget);
     });
 
     testWidgets('the summary shows the same figures the sheet does',

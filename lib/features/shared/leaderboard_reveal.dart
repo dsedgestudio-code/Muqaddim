@@ -216,8 +216,47 @@ class _LeaderboardRevealOverlayState extends State<LeaderboardRevealOverlay> {
   }
 }
 
+/// ── ⚠️ REDESIGNED 2026-09-06, AND THE DIAGNOSIS CAME FIRST ────────────────
+///
+/// Owner: the design of this screen is poor. TASTE §34/§35 require naming
+/// which dimension failed before correcting, and require the correction to
+/// match the failure — "a minor mutation after a fundamental rejection is
+/// itself a rejection-triggering behaviour".
+///
+/// What failed: **too generic, and disconnected from the established reference
+/// set** — §14/§17 name that as the strongest predictor of rejection. This
+/// screen was a numeral centred on flat navy with 70% of the frame empty. That
+/// is not restraint; restraint is a decision about what to remove, and there
+/// was never anything here to remove. Two screens away the same app owns a
+/// whole ceremonial vocabulary — laurels in three metals, stepped plinths, a
+/// gold rule, the display serif for ceremonial numerals — and the countdown
+/// used none of it.
+///
+/// What did NOT fail: the direction. Dark, navy, gold, ceremonial is the app's
+/// own world and it is right. So the language is kept and the composition is
+/// rebuilt, rather than a new look being invented over the top.
+///
+/// The corrections:
+///
+///   * **The kicker is gone.** "THE STANDINGS ARE IN" sat above the numeral,
+///     and an eyebrow over a heading is banned outright in this app's quality
+///     bar — the heading carries its own weight. The line survives as a
+///     caption BELOW, in sentence case, where it explains rather than
+///     announces.
+///   * **The structure now encodes the content.** TASTE/Layout: "structure
+///     should encode something true about the content rather than decorate
+///     it." A countdown is time running out, so a gold measure under the
+///     numeral empties as it counts. It is not ornament — it carries the same
+///     fact continuously that the numeral gives in steps.
+///   * **Gold hits once.** TASTE/Color: one accent, used sparingly, "it should
+///     hit hard when it appears." The measure is the only gold on the screen.
+///   * **Tight group, generous separation.** The numeral, the measure and the
+///     caption are one object; "tap to skip" is pushed far below it.
 class _Countdown extends StatelessWidget {
   final int count;
+
+  /// What the countdown starts from — the measure is drawn against it.
+  static const _from = 10;
 
   const _Countdown({required this.count});
 
@@ -228,28 +267,72 @@ class _Countdown extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
-          'THE STANDINGS ARE IN',
-          style: AppTextStyles.overline.copyWith(color: colorAccentLight),
-        ),
-        const SizedBox(height: spaceLarge),
-        Text(
           '$count',
           // The display serif, at the one size in the app where a numeral is
           // the whole screen. `numberLarge` is a dashboard figure and reads as
           // a statistic; this is a countdown.
           style: AppTextStyles.podiumName.copyWith(
             color: colorWhite,
-            fontSize: 96,
+            fontSize: 128,
             height: 1,
           ),
         ),
-        const SizedBox(height: spaceLarge),
+        const SizedBox(height: spaceStandard),
+        _Measure(remaining: count / _from),
+        const SizedBox(height: spaceStandard),
+        Text(
+          'The standings are in',
+          style: AppTextStyles.bodyMedium
+              .copyWith(color: colorAccentLight, letterSpacing: 0.2),
+        ),
+        // ⚠️ THE ONE LARGE GAP ON THE SCREEN, and it is doing work. Everything
+        // above is the subject; this is an escape hatch, and putting it a
+        // whole rhythm away is what stops it reading as part of the ceremony.
+        const SizedBox(height: spaceXL * 2),
         Text(
           'Tap to skip',
           style: AppTextStyles.labelSmall
-              .copyWith(color: colorWhite.withValues(alpha: 0.55)),
+              .copyWith(color: colorWhite.withValues(alpha: 0.4)),
         ),
       ],
+    );
+  }
+}
+
+/// The countdown, drawn — a gold rule that empties as the number falls.
+///
+/// ⚠️ NOT A PROGRESS BAR AND NOT A RING. Both are on this project's own
+/// refuse-list shapes (`sparklines, progress rings and soft-shadowed rounded
+/// rectangles standing in for content`). This is a rule, the same 1px gold
+/// motif the leaderboard header card already uses down its leading edge — the
+/// established vocabulary, turned on its side and given a length that means
+/// something.
+class _Measure extends StatelessWidget {
+  /// 0.0–1.0. How much of the countdown is left.
+  final double remaining;
+
+  const _Measure({required this.remaining});
+
+  static const _width = 148.0;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: _width,
+      height: 2,
+      child: Stack(
+        children: [
+          // The full span, barely there — so the gold is read as what is LEFT
+          // rather than as a bar that happens to be short.
+          Container(color: colorWhite.withValues(alpha: 0.14)),
+          AnimatedContainer(
+            duration: motionBase,
+            curve: curveEmphasized,
+            width: (_width * remaining).clamp(0.0, _width),
+            color: const Color(0xFFE0B54F),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -269,64 +352,101 @@ class _Crowning extends StatelessWidget {
     final trimmed = champion.displayName.trim();
     final letter = trimmed.isEmpty ? '?' : trimmed[0].toUpperCase();
 
+    // ── ⚠️ THE VOID WAS THE LAUREL'S OWN BOUNDING BOX ─────────────────────
+    //
+    // The crest read as four objects floating apart: a monogram, then a
+    // hand's width of empty navy, then a name, then a label. It looked like a
+    // spacing bug and it was not — `laurels.json` draws its artwork at roughly
+    // 62% of the square it is given (the same fact `_Laurel` on the podium
+    // encodes as `_drawnFraction`), so a 260px box put ~50px of empty frame
+    // under the wreath before a single `SizedBox` was reached.
+    //
+    // Shrinking the box is therefore the fix, not shrinking the gaps: at 208px
+    // the drawn wreath is ~129px around a 76px monogram, which is a wreath
+    // that HUGS rather than one that hovers. The name then sits close enough
+    // to belong to it, and the four objects become one crest.
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
+        // ⚠️ THE LAUREL DRAWS AT 208 BUT ONLY OCCUPIES 150 OF LAYOUT HEIGHT.
+        //
+        // Shrinking the box alone was not enough: the wreath needs its full
+        // frame to draw into, and until the animation completes that frame is
+        // mostly empty navy — so the name still sat a wreath's radius below a
+        // monogram, in every frame of the crowning that anybody actually
+        // watches.
+        //
+        // `OverflowBox` is the same move `_Laurel` makes on the podium, where
+        // the wreath is allowed to exceed the column it is centred in. The art
+        // keeps its size; the LAYOUT stops reserving the empty half of it, and
+        // the name comes up to meet the crest.
         SizedBox(
-          width: 260,
-          height: 260,
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              // ⚠️ NO `controller` — AND THAT IS WHAT MAKES THIS THE ANIMATION.
-              // `LottiePlayer` only drives and reports completion for a
-              // controller it made itself; a supplied one means "the caller
-              // positions this", which is how the podium holds the same asset
-              // at its last frame. Passing none here is the entire difference
-              // between the ornament and the ceremony.
-              LottiePlayer(
-                asset: 'assets/lottie/laurels.json',
-                size: 260,
-                fallbackIcon: Icons.workspace_premium_rounded,
-                fallbackColor: const Color(0xFFE0B54F),
-                onComplete: onDone,
-              ),
-              Container(
-                width: 86,
-                height: 86,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: colorNavy,
-                  borderRadius: BorderRadius.circular(26),
-                  border:
-                      Border.all(color: const Color(0xFFE0B54F), width: 2.5),
+          width: 208,
+          height: 150,
+          child: OverflowBox(
+            minHeight: 208,
+            maxHeight: 208,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                // ⚠️ NO `controller` — AND THAT IS WHAT MAKES THIS THE ANIMATION.
+                // `LottiePlayer` only drives and reports completion for a
+                // controller it made itself; a supplied one means "the caller
+                // positions this", which is how the podium holds the same asset
+                // at its last frame. Passing none here is the entire difference
+                // between the ornament and the ceremony.
+                LottiePlayer(
+                  asset: 'assets/lottie/laurels.json',
+                  size: 208,
+                  fallbackIcon: Icons.workspace_premium_rounded,
+                  fallbackColor: const Color(0xFFE0B54F),
+                  onComplete: onDone,
                 ),
-                child: Text(
-                  letter,
-                  style: AppTextStyles.numberInline.copyWith(
-                    color: colorWhite,
-                    fontSize: 36,
-                    fontWeight: FontWeight.w700,
-                    height: 1,
+                Container(
+                  width: 76,
+                  height: 76,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: colorNavy,
+                    borderRadius: BorderRadius.circular(26),
+                    border:
+                        Border.all(color: const Color(0xFFE0B54F), width: 2.5),
+                  ),
+                  child: Text(
+                    letter,
+                    style: AppTextStyles.numberInline.copyWith(
+                      color: colorWhite,
+                      fontSize: 36,
+                      fontWeight: FontWeight.w700,
+                      height: 1,
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
-        const SizedBox(height: spaceMedium),
+        const SizedBox(height: spaceSmall),
         Text(
           champion.displayName,
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
           textAlign: TextAlign.center,
+          // Larger than it was: this is the one name in the app that gets a
+          // whole screen, and the display serif is what the podium already
+          // crowns a winner in. Personality from type, not from effects
+          // (TASTE/Typography).
           style: AppTextStyles.podiumName
-              .copyWith(color: colorWhite, fontSize: 26),
+              .copyWith(color: colorWhite, fontSize: 34, height: 1.1),
         ),
-        const SizedBox(height: spaceSmall),
+        const SizedBox(height: spaceMicro),
+        // ⚠️ SENTENCE CASE, NOT AN OVERLINE. Tracked uppercase under a heading
+        // is the same eyebrow this file just deleted from the countdown,
+        // wearing the other end of the sandwich. It is a caption; it reads
+        // like one.
         Text(
-          'CHAMPION OF THIS PERIOD',
-          style: AppTextStyles.overline.copyWith(color: colorAccentLight),
+          'Champion of this period',
+          style: AppTextStyles.bodyMedium.copyWith(color: colorAccentLight),
         ),
       ],
     );
