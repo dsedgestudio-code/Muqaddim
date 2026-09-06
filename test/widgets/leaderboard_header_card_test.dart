@@ -43,7 +43,7 @@ void main() {
       tester,
       LeaderboardHeaderCard(
         standing: null,
-        topMember: _standing(name: 'Bilal Hussain', streak: 12),
+        topEntity: _standing(name: 'Bilal Hussain', streak: 12),
       ),
     );
 
@@ -61,7 +61,7 @@ void main() {
       tester,
       LeaderboardHeaderCard(
         standing: null,
-        topMember: _standing(name: 'Bilal Hussain'),
+        topEntity: _standing(name: 'Bilal Hussain'),
       ),
     );
 
@@ -75,10 +75,10 @@ void main() {
     // real state — the card must not render an empty row for it.
     await _pump(
       tester,
-      const LeaderboardHeaderCard(standing: null, topMember: null),
+      const LeaderboardHeaderCard(standing: null, topEntity: null),
     );
 
-    expect(find.textContaining('No one has a streak going yet'), findsOneWidget);
+    expect(find.textContaining('Nothing ranked yet'), findsOneWidget);
   });
 
   testWidgets('a viewer who HAS a circle still sees their own standing',
@@ -89,7 +89,7 @@ void main() {
       tester,
       LeaderboardHeaderCard(
         standing: _standing(name: 'Circle A', rank: 2, isMine: true),
-        topMember: _standing(name: 'Bilal Hussain'),
+        topEntity: _standing(name: 'Bilal Hussain'),
       ),
     );
 

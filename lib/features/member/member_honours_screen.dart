@@ -9,6 +9,7 @@ import '../../models/profile.dart';
 import '../../providers/gamification_provider.dart';
 import '../../providers/member_provider.dart';
 import '../../providers/prayer_log_provider.dart';
+import '../../widgets/app_header.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/error_state.dart';
 import '../../widgets/icon_medallion.dart';
@@ -84,7 +85,23 @@ class MemberHonoursScreen extends ConsumerWidget {
     // tab left, for any role, that this screen could correctly light.
     Widget shell(Widget body) => Scaffold(
           backgroundColor: context.pageSurface,
-          appBar: _HonoursAppBar(earnedCount: earned.length),
+          // ⚠️ THE SHARED `AppHeader`, for the reason spelled out on
+          // `LeaderboardAppBar`: this screen and that one were the app's
+          // only two with their own chrome, and the fix is to use the same
+          // widget everything else uses rather than to strip the overrides
+          // and land on the bare theme, which is a pale band with no back
+          // button and matches nothing.
+          appBar: AppHeader(
+            title: 'Honours',
+            subtitle: '${earned.length} earned',
+            actions: [
+              IconButton(
+                onPressed: () => context.push(Routes.leaderboard),
+                icon: const Icon(Icons.hexagon_outlined),
+                tooltip: 'Leaderboard',
+              ),
+            ],
+          ),
           body: body,
         );
 
@@ -538,67 +555,6 @@ class _BelongingChip extends StatelessWidget {
     );
   }
 }
-
-/// The screen's own app bar, matching every other screen's.
-///
-/// ⚠️ IT WAS SOLID NAVY UNTIL 2026-09-06, mirroring `LeaderboardAppBar` on
-/// the sibling `/leaderboard` screen. Both have been returned to the shared
-/// `appBarTheme` on the owner's instruction: those two were the only screens
-/// in the app wearing their own chrome, and "the same as the leaderboard" is
-/// not consistency when the leaderboard is itself the odd one out.
-///
-/// The old reasoning — that a flat navy bar frames the Standing plaque below
-/// rather than competing with its gradient — still holds as a claim about
-/// contrast. It lost to the plainer fact that a reader moving between
-/// screens should not see the furniture change.
-///
-/// The hexagon action mirrors `LeaderboardAppBar.onHonours` in the other
-/// direction: that bar's hexagon opens `/honours`, this one opens
-/// `/leaderboard`. Worth having now specifically because neither screen sits
-/// on a member's bottom nav any more that would otherwise lead to the other —
-/// see `AppBottomNav._memberTabs`, where the old Honours tab is Leaderboard
-/// today.
-class _HonoursAppBar extends StatelessWidget implements PreferredSizeWidget {
-  final int earnedCount;
-
-  const _HonoursAppBar({required this.earnedCount});
-
-  static const double _height = 64;
-
-  @override
-  Size get preferredSize => const Size.fromHeight(_height);
-
-  @override
-  Widget build(BuildContext context) {
-    return AppBar(
-      toolbarHeight: _height,
-      centerTitle: false,
-      titleSpacing: spaceScreen,
-      title: Column(
-        mainAxisSize: MainAxisSize.min,
-        mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('Honours',
-              style: AppTextStyles.headlineLarge
-                  .copyWith(color: context.textPrimary)),
-          Text('$earnedCount earned',
-              style: AppTextStyles.labelSmall
-                  .copyWith(color: context.textSecondary)),
-        ],
-      ),
-
-      actions: [
-        IconButton(
-          onPressed: () => context.push(Routes.leaderboard),
-          icon: const Icon(Icons.hexagon_outlined),
-          tooltip: 'Leaderboard',
-        ),
-      ],
-    );
-  }
-}
-
 /// A one-line pointer to the circle board — not the board itself.
 ///
 /// ── WHY NOT THE MOCK'S OWN EMPTY-STATE COPY ───────────────────────────────

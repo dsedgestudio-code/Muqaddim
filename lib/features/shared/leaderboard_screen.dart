@@ -9,6 +9,7 @@ import '../../core/leaderboard_period.dart';
 import '../../core/ordinal.dart';
 import '../../models/leaderboard_standing.dart';
 import '../../providers/leaderboard_provider.dart';
+import '../../widgets/app_header.dart';
 import '../../widgets/avatar.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/error_state.dart';
@@ -219,31 +220,40 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
     return shell(
       Column(
         children: [
-          // ⚠️ THE CARD IS NOT ALWAYS THERE, AND THAT IS THE FIX. It answers
-          // "where do I stand", which needs the viewer to HAVE a standing.
-          // For a Nazim, Finance or Library Roufka — nobody with a circle —
-          // it falls back to naming whoever leads the organisation, and that
-          // fallback was rendering on ALL THREE tabs: on Circles and Pockets
-          // it named a PERSON above a board of circles, said the same
-          // sentence a third time, and repeated the plinth directly beneath
-          // it. Owner, 2026-09-06: "on the circle part it just says again,
-          // and on the pocket as well."
+          // ── ⚠️ ON EVERY TAB, AND IT NAMES WHAT THAT TAB IS ABOUT ───────
           //
-          // So the fallback is confined to the Members board, where the
-          // leading member is the subject rather than a stray fact. Anyone
-          // WITH a circle keeps the card on every tab — their own standing
-          // is not a repetition of anything.
-          if (own != null || _board == LeaderboardBoard.members)
-            LeaderboardHeaderCard(
-              standing: own,
+          // Two wrong versions preceded this one. First it showed the top
+          // MEMBER on all three boards, so the Circles tab named a person
+          // above a list of circles and said "Leading the organisation" a
+          // third time. Then it was hidden on Circles and Pockets entirely —
+          // which fixed the wrong sentence by leaving a hole where the
+          // screen's first element should be. Owner, 2026-09-06: "it looks
+          // broken."
+          //
+          // Both were the same mistake: treating the card as decoration
+          // rather than as the line of address for whatever board is open.
+          // It now follows the tab — the leading circle on Circles, the
+          // leading pocket on Pockets, the leading member on Members — and
+          // says which of those it is.
+          LeaderboardHeaderCard(
+            standing: own,
+            topEntity: switch (_board) {
+              LeaderboardBoard.circles =>
+                ref.watch(circleBoardProvider).valueOrNull?.firstOrNull,
+              LeaderboardBoard.pockets =>
+                ref.watch(pocketBoardProvider).valueOrNull?.firstOrNull,
               // `leaderboard_members()` scopes to the caller's circle when
               // they have one and to the whole organisation when they do
-              // not (patch 139) — so for a viewer with no circle its first
-              // row IS the organisation's leader. For everyone else `own`
-              // is non-null and this is never read.
-              topMember:
-                  ref.watch(memberBoardProvider).valueOrNull?.firstOrNull,
-            ),
+              // not (patch 139).
+              LeaderboardBoard.members =>
+                ref.watch(memberBoardProvider).valueOrNull?.firstOrNull,
+            },
+            topLabel: switch (_board) {
+              LeaderboardBoard.circles => 'Leading circle',
+              LeaderboardBoard.pockets => 'Leading pocket',
+              LeaderboardBoard.members => 'Leading the organisation',
+            },
+          ),
           // ⚠️ HIDDEN ON THE MEMBERS BOARD — a fix flagged before and never
           // landed. `leaderboard_members()` is STABLE and LIVE (see its own
           // doc comment in `leaderboard_provider.dart`): it reads no
@@ -310,41 +320,41 @@ class LeaderboardAppBar extends StatelessWidget implements PreferredSizeWidget {
 
   const LeaderboardAppBar({required this.onHonours, super.key});
 
+  // ⚠️ `AppHeader`, NOT A BARE `AppBar`, AND THAT IS THE WHOLE FIX.
+  //
+  // This screen wore a flat deep-navy `AppBar` of its own, which made it one
+  // of only two screens in the app with bespoke chrome. It was then changed
+  // to inherit the shared `appBarTheme` — and that was WORSE, not better:
+  // the theme is the bare fallback, a pale band the colour of the page, while
+  // every real screen in this app uses `AppHeader`, the curved navy gradient
+  // with the back button. Stripping the navy did not make the leaderboard
+  // match the others; it made it match nothing, with no header and no way
+  // back. Owner, 2026-09-06: "there is no back button, the curved header is
+  // gone, it looks broken."
+  //
+  // Consistency here means using the same WIDGET the rest of the app uses,
+  // not deleting this one's overrides and hoping the default matches.
+  AppHeader get _header => AppHeader(
+        title: 'Leaderboard',
+        actions: [
+          IconButton(
+            onPressed: onHonours,
+            // The owner's mock marks this exact spot with a gold hexagon
+            // outline holding a star — see `_HexStarMark` below, shared with
+            // `LeaderboardClosingOrnament` at the bottom of the screen so the
+            // one motif is built once rather than twice.
+            icon: const _HexStarMark(size: 24, color: colorAccent),
+            tooltip: 'My honours',
+          ),
+        ],
+      );
+
   @override
-  Size get preferredSize => const Size.fromHeight(kToolbarHeight);
+  Size get preferredSize => _header.preferredSize;
 
   @override
   Widget build(BuildContext context) {
-    // ⚠️ IT USED TO BE DEEP NAVY, AND THAT MADE THIS THE ONE SCREEN WITH ITS
-    // OWN CHROME. The reasoning was that a flat navy bar frames the podium
-    // as a stage; the cost was that the Leaderboard and Honours were the
-    // only two screens in the app whose header did not match the others.
-    // Owner instruction, 2026-09-06: make it consistent.
-    //
-    // Everything below is now inherited from the shared `appBarTheme` —
-    // including `scrolledUnderElevation`, which the override was pinning to
-    // 0 and which the theme deliberately uses to fade a shadow in as content
-    // passes beneath the bar. This screen had opted out of that too.
-    return AppBar(
-      centerTitle: false,
-      titleSpacing: spaceScreen,
-      title: Text(
-        'Leaderboard',
-        style: AppTextStyles.headlineLarge
-            .copyWith(color: context.textPrimary),
-      ),
-      actions: [
-        IconButton(
-          onPressed: onHonours,
-          // The owner's mock marks this exact spot with a gold hexagon
-          // outline holding a star — see `_HexStarMark` below, shared with
-          // `LeaderboardClosingOrnament` at the bottom of the screen so the
-          // one motif is built once rather than twice.
-          icon: const _HexStarMark(size: 24, color: colorAccent),
-          tooltip: 'My honours',
-        ),
-      ],
-    );
+    return _header;
   }
 }
 
@@ -462,8 +472,9 @@ class LeaderboardCountdownLine extends StatelessWidget {
 /// The header card's no-circle branch: who is leading the organisation.
 class _LeadingTheOrg extends StatelessWidget {
   final LeaderboardStanding? top;
+  final String label;
 
-  const _LeadingTheOrg({required this.top});
+  const _LeadingTheOrg({required this.top, required this.label});
 
   @override
   Widget build(BuildContext context) {
@@ -482,8 +493,7 @@ class _LeadingTheOrg extends StatelessWidget {
           const SizedBox(width: spaceMedium),
           Expanded(
             child: Text(
-              'No one has a streak going yet. This is where the '
-              "organisation's leader will appear.",
+              'Nothing ranked yet. This is where the leader will appear.',
               style: AppTextStyles.bodyMedium
                   .copyWith(color: context.textSecondary),
             ),
@@ -516,7 +526,7 @@ class _LeadingTheOrg extends StatelessWidget {
               // ⚠️ THIS LINE IS LOAD-BEARING. It is the only thing telling
               // the viewer that the name above is not their own standing.
               Text(
-                'Leading the organisation',
+                label,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: AppTextStyles.labelSmall
@@ -545,14 +555,22 @@ class _LeadingTheOrg extends StatelessWidget {
 class LeaderboardHeaderCard extends StatelessWidget {
   final LeaderboardStanding? standing;
 
-  /// Whoever leads the organisation. Shown only when [standing] is null.
-  /// Null itself on a board that has nobody yet, which is a real state on a
-  /// fresh org — the card falls back to a plain line in that case.
-  final LeaderboardStanding? topMember;
+  /// Whoever leads the board currently open. Shown only when [standing] is
+  /// null. Null itself on a board that has nobody yet, which is a real state
+  /// on a fresh org — the card falls back to a plain line in that case.
+  final LeaderboardStanding? topEntity;
+
+  /// What that leader is leading — "Leading circle", "Leading pocket",
+  /// "Leading the organisation".
+  ///
+  /// ⚠️ PASSED IN RATHER THAN HARDCODED. It said "Leading the organisation"
+  /// on all three boards, which is only true on one of them.
+  final String topLabel;
 
   const LeaderboardHeaderCard({
     required this.standing,
-    this.topMember,
+    this.topEntity,
+    this.topLabel = 'Leading the organisation',
     super.key,
   });
 
@@ -599,7 +617,7 @@ class LeaderboardHeaderCard extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(
                 4 + spaceStandard, spaceStandard, spaceStandard, spaceStandard),
             child: s == null
-                ? _LeadingTheOrg(top: topMember)
+                ? _LeadingTheOrg(top: topEntity, label: topLabel)
                 : Row(
                     children: [
                       Avatar(
