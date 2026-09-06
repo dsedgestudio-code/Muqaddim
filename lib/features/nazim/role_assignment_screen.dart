@@ -22,9 +22,9 @@ enum AssignableRole {
   circleIncharge('circle_incharge', 'Circle In-Charge', needsCircle: true),
   bazmIncharge('bazm_incharge', 'Bazm In-Charge', needsBazm: true),
   pocketIncharge('pocket_incharge', 'Pocket In-Charge', needsPocket: true),
-  finance('finance', 'Finance Roufka'),
-  library('library', 'Library Roufka'),
-  roofka('roofka', 'General Roufka (clear role)');
+  finance('finance', 'Finance Rufqa'),
+  library('library', 'Library Rufqa'),
+  roofka('roofka', 'General Rufqa (clear role)');
 
   final String value;
   final String label;

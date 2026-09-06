@@ -13,7 +13,7 @@ import 'geometric_pattern_overlay.dart';
 ///
 /// Every other screen opened with a bare transparent `AppBar` and a word. Same
 /// app, same palette, but nothing carried over — so the moment you tapped into
-/// Books or Roufka or Expenses, the design stopped. That is the "shoved
+/// Books or Rufqa or Expenses, the design stopped. That is the "shoved
 /// together" feeling: not that the secondary screens were ugly, but that they
 /// were unrelated to the screen you arrived from.
 ///

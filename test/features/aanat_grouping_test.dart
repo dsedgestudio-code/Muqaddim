@@ -24,7 +24,7 @@ AanatEntry _e(String muaweinId, double amount) => AanatEntry(
 ///
 /// Extracted from `build` so it can be asserted rather than eyeballed. The
 /// grouping is what puts a name under the right circle, and the total is money
-/// the Finance Roufka reconciles against a cash count.
+/// the Finance Rufqa reconciles against a cash count.
 void main() {
   group('groupMuawineenByCircle', () {
     test('puts each person under their own circle', () {

@@ -12,12 +12,12 @@ import '../../widgets/section_header.dart';
 import '../../widgets/shimmer_list.dart';
 import '../shared/member_detail_screen.dart';
 
-/// One Roufka, as the Nazim sees them — everything about the person, and the
+/// One Rufqa, as the Nazim sees them — everything about the person, and the
 /// decisions the Nazim can take about them.
 ///
 /// ── WHY THIS EXISTS ───────────────────────────────────────────────────────
 ///
-/// Tapping a Roufka used to open an actions sheet and nothing else: assign,
+/// Tapping a Rufqa used to open an actions sheet and nothing else: assign,
 /// edit, clear, demote. No attendance, no streak, no titles, no programmes —
 /// the Nazim was asked to decide somebody's responsibility with none of the
 /// evidence on screen.
@@ -27,10 +27,10 @@ import '../shared/member_detail_screen.dart';
 /// because it holds `Profile` objects while that screen takes an `OrgMember`
 /// — a lookup nobody had written. `orgMemberForProfile` is that lookup.
 ///
-/// ⚠️ A ROUFKA MAY HAVE NO ROSTER ROW, AND THAT IS NOT AN ERROR.
+/// ⚠️ A RUFQA MAY HAVE NO ROSTER ROW, AND THAT IS NOT AN ERROR.
 ///
 /// Promotion writes to `profiles`; it does not put anybody on a roster. So a
-/// Roufka can hold a real responsibility and have no `org_members` row —
+/// Rufqa can hold a real responsibility and have no `org_members` row —
 /// nothing to show for attendance, streak or titles because none of it
 /// exists. This says so plainly instead of rendering an empty person, which
 /// would read as data that failed to load.
@@ -100,10 +100,10 @@ class RoofkaDetailScreen extends ConsumerWidget {
   }
 }
 
-/// The person is a Roufka but is on no roster.
+/// The person is a Rufqa but is on no roster.
 ///
 /// Worded as a fact about the record rather than a failure, because it is one:
-/// promotion does not place anybody, and plenty of Roufka legitimately hold a
+/// promotion does not place anybody, and plenty of Rufqa legitimately hold a
 /// responsibility without being a circle's member.
 class _NoRosterRow extends StatelessWidget {
   final Profile profile;
@@ -127,7 +127,7 @@ class _NoRosterRow extends StatelessWidget {
           padding: EdgeInsets.symmetric(horizontal: spaceScreen),
           child: Text(
             'Not on any roster, so there is no attendance record to show. '
-            'Promotion makes somebody a Roufka; it does not add them to a '
+            'Promotion makes somebody a Rufqa; it does not add them to a '
             'circle or pocket. Their In-Charge can add them.',
             style: AppTextStyles.bodyMedium,
           ),

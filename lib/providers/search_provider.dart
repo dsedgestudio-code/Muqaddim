@@ -60,7 +60,7 @@ List<Program> filteredPrograms(FilteredProgramsRef ref) {
       .toList();
 }
 
-/// Books matching the query, by title or author. Library Roufka and Nazim only.
+/// Books matching the query, by title or author. Library Rufqa and Nazim only.
 ///
 /// BUILD_16 §1 scopes search by role, and the scoping is done by NOT WATCHING
 /// what the caller may not read — a Circle In-Charge never subscribes to the
@@ -76,7 +76,7 @@ List<Book> filteredBooks(FilteredBooksRef ref) {
   return books.where((b) => query.matches([b.title, b.author])).toList();
 }
 
-/// Fund donors matching the query. Finance Roufka and Nazim only.
+/// Fund donors matching the query. Finance Rufqa and Nazim only.
 ///
 /// Scoped to the CURRENT MONTH, which is what `fundForMonth` loads. The
 /// collection tables are ledgers — searching every donation ever made would be

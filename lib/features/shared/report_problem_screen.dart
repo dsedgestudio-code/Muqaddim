@@ -13,7 +13,7 @@ import 'role_shell.dart';
 
 /// Report a problem. Available to every account, whatever their role.
 ///
-/// ── WHY EVERY ROLE, NOT JUST THE ROUFKA ───────────────────────────────────
+/// ── WHY EVERY ROLE, NOT JUST THE RUFQA ───────────────────────────────────
 /// The person who runs into a problem is usually the one with the least power
 /// to fix it. A report button only an In-Charge can press is a report button
 /// for people who already have somebody's phone number — which is to say, not

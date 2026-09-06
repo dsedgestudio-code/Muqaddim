@@ -201,7 +201,7 @@ class _FinanceMoreScreenState extends ConsumerState<FinanceMoreScreen> {
   }
 }
 
-/// What an incoming Finance Roufka needs to know on day one.
+/// What an incoming Finance Rufqa needs to know on day one.
 ///
 /// Built from live figures rather than a stored note, so it cannot be
 /// out of date. The outgoing person's own note belongs on top of this, not
@@ -239,7 +239,7 @@ class _HandoverCard extends StatelessWidget {
                 )),
             const SizedBox(height: spaceSmall),
             const Text(
-              'What the next Finance Roufka inherits. Everything here is live — '
+              'What the next Finance Rufqa inherits. Everything here is live — '
               'it is never a stale note.',
               style: AppTextStyles.labelSmall,
             ),
@@ -291,7 +291,7 @@ class _HandoverCard extends StatelessWidget {
 /// Opening balance entry — Finance spec, "Opening Balance Entry".
 ///
 /// One row per year: the funds carried in from the previous system or from the
-/// outgoing Finance Roufka. Everything the carry-forward balance is built on
+/// outgoing Finance Rufqa. Everything the carry-forward balance is built on
 /// starts here, which is why the More screen flags it red until it is set.
 class _OpeningSheet extends StatefulWidget {
   final int year;
@@ -360,7 +360,7 @@ class _OpeningSheetState extends State<_OpeningSheet> {
               maxLength: 500,
               decoration: const InputDecoration(
                 labelText: 'Where it came from (optional)',
-                hintText: 'e.g. Remaining funds from the previous Roufka',
+                hintText: 'e.g. Remaining funds from the previous Rufqa',
               ),
             ),
             const SizedBox(height: spaceLarge),

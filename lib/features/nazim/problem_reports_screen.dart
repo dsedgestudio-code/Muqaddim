@@ -90,7 +90,7 @@ class _ReportCard extends ConsumerWidget {
     // what they could see. See `ProblemReportActions.file`.
     final who = [
       report.reporterName ?? 'Someone',
-      if (report.reportedRole != null) '· ${report.reportedRole}',
+      if (report.roleLabel.isNotEmpty) '· ${report.roleLabel}',
     ].join(' ');
 
     return AppCard(

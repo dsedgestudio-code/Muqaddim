@@ -17,7 +17,7 @@ import 'nazim_circles_screen.dart';
 /// so the one person who speaks to the entire organisation had to ask eight
 /// Circle In-Charges to relay it. `99v` §3 adds the third scope.
 ///
-/// ⚠️ ROUFKA AND IN-CHARGES ONLY — the owner's decision, enforced by
+/// ⚠️ RUFQA AND IN-CHARGES ONLY — the owner's decision, enforced by
 /// `wall_select_org`. Ordinary members are reached through their own Circle
 /// In-Charge, which is also how every other instruction in this organisation
 /// travels. The empty state says so, because a Nazim posting here needs to know
@@ -41,7 +41,7 @@ class NazimWallScreen extends ConsumerWidget {
       onTabSelected: (i) => nazimTab(context, i),
       appBar: const AppHeader(
         title: 'Jamiyat Wall',
-        subtitle: 'Roufka and In-Charges',
+        subtitle: 'Rufqa and In-Charges',
       ),
       floatingActionButton: mayPostToWall(me, 'org')
           ? FloatingActionButton.extended(
@@ -63,7 +63,7 @@ class NazimWallScreen extends ConsumerWidget {
             return const EmptyState(
               illustration: EmptyStateArt.wall,
               title: 'Nothing announced yet',
-              subtitle: 'Anything posted here reaches every Roufka and '
+              subtitle: 'Anything posted here reaches every Rufqa and '
                   'In-Charge at once. Members hear it from their own Circle '
                   'In-Charge.',
             );

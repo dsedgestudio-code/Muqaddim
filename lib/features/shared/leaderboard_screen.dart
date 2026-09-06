@@ -157,7 +157,7 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
     // ⚠️ THE SHELL IS ONLY FOR A ROLE THAT HAS A LEADERBOARD TAB — same rule
     // `MemberHonoursScreen.shell` documents for `/honours`, and the same
     // mistake is possible in reverse here: a Circle In-Charge or Finance
-    // Roufka has no Leaderboard tab, so wrapping them in `RoleShell` at some
+    // Rufqa has no Leaderboard tab, so wrapping them in `RoleShell` at some
     // guessed index would light up whichever tab happens to sit there on
     // THEIR nav. They reach this screen by pushing, so the plain `Scaffold`
     // and its back button is correct chrome for them.
@@ -403,7 +403,7 @@ class LeaderboardCountdownLine extends StatelessWidget {
 /// [standing] is the caller's own row on the CIRCLE board specifically,
 /// whatever board is currently selected below — the header answers "where do
 /// I stand", not "what am I looking at". It is null for a Nazim, Finance, a
-/// Library Roufka, a Bazm In-Charge or a pocket-only member: none of them
+/// Library Rufqa, a Bazm In-Charge or a pocket-only member: none of them
 /// belongs to a circle.
 ///
 /// ── ⚠️ AND THAT USED TO BE THE END OF IT ─────────────────────────────────

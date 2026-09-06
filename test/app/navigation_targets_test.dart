@@ -218,7 +218,7 @@ bool _matches(String target, Set<String> registered) {
 ///     guard refuses to the Nazim who was also being shown the button;
 ///   * the Nazim's flagged-expenses rows needed their own `/nazim/finance/
 ///     expenses/:id` because `/finance/...` is a department root;
-///   * the catalogue's book rows are tappable only for the Library Roufka for
+///   * the catalogue's book rows are tappable only for the Library Rufqa for
 ///     the same reason.
 ///
 /// A screen's folder is taken as its role. Shared folders are skipped: those

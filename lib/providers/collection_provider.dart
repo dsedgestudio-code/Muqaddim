@@ -8,7 +8,7 @@ part 'collection_provider.g.dart';
 
 /// The four collection streams: Aanat, Fund, Zaati Aanat and Special Causes.
 ///
-/// Finance Roufka is the ONLY role that writes any of this — "Is the ONLY
+/// Finance Rufqa is the ONLY role that writes any of this — "Is the ONLY
 /// person who logs donations. Nobody else touches donation logging."
 /// `99e` §6 backs that: every table here has a read policy for Finance and
 /// Nazim, and a write policy for Finance alone. The Nazim can look and cannot

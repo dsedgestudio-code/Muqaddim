@@ -18,12 +18,12 @@ import '../../widgets/section_header.dart';
 import '../../widgets/shimmer_list.dart';
 import '../shared/role_shell.dart';
 
-/// The Finance Roufka's dashboard — a CONTROL SURFACE, not a report.
+/// The Finance Rufqa's dashboard — a CONTROL SURFACE, not a report.
 ///
 /// This screen used to stack seven bands of totals: hero, cockpit, an
 /// always-expanded 14-line ledger summary, carry-forward, a health gauge,
 /// year-to-date and velocity. Around thirty figures, no hierarchy of urgency,
-/// and the same money restated four ways. A Finance Roufka opens this app to
+/// and the same money restated four ways. A Finance Rufqa opens this app to
 /// log money in, review money out, see where they stand, or close the month;
 /// six of those seven bands answered only the third, and buried the rest.
 ///

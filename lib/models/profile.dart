@@ -1,5 +1,5 @@
 /// Maps to the `profiles` table — everyone with an app account
-/// (Nazim, all Roufka, and Circle members who registered).
+/// (Nazim, all Rufqa, and Circle members who registered).
 ///
 /// Pocket members who have no app account live in `org_members` instead,
 /// with a NULL `profile_id`. See [OrgMember].
@@ -18,7 +18,7 @@ class Profile {
   ///
   /// Three ranks, not two. `member` is someone who registered and belongs to a
   /// circle but has not been promoted; they are managed inside their circle and
-  /// never appear in the Nazim's Roufka list. `roofka` is a promotion, and may
+  /// never appear in the Nazim's Rufqa list. `roofka` is a promotion, and may
   /// carry no responsibility at all ("unassigned").
   final String role;
 
@@ -70,7 +70,7 @@ class Profile {
   // ── Rank ──────────────────────────────────────────────────────
   bool get isNazim  => role == 'nazim';
 
-  /// Promoted. Appears in the Nazim's Roufka list, with or without a
+  /// Promoted. Appears in the Nazim's Rufqa list, with or without a
   /// responsibility.
   bool get isRoofka => role == 'roofka';
 
@@ -89,7 +89,7 @@ class Profile {
   /// request they filed, never through a list of guests.
   bool get isGuest => role == 'guest';
 
-  /// A Roufka who has been promoted but holds nothing yet — the "unassigned"
+  /// A Rufqa who has been promoted but holds nothing yet — the "unassigned"
   /// state, and the pool the Nazim assigns responsibilities from.
   bool get isUnassignedRoofka =>
       isRoofka && !isAnyIncharge && department == 'general';

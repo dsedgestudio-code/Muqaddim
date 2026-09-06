@@ -5,7 +5,7 @@ import 'package:muqaddim/features/shared/leaderboard_screen.dart';
 import 'package:muqaddim/models/leaderboard_standing.dart';
 
 /// The header card's no-circle branch — the one a Nazim, Finance, Library
-/// Roufka, Bazm In-Charge or pocket-only member actually sees.
+/// Rufqa, Bazm In-Charge or pocket-only member actually sees.
 ///
 /// It used to be an apology ("You are not part of a circle, so there is no
 /// standing to show here") above an empty board. Patch 139 fixed the board and

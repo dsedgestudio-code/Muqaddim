@@ -82,7 +82,7 @@ class _AanatTabState extends ConsumerState<AanatTab>
 
     // ⚠️ THIS TAB IS RENDERED FOR TWO DIFFERENT ROLES.
     //
-    // The Finance Roufka sees it at `/finance/collection`, where they own the
+    // The Finance Rufqa sees it at `/finance/collection`, where they own the
     // data. The Nazim sees the SAME widget embedded in their read-only overlay
     // at `/nazim/finance`. It used to offer "Manage Muawineen" to both, wired
     // to the absolute path `/finance/collection/muawineen` — a route the

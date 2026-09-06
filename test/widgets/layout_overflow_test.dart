@@ -279,7 +279,7 @@ void main() {
                             leading: const Icon(Icons.remove_circle_outline),
                             title: const Text('Clear responsibility'),
                             subtitle:
-                                const Text('Stays a Roufka, holds nothing'),
+                                const Text('Stays a Rufqa, holds nothing'),
                             onTap: () {},
                           ),
                           ListTile(
@@ -332,7 +332,7 @@ void main() {
       });
 
       // The finance dashboard's two new bands. The position card carries the
-      // one figure a Finance Roufka opens the app for, and its flow bar has
+      // one figure a Finance Rufqa opens the app for, and its flow bar has
       // ALREADY shipped broken once — a childless ColoredBox under a Row's
       // default (loose) cross-axis constraints collapsed to zero height, so
       // the bar reserved its space and drew nothing. That was invisible to

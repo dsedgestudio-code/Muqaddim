@@ -29,7 +29,7 @@ import '../../widgets/status_badge.dart';
 /// One circle, as the Nazim sees it.
 ///
 /// This is where promotion happens. Unpromoted members (`role = 'member'`) live
-/// here and nowhere else — they are absent from the Roufka list until the Nazim
+/// here and nowhere else — they are absent from the Rufqa list until the Nazim
 /// promotes one, at which point they appear there with this circle's name
 /// beside them. Demotion sends them back here.
 ///
@@ -60,7 +60,7 @@ class CircleDetailScreen extends ConsumerWidget {
         // Says what this screen is FOR. Promotion happens here and nowhere
         // else, and the owner could not find it — it was a bare AppBar with a
         // circle's name on it and the action buried under two other sections.
-        subtitle: 'Promote members to Roufka',
+        subtitle: 'Promote members to Rufqa',
         actions: [
           // Nazim only, and the database says the same: `circles_update_nazim`
           // is the sole UPDATE policy, and `set_circle_active()` checks
@@ -118,7 +118,7 @@ class CircleDetailScreen extends ConsumerWidget {
               if (roofka.where((p) => p.isCircleIncharge).isEmpty)
                 const AppCard(
                   title: 'No In-Charge assigned',
-                  subtitle: 'Promote someone to Roufka, then assign the role.',
+                  subtitle: 'Promote someone to Rufqa, then assign the role.',
                   isAlert: true,
                 )
               else
@@ -130,9 +130,9 @@ class CircleDetailScreen extends ConsumerWidget {
                         const Icon(Icons.shield_outlined, color: colorPrimary),
                   ),
 
-              // ── Roufka from this circle ────────────────────────────────
+              // ── Rufqa from this circle ────────────────────────────────
               SectionHeader(
-                title: 'Roufka  ·  ${roofka.length}',
+                title: 'Rufqa  ·  ${roofka.length}',
                 actionLabel: roofka.isEmpty ? null : 'See all',
                 onAction: roofka.isEmpty
                     ? null
@@ -174,7 +174,7 @@ class CircleDetailScreen extends ConsumerWidget {
               // account, and the roster reads `org_members`, which includes
               // people who have none — a pocket member promoted into a circle
               // keeps a NULL `profile_id` (rule 20), so they are real members
-              // who simply cannot be made Roufka yet.
+              // who simply cannot be made Rufqa yet.
               //
               // Saying so is the whole fix. Two numbers that disagree with no
               // explanation is how somebody concludes the app has lost their
@@ -205,7 +205,7 @@ class CircleDetailScreen extends ConsumerWidget {
                     ),
                     trailing: FilledButton.tonal(
                       onPressed: () => _promote(context, ref, p),
-                      child: const Text('Make Roufka'),
+                      child: const Text('Make Rufqa'),
                     ),
                   ),
 
@@ -261,16 +261,16 @@ class CircleDetailScreen extends ConsumerWidget {
       if (p.isFinanceRoofka) 'Finance',
       if (p.isLibraryRoofka) 'Library',
     ];
-    return parts.isEmpty ? 'Roufka · unassigned' : parts.join(' · ');
+    return parts.isEmpty ? 'Rufqa · unassigned' : parts.join(' · ');
   }
 
   Future<void> _promote(BuildContext context, WidgetRef ref, Profile p) async {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Promote to Roufka?'),
+        title: const Text('Promote to Rufqa?'),
         content: Text(
-          '${p.fullName} becomes a Roufka and joins your Roufka list. '
+          '${p.fullName} becomes a Rufqa and joins your Rufqa list. '
           'You can then give them a responsibility, or leave them unassigned.',
         ),
         actions: [
@@ -292,7 +292,7 @@ class CircleDetailScreen extends ConsumerWidget {
       ref.invalidate(circleProfilesProvider(circleId));
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('${p.fullName} is now a Roufka.')),
+        SnackBar(content: Text('${p.fullName} is now a Rufqa.')),
       );
     } catch (e) {
       if (!context.mounted) return;

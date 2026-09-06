@@ -4,7 +4,7 @@ import 'package:muqaddim/models/expense.dart';
 
 /// The day subtotals in the grouped expense ledger.
 ///
-/// This is money a Finance Roufka reconciles against a cash count, and the
+/// This is money a Finance Rufqa reconciles against a cash count, and the
 /// failure mode is not a crash — it is a wrong figure that still looks
 /// plausible. The subtotal is written back into a header appended BEFORE its
 /// entries were known, which is exactly the kind of index arithmetic that

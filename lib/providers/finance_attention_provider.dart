@@ -10,7 +10,7 @@ import 'month_close_provider.dart';
 
 part 'finance_attention_provider.g.dart';
 
-/// What needs the Finance Roufka TODAY.
+/// What needs the Finance Rufqa TODAY.
 ///
 /// This replaces the 0–100 health gauge. `finance_health_score` (99e:414)
 /// scores four things — Markaz submitted, Zakat settled, Aanat started, last

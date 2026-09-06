@@ -77,7 +77,7 @@ class NazimDashboard extends ConsumerWidget {
               children: [
                 DashboardHeader(
                   name: profile.fullName,
-                  subtitle: 'Nazim  ·  ${s.roofkaCount} Roufka  ·  '
+                  subtitle: 'Nazim  ·  ${s.roofkaCount} Rufqa  ·  '
                       '${s.memberCount} members',
                 ),
 

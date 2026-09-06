@@ -96,7 +96,7 @@ void main() {
               children: [
                 DashboardHeader(
                   name: 'Nazim',
-                  subtitle: 'Nazim  ·  12 Roufka  ·  128 members',
+                  subtitle: 'Nazim  ·  12 Rufqa  ·  128 members',
                   now: previewClock,
                 ),
                 ProgressCard(

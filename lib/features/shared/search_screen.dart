@@ -147,7 +147,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                           // The attendance sheet lives under each role shell
                           // that owns programmes, so the row leads into the
                           // VIEWER's own copy of it. Roles without one (member,
-                          // Roufka, guest) get an untappable row rather than a
+                          // Rufqa, guest) get an untappable row rather than a
                           // push the router would bounce.
                           onTap: _attendanceRoot(profile) == null
                               ? null
@@ -165,7 +165,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                               color: colorPrimary),
                           // Search is a SHARED route, so this list is rendered
                           // for every role — but `/library/...` belongs to the
-                          // Library Roufka, and the router guard bounces
+                          // Library Rufqa, and the router guard bounces
                           // anyone else straight to their dashboard. Only the
                           // holder gets a tappable row; for everyone else the
                           // result still shows, it just does not pretend to

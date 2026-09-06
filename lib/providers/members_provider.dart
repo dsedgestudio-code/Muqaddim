@@ -261,7 +261,7 @@ Future<int> pocketRosterCount(PocketRosterCountRef ref, String pocketId) async {
 /// The roster row behind one profile, or null when there is none.
 ///
 /// ⚠️ NULL IS A REAL STATE, NOT AN ERROR. Promotion writes to `profiles`; it
-/// does not put anybody on a roster. So a Roufka can hold a responsibility,
+/// does not put anybody on a roster. So a Rufqa can hold a responsibility,
 /// appear in the Nazim's list, and have no `org_members` row at all — no
 /// attendance, no streak, nothing to show. The screen says so rather than
 /// rendering an empty person.

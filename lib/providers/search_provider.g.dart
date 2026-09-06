@@ -50,7 +50,7 @@ final filteredProgramsProvider = AutoDisposeProvider<List<Program>>.internal(
 typedef FilteredProgramsRef = AutoDisposeProviderRef<List<Program>>;
 String _$filteredBooksHash() => r'44532637bf6401fdb84fc4dae2066225a3ebe889';
 
-/// Books matching the query, by title or author. Library Roufka and Nazim only.
+/// Books matching the query, by title or author. Library Rufqa and Nazim only.
 ///
 /// BUILD_16 §1 scopes search by role, and the scoping is done by NOT WATCHING
 /// what the caller may not read — a Circle In-Charge never subscribes to the
@@ -71,7 +71,7 @@ final filteredBooksProvider = AutoDisposeProvider<List<Book>>.internal(
 typedef FilteredBooksRef = AutoDisposeProviderRef<List<Book>>;
 String _$filteredDonationsHash() => r'82a1e7c445c9b50815dda7e3dde1ba973a3e20c2';
 
-/// Fund donors matching the query. Finance Roufka and Nazim only.
+/// Fund donors matching the query. Finance Rufqa and Nazim only.
 ///
 /// Scoped to the CURRENT MONTH, which is what `fundForMonth` loads. The
 /// collection tables are ledgers — searching every donation ever made would be

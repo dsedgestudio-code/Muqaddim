@@ -127,7 +127,7 @@ class _FinanceExpensesScreenState
                 // is the shape you get when nobody has had to tie the books to
                 // anything. Reconciling against a bank line or a cash count is
                 // done a day at a time, and the day subtotal is the number the
-                // Finance Roufka is actually comparing — without it they were
+                // Finance Rufqa is actually comparing — without it they were
                 // adding up cards on their fingers.
                 //
                 // Built as a flat item list rather than nested builders so the
@@ -236,7 +236,7 @@ class _FinanceExpensesScreenState
         ],
     );
 
-    // A Finance Roufka gets their tab bar; the Nazim gets a back button.
+    // A Finance Rufqa gets their tab bar; the Nazim gets a back button.
     if (widget.asOverlay) {
       return Scaffold(appBar: appBar, body: body, floatingActionButton: fab);
     }
@@ -706,7 +706,7 @@ class _DayHeaderTile extends StatelessWidget {
 /// Flatten a month into `[header, entry, entry, header, entry, …]`.
 ///
 /// Top-level and public so it can be tested: the day subtotals it computes are
-/// money a Finance Roufka reconciles against a cash count, and a grouping bug
+/// money a Finance Rufqa reconciles against a cash count, and a grouping bug
 /// would show a wrong figure that still looked plausible. See
 /// `test/core/expense_grouping_test.dart`.
 ///

@@ -242,11 +242,11 @@ class MemberHonoursScreen extends ConsumerWidget {
           detail: 'The books are in your keeping.',
           icon: Icons.menu_book_rounded,
         ),
-      // Roufka on its own, only when no responsibility is held — otherwise the
+      // Rufqa on its own, only when no responsibility is held — otherwise the
       // responsibility already says it and this would be a duplicate line.
       if (p.isRoofka && !p.isAnyIncharge && p.department == 'general')
         (
-          label: 'Roufka',
+          label: 'Rufqa',
           detail: 'Promoted by the Nazim.',
           icon: Icons.military_tech_rounded,
         ),

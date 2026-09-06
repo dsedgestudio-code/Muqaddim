@@ -452,7 +452,7 @@ GoRouter router(RouterRef ref) {
             builder: (_, __) => const NazimCirclesScreen(),
             routes: [
               // The promotion screen: unpromoted members live here, and this
-              // is the only place they can be raised to Roufka.
+              // is the only place they can be raised to Rufqa.
               GoRoute(
                 path: ':id',
                 builder: (_, state) =>

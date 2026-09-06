@@ -67,8 +67,8 @@ String _$orgWallHash() => r'4716e0767b5ff543ac6626f4267ac5b7ac4b15fd';
 
 /// The Nazim's wall — one noticeboard for the whole Jamiyat.
 ///
-/// ⚠️ ROUFKA AND IN-CHARGES ONLY, the owner's decision. `wall_select_org`
-/// (99v §4) enforces it; every In-Charge holds the Roufka rank plus a flag, so
+/// ⚠️ RUFQA AND IN-CHARGES ONLY, the owner's decision. `wall_select_org`
+/// (99v §4) enforces it; every In-Charge holds the Rufqa rank plus a flag, so
 /// the rank alone covers them, and ordinary members are reached through their
 /// own Circle In-Charge instead.
 ///

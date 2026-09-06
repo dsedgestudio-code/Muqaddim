@@ -50,7 +50,7 @@ class MemberDetailScreen extends ConsumerWidget {
 
 /// The body of [MemberDetailScreen], without its Scaffold.
 ///
-/// Split out so the Nazim's Roufka detail can show the same facts under its
+/// Split out so the Nazim's Rufqa detail can show the same facts under its
 /// own app bar — which carries the person's scope and the actions menu — and
 /// not a second copy of attendance, streak, titles and programmes. The same
 /// facts about the same person rendered twice is two places for them to drift.

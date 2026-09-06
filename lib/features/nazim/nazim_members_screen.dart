@@ -51,7 +51,7 @@ enum _RoofkaFilter {
   }
 }
 
-/// The Nazim's Roufka list: who they are, where they sit, what they do.
+/// The Nazim's Rufqa list: who they are, where they sit, what they do.
 ///
 /// PROMOTED PEOPLE ONLY. An ordinary circle member never appears here — they
 /// live in their circle's member list, and the Nazim promotes them from the
@@ -69,7 +69,7 @@ class _NazimMembersScreenState extends ConsumerState<NazimMembersScreen> {
   SearchQuery _query = SearchQuery.empty;
   bool _exporting = false;
 
-  /// Exports the WHOLE Roufka list, not the current filter.
+  /// Exports the WHOLE Rufqa list, not the current filter.
   ///
   /// A filtered export is a trap: the file looks like a roster, gets emailed
   /// on, and silently omits everyone the chips happened to be hiding. The
@@ -83,7 +83,7 @@ class _NazimMembersScreenState extends ConsumerState<NazimMembersScreen> {
     try {
       await exportCsv(
         fileName: csvFileName('roofka'),
-        shareText: 'Roufka',
+        shareText: 'Rufqa',
         rows: [
           const ['Name', 'Status', 'Responsibility', 'Circle', 'Pocket'],
           for (final e in entries)
@@ -121,7 +121,7 @@ class _NazimMembersScreenState extends ConsumerState<NazimMembersScreen> {
       currentIndex: 3,
       onTabSelected: (i) => nazimTab(context, i),
       appBar: AppHeader(
-        title: 'Roufka',
+        title: 'Rufqa',
         actions: [
           CsvExportButton(
             hasData: (listAsync.valueOrNull ?? const []).isNotEmpty,
@@ -190,9 +190,9 @@ class _NazimMembersScreenState extends ConsumerState<NazimMembersScreen> {
     if (noneAtAll) {
       return const EmptyState(
         illustration: EmptyStateArt.members,
-        title: 'No Roufka yet',
+        title: 'No Rufqa yet',
         subtitle:
-            'Open a circle and promote a member to Roufka. They will appear '
+            'Open a circle and promote a member to Rufqa. They will appear '
             'here once promoted.',
       );
     }
@@ -201,7 +201,7 @@ class _NazimMembersScreenState extends ConsumerState<NazimMembersScreen> {
       title: _query.isNotEmpty
           ? 'Nobody matches "$_query"'
           : _filter == _RoofkaFilter.unassigned
-              ? 'Every Roufka holds a responsibility'
+              ? 'Every Rufqa holds a responsibility'
               : _filter == _RoofkaFilter.inactive
                   ? 'No deactivated accounts'
                   : 'Nobody holds ${_filter.label}',
@@ -314,14 +314,14 @@ class _RoofkaRow extends ConsumerWidget {
               ListTile(
                 leading: const Icon(Icons.remove_circle_outline),
                 title: const Text('Clear responsibility'),
-                subtitle: const Text('Stays a Roufka, holds nothing'),
+                subtitle: const Text('Stays a Rufqa, holds nothing'),
                 onTap: () {
                   Navigator.of(ctx).pop();
                   _run(
                       context,
                       ref,
                       'Clear responsibility?',
-                      '${p.fullName} stays a Roufka but loses every In-Charge '
+                      '${p.fullName} stays a Rufqa but loses every In-Charge '
                           'role and department.',
                       () => ref
                           .read(profileAdminProvider.notifier)
@@ -339,7 +339,7 @@ class _RoofkaRow extends ConsumerWidget {
                     context,
                     ref,
                     'Demote to member?',
-                    '${p.fullName} stops being a Roufka. Any responsibility is '
+                    '${p.fullName} stops being a Rufqa. Any responsibility is '
                         'cleared, and they are managed from their circle again.',
                     () => ref
                         .read(profileAdminProvider.notifier)
@@ -421,8 +421,8 @@ class _RoofkaRow extends ConsumerWidget {
               : text.contains('Cannot deactivate a Nazim') ||
                       text.contains('rank of a Nazim')
                   ? 'A Nazim cannot be changed this way.'
-                  : text.contains('Promote this person to Roufka')
-                      ? 'Promote them to Roufka first.'
+                  : text.contains('Promote this person to Rufqa')
+                      ? 'Promote them to Rufqa first.'
                       : 'That did not work. Try again.';
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(message), backgroundColor: colorRed),

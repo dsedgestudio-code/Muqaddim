@@ -100,7 +100,7 @@ void main() {
 
     // The org wall is the Nazim's channel to the whole Jamiyat. If an
     // In-Charge could post to it, one circle's reminder would reach every
-    // Roufka in the organisation.
+    // Rufqa in the organisation.
     test('only the Nazim may post to the org wall', () {
       expect(mayPostToWall(_p(role: 'nazim'), 'org'), isTrue);
       expect(mayPostToWall(_p(circleIc: true), 'org'), isFalse);

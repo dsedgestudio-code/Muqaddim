@@ -5,7 +5,7 @@ import '../models/rudad_report.dart';
 
 part 'nazim_provider.g.dart';
 
-/// A Roufka plus the circle they came from, for the Nazim's list.
+/// A Rufqa plus the circle they came from, for the Nazim's list.
 class RoofkaEntry {
   final Profile profile;
 
@@ -36,7 +36,7 @@ class RoofkaEntry {
   String get scopeLabel => pocketName ?? circleName ?? 'No circle';
 }
 
-/// The Nazim's Roufka list — PROMOTED people only.
+/// The Nazim's Rufqa list — PROMOTED people only.
 ///
 /// Deliberately excludes `role = 'member'`. An unpromoted member belongs to
 /// their circle and is managed from the circle drill-down; they appear here
@@ -70,7 +70,7 @@ Future<List<RoofkaEntry>> roofkaList(RoofkaListRef ref) async {
   ];
 }
 
-/// Nazim CRUD over Roufka profiles.
+/// Nazim CRUD over Rufqa profiles.
 ///
 /// ⚠️ WHAT THE DATABASE ACTUALLY PERMITS — this is narrower than "CRUD", by
 /// design, and the limits are not enforceable from here:
@@ -114,7 +114,7 @@ class ProfileAdmin extends _$ProfileAdmin {
     ref.invalidate(allProfilesProvider);
   }
 
-  /// Strip every responsibility, leaving them a Roufka with nothing assigned.
+  /// Strip every responsibility, leaving them a Rufqa with nothing assigned.
   ///
   /// Goes through `assign_role()` like any other role change — there is no
   /// other path the database accepts.
@@ -128,17 +128,17 @@ class ProfileAdmin extends _$ProfileAdmin {
     _refresh();
   }
 
-  /// Promote a circle member to Roufka.
+  /// Promote a circle member to Rufqa.
   ///
   /// This is how someone ENTERS the Nazim's list. Until it happens they are a
   /// `member`, visible only inside their circle.
   Future<void> promoteToRoofka(String profileId) =>
       _setRank(profileId, 'roofka');
 
-  /// Return a Roufka to plain member.
+  /// Return a Rufqa to plain member.
   ///
   /// The RPC also clears every responsibility — someone who is no longer a
-  /// Roufka cannot remain a Circle In-Charge.
+  /// Rufqa cannot remain a Circle In-Charge.
   Future<void> demoteToMember(String profileId) =>
       _setRank(profileId, 'member');
 
@@ -204,9 +204,9 @@ Future<List<Profile>> allProfiles(AllProfilesRef ref) async {
 
 /// Everyone assigned to one circle, both ranks.
 ///
-/// The circle drill-down splits these into Roufka (promoted) and members (the
+/// The circle drill-down splits these into Rufqa (promoted) and members (the
 /// promotion pool). Unpromoted members exist ONLY here — they never reach the
-/// Nazim's Roufka list until promoted.
+/// Nazim's Rufqa list until promoted.
 @riverpod
 Future<List<Profile>> circleProfiles(
     CircleProfilesRef ref, String circleId) async {
@@ -258,7 +258,7 @@ Future<List<RudadReport>> currentMonthRudad(CurrentMonthRudadRef ref) async {
 ///
 /// It awaited SEVEN providers in series, and each one is a whole table: every
 /// circle, every pocket, EVERY org_member, twelve months of programmes, every
-/// Roufka, the carry-forward chain, and every Rudad ever filed — then filtered
+/// Rufqa, the carry-forward chain, and every Rudad ever filed — then filtered
 /// them in Dart to produce seven integers.
 ///
 /// Seven sequential round trips and megabytes of JSON decoded on the main

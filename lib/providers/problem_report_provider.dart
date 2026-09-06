@@ -44,6 +44,26 @@ class ProblemReport {
 
   String get contextLabel => context == null ? 'No location given' : 'In $context';
 
+  /// The reporter's role, spelled the way people spell it.
+  ///
+  /// ⚠️ NEVER RENDER `reportedRole` DIRECTLY. It is the raw database value —
+  /// `roofka`, `nazim`, `member` — and the review screen was printing it
+  /// verbatim, so a report from a Rufqa read "· roofka" to the Nazim. The
+  /// stored values are not being renamed (the role value, `roofka_id` and
+  /// `is_finance_roofka()` are referenced in some 360 places across policies,
+  /// views and RPCs, and no user ever sees any of them); this is the one place
+  /// the value crosses into something a person reads, so this is where it gets
+  /// a label.
+  String get roleLabel => switch (reportedRole) {
+        'nazim' => 'Nazim',
+        'roofka' => 'Rufqa',
+        'member' => 'Member',
+        null => '',
+        // An unrecognised role is shown as itself rather than swallowed: a
+        // role added later should look odd here, not invisible.
+        final r => r,
+      };
+
   String get statusLabel => switch (status) {
         'seen' => 'Seen',
         'resolved' => 'Fixed',

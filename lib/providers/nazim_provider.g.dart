@@ -8,7 +8,7 @@ part of 'nazim_provider.dart';
 
 String _$roofkaListHash() => r'0a464c60874acb84a46d63027793ccb000769949';
 
-/// The Nazim's Roufka list — PROMOTED people only.
+/// The Nazim's Rufqa list — PROMOTED people only.
 ///
 /// Deliberately excludes `role = 'member'`. An unpromoted member belongs to
 /// their circle and is managed from the circle drill-down; they appear here
@@ -267,9 +267,9 @@ String _$circleProfilesHash() => r'c77ec83b268679d9d471e98734b2eda5634791e9';
 
 /// Everyone assigned to one circle, both ranks.
 ///
-/// The circle drill-down splits these into Roufka (promoted) and members (the
+/// The circle drill-down splits these into Rufqa (promoted) and members (the
 /// promotion pool). Unpromoted members exist ONLY here — they never reach the
-/// Nazim's Roufka list until promoted.
+/// Nazim's Rufqa list until promoted.
 ///
 /// Copied from [circleProfiles].
 @ProviderFor(circleProfiles)
@@ -277,26 +277,26 @@ const circleProfilesProvider = CircleProfilesFamily();
 
 /// Everyone assigned to one circle, both ranks.
 ///
-/// The circle drill-down splits these into Roufka (promoted) and members (the
+/// The circle drill-down splits these into Rufqa (promoted) and members (the
 /// promotion pool). Unpromoted members exist ONLY here — they never reach the
-/// Nazim's Roufka list until promoted.
+/// Nazim's Rufqa list until promoted.
 ///
 /// Copied from [circleProfiles].
 class CircleProfilesFamily extends Family<AsyncValue<List<Profile>>> {
   /// Everyone assigned to one circle, both ranks.
   ///
-  /// The circle drill-down splits these into Roufka (promoted) and members (the
+  /// The circle drill-down splits these into Rufqa (promoted) and members (the
   /// promotion pool). Unpromoted members exist ONLY here — they never reach the
-  /// Nazim's Roufka list until promoted.
+  /// Nazim's Rufqa list until promoted.
   ///
   /// Copied from [circleProfiles].
   const CircleProfilesFamily();
 
   /// Everyone assigned to one circle, both ranks.
   ///
-  /// The circle drill-down splits these into Roufka (promoted) and members (the
+  /// The circle drill-down splits these into Rufqa (promoted) and members (the
   /// promotion pool). Unpromoted members exist ONLY here — they never reach the
-  /// Nazim's Roufka list until promoted.
+  /// Nazim's Rufqa list until promoted.
   ///
   /// Copied from [circleProfiles].
   CircleProfilesProvider call(
@@ -333,17 +333,17 @@ class CircleProfilesFamily extends Family<AsyncValue<List<Profile>>> {
 
 /// Everyone assigned to one circle, both ranks.
 ///
-/// The circle drill-down splits these into Roufka (promoted) and members (the
+/// The circle drill-down splits these into Rufqa (promoted) and members (the
 /// promotion pool). Unpromoted members exist ONLY here — they never reach the
-/// Nazim's Roufka list until promoted.
+/// Nazim's Rufqa list until promoted.
 ///
 /// Copied from [circleProfiles].
 class CircleProfilesProvider extends AutoDisposeFutureProvider<List<Profile>> {
   /// Everyone assigned to one circle, both ranks.
   ///
-  /// The circle drill-down splits these into Roufka (promoted) and members (the
+  /// The circle drill-down splits these into Rufqa (promoted) and members (the
   /// promotion pool). Unpromoted members exist ONLY here — they never reach the
-  /// Nazim's Roufka list until promoted.
+  /// Nazim's Rufqa list until promoted.
   ///
   /// Copied from [circleProfiles].
   CircleProfilesProvider(
@@ -464,7 +464,7 @@ String _$nazimSummaryHash() => r'f63d8d1ff0178c21feba9facde1ce2c3ce2da74c';
 ///
 /// It awaited SEVEN providers in series, and each one is a whole table: every
 /// circle, every pocket, EVERY org_member, twelve months of programmes, every
-/// Roufka, the carry-forward chain, and every Rudad ever filed — then filtered
+/// Rufqa, the carry-forward chain, and every Rudad ever filed — then filtered
 /// them in Dart to produce seven integers.
 ///
 /// Seven sequential round trips and megabytes of JSON decoded on the main
@@ -489,7 +489,7 @@ final nazimSummaryProvider = AutoDisposeFutureProvider<NazimSummary>.internal(
 typedef NazimSummaryRef = AutoDisposeFutureProviderRef<NazimSummary>;
 String _$profileAdminHash() => r'57dc4c2e6704981bcb8e1b11e55cda4cbc0b9212';
 
-/// Nazim CRUD over Roufka profiles.
+/// Nazim CRUD over Rufqa profiles.
 ///
 /// ⚠️ WHAT THE DATABASE ACTUALLY PERMITS — this is narrower than "CRUD", by
 /// design, and the limits are not enforceable from here:

@@ -273,7 +273,7 @@ class _OrgProgramFormState extends State<_OrgProgramForm> {
               decoration: const InputDecoration(labelText: 'Notes (optional)'),
             ),
 
-            // ⚠️ THE ORG WALL IS ROUFKA AND IN-CHARGES ONLY (`wall_select_org`),
+            // ⚠️ THE ORG WALL IS RUFQA AND IN-CHARGES ONLY (`wall_select_org`),
             // so this reaches them and not every member. Said plainly, because
             // "announce it" otherwise reads as "tell everybody".
             SwitchListTile.adaptive(
@@ -282,7 +282,7 @@ class _OrgProgramFormState extends State<_OrgProgramForm> {
               contentPadding: EdgeInsets.zero,
               title: const Text('Announce on the Jamiyat wall'),
               subtitle: Text(
-                'Every Roufka and In-Charge is notified and can answer '
+                'Every Rufqa and In-Charge is notified and can answer '
                 '"I\'ll be there". Their answers arrive pre-ticked when you '
                 'mark attendance.',
                 style: AppTextStyles.labelSmall

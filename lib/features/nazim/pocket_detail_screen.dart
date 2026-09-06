@@ -32,7 +32,7 @@ import '../shared/rename_pocket.dart';
 /// does not, and neither state is treated as a problem.
 ///
 /// Note the contrast with the circle drill-down: there is no "Promote to
-/// Roufka" here. Promotion applies to profiles, and a pocket member without an
+/// Rufqa" here. Promotion applies to profiles, and a pocket member without an
 /// account has nothing to promote. Moving someone from a pocket into a circle
 /// is the Bazm In-Charge's pocket-to-circle request, which a Circle In-Charge
 /// must accept.
@@ -128,7 +128,7 @@ class PocketDetailScreen extends ConsumerWidget {
               if (incharge == null)
                 const AppCard(
                   title: 'No In-Charge assigned',
-                  subtitle: 'Assign a Roufka to run this pocket.',
+                  subtitle: 'Assign a Rufqa to run this pocket.',
                   isAlert: true,
                 )
               else
@@ -283,6 +283,6 @@ class PocketDetailScreen extends ConsumerWidget {
       if (p.isFinanceRoofka) 'Finance',
       if (p.isLibraryRoofka) 'Library',
     ];
-    return parts.isEmpty ? 'Roufka' : parts.join(' · ');
+    return parts.isEmpty ? 'Rufqa' : parts.join(' · ');
   }
 }

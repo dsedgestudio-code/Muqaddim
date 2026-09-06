@@ -26,7 +26,7 @@ MonthlyReport _report({
       year: 2026,
       month: 8,
       monthName: 'Aug',
-      financeName: 'Finance Roufka',
+      financeName: 'Finance Rufqa',
       openingBalance: opening,
       aanat: aanat,
       fund: fund,

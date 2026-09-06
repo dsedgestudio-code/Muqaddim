@@ -205,7 +205,7 @@ class ExpenseAdminActions extends _$ExpenseAdminActions {
         // Markaz-category expense into `markaz_submissions` and returns NULL,
         // so NO expense row is written and PostgREST returns nothing.
         // `.single()` treats that as a fault and throws PGRST116, which would
-        // have shown the Finance Roofka an error for a save that had in fact
+        // have shown the Finance Rufqa an error for a save that had in fact
         // succeeded — the same shape as the RSVP `.upsert()` bug: a database
         // behaviour the client was never told about.
         .maybeSingle();

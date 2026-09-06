@@ -63,7 +63,7 @@ class _FinanceStatementScreenState
   /// against the frames that were supposed to be smooth. The owner saw it as a
   /// hang and he was right; the cheapest Android would show the same stall.
   ///
-  /// And it warmed for everybody. A member, a librarian and a Roofka never
+  /// And it warmed for everybody. A member, a librarian and a Rufqa never
   /// generate a statement, so the cost was universal and the benefit was not.
   ///
   /// This screen is where it belongs: whoever opens it is about to press

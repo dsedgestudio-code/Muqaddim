@@ -26,7 +26,7 @@ import 'year_strip.dart';
 /// never once selected from.
 ///
 /// Dense on purpose. The dashboard is the calm surface; this is a working
-/// screen, and a Finance Roufka comparing eight circles wants them all in one
+/// screen, and a Finance Rufqa comparing eight circles wants them all in one
 /// screenful, not one per card.
 class FinanceBreakdownScreen extends ConsumerStatefulWidget {
   const FinanceBreakdownScreen({super.key});
@@ -391,7 +391,7 @@ class _CategoryTab extends ConsumerWidget {
                         Text(
                           // Share of the month, not just the figure. "Transport
                           // 12,400" means little; "31% of everything spent"
-                          // is the sentence a Finance Roufka acts on.
+                          // is the sentence a Finance Rufqa acts on.
                           '${(r.total / total * 100).round()}%',
                           style: AppTextStyles.labelSmall
                               .copyWith(color: context.textSecondary),
