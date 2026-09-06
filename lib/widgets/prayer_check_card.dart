@@ -55,7 +55,26 @@ class PrayerCheckCard extends ConsumerStatefulWidget {
 }
 
 class _PrayerCheckCardState extends ConsumerState<PrayerCheckCard> {
-  /// The prayer whose success flourish is playing, if any.
+  @override
+  void initState() {
+    super.initState();
+    // ⚠️ WARMED HERE, NOT AT THE MOMENT IT PLAYS. `prayer_success.json` is
+    // 508 KB — the largest asset in the app by more than double — and it is
+    // 508 KB of vector path data, not an embedded image, so `lottie` has to
+    // parse the whole thing before the first frame can be drawn.
+    //
+    // Since the flourish went full-screen it plays on the tap itself, which
+    // means that parse would land in the middle of the one interaction this
+    // card exists for. On a cheap Android phone that is a visible hitch at the
+    // exact moment the app is trying to feel good, and the owner named that
+    // failure directly: taking time is fine if it looks good, hanging is not.
+    //
+    // Loading it when the card mounts moves the cost to a moment nobody is
+    // watching. The composition is cached by the library, so every later play
+    // is instant. Failure is ignored on purpose: a warm-up that cannot warm
+    // must not break the screen it was trying to help.
+    CelebrationOverlay.warm('assets/lottie/prayer_success.json');
+  }
 
   @override
   Widget build(BuildContext context) {

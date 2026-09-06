@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lottie/lottie.dart';
 
 import 'lottie_player.dart';
 
@@ -23,6 +24,25 @@ import 'lottie_player.dart';
 ///
 /// So: full-screen and large, no scrim, and completely transparent to input.
 abstract final class CelebrationOverlay {
+  /// Parse and cache a composition before it is needed.
+  ///
+  /// ⚠️ THE COST IS THE PARSE, NOT THE PLAYBACK. A Lottie is JSON, and the
+  /// library decodes the whole file before it can draw frame one — so a large
+  /// asset stutters on FIRST use and is smooth ever after. Calling this while
+  /// the screen is idle moves that one-off cost off the interaction.
+  ///
+  /// Safe to call repeatedly: the library caches by asset key, so later calls
+  /// are a map lookup. Errors are swallowed deliberately — a warm-up is an
+  /// optimisation, and one that fails must not take a screen down with it.
+  static void warm(String asset) {
+    // Once per session. `initState` runs on every mount of the card, and a
+    // dashboard rebuilt on every tab return would otherwise re-enter the
+    // library's loader each time for nothing.
+    if (!_warmed.add(asset)) return;
+    AssetLottie(asset).load().then((_) {}, onError: (_, __) {});
+  }
+
+  static final Set<String> _warmed = <String>{};
   /// The one playing right now, if any.
   ///
   /// ⚠️ ONE AT A TIME, REPLACED RATHER THAN STACKED. Marking two prayers in
