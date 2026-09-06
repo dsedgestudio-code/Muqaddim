@@ -59,3 +59,12 @@ app.*.map.json
 # regenerated on every failing run, never useful to anybody else.
 test/failures/
 test/**/failures/
+
+# Play Store upload signing. The keystore and its passwords are the only thing
+# standing between this repository and somebody publishing an update under the
+# organisation's name. `android/key.properties` was already covered by the
+# `.env.*`-style rules above only by accident; these are explicit.
+key.properties
+android/key.properties
+*.jks
+*.keystore
