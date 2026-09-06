@@ -596,6 +596,17 @@ GoRouter router(RouterRef ref) {
             routes: [
               // 106. Where a filed monthly statement is read and acknowledged
               // — the finance equivalent of `/nazim/rudad`.
+              // ⚠️ A SECOND ROUTE TO THE SAME SCREEN, ON PURPOSE. The
+              // charts live at `/finance/charts` for the Finance Roufka,
+              // and `isRouteAllowed` confines the Nazim to `/nazim` — so
+              // the one person who reads the books to judge the year could
+              // not open the page that draws it. `FinanceChartsScreen`
+              // reads org-wide providers and is not scoped to the finance
+              // role, so the same widget serves both.
+              GoRoute(
+                path: 'charts',
+                builder: (_, __) => const FinanceChartsScreen(),
+              ),
               GoRoute(
                 path: 'statements',
                 builder: (_, __) => const NazimStatementsScreen(),

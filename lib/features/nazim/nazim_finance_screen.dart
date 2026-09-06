@@ -70,7 +70,34 @@ class NazimFinanceScreen extends ConsumerWidget {
                     color: colorPrimary),
                 trailing: const Icon(Icons.chevron_right,
                     color: colorTextSecondary),
-                onTap: () => context.push('${Routes.nazim}/finance/expenses'),
+                // ⚠️ CHARTS, NOT EXPENSES. This card states a balance and
+                // the inflow and outflow behind it, and it used to open the
+                // EXPENSES list — the outflow half of the two figures it
+                // just showed. Owner, 2026-09-06: the Nazim wants "the
+                // proper view on all the finance" here, and the year drawn
+                // is the only screen that answers the question this card
+                // raises: is the shape of the year good or bad.
+                onTap: () => context.push('${Routes.nazim}/finance/charts'),
+              ),
+            ),
+
+            // ⚠️ EXPENSES KEEPS ITS OWN WAY IN. The balance card above was
+            // the ONLY route a Nazim had to the expenses list, so
+            // repointing it would have closed one dead end by opening
+            // another — and `flagged_expenses_screen` only ever pushes to a
+            // single expense by id, never to the list.
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                  spaceScreen, spaceSmall, spaceScreen, 0),
+              child: AppCard(
+                title: 'All expenses',
+                subtitle: 'Every entry, and the ones you can still correct.',
+                leading: const Icon(Icons.receipt_long_outlined,
+                    color: colorPrimary),
+                trailing: const Icon(Icons.chevron_right,
+                    color: colorTextSecondary),
+                onTap: () =>
+                    context.push('${Routes.nazim}/finance/expenses'),
               ),
             ),
 
