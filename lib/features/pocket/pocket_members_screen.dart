@@ -59,7 +59,20 @@ class _PocketMembersScreenState extends ConsumerState<PocketMembersScreen> {
         // Reuses the Bazm In-Charge's form. `om_insert_scoped` scopes the write
         // for both: a Pocket In-Charge may only insert into `my_pocket_id()`,
         // so the shared screen cannot become a way into someone else's pocket.
-        onPressed: () => context.go(
+        //
+        // ⚠️ `push`, NOT `go` — bugv2 FEAT-B-02. `go` REPLACES the stack, so
+        // `canPop()` is false on the destination, and `AddPocketMemberScreen`
+        // is a bare Scaffold whose `AppHeader` draws no back chevron when
+        // nothing can pop. A Pocket In-Charge tapping "Add Member" landed on a
+        // screen with no back button and no bottom nav — a dead end reachable
+        // only by force-quitting.
+        //
+        // The SAME route reached from `PocketMoreScreen` was fixed in the
+        // item-14 sweep and carries a comment saying the guard test missed it
+        // "because its pattern does not match a target carrying a query
+        // string". That is this call site: one entry point to the screen was
+        // fixed and the other was left, for the same reason, unnoticed.
+        onPressed: () => context.push(
             '${Routes.pocket}/members/add?pocket=${profile.pocketId ?? ''}'),
         icon: const Icon(Icons.person_add_alt),
         label: const Text('Add Member'),

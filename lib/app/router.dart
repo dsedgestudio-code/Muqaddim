@@ -188,6 +188,24 @@ const _sharedPrefixes = <String>[
   // Circles and pockets are org-wide boards, not a member privilege — see
   // Routes.leaderboard.
   Routes.leaderboard,
+  // ⚠️ THESE TWO WERE REGISTERED AS SHARED AND NEVER LISTED HERE, WHICH MADE
+  // BOTH OF THEM DEAD BUTTONS FOR EVERY ROLE INCLUDING THE NAZIM.
+  //
+  // `isRouteAllowed` admits a profile to its own `dashboardFor` root and to
+  // this list, and nothing else. A top-level route absent from both is refused
+  // to EVERYONE — the redirect quietly returns them to their dashboard, so the
+  // tile looks like it works and goes home.
+  //
+  // Report a problem is a tile in `SharedMoreTiles`, which all seven More
+  // screens render, so it was dead on every screen in the app. The year in
+  // review is opened by tapping its notification, which is the only way it is
+  // ever reached — a ceremony nobody could get into.
+  //
+  // Found by `test/core/notification_route_test.dart`, which checks every
+  // destination it can produce against the guard rather than only against the
+  // route table. Both halves existed; the guard was the half nobody asked.
+  Routes.reportProblem,
+  Routes.yearInReview,
 ];
 
 /// Where a profile belongs.
@@ -841,6 +859,23 @@ GoRouter router(RouterRef ref) {
               path: Routes.bazm,
               builder: (_, __) => const BazmDashboard(),
               routes: [
+                // ⚠️ bugv2 FEAT-B-01 — THIS ROUTE DID NOT EXIST, AND SEARCH
+                // SENT THEM TO `/pocket` INSTEAD.
+                //
+                // `isRouteAllowed` confines a profile to its own dashboard
+                // root, and a Bazm In-Charge's is `/bazm`, so `/pocket/...`
+                // was refused and the redirect bounced them home. The
+                // permission was never the problem: `can_write_program`
+                // admits a Bazm In-Charge for every pocket their Bazm owns and
+                // for their own bazm-scoped gatherings. They simply had
+                // nowhere under their own root to be sent.
+                GoRoute(
+                  path: 'attendance/:programId',
+                  parentNavigatorKey: _rootKey,
+                  builder: (_, state) => AttendanceScreen(
+                    programId: state.pathParameters['programId']!,
+                  ),
+                ),
                 GoRoute(
                   path: 'members/add',
                   parentNavigatorKey: _rootKey,

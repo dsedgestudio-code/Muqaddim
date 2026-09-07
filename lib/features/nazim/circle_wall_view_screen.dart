@@ -82,6 +82,7 @@ class CircleWallViewScreen extends ConsumerWidget {
                   itemCount: rows.length,
                   itemBuilder: (_, i) => wallPostTile(
                     context: context,
+                    rsvpCacheKey: rsvpKey(rows.map((r) => r['id'] as String)),
                     ref: ref,
                     post: WallPost.fromJson(rows[i]),
                     me: profile,

@@ -118,7 +118,13 @@ class _NazimRudadScreenState extends ConsumerState<NazimRudadScreen> {
                     month: m,
                     reports: byMonth[m] ?? const [],
                     expected: expected,
-                    onTap: () => context.go(
+                    // `push`, not `go` — a month bundle is reached FROM this
+                    // list, so it goes deeper and Back must return here. The
+                    // guard in `navigation_targets_test` found this the same
+                    // day it found the Pocket roster's "Add Member"; both were
+                    // invisible to the previous guard, which scanned line by
+                    // line and so never saw a call that wraps.
+                    onTap: () => context.push(
                         '${Routes.nazim}/rudad/$_year/$m'),
                   ),
 

@@ -51,6 +51,7 @@ class MemberWallScreen extends ConsumerWidget {
             itemCount: wall.length,
             itemBuilder: (_, i) => wallPostTile(
               context: context,
+              rsvpCacheKey: rsvpKey(wall.map((p) => p.id)),
               ref: ref,
               post: wall[i],
               me: profile,

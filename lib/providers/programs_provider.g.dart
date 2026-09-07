@@ -1399,7 +1399,7 @@ class _ProgramsByDayProviderElement
   String? get scope => (origin as ProgramsByDayProvider).scope;
 }
 
-String _$programsNotifierHash() => r'd0877e8dedde72affc9657f9e89556fbcd0533bc';
+String _$programsNotifierHash() => r'2abb6a7a2edce90cfbcf4b83c75cb8706871197a';
 
 /// Programs, scoped by RLS.
 ///

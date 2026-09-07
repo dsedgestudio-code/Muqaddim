@@ -382,9 +382,7 @@ class _ZaatiCellSheet extends StatefulWidget {
 
 class _ZaatiCellSheetState extends State<_ZaatiCellSheet> {
   late final _amount = TextEditingController(
-      text: (widget.initial ?? 0) == 0
-          ? ''
-          : widget.initial!.toStringAsFixed(0));
+      text: moneyFieldText(widget.initial));
   String? _error;
 
   @override

@@ -140,7 +140,7 @@ class _ExpenseFormSheetState extends ConsumerState<ExpenseFormSheet> {
   final _formKey = GlobalKey<FormState>();
 
   late final _amount = TextEditingController(
-      text: widget.existing?.amount.toStringAsFixed(0) ?? '');
+      text: moneyFieldText(widget.existing?.amount));
   late final _description =
       TextEditingController(text: widget.existing?.description ?? '');
   late final _notes = TextEditingController(text: widget.existing?.notes ?? '');
@@ -566,7 +566,7 @@ class _SplitRow {
 
   _SplitRow({required this.category, double? amount})
       : controller = TextEditingController(
-            text: (amount ?? 0) == 0 ? '' : amount!.toStringAsFixed(0));
+            text: moneyFieldText(amount));
 
   double get value => double.tryParse(controller.text.trim()) ?? 0;
 

@@ -324,33 +324,48 @@ class CallbackRequest {
 /// row per answered post — and the viewer's own answers come back separately.
 /// Both are narrowed by RLS to walls this person can see, so neither needs a
 /// scope filter that could drift from `wall_select_circle`.
+/// ⚠️ KEYED ON THE POSTS ACTUALLY ON SCREEN — bugv2 CORE-02.
+///
+/// This used to fetch `wall_rsvp_counts` ordered by `post_id` and limited to a
+/// page. `wall_rsvp_counts` is grouped by `post_id` and has NO timestamp
+/// column, so "newest first" was ordering by a random UUID — the same defect
+/// `BUG.md` records as fixed, reintroduced by ordering on the only column
+/// available rather than on a meaningful one.
+///
+/// The consequence scaled with the reader. `wall_rsvp_counts` is
+/// `security_invoker`: for a Circle In-Charge RLS narrows it to their own
+/// circle and a page was plenty. For the NAZIM, `wall_select_circle` leads
+/// with `is_nazim()`, so the view returns answered posts from every wall in
+/// the organisation — and the page that came back was a uuid-ordered slice
+/// across all of them. Posts on screen showed no tally, tallies arrived for
+/// posts nobody was looking at, and nothing anywhere reported a problem.
+///
+/// Keyed on the ids being rendered, the question stops being "which page of
+/// counts" and becomes "the counts for these posts", which has one right
+/// answer whatever the role. No limit is needed: the filter is the bound.
+///
+/// [postIds] is a canonical comma-joined key rather than a `List` because
+/// Riverpod families compare arguments with `==`, and two equal lists are not
+/// equal objects — every rebuild would have missed the cache and re-queried.
+/// Build it with [rsvpKey].
 @riverpod
 Future<({Map<String, RsvpTally> counts, Map<String, String> mine})> wallRsvp(
-    WallRsvpRef ref) async {
+    WallRsvpRef ref, String postIds) async {
   final me = currentUserId;
   if (me == null) return (counts: <String, RsvpTally>{}, mine: <String, String>{});
 
+  final ids = postIds.isEmpty ? const <String>[] : postIds.split(',');
+  if (ids.isEmpty) {
+    return (counts: <String, RsvpTally>{}, mine: <String, String>{});
+  }
+
   final results = await Future.wait([
-    // ⚠️ ORDERED, NOT JUST LIMITED. A `LIMIT` with no `ORDER BY` lets Postgres
-    // return ANY 50 rows, so on a wall with more than 50 answered posts the
-    // tallies belonged to an arbitrary subset — some visible posts showed no
-    // count at all, and counts were fetched for posts that were not on screen.
-    // Newest-first matches the page of posts the wall itself loads.
-    supabase
-        .from('wall_rsvp_counts')
-        .select('*')
-        .order('post_id', ascending: false)
-        .limit(kPageSize),
+    supabase.from('wall_rsvp_counts').select('*').inFilter('post_id', ids),
     supabase
         .from('wall_post_responses')
         .select('post_id, response')
         .eq('user_id', me)
-        // ponytail: most-recent page only, which matches the page of posts the
-        // wall itself loads. Scroll far enough back and an old answer of your
-        // own stops being highlighted — page it alongside the wall if walls
-        // ever grow past one page.
-        .order('created_at', ascending: false)
-        .limit(kPageSize),
+        .inFilter('post_id', ids),
   ]);
 
   return (
@@ -711,4 +726,14 @@ Future<List<Map<String, dynamic>>> wallForCircle(
       // Ledger, not roster — bounded so it cannot silently truncate at 1000.
       .limit(kPageSize);
   return (data as List).cast<Map<String, dynamic>>();
+}
+
+/// The cache key for [wallRsvp]: the posts on screen, in a stable order.
+///
+/// Sorted, so the same page of posts produces the same key whatever order the
+/// list happened to arrive in — an unsorted join would miss the cache on every
+/// refetch and re-query for nothing.
+String rsvpKey(Iterable<String> postIds) {
+  final ids = postIds.toList()..sort();
+  return ids.join(',');
 }

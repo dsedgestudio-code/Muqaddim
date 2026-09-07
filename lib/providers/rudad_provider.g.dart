@@ -1050,7 +1050,7 @@ final rudadNotifierProvider =
 );
 
 typedef _$RudadNotifier = AutoDisposeAsyncNotifier<List<RudadReport>>;
-String _$rudadActionsHash() => r'389722b9930cd730aac6220ba176049de4dedc2e';
+String _$rudadActionsHash() => r'9c58f50988df74a62d2a8dee0a5aa678c3b87401';
 
 /// See also [RudadActions].
 @ProviderFor(RudadActions)

@@ -35,3 +35,35 @@ String amountOnly(num? amount) => _pkr.format(amount ?? 0);
   if (change == 0) return (label: 'level', isUp: null);
   return (label: '${change.abs()}%', isUp: change > 0);
 }
+
+/// What an editable amount field should be seeded with.
+///
+/// ⚠️ THIS EXISTS BECAUSE `toStringAsFixed(0)` SILENTLY DESTROYED PAISA —
+/// bugv2 FEAT-A-01, in five places.
+///
+/// Every money field in Finance accepts decimals: the keyboards are
+/// `numberWithOptions(decimal: true)` and no validator checks integer-ness, so
+/// an Aanat gift of 1500.50 or a split expense line of 333.33 is a real entry.
+/// Every sheet that PRE-FILLED one for editing did it with
+/// `.toStringAsFixed(0)`, which showed "1501". Reopen an entry to correct an
+/// unrelated field — a date, a note, another split line — and if you do not
+/// notice the amount has changed, Save writes the rounded figure back and the
+/// fraction is gone for good.
+///
+/// ⚠️ NOT `pkr()` OR `amountOnly()`. Those are for DISPLAY and add thousands
+/// separators, which is exactly wrong in a text field: "1,500.50" fails the
+/// numeric parse on the way back in. This is the raw figure, with the decimal
+/// part kept only when there is one.
+///
+/// Whole values keep their plain form — "1500", not "1500.00" — because a
+/// trailing ".00" on every field is noise, and typing over it is how a
+/// deliberate whole number becomes a typo.
+String moneyFieldText(num? amount) {
+  if (amount == null || amount == 0) return '';
+  // `1500.0` is whole; `1500.5` is not. `toString()` on a whole double gives
+  // "1500.0", which reads as an editing artefact rather than a number.
+  if (amount == amount.roundToDouble()) return amount.toInt().toString();
+  // Two places is the currency's resolution — anything beyond it is float
+  // noise from a split, not something anybody typed.
+  return amount.toStringAsFixed(2);
+}

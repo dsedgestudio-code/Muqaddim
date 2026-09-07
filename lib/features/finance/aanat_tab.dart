@@ -471,9 +471,7 @@ class _LogAanatSheetState extends ConsumerState<_LogAanatSheet> {
   String? _causeId;
   final _formKey = GlobalKey<FormState>();
   late final _amount = TextEditingController(
-      text: widget.initialAmount == null || widget.initialAmount == 0
-          ? ''
-          : widget.initialAmount!.toStringAsFixed(0));
+      text: moneyFieldText(widget.initialAmount));
   late final _notes = TextEditingController(text: widget.initialNotes ?? '');
   DateTime _on = DateTime.now();
 

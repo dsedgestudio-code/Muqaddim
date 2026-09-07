@@ -33,7 +33,28 @@ final callbackRequestsProvider =
 
 typedef CallbackRequestsRef
     = AutoDisposeFutureProviderRef<List<CallbackRequest>>;
-String _$wallRsvpHash() => r'caaba7b44a7d71694c2fac0b5e026f951c620749';
+String _$wallRsvpHash() => r'8ffd157fa665aceff31fc79bd23a7ca01a1c1f74';
+
+/// Copied from Dart SDK
+class _SystemHash {
+  _SystemHash._();
+
+  static int combine(int hash, int value) {
+    // ignore: parameter_assignments
+    hash = 0x1fffffff & (hash + value);
+    // ignore: parameter_assignments
+    hash = 0x1fffffff & (hash + ((0x0007ffff & hash) << 10));
+    return hash ^ (hash >> 6);
+  }
+
+  static int finish(int hash) {
+    // ignore: parameter_assignments
+    hash = 0x1fffffff & (hash + ((0x03ffffff & hash) << 3));
+    // ignore: parameter_assignments
+    hash = hash ^ (hash >> 11);
+    return 0x1fffffff & (hash + ((0x00003fff & hash) << 15));
+  }
+}
 
 /// Answers on the walls this viewer can see: the totals, and their own.
 ///
@@ -48,21 +69,354 @@ String _$wallRsvpHash() => r'caaba7b44a7d71694c2fac0b5e026f951c620749';
 /// row per answered post — and the viewer's own answers come back separately.
 /// Both are narrowed by RLS to walls this person can see, so neither needs a
 /// scope filter that could drift from `wall_select_circle`.
+/// ⚠️ KEYED ON THE POSTS ACTUALLY ON SCREEN — bugv2 CORE-02.
+///
+/// This used to fetch `wall_rsvp_counts` ordered by `post_id` and limited to a
+/// page. `wall_rsvp_counts` is grouped by `post_id` and has NO timestamp
+/// column, so "newest first" was ordering by a random UUID — the same defect
+/// `BUG.md` records as fixed, reintroduced by ordering on the only column
+/// available rather than on a meaningful one.
+///
+/// The consequence scaled with the reader. `wall_rsvp_counts` is
+/// `security_invoker`: for a Circle In-Charge RLS narrows it to their own
+/// circle and a page was plenty. For the NAZIM, `wall_select_circle` leads
+/// with `is_nazim()`, so the view returns answered posts from every wall in
+/// the organisation — and the page that came back was a uuid-ordered slice
+/// across all of them. Posts on screen showed no tally, tallies arrived for
+/// posts nobody was looking at, and nothing anywhere reported a problem.
+///
+/// Keyed on the ids being rendered, the question stops being "which page of
+/// counts" and becomes "the counts for these posts", which has one right
+/// answer whatever the role. No limit is needed: the filter is the bound.
+///
+/// [postIds] is a canonical comma-joined key rather than a `List` because
+/// Riverpod families compare arguments with `==`, and two equal lists are not
+/// equal objects — every rebuild would have missed the cache and re-queried.
+/// Build it with [rsvpKey].
 ///
 /// Copied from [wallRsvp].
 @ProviderFor(wallRsvp)
-final wallRsvpProvider = AutoDisposeFutureProvider<
-    ({Map<String, RsvpTally> counts, Map<String, String> mine})>.internal(
-  wallRsvp,
-  name: r'wallRsvpProvider',
-  debugGetCreateSourceHash:
-      const bool.fromEnvironment('dart.vm.product') ? null : _$wallRsvpHash,
-  dependencies: null,
-  allTransitiveDependencies: null,
-);
+const wallRsvpProvider = WallRsvpFamily();
 
-typedef WallRsvpRef = AutoDisposeFutureProviderRef<
-    ({Map<String, RsvpTally> counts, Map<String, String> mine})>;
+/// Answers on the walls this viewer can see: the totals, and their own.
+///
+/// ── WHY TWO FLAT QUERIES AND NOT AN EMBED ─────────────────────────────────
+/// The obvious shape is `wall_posts(..., wall_post_responses(...))`. It does
+/// not survive contact with this organisation: a 200-member circle answering
+/// 50 posts is 10,000 rows, and PostgREST truncates a request at 1000 WITHOUT
+/// SAYING SO. The wall would quietly under-report attendance on exactly the
+/// busiest walls, which is the only case where anyone is counting.
+///
+/// So the counts come from `wall_rsvp_counts` (99u §4) already grouped — one
+/// row per answered post — and the viewer's own answers come back separately.
+/// Both are narrowed by RLS to walls this person can see, so neither needs a
+/// scope filter that could drift from `wall_select_circle`.
+/// ⚠️ KEYED ON THE POSTS ACTUALLY ON SCREEN — bugv2 CORE-02.
+///
+/// This used to fetch `wall_rsvp_counts` ordered by `post_id` and limited to a
+/// page. `wall_rsvp_counts` is grouped by `post_id` and has NO timestamp
+/// column, so "newest first" was ordering by a random UUID — the same defect
+/// `BUG.md` records as fixed, reintroduced by ordering on the only column
+/// available rather than on a meaningful one.
+///
+/// The consequence scaled with the reader. `wall_rsvp_counts` is
+/// `security_invoker`: for a Circle In-Charge RLS narrows it to their own
+/// circle and a page was plenty. For the NAZIM, `wall_select_circle` leads
+/// with `is_nazim()`, so the view returns answered posts from every wall in
+/// the organisation — and the page that came back was a uuid-ordered slice
+/// across all of them. Posts on screen showed no tally, tallies arrived for
+/// posts nobody was looking at, and nothing anywhere reported a problem.
+///
+/// Keyed on the ids being rendered, the question stops being "which page of
+/// counts" and becomes "the counts for these posts", which has one right
+/// answer whatever the role. No limit is needed: the filter is the bound.
+///
+/// [postIds] is a canonical comma-joined key rather than a `List` because
+/// Riverpod families compare arguments with `==`, and two equal lists are not
+/// equal objects — every rebuild would have missed the cache and re-queried.
+/// Build it with [rsvpKey].
+///
+/// Copied from [wallRsvp].
+class WallRsvpFamily extends Family<
+    AsyncValue<({Map<String, RsvpTally> counts, Map<String, String> mine})>> {
+  /// Answers on the walls this viewer can see: the totals, and their own.
+  ///
+  /// ── WHY TWO FLAT QUERIES AND NOT AN EMBED ─────────────────────────────────
+  /// The obvious shape is `wall_posts(..., wall_post_responses(...))`. It does
+  /// not survive contact with this organisation: a 200-member circle answering
+  /// 50 posts is 10,000 rows, and PostgREST truncates a request at 1000 WITHOUT
+  /// SAYING SO. The wall would quietly under-report attendance on exactly the
+  /// busiest walls, which is the only case where anyone is counting.
+  ///
+  /// So the counts come from `wall_rsvp_counts` (99u §4) already grouped — one
+  /// row per answered post — and the viewer's own answers come back separately.
+  /// Both are narrowed by RLS to walls this person can see, so neither needs a
+  /// scope filter that could drift from `wall_select_circle`.
+  /// ⚠️ KEYED ON THE POSTS ACTUALLY ON SCREEN — bugv2 CORE-02.
+  ///
+  /// This used to fetch `wall_rsvp_counts` ordered by `post_id` and limited to a
+  /// page. `wall_rsvp_counts` is grouped by `post_id` and has NO timestamp
+  /// column, so "newest first" was ordering by a random UUID — the same defect
+  /// `BUG.md` records as fixed, reintroduced by ordering on the only column
+  /// available rather than on a meaningful one.
+  ///
+  /// The consequence scaled with the reader. `wall_rsvp_counts` is
+  /// `security_invoker`: for a Circle In-Charge RLS narrows it to their own
+  /// circle and a page was plenty. For the NAZIM, `wall_select_circle` leads
+  /// with `is_nazim()`, so the view returns answered posts from every wall in
+  /// the organisation — and the page that came back was a uuid-ordered slice
+  /// across all of them. Posts on screen showed no tally, tallies arrived for
+  /// posts nobody was looking at, and nothing anywhere reported a problem.
+  ///
+  /// Keyed on the ids being rendered, the question stops being "which page of
+  /// counts" and becomes "the counts for these posts", which has one right
+  /// answer whatever the role. No limit is needed: the filter is the bound.
+  ///
+  /// [postIds] is a canonical comma-joined key rather than a `List` because
+  /// Riverpod families compare arguments with `==`, and two equal lists are not
+  /// equal objects — every rebuild would have missed the cache and re-queried.
+  /// Build it with [rsvpKey].
+  ///
+  /// Copied from [wallRsvp].
+  const WallRsvpFamily();
+
+  /// Answers on the walls this viewer can see: the totals, and their own.
+  ///
+  /// ── WHY TWO FLAT QUERIES AND NOT AN EMBED ─────────────────────────────────
+  /// The obvious shape is `wall_posts(..., wall_post_responses(...))`. It does
+  /// not survive contact with this organisation: a 200-member circle answering
+  /// 50 posts is 10,000 rows, and PostgREST truncates a request at 1000 WITHOUT
+  /// SAYING SO. The wall would quietly under-report attendance on exactly the
+  /// busiest walls, which is the only case where anyone is counting.
+  ///
+  /// So the counts come from `wall_rsvp_counts` (99u §4) already grouped — one
+  /// row per answered post — and the viewer's own answers come back separately.
+  /// Both are narrowed by RLS to walls this person can see, so neither needs a
+  /// scope filter that could drift from `wall_select_circle`.
+  /// ⚠️ KEYED ON THE POSTS ACTUALLY ON SCREEN — bugv2 CORE-02.
+  ///
+  /// This used to fetch `wall_rsvp_counts` ordered by `post_id` and limited to a
+  /// page. `wall_rsvp_counts` is grouped by `post_id` and has NO timestamp
+  /// column, so "newest first" was ordering by a random UUID — the same defect
+  /// `BUG.md` records as fixed, reintroduced by ordering on the only column
+  /// available rather than on a meaningful one.
+  ///
+  /// The consequence scaled with the reader. `wall_rsvp_counts` is
+  /// `security_invoker`: for a Circle In-Charge RLS narrows it to their own
+  /// circle and a page was plenty. For the NAZIM, `wall_select_circle` leads
+  /// with `is_nazim()`, so the view returns answered posts from every wall in
+  /// the organisation — and the page that came back was a uuid-ordered slice
+  /// across all of them. Posts on screen showed no tally, tallies arrived for
+  /// posts nobody was looking at, and nothing anywhere reported a problem.
+  ///
+  /// Keyed on the ids being rendered, the question stops being "which page of
+  /// counts" and becomes "the counts for these posts", which has one right
+  /// answer whatever the role. No limit is needed: the filter is the bound.
+  ///
+  /// [postIds] is a canonical comma-joined key rather than a `List` because
+  /// Riverpod families compare arguments with `==`, and two equal lists are not
+  /// equal objects — every rebuild would have missed the cache and re-queried.
+  /// Build it with [rsvpKey].
+  ///
+  /// Copied from [wallRsvp].
+  WallRsvpProvider call(
+    String postIds,
+  ) {
+    return WallRsvpProvider(
+      postIds,
+    );
+  }
+
+  @override
+  WallRsvpProvider getProviderOverride(
+    covariant WallRsvpProvider provider,
+  ) {
+    return call(
+      provider.postIds,
+    );
+  }
+
+  static const Iterable<ProviderOrFamily>? _dependencies = null;
+
+  @override
+  Iterable<ProviderOrFamily>? get dependencies => _dependencies;
+
+  static const Iterable<ProviderOrFamily>? _allTransitiveDependencies = null;
+
+  @override
+  Iterable<ProviderOrFamily>? get allTransitiveDependencies =>
+      _allTransitiveDependencies;
+
+  @override
+  String? get name => r'wallRsvpProvider';
+}
+
+/// Answers on the walls this viewer can see: the totals, and their own.
+///
+/// ── WHY TWO FLAT QUERIES AND NOT AN EMBED ─────────────────────────────────
+/// The obvious shape is `wall_posts(..., wall_post_responses(...))`. It does
+/// not survive contact with this organisation: a 200-member circle answering
+/// 50 posts is 10,000 rows, and PostgREST truncates a request at 1000 WITHOUT
+/// SAYING SO. The wall would quietly under-report attendance on exactly the
+/// busiest walls, which is the only case where anyone is counting.
+///
+/// So the counts come from `wall_rsvp_counts` (99u §4) already grouped — one
+/// row per answered post — and the viewer's own answers come back separately.
+/// Both are narrowed by RLS to walls this person can see, so neither needs a
+/// scope filter that could drift from `wall_select_circle`.
+/// ⚠️ KEYED ON THE POSTS ACTUALLY ON SCREEN — bugv2 CORE-02.
+///
+/// This used to fetch `wall_rsvp_counts` ordered by `post_id` and limited to a
+/// page. `wall_rsvp_counts` is grouped by `post_id` and has NO timestamp
+/// column, so "newest first" was ordering by a random UUID — the same defect
+/// `BUG.md` records as fixed, reintroduced by ordering on the only column
+/// available rather than on a meaningful one.
+///
+/// The consequence scaled with the reader. `wall_rsvp_counts` is
+/// `security_invoker`: for a Circle In-Charge RLS narrows it to their own
+/// circle and a page was plenty. For the NAZIM, `wall_select_circle` leads
+/// with `is_nazim()`, so the view returns answered posts from every wall in
+/// the organisation — and the page that came back was a uuid-ordered slice
+/// across all of them. Posts on screen showed no tally, tallies arrived for
+/// posts nobody was looking at, and nothing anywhere reported a problem.
+///
+/// Keyed on the ids being rendered, the question stops being "which page of
+/// counts" and becomes "the counts for these posts", which has one right
+/// answer whatever the role. No limit is needed: the filter is the bound.
+///
+/// [postIds] is a canonical comma-joined key rather than a `List` because
+/// Riverpod families compare arguments with `==`, and two equal lists are not
+/// equal objects — every rebuild would have missed the cache and re-queried.
+/// Build it with [rsvpKey].
+///
+/// Copied from [wallRsvp].
+class WallRsvpProvider extends AutoDisposeFutureProvider<
+    ({Map<String, RsvpTally> counts, Map<String, String> mine})> {
+  /// Answers on the walls this viewer can see: the totals, and their own.
+  ///
+  /// ── WHY TWO FLAT QUERIES AND NOT AN EMBED ─────────────────────────────────
+  /// The obvious shape is `wall_posts(..., wall_post_responses(...))`. It does
+  /// not survive contact with this organisation: a 200-member circle answering
+  /// 50 posts is 10,000 rows, and PostgREST truncates a request at 1000 WITHOUT
+  /// SAYING SO. The wall would quietly under-report attendance on exactly the
+  /// busiest walls, which is the only case where anyone is counting.
+  ///
+  /// So the counts come from `wall_rsvp_counts` (99u §4) already grouped — one
+  /// row per answered post — and the viewer's own answers come back separately.
+  /// Both are narrowed by RLS to walls this person can see, so neither needs a
+  /// scope filter that could drift from `wall_select_circle`.
+  /// ⚠️ KEYED ON THE POSTS ACTUALLY ON SCREEN — bugv2 CORE-02.
+  ///
+  /// This used to fetch `wall_rsvp_counts` ordered by `post_id` and limited to a
+  /// page. `wall_rsvp_counts` is grouped by `post_id` and has NO timestamp
+  /// column, so "newest first" was ordering by a random UUID — the same defect
+  /// `BUG.md` records as fixed, reintroduced by ordering on the only column
+  /// available rather than on a meaningful one.
+  ///
+  /// The consequence scaled with the reader. `wall_rsvp_counts` is
+  /// `security_invoker`: for a Circle In-Charge RLS narrows it to their own
+  /// circle and a page was plenty. For the NAZIM, `wall_select_circle` leads
+  /// with `is_nazim()`, so the view returns answered posts from every wall in
+  /// the organisation — and the page that came back was a uuid-ordered slice
+  /// across all of them. Posts on screen showed no tally, tallies arrived for
+  /// posts nobody was looking at, and nothing anywhere reported a problem.
+  ///
+  /// Keyed on the ids being rendered, the question stops being "which page of
+  /// counts" and becomes "the counts for these posts", which has one right
+  /// answer whatever the role. No limit is needed: the filter is the bound.
+  ///
+  /// [postIds] is a canonical comma-joined key rather than a `List` because
+  /// Riverpod families compare arguments with `==`, and two equal lists are not
+  /// equal objects — every rebuild would have missed the cache and re-queried.
+  /// Build it with [rsvpKey].
+  ///
+  /// Copied from [wallRsvp].
+  WallRsvpProvider(
+    String postIds,
+  ) : this._internal(
+          (ref) => wallRsvp(
+            ref as WallRsvpRef,
+            postIds,
+          ),
+          from: wallRsvpProvider,
+          name: r'wallRsvpProvider',
+          debugGetCreateSourceHash:
+              const bool.fromEnvironment('dart.vm.product')
+                  ? null
+                  : _$wallRsvpHash,
+          dependencies: WallRsvpFamily._dependencies,
+          allTransitiveDependencies: WallRsvpFamily._allTransitiveDependencies,
+          postIds: postIds,
+        );
+
+  WallRsvpProvider._internal(
+    super._createNotifier, {
+    required super.name,
+    required super.dependencies,
+    required super.allTransitiveDependencies,
+    required super.debugGetCreateSourceHash,
+    required super.from,
+    required this.postIds,
+  }) : super.internal();
+
+  final String postIds;
+
+  @override
+  Override overrideWith(
+    FutureOr<({Map<String, RsvpTally> counts, Map<String, String> mine})>
+            Function(WallRsvpRef provider)
+        create,
+  ) {
+    return ProviderOverride(
+      origin: this,
+      override: WallRsvpProvider._internal(
+        (ref) => create(ref as WallRsvpRef),
+        from: from,
+        name: null,
+        dependencies: null,
+        allTransitiveDependencies: null,
+        debugGetCreateSourceHash: null,
+        postIds: postIds,
+      ),
+    );
+  }
+
+  @override
+  AutoDisposeFutureProviderElement<
+          ({Map<String, RsvpTally> counts, Map<String, String> mine})>
+      createElement() {
+    return _WallRsvpProviderElement(this);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is WallRsvpProvider && other.postIds == postIds;
+  }
+
+  @override
+  int get hashCode {
+    var hash = _SystemHash.combine(0, runtimeType.hashCode);
+    hash = _SystemHash.combine(hash, postIds.hashCode);
+
+    return _SystemHash.finish(hash);
+  }
+}
+
+mixin WallRsvpRef on AutoDisposeFutureProviderRef<
+    ({Map<String, RsvpTally> counts, Map<String, String> mine})> {
+  /// The parameter `postIds` of this provider.
+  String get postIds;
+}
+
+class _WallRsvpProviderElement extends AutoDisposeFutureProviderElement<
+        ({Map<String, RsvpTally> counts, Map<String, String> mine})>
+    with WallRsvpRef {
+  _WallRsvpProviderElement(super.provider);
+
+  @override
+  String get postIds => (origin as WallRsvpProvider).postIds;
+}
+
 String _$orgWallHash() => r'4716e0767b5ff543ac6626f4267ac5b7ac4b15fd';
 
 /// The Nazim's wall — one noticeboard for the whole Jamiyat.
@@ -113,27 +467,6 @@ final circleWallOverviewProvider =
 typedef CircleWallOverviewRef
     = AutoDisposeFutureProviderRef<List<CircleWallDigest>>;
 String _$rsvpRespondersHash() => r'4948a899385fc1e20b51a864acb6143047b3c4d1';
-
-/// Copied from Dart SDK
-class _SystemHash {
-  _SystemHash._();
-
-  static int combine(int hash, int value) {
-    // ignore: parameter_assignments
-    hash = 0x1fffffff & (hash + value);
-    // ignore: parameter_assignments
-    hash = 0x1fffffff & (hash + ((0x0007ffff & hash) << 10));
-    return hash ^ (hash >> 6);
-  }
-
-  static int finish(int hash) {
-    // ignore: parameter_assignments
-    hash = 0x1fffffff & (hash + ((0x03ffffff & hash) << 3));
-    // ignore: parameter_assignments
-    hash = hash ^ (hash >> 11);
-    return 0x1fffffff & (hash + ((0x00003fff & hash) << 15));
-  }
-}
 
 /// Who answered one post, by name.
 ///

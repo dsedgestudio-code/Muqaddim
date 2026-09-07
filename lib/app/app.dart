@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/adhan_settings_provider.dart';
 import '../providers/auth_provider.dart';
 import '../providers/settings_provider.dart';
+import '../core/notification_route.dart';
 import 'router.dart';
 import 'theme.dart';
 
@@ -47,7 +48,36 @@ class _AppState extends ConsumerState<App> {
       // reissued by a restore, a cleared storage or an OS upgrade, and the
       // device would otherwise go quiet with nothing to say why.
       PushService.registerForCurrentUser();
+
+      // ⚠️ WIRED HERE BECAUSE THIS IS WHERE BOTH HALVES EXIST. A tapped
+      // notification needs the ROUTER to navigate and the PROFILE to know
+      // where "your Rudad" or "your wall" is — `PushService` is static and has
+      // neither, and giving it either would put role and route knowledge in a
+      // file that has no way to keep up with `router.dart`.
+      //
+      // Attaching also drains a tap that arrived before this ran, which is the
+      // cold-start case: the notification that LAUNCHED the app is delivered
+      // inside `main()`, long before there is a router.
+      PushService.attachTapHandler(_openNotification);
     });
+  }
+
+  /// Where a tapped notification lands.
+  ///
+  /// ⚠️ NAVIGATES ONLY WHERE THERE IS SOMEWHERE TO GO. An unknown type, or one
+  /// whose screen this role does not have, opens the app and stops — which is
+  /// what tapping did for every type before this existed. Guessing a route
+  /// would be worse than doing nothing: `isRouteAllowed` bounces a role out of
+  /// another's subtree, so a wrong guess is a notification that dumps you on
+  /// your dashboard as if it were broken.
+  void _openNotification(Map<String, dynamic> data) {
+    if (!mounted) return;
+    final profile = ref.read(currentProfileProvider).valueOrNull;
+    if (profile == null) return;
+
+    final target = notificationRoute(data, profile);
+    if (target == null) return;
+    ref.read(routerProvider).go(target);
   }
 
   @override

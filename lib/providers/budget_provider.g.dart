@@ -444,7 +444,7 @@ class _MyBudgetProviderElement
   int get month => (origin as MyBudgetProvider).month;
 }
 
-String _$budgetExtensionsHash() => r'aa898385609042304f432b8ea86c0391019a4720';
+String _$budgetExtensionsHash() => r'3f6e2137dda667104a66d50b86952f493ec0843d';
 
 /// Extension requests. Pending first — they are the ones that need a decision.
 ///

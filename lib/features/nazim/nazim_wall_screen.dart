@@ -75,6 +75,7 @@ class NazimWallScreen extends ConsumerWidget {
             itemCount: posts.length,
             itemBuilder: (_, i) => wallPostTile(
               context: context,
+              rsvpCacheKey: rsvpKey(posts.map((p) => p.id)),
               ref: ref,
               post: posts[i],
               me: me,

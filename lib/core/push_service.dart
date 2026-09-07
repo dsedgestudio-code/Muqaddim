@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io' show Platform;
 
 import 'package:firebase_core/firebase_core.dart';
@@ -96,9 +97,75 @@ class PushService {
           requestSoundPermission: false,
         ),
       ),
+      // A FOREGROUND notification is drawn by us, so its tap comes back here
+      // rather than through `onMessageOpenedApp`. Without this the one case
+      // where the person is already looking at the app is the one case tapping
+      // does nothing.
+      //
+      // ⚠️ SAFE TO OWN THIS CALLBACK. `AdhanAlarm.init()` initialises the same
+      // plugin and sets no response handler, and `main()` runs it BEFORE this,
+      // so the last initialize — this one — is the one that sticks.
+      onDidReceiveNotificationResponse: (r) {
+        final payload = r.payload;
+        if (payload == null || payload.isEmpty) return;
+        try {
+          _handleTap(Map<String, dynamic>.from(
+              jsonDecode(payload) as Map<String, dynamic>));
+        } catch (_) {
+          // A payload we did not write — the adhan's, most likely. Opening the
+          // app is the right outcome for it, and that has already happened.
+        }
+      },
     );
 
     FirebaseMessaging.onMessage.listen(_showLocal);
+
+    // Tapped while the app was merely backgrounded.
+    FirebaseMessaging.onMessageOpenedApp.listen((m) => _handleTap(m.data));
+
+    // ⚠️ AND THE COLD START, WHICH IS THE ONE THAT NEEDS THE QUEUE.
+    //
+    // If the app was KILLED, the tap that launched it is delivered here —
+    // during `main()`, before `runApp`, so before there is a router to
+    // navigate with. `_handleTap` parks it until `attachTapHandler` arrives.
+    final initial = await _messaging.getInitialMessage();
+    if (initial != null) _handleTap(initial.data);
+  }
+
+  /// Where a tapped notification should take the reader.
+  ///
+  /// Supplied by the app once the router exists — see `app.dart`. Kept as a
+  /// callback rather than a router import so this file knows nothing about
+  /// routes or roles, both of which it would otherwise have to keep in step
+  /// with `router.dart` from the wrong side of the app.
+  static void Function(Map<String, dynamic> data)? _onTap;
+
+  /// A tap that arrived before anything could act on it.
+  ///
+  /// ⚠️ THE COLD-START CASE, AND THE REASON THIS IS NOT JUST A LISTENER.
+  /// `getInitialMessage()` resolves inside `main()`, and the router is built
+  /// during `runApp`. A notification that launched the app from cold would
+  /// therefore be handed to nobody and silently dropped — the deep link would
+  /// work when the app was backgrounded and not when it was closed, which is
+  /// the harder case to notice and the more common one in practice.
+  static Map<String, dynamic>? _pending;
+
+  /// Register the handler, and drain anything that arrived before it.
+  static void attachTapHandler(void Function(Map<String, dynamic>) handler) {
+    _onTap = handler;
+    final queued = _pending;
+    if (queued == null) return;
+    _pending = null;
+    handler(queued);
+  }
+
+  static void _handleTap(Map<String, dynamic> data) {
+    final handler = _onTap;
+    if (handler == null) {
+      _pending = data;
+      return;
+    }
+    handler(data);
   }
 
   /// Ask for permission, get the token, and tell the server whose it is.
@@ -177,6 +244,10 @@ class PushService {
       _idBase + (_idSeq++ % 100),
       n.title,
       n.body,
+      // Carried through so a tap on a FOREGROUND notification lands in the
+      // same place a tap on a backgrounded one does. Without it the message's
+      // `type` is lost the moment we draw the notification ourselves.
+      payload: jsonEncode(message.data),
       const NotificationDetails(
         android: AndroidNotificationDetails(
           _channelId,

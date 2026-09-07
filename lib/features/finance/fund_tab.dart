@@ -292,7 +292,7 @@ class _FundSheetState extends State<_FundSheet> {
   late final _donor =
       TextEditingController(text: widget.existing?.donorName ?? '');
   late final _amount = TextEditingController(
-      text: widget.existing?.amount.toStringAsFixed(0) ?? '');
+      text: moneyFieldText(widget.existing?.amount));
   late final _description =
       TextEditingController(text: widget.existing?.description ?? '');
   late final _notes = TextEditingController(text: widget.existing?.notes ?? '');

@@ -352,7 +352,7 @@ class _UpcomingCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final rsvp = ref.watch(wallRsvpProvider).valueOrNull;
+    final rsvp = ref.watch(wallRsvpProvider(rsvpKey([if (postId != null) postId!]))).valueOrNull;
 
     return Padding(
       padding: const EdgeInsets.symmetric(

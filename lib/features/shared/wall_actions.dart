@@ -165,6 +165,11 @@ Widget wallPostTile({
   required WallPost post,
   required Profile? me,
   required bool isScopeIncharge,
+  /// Every post on this page, so the tally query asks for the posts actually
+  /// on screen instead of an arbitrary slice — bugv2 CORE-02. Shared by every
+  /// card in one list, so the five cards on a wall make ONE request between
+  /// them rather than five.
+  required String rsvpCacheKey,
 }) {
   final viewerId = me?.id ?? '';
   final isNazim = me?.isNazim ?? false;
@@ -188,7 +193,7 @@ Widget wallPostTile({
   // Riverpod expects it.
   return Consumer(
     builder: (context, cardRef, _) {
-      final rsvp = cardRef.watch(wallRsvpProvider).valueOrNull;
+      final rsvp = cardRef.watch(wallRsvpProvider(rsvpCacheKey)).valueOrNull;
 
       return WallPostCard(
         post: post,

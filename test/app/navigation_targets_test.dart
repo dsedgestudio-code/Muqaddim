@@ -49,35 +49,95 @@ void main() {
   /// `go` REPLACES the navigation stack, so `Navigator.canPop()` is false and
   /// no `AppBar` can draw a back button. Every drill-down was a one-way trip.
   ///
-  /// The split is now deliberate, and this is what holds it:
-  ///   * a `*Tab(BuildContext, int)` switcher changes which ROOT you are on,
-  ///     so it must replace the stack — `push` there would pile dashboards on
-  ///     top of each other and make Back walk backwards through tabs;
-  ///   * everything reached FROM a list, card or tile goes deeper, so it must
-  ///     push, or the back button has nothing to return to.
-  test('bottom-nav tab switchers replace the stack, never push onto it', () {
-    final offenders = <String>[];
+  /// ⚠️ THIS TEST REPLACED ONE THAT HAD GONE INERT, AND THE WAY IT DIED IS THE
+  /// REASON TO SAY SO.
+  ///
+  /// The original scanned the body of every `void xxxTab(BuildContext, int)`
+  /// switcher for `context.push`. When the tabs became `StatefulShellRoute`
+  /// branches those seven functions were DELETED — so the scanner matched
+  /// nothing, collected no offenders, and passed. A green test asserting
+  /// nothing about a rule that still mattered.
+  ///
+  /// Nothing failed at the moment it stopped working, which is the whole
+  /// hazard: a guard keyed on a construct can outlive the construct.
+  ///
+  /// The rule it protected is now enforced by the router itself — tab
+  /// switching is `shell.goBranch`, in one place — so what remains to guard is
+  /// the two ways a CALLER can still get it wrong.
+  test('nothing pushes a tab route — that stacks a second shell', () {
+    final branches = _branchPaths();
+    expect(branches, isNotEmpty,
+        reason: 'no branch routes parsed out of router.dart. The marker is an '
+            "interpolated absolute path (`path: '\${Routes.x}/seg'`), which "
+            'only branch routes use. If that changed, this guard is inert.');
 
+    final offenders = <String>[];
     for (final f in _dartFiles()) {
-      final lines = f.readAsStringSync().split('\n');
-      var inTab = false;
-      for (var i = 0; i < lines.length; i++) {
-        if (RegExp(r'^void [a-zA-Z]*Tab\(BuildContext').hasMatch(lines[i])) {
-          inTab = true;
-        } else if (inTab && lines[i].startsWith('}')) {
-          inTab = false;
-        }
-        if (inTab && lines[i].contains('context.push(')) {
-          offenders.add('${f.path}:${i + 1}');
+      // Whole-file and `\s*`, for the same reason the sibling test below
+      // spells out: these calls wrap, and a line-by-line scan misses the
+      // wrapped ones while looking like it checked them.
+      final src = f.readAsStringSync();
+      for (final m in RegExp(r"context\.push\(\s*'([^']*)'").allMatches(src)) {
+        final target = m.group(1)!.split('?').first;
+        if (!branches.contains(target)) continue;
+        final line = '\n'.allMatches(src.substring(0, m.start)).length + 1;
+        offenders.add('${f.path}:$line → $target');
+      }
+    }
+
+    expect(offenders, isEmpty,
+        reason: 'These push a route that is a bottom-nav TAB. Every branch of '
+            'an indexedStack is already mounted, so pushing one stacks a whole '
+            'second shell on the root navigator — two nav bars, and Back walks '
+            'out through a ghost copy of the app. Use `go`, which switches to '
+            'the branch:\n  ${offenders.join("\n  ")}');
+  });
+
+  /// The other half, and the one bugv2 FEAT-B-02 was.
+  test('nothing sends a drill-down with go — that costs its back button', () {
+    final replaceable = {..._branchPaths(), ..._roleRoots(), ..._authRoots()};
+
+    final offenders = <String>[];
+    for (final f in _dartFiles()) {
+      // ⚠️ THE WHOLE FILE, NOT LINE BY LINE, AND \s* BEFORE THE QUOTE.
+      //
+      // The first draft of this guard scanned lines and required the path on
+      // the same line as `context.go(`. The one call site it was written for
+      // wraps:
+      //
+      //     onPressed: () => context.go(
+      //         '${Routes.pocket}/members/add?pocket=...'),
+      //
+      // so it matched nothing and passed — reproducing, exactly, the blind
+      // spot of the guard it replaced. Verified by reverting the fix and
+      // watching this test stay green, which is the only way to know a guard
+      // guards anything.
+      final src = f.readAsStringSync();
+      for (final m in RegExp(r"context\.go\(\s*'([^']*)'").allMatches(src)) {
+        final line = '\n'.allMatches(src.substring(0, m.start)).length + 1;
+        // The query string is part of the call but not part of the route, and
+        // stripping it here is the OTHER thing the original guard failed to do
+        // — `.../members/add?pocket=<id>` did not match its pattern either.
+        final target = m.group(1)!.split('?').first;
+        // ⚠️ ONBOARDING IS A WIZARD, AND REPLACING IS CORRECT THERE. Each step
+        // supersedes the last — name → hadith → account → circle → done — and
+        // a back button into a step already completed is a way to submit it
+        // twice. These are the one family where `go` to a nested path is the
+        // right call rather than a missing back button.
+        final isWizardStep = target.startsWith('/onboarding') ||
+            target.startsWith(r'${Routes.onboarding}');
+        if (!isWizardStep && !replaceable.contains(target)) {
+          offenders.add('${f.path}:$line → $target');
         }
       }
     }
 
     expect(offenders, isEmpty,
-        reason: 'A bottom-nav tab switcher used push(). Switching tabs must '
-            'REPLACE the stack — pushing piles one dashboard on another and '
-            'turns Back into a walk through every tab you visited:\n'
-            '  ${offenders.join("\n  ")}');
+        reason: '`go` REPLACES the navigation stack, so `canPop()` is false on '
+            'the destination and `AppHeader` draws no back chevron. A '
+            'drill-down reached this way is a dead end. Push it instead, or '
+            'add it to the list of roots that may legitimately replace the '
+            'stack:\n  ${offenders.join("\n  ")}');
   });
 
   test('drill-downs still use push, so back buttons exist at all', () {
@@ -364,3 +424,48 @@ void circleOnlyAffordancesStayGatedOnTheMemberDashboard() {
     );
   });
 }
+
+/// The tab destinations, read out of the router.
+///
+/// A `StatefulShellBranch`'s route is top-level WITHIN its branch, so it must
+/// carry an absolute path and is written `path: '${Routes.library}/books'`.
+/// Nothing else in the router uses that shape — every drill-down is nested and
+/// relative — which makes the interpolation a reliable marker for "this is a
+/// tab".
+Set<String> _branchPaths() {
+  final src = File('lib/app/router.dart').readAsStringSync();
+  return {
+    for (final m in RegExp(r"path: '\$\{Routes\.(\w+)\}/([a-z0-9\-/:]+)'")
+        .allMatches(src))
+      '\${Routes.${m.group(1)}}/${m.group(2)}',
+  };
+}
+
+/// The seven role roots — `path: Routes.nazim` and friends. Switching to one
+/// of these SHOULD replace the stack: it is a change of root, not a drill-down.
+Set<String> _roleRoots() {
+  final src = File('lib/app/router.dart').readAsStringSync();
+  return {
+    for (final m in RegExp(r'path: Routes\.(\w+),').allMatches(src))
+      '\${Routes.${m.group(1)}}',
+  }..addAll({
+      for (final m in RegExp(r'path: Routes\.(\w+),').allMatches(src))
+        'Routes.${m.group(1)}',
+    });
+}
+
+/// Sign-in, sign-out and onboarding legitimately replace the stack: there is
+/// nothing behind them worth returning to, and a back button out of `/login`
+/// into a signed-out dashboard is a bug in itself.
+Set<String> _authRoots() => {
+      'Routes.login',
+      'Routes.splash',
+      'Routes.waiting',
+      'Routes.guest',
+      'Routes.onboarding',
+      'Routes.profile',
+      '/login',
+      '/splash',
+      '/waiting',
+      '/guest',
+    };

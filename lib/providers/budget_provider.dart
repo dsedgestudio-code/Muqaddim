@@ -64,8 +64,18 @@ Future<BudgetStatus?> myBudget(Ref ref, int year, int month) async {
 /// Extension requests. Pending first — they are the ones that need a decision.
 @riverpod
 Future<List<BudgetExtensionRequest>> budgetExtensions(Ref ref) async {
+  // ⚠️ THE VIEW, NOT THE TABLE — bugv2 CORE-01. Every pending request read
+  // "Bazm (all pockets)", whoever it belonged to, because nothing here asked
+  // for a scope name and that literal is the model's LAST fallback. The Nazim
+  // was approving a rise in a spending ceiling without being told whose.
+  //
+  // It cannot be fixed with an embed: `scope_id` is a bare UUID with NO foreign
+  // key — it points at a circle, a pocket, or nothing, depending on `scope` —
+  // and PostgREST can only embed across a real FK. `budget_extension_status`
+  // (patch 151) resolves the three cases in SQL and is `security_invoker`, so
+  // it shows exactly what the table's own RLS would have shown.
   final data = await supabase
-      .from('budget_extension_requests')
+      .from('budget_extension_status')
       .select(
           '*, profiles!budget_extension_requests_requested_by_fkey(full_name)')
       .order('status')

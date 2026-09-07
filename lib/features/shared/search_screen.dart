@@ -56,10 +56,27 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   ///
   /// Nazim first: an In-Charge who is also the Nazim should land in the org-wide
   /// copy, which is the one whose scope matches what search returned them.
+  /// The role's own copy of the attendance screen.
+  ///
+  /// ⚠️ A BAZM IN-CHARGE GETS `/bazm`, NOT `/pocket` — bugv2 FEAT-B-01.
+  ///
+  /// This used to send them to `Routes.pocket`, and `isRouteAllowed` confines a
+  /// profile to its OWN `dashboardFor` root — which for a Bazm In-Charge is
+  /// `/bazm`. `/pocket` is not a shared prefix, so the guard refused it and the
+  /// redirect sent them silently back to their dashboard the instant they
+  /// tapped a programme in search results. A button that looked live and went
+  /// home, with no error and no clue why: the same shape as the `/honours` bug
+  /// this file's router already carries a comment about.
+  ///
+  /// The route under `/bazm` exists (router.dart) and the permission is real —
+  /// `can_write_program` admits a Bazm In-Charge for any pocket their Bazm owns
+  /// and for their own bazm-scoped gatherings — so sending them there is not a
+  /// courtesy, it is where their copy actually lives.
   String? _attendanceRoot(Profile p) {
     if (p.isNazim) return Routes.nazim;
     if (p.isCircleIncharge) return Routes.circle;
-    if (p.isBazmIncharge || p.isPocketIncharge) return Routes.pocket;
+    if (p.isBazmIncharge) return Routes.bazm;
+    if (p.isPocketIncharge) return Routes.pocket;
     return null;
   }
 

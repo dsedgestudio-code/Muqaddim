@@ -122,36 +122,27 @@ class AdhanAlarm {
   /// a browser tab cannot schedule an alarm that survives the tab being closed,
   /// so there is nothing here to attempt.
   ///
-  /// ⚠️ iOS: DELIBERATELY OFF, AND NOT BECAUSE THE SCHEDULING FAILS.
+  /// ⚠️ iOS IS ON NOW, AND WHAT CHANGED WAS THE FILE, NOT THE CODE.
   ///
-  /// Everything on the iOS side works — the entitlement, the bundled mp3, its
-  /// Copy Bundle Resources phase, the `zonedSchedule` call. What does not work
-  /// is the ADHAN. iOS caps a custom `UNNotificationSound` at 30 seconds and
-  /// silently substitutes the DEFAULT system sound above that. So an iPhone
-  /// with these switches on gets a notification at each prayer time that goes
-  /// *ding*.
+  /// This was Android-only for one reason: iOS caps a custom
+  /// `UNNotificationSound` at 30 seconds and silently substitutes the DEFAULT
+  /// system sound above that, and `ios/Runner/adhan_full.mp3` was the full
+  /// 180-second recording. A switch labelled "Call the adhan" that plays a
+  /// system *ding* is a switch that lies, so the honest answer was to say "not
+  /// on iPhone yet" rather than ship the chime.
   ///
-  /// A switch labelled "Call the adhan" that plays a system chime is a switch
-  /// that lies, and this file already refuses that elsewhere — see
-  /// `requestPermission`, where a refusal must leave the switch OFF rather than
-  /// on and silent. Saying "not on iPhone yet" is the honest version of the
-  /// same rule.
+  /// The iOS bundle now carries the SAME 10-second cut Android does, so the cap
+  /// no longer bites and the guard has nothing left to protect.
+  /// `test/core/adhan_platform_test.dart` measures the shipped file rather than
+  /// trusting this comment — drop the 180-second recording back in and it goes
+  /// red, which is the only thing that keeps the two in step.
   ///
-  /// ⚠️ THE ANDROID CUT IS NOW 10 SECONDS AND THE iOS ONE IS STILL 180. Owner
-  /// replaced `android/…/res/raw/adhan_full.mp3` on 2026-09-06 with a 10-second
-  /// cut (320 kbps, 389 KB), looped by FLAG_INSISTENT in `_detailsFor`.
-  /// `ios/Runner/adhan_full.mp3` was NOT replaced and is still the 180-second,
-  /// 4.3 MB recording — so the cap still bites on iOS and this guard is still
-  /// telling the truth.
-  ///
-  /// ⚠️ TO TURN iOS BACK ON: replace `ios/Runner/adhan_full.mp3` with the same
-  /// 10-second cut and widen [isSupported] to include iOS. Two things to know
-  /// before doing it. Replacing the file in the folder is not enough if the
-  /// Copy Bundle Resources entry is keyed to the old one, and iOS has no
-  /// equivalent of FLAG_INSISTENT — a notification sound plays ONCE there, so
-  /// an iPhone gets ten seconds of adhan where Android gets a repeating call.
-  /// That is a real difference in what the feature does, not a detail, and it
-  /// should be a decision rather than a surprise.
+  /// ⚠️ AN IPHONE GETS ONE CALL; ANDROID GETS A REPEATING ONE. Android loops
+  /// the sound with `FLAG_INSISTENT` until the notification is dismissed (see
+  /// `_detailsFor`). iOS has no equivalent — a notification sound plays ONCE —
+  /// so an iPhone hears ten seconds of adhan and Android keeps calling. That is
+  /// a real difference in what the feature does on each platform, not a detail,
+  /// and it is recorded here so it stays a decision rather than a surprise.
   ///
   /// `defaultTargetPlatform`, not `Platform.isAndroid`: `dart:io` is not
   /// importable in a web build and this file is reached from the login screen.
@@ -159,24 +150,29 @@ class AdhanAlarm {
   /// Every method below no-ops rather than throwing, so the prayer screen still
   /// renders everywhere and only the alarm is absent — which is the truth.
   static bool get isSupported =>
-      !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+      !kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.android ||
+          defaultTargetPlatform == TargetPlatform.iOS);
 
   /// Why the adhan is unavailable here, or null when it is available.
   ///
   /// ⚠️ THE REASON LIVES WITH THE THING THAT DECIDES IT. The prayer screen used
   /// to hard-code "a browser cannot ring an alarm" for every unsupported case,
-  /// which was true while web was the only one. Now that iOS is off too, that
-  /// copy would tell an iPhone owner they are using a browser — so the class
-  /// that knows the answer supplies the sentence as well.
+  /// which was true while web was the only one and became nonsense on an
+  /// iPhone the moment iOS was excluded too. The class that knows the answer
+  /// supplies the sentence with it.
+  ///
+  /// Web is the only unsupported platform again — but the sentence stays
+  /// keyed to the CAUSE rather than assuming that, because the last time this
+  /// assumed one cause it told iPhone owners they were using a browser.
   static String? get unavailableBecause {
     if (isSupported) return null;
     if (kIsWeb) {
       return 'A browser cannot ring an alarm once the tab is closed. '
           'These switches work on the phone app.';
     }
-    return 'The adhan is not available on iPhone yet — iOS cuts off any '
-        'notification sound longer than 30 seconds, and the full adhan is '
-        'three minutes. The prayer times above are still correct.';
+    return 'The adhan is not available on this device. The prayer times above '
+        'are still correct.';
   }
 
   /// Prepare the plugin and the timezone database.
