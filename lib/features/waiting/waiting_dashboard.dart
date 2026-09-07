@@ -15,6 +15,7 @@ import '../../widgets/dashboard_header.dart';
 import '../../widgets/icon_medallion.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/shimmer_list.dart';
+import 'seat_question_screen.dart';
 
 /// Home for someone who has registered but is not in a circle yet.
 ///
@@ -43,6 +44,15 @@ class WaitingDashboard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final profile = ref.watch(currentProfileProvider).valueOrNull;
     if (profile == null) return const Scaffold(body: ShimmerList());
+
+    // ⚠️ THE OTHER WAY TO HAVE NO PLACE, AND IT IS NOT A QUEUE.
+    //
+    // A Nazim who has handed his halqa over arrives here for the same reason
+    // everyone else does — no circle, no pocket — and every word below is
+    // wrong for him. He is not waiting for an In-Charge to approve anything,
+    // there is nothing for him to refresh, and the one thing he needs is a
+    // question only he can answer. See [SeatQuestionScreen] and HALQA.md.
+    if (profile.isUnassignedNazim) return const SeatQuestionScreen();
 
     final request = ref.watch(myJoinRequestProvider).valueOrNull;
     final status = request?.status;

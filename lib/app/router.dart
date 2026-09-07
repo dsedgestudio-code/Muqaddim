@@ -25,7 +25,9 @@ import '../features/circle/circle_promotion_requests_screen.dart';
 import '../features/circle/circle_programs_screen.dart';
 import '../features/circle/circle_wall_screen.dart';
 import '../features/nazim/budgets_screen.dart';
+import '../features/nazim/add_nazim_screen.dart';
 import '../features/nazim/audit_log_screen.dart';
+import '../features/nazim/hand_over_screen.dart';
 import '../features/nazim/nudge_composer_screen.dart';
 import '../features/nazim/org_settings_screen.dart';
 import '../features/nazim/weekly_challenge_screen.dart';
@@ -214,7 +216,13 @@ const _sharedPrefixes = <String>[
 /// In-Charge flags are mutually exclusive at the database level
 /// (`one_incharge_role`), so at most one can match after the first.
 String dashboardFor(Profile profile) {
-  if (profile.isNazim) return Routes.nazim;
+  // ⚠️ SEATED, NOT MERELY RANKED. A Nazim who has handed his halqa over
+  // keeps the rank and runs nothing: is_nazim_of() is false for him, so
+  // every sealed policy returns him no rows. Sending him to /nazim would
+  // draw the whole dashboard as empty lists and permission errors instead
+  // of asking him the one question that places him again. He falls through
+  // to the waiting screen below, which is where that question lives.
+  if (profile.isSeatedNazim) return Routes.nazim;
   if (profile.isCircleIncharge) return Routes.circle;
   if (profile.isBazmIncharge) return Routes.bazm;
   if (profile.isPocketIncharge) return Routes.pocket;
@@ -607,6 +615,22 @@ GoRouter router(RouterRef ref) {
             path: 'settings',
             parentNavigatorKey: _rootKey,
             builder: (_, __) => const OrgSettingsScreen(),
+          ),
+          // ── The two halqa actions (HALQA.md stage 2) ────────────────────
+          //
+          // Both live under `/nazim`, so `isRouteAllowed` refuses them to
+          // everybody else structurally rather than by hiding a tile — and
+          // refuses them to a Nazim who has already handed over, whose
+          // dashboard is no longer `/nazim`.
+          GoRoute(
+            path: 'add-nazim',
+            parentNavigatorKey: _rootKey,
+            builder: (_, __) => const AddNazimScreen(),
+          ),
+          GoRoute(
+            path: 'hand-over',
+            parentNavigatorKey: _rootKey,
+            builder: (_, __) => const HandOverScreen(),
           ),
           GoRoute(
             path: 'nudge',

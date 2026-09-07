@@ -168,6 +168,28 @@ class NazimMoreScreen extends ConsumerWidget {
           subtitle: 'The name on your reports, and where you are.',
           onTap: () => context.push('${Routes.nazim}/settings'),
         ),
+        // ── The halqa (HALQA.md stage 2) ────────────────────────────────
+        //
+        // ⚠️ ADMIN, NOT OVERSIGHT, AND NEXT TO EACH OTHER ON PURPOSE. These
+        // are the only two actions in the app that change who the app is FOR:
+        // one brings a second organisation into existence, the other ends the
+        // person's own authority over this one. Neither is undoable from any
+        // screen, so they sit together at the bottom rather than among the
+        // daily tools where a wrong tap lives.
+        //
+        // Both move up to the Nazim-e-Ilaqa when he exists — stage 3.
+        MoreTile(
+          icon: Icons.add_moderator_outlined,
+          label: 'Add a Nazim',
+          subtitle: 'Create his login and found the halqa he will run.',
+          onTap: () => context.push('${Routes.nazim}/add-nazim'),
+        ),
+        MoreTile(
+          icon: Icons.swap_horiz_rounded,
+          label: 'Hand over my halqa',
+          subtitle: 'Give the seat to a Rufqa, and step down from it.',
+          onTap: () => context.push('${Routes.nazim}/hand-over'),
+        ),
         MoreTile(
           icon: Icons.flag_outlined,
           label: 'Reported problems',

@@ -138,6 +138,9 @@ Profile _p({
     Profile(
       id: 'id-1',
       fullName: 'Test',
+      // Everybody real belongs to a halqa; a Nazim without one is not
+      // seated and no longer routes to /nazim. See profile.isSeatedNazim.
+      halqaId: 'h1',
       role: role,
       isCircleIncharge: circleIc,
       isBazmIncharge: bazmIc,

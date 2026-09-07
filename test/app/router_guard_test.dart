@@ -17,10 +17,14 @@ Profile _p({
   String department = 'general',
   String? circleId,
   String? pocketId,
+  String? halqaId = 'h1',
 }) =>
     Profile(
       id: 'id-1',
       fullName: 'Test',
+      // Everybody real belongs to a halqa; a Nazim without one is not
+      // seated and no longer routes to /nazim. See profile.isSeatedNazim.
+      halqaId: halqaId,
       role: role,
       isCircleIncharge: circleIc,
       isBazmIncharge: bazmIc,
@@ -52,6 +56,27 @@ void main() {
       expect(dashboardFor(_finance), Routes.finance);
       expect(dashboardFor(_library), Routes.library);
       expect(dashboardFor(_member), Routes.member);
+    });
+
+    // ⚠️ THE RANK IS NOT THE SEAT (HALQA.md stage 2).
+    //
+    // A Nazim who has handed his halqa over keeps `role = 'nazim'` and runs
+    // nothing. In the database `is_nazim_of()` is false for him and all 71
+    // sealed policies return him no rows, so routing him to `/nazim` would
+    // draw the dashboard as empty lists and permission errors instead of
+    // asking him the one question that places him again.
+    //
+    // This is the only assertion standing between that and a screen full of
+    // errors, because a stale `profile.isNazim` check reads perfectly.
+    test('a Nazim with no halqa is not seated and waits instead', () {
+      final unassigned = _p(role: 'nazim', halqaId: null);
+
+      expect(unassigned.isNazim, isTrue, reason: 'he keeps the rank');
+      expect(unassigned.isSeatedNazim, isFalse);
+      expect(unassigned.isUnassignedNazim, isTrue);
+      expect(dashboardFor(unassigned), Routes.waiting);
+      expect(isRouteAllowed(unassigned, Routes.nazim), isFalse);
+      expect(isRouteAllowed(unassigned, '${Routes.nazim}/hand-over'), isFalse);
     });
 
     test('a member belonging nowhere gets the waiting screen', () {

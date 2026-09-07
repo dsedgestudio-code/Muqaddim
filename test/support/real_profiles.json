@@ -19,7 +19,8 @@
     "deactivated_at": null,
     "circle_joined_at": null,
     "bazm_id": null,
-    "halqa_id": "0f87ddfb-c9de-495e-8d80-16fb4a7712be"
+    "halqa_id": "0f87ddfb-c9de-495e-8d80-16fb4a7712be",
+    "former_halqa_id": null
   },
   "circle": {
     "id": "582b2c7b-85e3-4eeb-8d47-1121727afcf3",
@@ -41,7 +42,8 @@
     "deactivated_at": null,
     "circle_joined_at": "2026-09-06T16:31:35.122258+00:00",
     "bazm_id": null,
-    "halqa_id": "0f87ddfb-c9de-495e-8d80-16fb4a7712be"
+    "halqa_id": "0f87ddfb-c9de-495e-8d80-16fb4a7712be",
+    "former_halqa_id": null
   },
   "bazm": {
     "id": "7131e4db-c00b-42cc-aedc-40bfa24f014f",
@@ -63,7 +65,8 @@
     "deactivated_at": null,
     "circle_joined_at": null,
     "bazm_id": "3ca79cc8-e756-4268-90f4-1138e5d2d345",
-    "halqa_id": "0f87ddfb-c9de-495e-8d80-16fb4a7712be"
+    "halqa_id": "0f87ddfb-c9de-495e-8d80-16fb4a7712be",
+    "former_halqa_id": null
   },
   "pocket": {
     "id": "185752a6-1fc2-41bc-81be-4f17f5a08d4c",
@@ -85,7 +88,8 @@
     "deactivated_at": null,
     "circle_joined_at": null,
     "bazm_id": null,
-    "halqa_id": "0f87ddfb-c9de-495e-8d80-16fb4a7712be"
+    "halqa_id": "0f87ddfb-c9de-495e-8d80-16fb4a7712be",
+    "former_halqa_id": null
   },
   "finance": {
     "id": "981b053b-dda6-4146-a903-a4ba7a94d715",
@@ -107,7 +111,8 @@
     "deactivated_at": null,
     "circle_joined_at": null,
     "bazm_id": null,
-    "halqa_id": "0f87ddfb-c9de-495e-8d80-16fb4a7712be"
+    "halqa_id": "0f87ddfb-c9de-495e-8d80-16fb4a7712be",
+    "former_halqa_id": null
   },
   "library": {
     "id": "13d0be8e-da87-4a5e-8acf-c790be59c6c5",
@@ -129,7 +134,8 @@
     "deactivated_at": null,
     "circle_joined_at": null,
     "bazm_id": null,
-    "halqa_id": "0f87ddfb-c9de-495e-8d80-16fb4a7712be"
+    "halqa_id": "0f87ddfb-c9de-495e-8d80-16fb4a7712be",
+    "former_halqa_id": null
   },
   "member": {
     "id": "6d613311-85a3-40f0-9d39-73aadcfe3adb",
@@ -151,6 +157,7 @@
     "deactivated_at": null,
     "circle_joined_at": "2026-01-01T00:00:00+00:00",
     "bazm_id": null,
-    "halqa_id": "0f87ddfb-c9de-495e-8d80-16fb4a7712be"
+    "halqa_id": "0f87ddfb-c9de-495e-8d80-16fb4a7712be",
+    "former_halqa_id": null
   }
 }

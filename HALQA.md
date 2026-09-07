@@ -243,3 +243,75 @@ several and appoints their Nazims, and they have different powers and different
 screens. Anonymous nodes would lose the names the domain is expressed in and
 buy nothing, because the difficulty is the differing authority, not the
 recursion.
+
+## Stage 2, as built — the decisions the design left open
+
+### The seat is not a column
+
+`halqas.nazim_id` was the obvious implementation and was deliberately not
+built. The seat is already `(role = 'nazim', halqa_id = X)` — the exact pair
+`is_nazim_of()` has asked since patch 153 and the pair all 71 sealed policies
+were rewritten against. A second copy in `halqas.nazim_id` is one more thing to
+keep true on every handover, and the two disagree the first time one write of a
+pair fails.
+
+⚠️ What it needed instead was the constraint that MAKES it a seat:
+`profiles_one_nazim_per_halqa`, a partial unique index. Without it "who runs
+this halqa" has two answers and `nazim_id()` picks the older by luck.
+
+### "Still here" costs him the rank
+
+The design said both "joins that halqa as a Rufqa" and "keeps the Nazim rank on
+his record". **Both cannot hold.** A rank-holding Nazim inside a halqa somebody
+else runs is a second `role = 'nazim'` there, which the index forbids and which
+`is_nazim_of()` would read as authority over his successor's data.
+
+The seal wins: he becomes a Rufqa. Nothing visible changes for him either way —
+the shield was already the seat's, not the rank's.
+
+### The account is created by an ordinary sign-up
+
+Creating a login for someone else is normally an admin-API job, and the admin
+API needs the service_role key, which must never sit inside an installed app.
+So the app signs the new man up the way a stranger would — a capability
+registration already gives away — on a **throwaway `SupabaseClient`**.
+
+⚠️ NOT ON THE APP'S OWN CLIENT: `signUp` REPLACES the calling client's session,
+so the Nazim would tap "Add Nazim" and find himself signed in as the man he had
+just created. A second client has its own GoTrue instance and no persistence
+(supabase_flutter is what writes sessions to disk, and this instance is not
+it), so the new session lives for one method call and is discarded.
+
+The password is `Random.secure()`, 16 characters, returned and never stored.
+
+### `halqa_id` is a privilege field now
+
+Patch 153 added the column that decides which organisation you are in, and did
+not add it to `profiles_guard_privileges` — the backstop that says role, the
+In-Charge flags and the scope columns move only through a role function.
+Nothing could reach it (the column grant is `(full_name, phone, avatar_url)`),
+but that is one layer where the design called for two. 159 names it.
+
+### One statement, not two
+
+`settle_seat`'s "still here" branch sets role and halqa in a SINGLE `UPDATE`,
+and neither order works split:
+
+- halqa first → for one statement he is a Nazim in a halqa that already has
+  one, and the unique index rejects it.
+- rank first → becoming a Rufqa fires `trg_sync_roofka_into_zaati`, which
+  inserts his `finance_members` row whose `halqa_id` DEFAULTs to
+  `my_halqa_id()` — still NULL at that point. The row is born outside every
+  halqa, sealed from everyone including him.
+
+### Still open after stage 2
+
+- Whether the Ilaqa's own seat can be handed over, and to whom.
+- What removing a halqa means, if it is possible at all.
+- Which halqa a **guest** belongs to.
+- Registration still has no halqa picker — a new member lands with a NULL
+  halqa. Stage 3 or a patch of its own.
+- The library stock split (`books.total_copies` → per-halqa) is untouched.
+- **No Nazim-e-Ilaqa account is created when a second halqa appears.** That is
+  stage 3, and until it lands two halqas coexist with nobody above them —
+  sealed from each other, so nothing leaks, but the region has no head.

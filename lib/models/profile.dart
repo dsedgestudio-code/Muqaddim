@@ -40,6 +40,17 @@ class Profile {
   /// see no pockets, no programmes and no expenses — with nothing anywhere to
   /// explain why.
   final String? bazmId;
+  /// Which halqa this person belongs to, or NULL.
+  ///
+  /// NULL is a real state with two meanings, both handled: a registration
+  /// that has not picked one yet, and an UNASSIGNED NAZIM — a man who has
+  /// handed his halqa over and holds the rank with no seat. See HALQA.md.
+  final String? halqaId;
+
+  /// The halqa an unassigned Nazim handed over, so the waiting screen can
+  /// ask whether he is still in it. NULL for everyone else.
+  final String? formerHalqaId;
+
   /// Role-handover grace period. When a role changes hands the outgoing holder
   /// keeps access until this timestamp. NULL means no handover in progress.
   final DateTime? handoverUntil;
@@ -59,6 +70,8 @@ class Profile {
     this.circleId,
     this.pocketId,
     this.bazmId,
+    this.halqaId,
+    this.formerHalqaId,
     this.handoverUntil,
     required this.createdAt,
   });
@@ -93,6 +106,19 @@ class Profile {
   /// state, and the pool the Nazim assigns responsibilities from.
   bool get isUnassignedRoofka =>
       isRoofka && !isAnyIncharge && department == 'general';
+
+
+  /// Whether he actually RUNS a halqa, as opposed to merely holding the rank.
+  ///
+  /// ⚠️ THIS, NOT [isNazim], IS WHAT GRANTS THE NAZIM SCREENS. The database
+  /// draws the same line — `is_nazim_of()` is false for a Nazim with no halqa
+  /// and every one of the 71 sealed policies reads it — so a rank-holding
+  /// ex-Nazim routed to `/nazim` would meet a dashboard of empty lists and
+  /// permission errors rather than an explanation.
+  bool get isSeatedNazim => isNazim && halqaId != null;
+
+  /// A Nazim between seats. The waiting screen asks him where he is.
+  bool get isUnassignedNazim => isNazim && halqaId == null;
 
   // ── Departments ───────────────────────────────────────────────
   bool get isFinanceRoofka  => department == 'finance';
@@ -147,6 +173,8 @@ class Profile {
     department:          (json['department'] as String?) ?? 'general',
     circleId:            json['circle_id'] as String?,
     bazmId:              json['bazm_id'] as String?,
+    halqaId:             json['halqa_id'] as String?,
+    formerHalqaId:       json['former_halqa_id'] as String?,
     pocketId:            json['pocket_id'] as String?,
     handoverUntil:       json['handover_until'] == null
                            ? null
