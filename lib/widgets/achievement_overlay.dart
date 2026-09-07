@@ -57,7 +57,12 @@ class _AchievementOverlayState extends State<AchievementOverlay>
   Widget build(BuildContext context) {
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
 
-    return Semantics(
+    // ⚠️ SAME REASON AS `AchievementBanner` — see the long note there. This is
+    // the OTHER overlay `RoleShell` mounts outside the Scaffold's Material, so
+    // without this its text inherits the double yellow underline too.
+    return Material(
+      type: MaterialType.transparency,
+      child: Semantics(
       liveRegion: true,
       label: 'Achievement unlocked: ${widget.achievement.name}. '
           '${widget.achievement.description ?? ''}',
@@ -130,6 +135,7 @@ class _AchievementOverlayState extends State<AchievementOverlay>
             ],
           ),
         ),
+      ),
       ),
     );
   }

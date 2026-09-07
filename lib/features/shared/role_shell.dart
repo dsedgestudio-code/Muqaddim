@@ -63,6 +63,14 @@ class RoleShell extends ConsumerWidget {
       _celebrateNew(earned, notifier);
     });
 
+    // ⚠️ ONLY THE SCAFFOLD BELOW BRINGS A MATERIAL, AND IT COVERS ONLY ITSELF.
+    //
+    // Every other child of this Stack is outside it, and a `Text` with no
+    // Material ancestor inherits Flutter's unstyled-text fallback — a double
+    // yellow underline under every word. Each overlay therefore carries its own
+    // `Material`; see `achievement_banner.dart` for what it cost when two of
+    // them did not, and `test/widgets/overlay_material_test.dart` for the guard
+    // that now lists them.
     return Stack(
       children: [
         Scaffold(

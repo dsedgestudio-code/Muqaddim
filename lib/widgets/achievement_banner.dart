@@ -44,6 +44,30 @@ class _AchievementBannerState extends State<AchievementBanner> {
 
   @override
   Widget build(BuildContext context) {
+    // ⚠️ THE MATERIAL IS NOT DECORATION — WITHOUT IT THIS BANNER SHIPPED
+    //    UNDERLINED IN YELLOW.
+    //
+    // `RoleShell` renders this as a sibling of the Scaffold inside a `Stack`,
+    // so it is OUTSIDE the only Material in the tree. A `Text` with no Material
+    // ancestor inherits Flutter's unstyled-text fallback: `TextDecoration
+    // .underline`, double, in yellow. The styles below set a colour and inherit
+    // everything else, so the colour was right and the underline came with it —
+    // "Achievement Unlocked! / Three in a Row", double-underlined in yellow,
+    // for every member who earned a badge.
+    //
+    // Nothing failed, because a missing Material is a rendering DEFAULT rather
+    // than an error: no exception, no overflow stripe, no red test. It was
+    // found by rendering the member's real leaderboard and looking at it.
+    // `OfflineBanner` and `NudgeBanner` already did this; this one and
+    // `AchievementOverlay` did not. `test/widgets/overlay_material_test.dart`
+    // now holds all four to it.
+    return Material(
+      type: MaterialType.transparency,
+      child: _build(context),
+    );
+  }
+
+  Widget _build(BuildContext context) {
     final banner = Container(
       margin: const EdgeInsets.symmetric(horizontal: spaceScreen),
       padding: const EdgeInsets.symmetric(

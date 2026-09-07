@@ -5,17 +5,23 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hive/hive.dart';
+import 'package:http/io_client.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:muqaddim/app/router.dart';
 import 'package:muqaddim/app/theme.dart';
+import 'package:muqaddim/core/supabase_config.dart';
 import 'package:muqaddim/features/shared/role_shell.dart';
 import 'package:muqaddim/features/splash/splash_screen.dart';
 import 'package:muqaddim/models/profile.dart';
 import 'package:muqaddim/providers/auth_provider.dart';
 import 'package:muqaddim/widgets/app_bottom_nav.dart';
 
+import 'integration/harness.dart';
 import 'support/preview_fonts.dart';
 
 /// Enters the app as each dummy role and taps through its whole bottom nav.
@@ -30,35 +36,106 @@ import 'support/preview_fonts.dart';
 /// `StatefulShellRoute` fails at CONSTRUCTION and misbehaves at NAVIGATION,
 /// and neither shows up in a type check or in a screen pumped on its own.
 ///
-/// ── ⚠️ WHY THE PROFILES COME OUT OF A FILE ────────────────────────────────
+/// ── ⚠️ THE TWO ZONES, AND WHY THE PROFILES COME OUT OF A FILE ─────────────
 ///
-/// `testWidgets` runs its body inside a `FakeAsync` zone, so a real socket
-/// never completes — signing in here HANGS rather than failing. The real
-/// sign-in therefore lives in `test/integration/access_points_test.dart`,
-/// which proves each account works and writes what it found to
-/// `test/support/real_profiles.json` for this file to render.
+/// `testWidgets` runs its body inside a `FakeAsync` zone where a real socket's
+/// future never completes — so an ordinary `await signIn()` here HANGS rather
+/// than failing. `tester.runAsync` steps out to the real event loop, and the
+/// walk alternates between the two: pump to mount and start the queries, step
+/// out so the responses can land, pump again to render them. That is what puts
+/// the organisation's real figures in these frames.
 ///
-/// These are REAL rows, not fixtures, and it matters: which tabs a role has is
+/// The one thing that cannot be done that way is the profile the ROUTER reads,
+/// because the redirect runs during the very first pump. So it comes from
+/// `test/support/real_profiles.json`, captured by
+/// `test/integration/access_points_test.dart`, which signs each account in for
+/// real and proves it holds the role it was made for.
+///
+/// Those are REAL rows, not fixtures, and it matters: which tabs a role has is
 /// decided by `role`, `department` and the three in-charge flags, so a
 /// hand-written profile would be writing the answer instead of checking it.
 ///
 /// ── WHAT THIS PROVES, AND WHAT IT DOES NOT ────────────────────────────────
 ///
-/// PROVES: every role lands on its own dashboard; every tab in its nav opens
-/// without throwing; and exactly one nav bar is on screen after each switch —
-/// a PUSHED branch route would stack a second shell, which is the failure the
-/// whole restructure had to avoid and which renders almost correctly.
+/// PROVES, on every run: every role lands on its own dashboard, every tab in
+/// its nav opens without throwing, and exactly one nav bar is on screen after
+/// each switch — two would mean a branch route was PUSHED rather than switched
+/// to, stacking a second shell, which renders almost correctly and is the
+/// failure the tab restructure had to avoid.
 ///
-/// DOES NOT: there is no network here, so every screen's data sits in its
-/// loading state. This checks navigation and chrome, NOT content. Content per
-/// role is the integration suite's job, and feel needs a real device.
+/// DOES NOT: it says nothing about feel. 60fps, gesture handling and real
+/// scroll physics need a device, and no widget test substitutes for one.
 ///
 ///     flutter test --tags walkthrough                  # assert
-///     flutter test --tags walkthrough --update-goldens # and look
+///     flutter test --tags walkthrough --update-goldens # and write the frames
 void main() {
   final profiles = _realProfiles();
+  final env = TestEnv.load();
 
-  setUpAll(loadPreviewFonts);
+  setUpAll(() async {
+    await loadPreviewFonts();
+    if (env == null) return;
+
+    // ⚠️ THE TWO THINGS THE TEST BINDING TAKES AWAY, PUT BACK.
+    //
+    // 1. It installs an `HttpOverrides` whose client answers 400 to
+    //    everything, so without this every screen renders "That did not load"
+    //    and the walk photographs 31 error states.
+    // 2. There is no platform side in a test, so the shared_preferences
+    //    channel Supabase keeps its session in has no implementation. An
+    //    in-memory answer is enough — the session only has to outlive the run.
+    HttpOverrides.global = null;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+      const MethodChannel('plugins.flutter.io/shared_preferences'),
+      // `getAll` wants the stored map; every writer — set, remove, clear —
+      // wants a bool it can null-check. Returning null to `remove` throws
+      // inside the plugin, which surfaces on sign-out rather than here.
+      (call) async => call.method == 'getAll' ? <String, Object>{} : true,
+    );
+
+    // 3. `supabase_flutter` listens for deep links so an emailed magic link
+    //    can hand its session to the app. `app_links` is a plugin too, and an
+    //    unhandled EventChannel throws while ACTIVATING the stream — during
+    //    initialize, before any of this walk has begun. An empty stream is the
+    //    honest answer: nothing here arrives by deep link.
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockStreamHandler(
+      const EventChannel('com.llfbandit.app_links/events'),
+      MockStreamHandler.inline(onListen: (_, __) {}),
+    );
+
+    // Hive.init, not initFlutter: the latter needs path_provider, a plugin.
+    Hive.init(Directory.systemTemp.createTempSync('muqaddim_walk').path);
+    await Hive.openBox('settings');
+    await Hive.openBox<String>('pending');
+  });
+
+  // ⚠️ A WHOLE SUPABASE PER TEST, AND IT HAS TO BE.
+  //
+  // `testWidgets` fails any test that ends with a Timer outstanding, and a
+  // live client always has some: dart:io arms a 15-second idle timer on every
+  // keep-alive socket, and Realtime pings its WebSocket on a 25-second one.
+  // The only way to be rid of them is to force the client shut inside the test
+  // body — and a force-closed client cannot serve the NEXT role's sign-in. So
+  // each role gets its own client, and its own Supabase around it.
+  setUp(() async {
+    if (env == null) return;
+    _inner = HttpClient();
+    await Supabase.initialize(
+      url: supabaseUrl,
+      publishableKey: supabaseAnonKey,
+      httpClient: IOClient(_inner),
+    );
+  });
+
+  tearDown(() async {
+    if (env == null) return;
+    // After the timer check, which is the point: disposing opens sockets of
+    // its own, and they would be the next thing to fail the test they follow.
+    await Supabase.instance.dispose();
+  });
+
 
   for (final role in _roles) {
     testWidgets('${role.label}: lands on its dashboard, every tab opens',
@@ -70,10 +147,38 @@ void main() {
         return;
       }
 
+      // ⚠️ A PHONE, NOT THE DEFAULT TEST WINDOW. `flutter test` renders into
+      // 800x600 logical pixels — a LANDSCAPE surface wider than it is tall,
+      // which no user of this app will ever see. Every judgement about whether
+      // something is clipped, cramped or hidden behind the nav capsule is
+      // meaningless at that size. 390x844 is a stock modern phone.
+      tester.view.physicalSize = const Size(1170, 2532);
+      tester.view.devicePixelRatio = 3.0;
+      addTearDown(tester.view.reset);
+
       expect(dashboardFor(profile), role.root,
           reason: 'the captured ${role.key} account routes to '
               '${dashboardFor(profile)}, so this walk would be tapping '
               'through the wrong nav entirely.');
+
+      // ⚠️ SIGNED IN FOR REAL, INSIDE `runAsync`.
+      //
+      // Everything in a `testWidgets` body runs in a FakeAsync zone where a
+      // real socket's future never completes — awaiting a sign-in there hangs
+      // forever rather than failing, which is exactly what it did. `runAsync`
+      // steps out to the real event loop for the duration of its callback,
+      // which is the only way real I/O and a widget tree coexist in one test.
+      //
+      // Without an account the walk still runs; it just renders the loading
+      // and error states rather than the organisation's real screens.
+      final account = env?.account(role.key);
+      if (account != null) {
+        await tester.runAsync(() async {
+          final auth = Supabase.instance.client.auth;
+          await auth.signInWithPassword(
+              email: account.email, password: account.password);
+        });
+      }
 
       final container = ProviderContainer(overrides: [
         currentProfileProvider.overrideWith(_Signed.new),
@@ -135,9 +240,23 @@ void main() {
                 'than switched to, stacking a second shell on the root.');
         expect(find.byType(RoleTabShell), findsOneWidget);
 
-        final slug = tabs[i].label.toLowerCase().replaceAll(' ', '_');
-        await expectLater(find.byType(MaterialApp),
-            matchesGoldenFile('preview/walk_${role.key}_${i}_$slug.png'));
+        // ⚠️ WRITTEN, NEVER COMPARED. These frames show LIVE organisation
+        // data over the public internet: the figures move, a Rudad gets
+        // filed, and a query that answered in 300ms answers in 900ms and is
+        // photographed one shimmer later. Comparing them pixel-for-pixel
+        // produces a suite that goes red overnight on nobody's change — the
+        // exact failure `design_preview_test` pins its clock to avoid, and
+        // one that no amount of pinning fixes here, because the variable is
+        // the organisation itself.
+        //
+        // So the frames are an output, not an assertion. What IS asserted
+        // runs above and holds on every run: the role landed on its own
+        // dashboard, the tab opened, and there is exactly one nav bar.
+        if (autoUpdateGoldenFiles) {
+          final slug = tabs[i].label.toLowerCase().replaceAll(' ', '_');
+          await expectLater(find.byType(MaterialApp),
+              matchesGoldenFile('preview/walk_${role.key}_${i}_$slug.png'));
+        }
       }
 
       // ⚠️ TORN DOWN INSIDE THE BODY, NOT IN A tearDown. `testWidgets` fails a
@@ -149,21 +268,42 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
       container.dispose();
       disposed = true;
+      await _shutdownNetwork(tester);
     });
   }
 }
 
-/// Pumps a fixed number of frames rather than settling.
+/// Pumps, lets the real queries actually finish, then pumps again.
 ///
-/// ⚠️ `pumpAndSettle` THROWS ON A NEVER-ENDING ANIMATION, and this app has
-/// several that are meant to run forever — chiefly the shimmer placeholder
-/// shown while a query is in flight, which with no network is every data
-/// screen here. A bounded pump takes the frame it can get, which is what
-/// looking at it needs.
+/// ── ⚠️ WHY THIS ALTERNATES, AND WHY IT IS NOT `pumpAndSettle` ─────────────
+///
+/// Two separate problems, one shape.
+///
+/// The first: a screen's providers fire their queries during `pump`, but a
+/// `pump` runs in FAKE time — the HTTP futures they created cannot complete
+/// inside it, no matter how many frames are pumped. `runAsync` hands control
+/// to the REAL event loop, which is where those responses land. So the walk
+/// has to alternate: pump to mount and let the fetches start, step out to let
+/// them return, pump again to render what came back.
+///
+/// The second: `pumpAndSettle` throws when the frame never stops changing,
+/// and several animations here are meant to run forever — chiefly the shimmer
+/// shown while a query is in flight. A bounded pump takes the frame it can
+/// get, which is what looking at it needs.
 Future<void> _settle(WidgetTester tester) async {
-  for (var i = 0; i < 12; i++) {
-    await tester.pump(const Duration(milliseconds: 50));
+  for (var round = 0; round < 6; round++) {
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    // Real wall-clock time, for the real responses. Generous on purpose: this
+    // is a live database over the public internet, and a frame photographed
+    // half a second early is a shimmer rather than the screen. Several rounds
+    // rather than one long wait, because a dashboard's queries CHAIN — the
+    // summary arrives, the widget it feeds mounts, and that one asks for more.
+    await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 900)));
   }
+  await tester.pump(const Duration(milliseconds: 50));
 }
 
 /// The rows `access_points_test` captured, keyed by role.
@@ -209,3 +349,32 @@ List<String?> _texts(WidgetTester tester) => tester
     .where((s) => s != null && s.isNotEmpty)
     .take(12)
     .toList();
+
+/// This role's HTTP client, kept so it can be forced shut inside the body.
+late HttpClient _inner;
+
+/// Closes every socket the walk opened, and lets the cancellations land.
+///
+/// ⚠️ CALLED AT THE END OF THE TEST BODY, NOT FROM A `tearDown`. `testWidgets`
+/// checks for outstanding Timers as soon as the body returns and BEFORE any
+/// tearDown runs, so cleanup that lives in a tearDown is cleanup that happens
+/// after the failure it was meant to prevent.
+///
+/// Two sources, both of them normal and correct in a real app:
+///   · dart:io's connection pool arms a 15s idle timer per keep-alive socket
+///   · Realtime pings its WebSocket on a 25s timer
+Future<void> _shutdownNetwork(WidgetTester tester) async {
+  try {
+    await Supabase.instance.client.removeAllChannels();
+    Supabase.instance.client.realtime.disconnect();
+  } catch (_) {
+    // Nothing was subscribed, or it is already gone. Not worth failing over.
+  }
+  // Force: a graceful close WAITS on the very idle timers this is removing.
+  _inner.close(force: true);
+
+  // Then run the fake clock past every timer either of them armed. Cancelling
+  // a WebSocket ping arms a close timeout of its own, so draining is more
+  // reliable than chasing each one — and fake time costs nothing to skip.
+  await tester.pump(const Duration(seconds: 60));
+}
