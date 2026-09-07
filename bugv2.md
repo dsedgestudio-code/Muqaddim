@@ -161,7 +161,7 @@ see Coverage.
 - **What goes wrong:** `leaderboard_members()` filters
   `WHERE p.circle_id = (SELECT circle_id FROM me) AND p.circle_id IS NOT NULL`.
   The Nazim has `circle_id = NULL` by design — 117 explicitly nulls it on
-  promotion, because *"a Nazim holds the whole Jamiyat, not a circle inside it"*.
+  promotion, because *"a Nazim holds the whole Jamiat, not a circle inside it"*.
   So the subquery yields NULL, both predicates fail, and the board returns zero
   rows. `leaderboard_screen.dart:101` sets `_board = LeaderboardBoard.members` as
   the initial state, so the Nazim taps Leaderboard (their tab index 2) and lands

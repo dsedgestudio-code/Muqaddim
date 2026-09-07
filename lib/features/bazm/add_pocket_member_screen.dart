@@ -52,7 +52,7 @@ class _AddPocketMemberScreenState extends ConsumerState<AddPocketMemberScreen> {
 
   String? _pocketId;
 
-  /// Jamiyat rank. Only the two that apply to a pocket are offered — Rufaqa
+  /// Jamiat rank. Only the two that apply to a pocket are offered — Rufaqa
   /// and Karkunan are circle ranks, and offering all four here would let
   /// someone file a Rufaqa into a pocket, where the Rudad would never count
   /// them.

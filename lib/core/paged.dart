@@ -4,7 +4,7 @@
 ///
 /// ROSTER tables are bounded by how big the organisation IS — `circles`,
 /// `pockets`, `org_members`, `profiles`, `finance_members`. A branch of Islami
-/// Jamiyat Talaba has hundreds of members, not millions, and that number does
+/// Jamiat Talaba has hundreds of members, not millions, and that number does
 /// not grow just because time passes. Those load whole and filter in Dart: no
 /// round trip per keystroke, and they still work with no signal, which rule 14
 /// cares about. Do NOT paginate them.

@@ -10,7 +10,7 @@ import '../../widgets/shimmer_list.dart';
 import '../shared/role_shell.dart';
 import '../shared/wall_actions.dart';
 
-/// The Nazim's wall — one noticeboard for the whole Jamiyat.
+/// The Nazim's wall — one noticeboard for the whole Jamiat.
 ///
 /// The Nazim had no wall at all: `wall_type` was `CHECK IN ('circle','pocket')`,
 /// so the one person who speaks to the entire organisation had to ask eight
@@ -36,7 +36,7 @@ class NazimWallScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: const AppHeader(
-        title: 'Jamiyat Wall',
+        title: 'Jamiat Wall',
         subtitle: 'Rufqa and In-Charges',
       ),
       floatingActionButtonLocation: aboveNavCapsule,

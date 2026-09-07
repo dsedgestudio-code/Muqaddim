@@ -17,7 +17,7 @@ import '../../widgets/success_animation.dart';
 import '../shared/role_shell.dart';
 import '../shared/wall_actions.dart';
 
-/// Gatherings the Nazim holds for the whole Jamiyat.
+/// Gatherings the Nazim holds for the whole Jamiat.
 ///
 /// ── WHY THIS DID NOT EXIST ────────────────────────────────────────────────
 /// `programs_one_source` required a programme to belong to a circle XOR a
@@ -51,7 +51,7 @@ class _NazimProgramsScreenState extends ConsumerState<NazimProgramsScreen> {
       children: [
         Scaffold(
           appBar: const AppHeader(
-            title: 'Jamiyat Programmes',
+            title: 'Jamiat Programmes',
             subtitle: 'Held for the whole organisation',
           ),
           floatingActionButtonLocation: aboveNavCapsule,
@@ -69,7 +69,7 @@ class _NazimProgramsScreenState extends ConsumerState<NazimProgramsScreen> {
               if (programs.isEmpty) {
                 return EmptyState(
                   illustration: EmptyStateArt.programs,
-                  title: 'No Jamiyat programmes yet',
+                  title: 'No Jamiat programmes yet',
                   subtitle: 'A gathering logged here belongs to the whole '
                       'organisation rather than to one circle — an ijtema, a '
                       'training, an annual event.',
@@ -227,7 +227,7 @@ class _OrgProgramFormState extends State<_OrgProgramForm> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Log a Jamiyat programme',
+            Text('Log a Jamiat programme',
                 style: AppTextStyles.headlineLarge
                     .copyWith(color: context.textPrimary)),
             const SizedBox(height: spaceSmall),
@@ -278,7 +278,7 @@ class _OrgProgramFormState extends State<_OrgProgramForm> {
               value: _announce,
               onChanged: (v) => setState(() => _announce = v),
               contentPadding: EdgeInsets.zero,
-              title: const Text('Announce on the Jamiyat wall'),
+              title: const Text('Announce on the Jamiat wall'),
               subtitle: Text(
                 'Every Rufqa and In-Charge is notified and can answer '
                 '"I\'ll be there". Their answers arrive pre-ticked when you '

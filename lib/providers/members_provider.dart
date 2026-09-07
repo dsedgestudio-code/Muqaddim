@@ -100,7 +100,7 @@ class MembersNotifier extends _$MembersNotifier {
   /// No password is ever written: `dormant_password` stays null, because a
   /// recoverable credential in an application table is a credential at rest
   /// with none of `auth.users`' protections.
-  /// [rank] is the Jamiyat rank the Rudad counts by — 'shaheen' or 'member'
+  /// [rank] is the Jamiat rank the Rudad counts by — 'shaheen' or 'member'
   /// for a pocket. Defaults to 'member', which is what the column defaults to
   /// and keeps the report's counts conservative.
   Future<void> addPocketMember({

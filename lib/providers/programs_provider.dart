@@ -268,7 +268,7 @@ class ProgramsNotifier extends _$ProgramsNotifier {
   }
 }
 
-/// Programmes the Nazim holds for the whole Jamiyat.
+/// Programmes the Nazim holds for the whole Jamiat.
 ///
 /// Both scope columns NULL — the third case `programs_one_source` allows since
 /// 99v §1. Before that a CHECK required circle XOR pocket, so the Nazim could

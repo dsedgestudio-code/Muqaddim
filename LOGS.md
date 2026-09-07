@@ -1,6 +1,6 @@
 # Muqaddim — logs
 
-Flutter + Supabase + Riverpod + GoRouter. Org app for Islami Jamiyat Talaba.
+Flutter + Supabase + Riverpod + GoRouter. Org app for Islami Jamiat Talaba.
 State as of **2026-08-29**, end of the audit / universal-library / packaging
 session.
 

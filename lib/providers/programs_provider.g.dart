@@ -8,7 +8,7 @@ part of 'programs_provider.dart';
 
 String _$orgProgramsHash() => r'f246d6dc93555d0c929999ee0c82284c034d0d51';
 
-/// Programmes the Nazim holds for the whole Jamiyat.
+/// Programmes the Nazim holds for the whole Jamiat.
 ///
 /// Both scope columns NULL — the third case `programs_one_source` allows since
 /// 99v §1. Before that a CHECK required circle XOR pocket, so the Nazim could

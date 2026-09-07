@@ -98,7 +98,7 @@ void main() {
       expect(mayPostToWall(_p(circleIc: true), 'bazm'), isFalse);
     });
 
-    // The org wall is the Nazim's channel to the whole Jamiyat. If an
+    // The org wall is the Nazim's channel to the whole Jamiat. If an
     // In-Charge could post to it, one circle's reminder would reach every
     // Rufqa in the organisation.
     test('only the Nazim may post to the org wall', () {

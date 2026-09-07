@@ -140,7 +140,7 @@ class NazimDashboard extends ConsumerWidget {
                     // everyone else's. Impossible to log until 99v §1 allowed a
                     // programme that belongs to no circle and no pocket.
                     CockpitCardData(
-                      label: 'Jamiyat\nProgrammes',
+                      label: 'Jamiat\nProgrammes',
                       icon: Icons.groups_2_rounded,
                       statusBadge: 'log one',
                       onTap: () => context.push('${Routes.nazim}/programs'),
@@ -167,7 +167,7 @@ class NazimDashboard extends ConsumerWidget {
                     // speaks to the whole organisation had to relay it through
                     // eight Circle In-Charges.
                     CockpitCardData(
-                      label: 'Jamiyat\nWall',
+                      label: 'Jamiat\nWall',
                       icon: Icons.campaign_rounded,
                       statusBadge: 'announce',
                       onTap: () => context.push('${Routes.nazim}/wall'),

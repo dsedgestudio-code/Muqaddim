@@ -1097,7 +1097,7 @@ class _DemoBooks extends BooksNotifier {
           },
           {
             'id': '6',
-            'title': 'Islami Jamiyat Talaba — Dastoor',
+            'title': 'Islami Jamiat Talaba — Dastoor',
             'author': null,
             'format': 'pdf',
             'total_copies': 1,

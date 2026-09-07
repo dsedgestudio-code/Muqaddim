@@ -80,7 +80,7 @@ class Program {
   /// it carries no `pocketId` and no pocket score or Rudad counts it.
   bool get isBazmProgram => scope == 'bazm';
 
-  /// Held by the Nazim for the whole Jamiyat rather than by one scope.
+  /// Held by the Nazim for the whole Jamiat rather than by one scope.
   ///
   /// ⚠️ NOT `scope == 'org'`, AND THE TEST SUITE CAUGHT WHY. [scope] defaults
   /// to `'org'`, so a circle programme constructed without one — which every

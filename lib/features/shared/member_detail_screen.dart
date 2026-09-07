@@ -93,7 +93,7 @@ class MemberDetailBody extends ConsumerWidget {
           //
           // `set_member_rank` is NOT this. That RPC moves `profiles.role`
           // between roofka and member — a different axis entirely, about
-          // whether somebody appears in the Nazim's list. This is the Jamiyat
+          // whether somebody appears in the Nazim's list. This is the Jamiat
           // rank the Rudad counts by.
           if (canSetRank) _RankPicker(member: member),
 
@@ -368,7 +368,7 @@ class _Stat extends StatelessWidget {
       );
 }
 
-/// Change a member's Jamiyat rank — the one the Rudad counts by.
+/// Change a member's Jamiat rank — the one the Rudad counts by.
 ///
 /// ⚠️ THE TWO SCOPES HAVE DIFFERENT RANKS, and offering the wrong set is how a
 /// circle ends up with Shaheen nobody appointed. A CIRCLE report autofills

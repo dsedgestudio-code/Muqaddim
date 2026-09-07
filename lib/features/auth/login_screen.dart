@@ -216,7 +216,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     style: AppTextStyles.heroName.copyWith(fontSize: 30),
                   ),
                   Text(
-                    'Islami Jamiyat Talaba Pakistan',
+                    'Islami Jamiat Talaba Pakistan',
                     style:
                         AppTextStyles.labelSmall.copyWith(color: colorSkyLight),
                   ),

@@ -24,7 +24,7 @@ class OrgMember {
   final String? profileId;       // NULL for pocket members without app accounts
   final String memberType;       // 'circle' | 'pocket' — WHERE they belong
 
-  /// Jamiyat rank — 'rufaqa' | 'karkunan' | 'shaheen' | 'member'.
+  /// Jamiat rank — 'rufaqa' | 'karkunan' | 'shaheen' | 'member'.
   ///
   /// Distinct from [memberType], which says where someone sits, and from
   /// ceremonial titles, which are display only. This is what the Rudad
