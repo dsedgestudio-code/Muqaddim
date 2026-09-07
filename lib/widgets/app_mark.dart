@@ -1,250 +1,217 @@
-import 'dart:math' as math;
+import 'dart:async';
+import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
-import '../app/theme.dart';
-
-/// Muqaddim's mark — an eight-point khatam star.
+/// The launcher mark, drawn from the supplied artwork.
 ///
-/// ── WHY THIS AND NOT THE JAMIYAT'S EMBLEM ─────────────────────────────────
+/// ── ⚠️ THIS USED TO BE A GEOMETRIC CONSTRUCTION AND IS NOW A RASTER ───────
 ///
-/// The organisation's emblem — the shield with the crescent, the star and
-/// «الله أكبر» — stays where it belongs: the login screen and the splash, at a
-/// size where it can be read. It is not reduced to a launcher icon, because at
-/// 48dp its calligraphy becomes a red smudge, and reproducing sacred text as
-/// unreadable texture is worse than not reproducing it.
+/// The previous mark was a star built from two crossed squares, drawn entirely
+/// in paths — which is why the file could describe its own geometry down to
+/// `1 / (√2 · cos(π/8))`. Owner supplied a finished shield instead: a blue
+/// shield with a red inner border, a white crescent and star, and `الله أكبر`
+/// in red calligraphy.
 ///
-/// ── WHY A KHATAM STAR AND NOT A CRESCENT ──────────────────────────────────
+/// That artwork cannot be reconstructed in `CustomPainter`. The calligraphy is
+/// the reason — hand-drawn Arabic lettering is not a path anybody should be
+/// re-deriving, and an approximation of somebody's chosen mark is worse than
+/// no mark at all. So the source PNG IS the definition, and this paints it.
 ///
-/// A crescent is what every app in this category reaches for, and a mark that
-/// could belong to any of them is the failure mode to avoid. This shape is
-/// already **the app's own**: `pattern_geo.svg` is an eight-fold khatam
-/// lattice and `pattern_hero.svg` an octagon tessellation, and one or the other
-/// sits behind every hero card and empty state in the product. Promoting the
-/// app's existing motif to its mark is the one move that cannot read as
-/// borrowed.
+/// ── WHAT EACH LAYER IS FOR ────────────────────────────────────────────────
 ///
-/// ── THE GEOMETRY IS REAL ──────────────────────────────────────────────────
-///
-/// The classical Rub el Hizb construction: two squares sharing a centre, one
-/// rotated 45° against the other. Their union is an eight-point star whose
-/// outer vertices sit at every 45°, and whose inner vertices fall where the
-/// squares' edges cross.
-///
-/// That inner radius is not eyeballed. A square of circumradius R has its edge
-/// at the apothem R/√2. The crossing at 22.5° satisfies r·cos(22.5°) = R/√2,
-/// so **r = R / (√2 · cos 22.5°) = 0.76537 R** — a deliberately fat star, which
-/// is why it survives being 29dp wide on a launcher where a spiky one would
-/// break up.
-///
-/// ── AND WHAT THE CENTRE MEANS ─────────────────────────────────────────────
-///
-/// The centre is not ornament. A centre with eight directions
-/// around it is the organisation's own shape — a Nazim, and the circles held
-/// around them — and it is what stops the mark reading as a solid lump at
-/// small size. It carries the app's accent so the icon shares a colour with
-/// the product it opens.
-class AppMark extends StatelessWidget {
-  final double size;
-
-  /// Draws only the star and its centre, on nothing.
-  ///
-  /// Android's adaptive icon composites a foreground over a separate
-  /// background layer, so the two have to be renderable apart.
-  final bool foregroundOnly;
-
-  const AppMark({required this.size, this.foregroundOnly = false, super.key});
-
-  @override
-  Widget build(BuildContext context) => SizedBox(
-        width: size,
-        height: size,
-        child: CustomPaint(
-          painter: AppMarkPainter(foregroundOnly: foregroundOnly),
-        ),
-      );
-}
-
+/// Android's adaptive icon composites a foreground over a separate background
+/// and may parallax them apart, so the shield and its navy ground have to be
+/// renderable independently. The source is one flat image with the shield on
+/// navy, so [AppMarkImages.prepare] keys the navy out once and hands back the
+/// shield alone; the background is then a plain fill of that same navy.
 class AppMarkPainter extends CustomPainter {
-  /// Draws only the star and its centre, on nothing. Android's adaptive icon
-  /// composites a foreground over a separate background layer, so the two have
-  /// to be renderable apart.
+  /// The artwork. Full frame for iOS and the legacy icon; the keyed-out shield
+  /// for Android's adaptive foreground.
+  final ui.Image image;
+
+  /// Draws the shield alone on nothing, inset to Android's safe zone.
   final bool foregroundOnly;
 
-  /// One flat silhouette for Android 13's themed icons.
-  ///
-  /// ⚠️ THE SYSTEM TINTS THIS ONE COLOUR, so the cyan diamond would vanish into
-  /// the star and leave a blob. It is punched out as a HOLE instead, which is
-  /// the only way the construction survives having its palette taken away.
+  /// One flat silhouette for Android 13's themed icons, tinted by the system.
   final bool monochrome;
 
   const AppMarkPainter({
+    required this.image,
     this.foregroundOnly = false,
     this.monochrome = false,
   });
 
-  /// Where the crossing points of the two squares fall. Derived, not chosen —
-  /// see the class comment.
-  static final double innerRatio = 1 / (math.sqrt2 * math.cos(math.pi / 8));
-
-  /// ⚠️ THE SAFE ZONE IS WHAT SIZES THIS MARK. An Android adaptive icon is
+  /// ⚠️ THE SAFE ZONE IS WHAT SIZES THE SHIELD. An Android adaptive icon is
   /// 108dp and every launcher masks it — circle, squircle, rounded square — so
   /// only the centre **66dp** is guaranteed to survive. 66/108 = 0.611, and the
-  /// star is drawn just inside that at 0.58 so its points are never shaved by
-  /// a rounder mask than the one being designed against.
-  static const double markDiameter = 0.58;
+  /// shield is drawn just inside that so its point and shoulders are never
+  /// shaved by an aggressive mask.
+  ///
+  /// The source artwork does NOT respect this on its own: measured, its shield
+  /// spans 76% of the frame. Dropped in unchanged it would lose its point on a
+  /// circular launcher, so the foreground layer rescales it rather than
+  /// trusting the file.
+  static const double safeZone = 0.58;
 
-  /// The centre square, as a fraction of the star's own circumradius.
-  ///
-  /// ⚠️ A SQUARE, AND NOT THE OCTAGON THIS STARTED AS. The first render put a
-  /// regular octagon at the centre, and at 48dp the result read as a **settings
-  /// gear** — stubby points around a round hub is exactly a gear's silhouette,
-  /// and an app icon mistaken for a system glyph has failed before anybody
-  /// opens it.
-  ///
-  /// A square rotated to sit on its point is not a hub. It also says something
-  /// true: this star IS two squares, and the centre one names the construction
-  /// rather than hiding it.
-  static const double centreRatio = 0.49;
+  /// The ground the shield sits on, sampled from the source rather than picked.
+  static const Color navy = Color(0xFF01133F);
 
   @override
   void paint(Canvas canvas, Size size) {
-    final c = Offset(size.width / 2, size.height / 2);
-    final r = size.shortestSide * markDiameter / 2;
-
-    if (!foregroundOnly) {
-      // The product's own header gradient, not a decorative one: navy at the
-      // top-left falling to ocean, exactly as every dashboard hero is painted.
-      // An icon that shares its ground with the screen it opens is the whole
-      // job of an icon.
-      canvas.drawRect(
-        Offset.zero & size,
-        Paint()
-          ..shader = const LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [colorNavy, colorPrimary],
-          ).createShader(Offset.zero & size),
-      );
-
-      // ⚠️ THE GHOST STAR — the owner's refinement, and the best idea in it.
-      //
-      // A second khatam at 1.42× the mark, stroked at 7% white, running off
-      // past the edge of the tile. It says the star is one node of a lattice
-      // that continues rather than a badge sitting on a square, which is
-      // exactly what `pattern_geo` does on every empty state in the app.
-      //
-      // It lives on the BACKGROUND layer deliberately. It is texture, so being
-      // cropped by a launcher's mask costs nothing — whereas putting it in the
-      // foreground would push real content outside the safe zone.
-      canvas.drawPath(
-        _star(c, r * 1.42),
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = size.shortestSide * 0.006
-          ..color = colorWhite.withValues(alpha: 0.07),
-      );
-    }
-
-    if (monochrome) {
-      // `evenOdd`, so the inner square subtracts from the star rather than
-      // sitting on top of it.
-      canvas.drawPath(
-        Path.from(_star(c, r))
-          ..addPath(_centreSquare(c, r * centreRatio), Offset.zero)
-          ..fillType = PathFillType.evenOdd,
-        Paint()..color = colorWhite,
-      );
+    if (!foregroundOnly && !monochrome) {
+      // iOS and the legacy launcher icon: the frame as supplied, edge to edge.
+      // ⚠️ NO TRANSPARENCY AND NO PRE-ROUNDED CORNERS — iOS rounds the corners
+      // itself and rejects an icon shipping an alpha channel.
+      _drawCover(canvas, size, image);
       return;
     }
 
-    // A real shadow: offset down and blurred, cast by a light above. Not the
-    // symmetric halo that gets used as a substitute for one — that reads as a
-    // glow, and the owner rejects glow.
-    //
-    // It is what lifts the star off the ground rather than letting it sit flat
-    // on it, and at 48dp it survives as a hairline of separation on the lower
-    // edge, which is the only place it is doing any work.
-    canvas.drawPath(
-      _star(c.translate(0, size.shortestSide * 0.008), r),
-      Paint()
-        ..color = const Color(0xFF001233).withValues(alpha: 0.35)
-        ..maskFilter = MaskFilter.blur(
-          BlurStyle.normal,
-          size.shortestSide * 0.012,
-        ),
+    // Both remaining layers place the shield inside the safe zone.
+    final side = size.width * safeZone;
+    final dst = Rect.fromCenter(
+      center: Offset(size.width / 2, size.height / 2),
+      width: side,
+      height: side,
     );
+    final src =
+        Rect.fromLTWH(0, 0, image.width.toDouble(), image.height.toDouble());
 
-    canvas.drawPath(_star(c, r), Paint()..color = colorWhite);
-
-    // The diamond takes the accent as a gradient rather than a flat fill: cyan
-    // at the top-left corner falling to ocean at the bottom-right, lit from the
-    // same direction as the ground behind it and the shadow above. One light
-    // source for the whole mark.
-    final diamond = _centreSquare(c, r * centreRatio);
-    canvas.drawPath(
-      diamond,
-      Paint()
-        ..shader = const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [colorAccent, colorPrimary],
-        ).createShader(diamond.getBounds()),
-    );
+    final paint = Paint()..filterQuality = FilterQuality.high;
+    if (monochrome) {
+      // The system tints this one flat colour, so only the SILHOUETTE carries
+      // any information. Drawing the shield's own colours here would produce a
+      // solid blob once the launcher recoloured it.
+      paint.colorFilter =
+          const ColorFilter.mode(Colors.white, BlendMode.srcIn);
+    }
+    canvas.drawImageRect(image, src, dst, paint);
   }
 
-  /// Sixteen vertices: eight points at [r], eight crossings at `r · 0.765`,
-  /// alternating every 22.5°.
-  Path _star(Offset c, double r) {
-    final path = Path();
-    for (var i = 0; i < 16; i++) {
-      final radius = i.isEven ? r : r * innerRatio;
-      // Start at -90° so a point sits at the top. A star resting on a flat
-      // edge reads as tilted, and the eye is unforgiving about it at 48dp.
-      final a = -math.pi / 2 + i * math.pi / 8;
-      final p = Offset(c.dx + radius * math.cos(a), c.dy + radius * math.sin(a));
-      i == 0 ? path.moveTo(p.dx, p.dy) : path.lineTo(p.dx, p.dy);
-    }
-    return path..close();
-  }
-
-  /// One of the two squares the star is made of, shrunk and centred.
-  ///
-  /// Its vertices sit at top, right, bottom and left — the same four bearings
-  /// as four of the star's own points — so it lines up with the construction
-  /// instead of floating inside it.
-  Path _centreSquare(Offset c, double r) {
-    final path = Path();
-    for (var i = 0; i < 4; i++) {
-      final a = -math.pi / 2 + i * math.pi / 2;
-      final p = Offset(c.dx + r * math.cos(a), c.dy + r * math.sin(a));
-      i == 0 ? path.moveTo(p.dx, p.dy) : path.lineTo(p.dx, p.dy);
-    }
-    return path..close();
+  /// Scales the image to cover the square, centred, cropping the overflow.
+  void _drawCover(Canvas canvas, Size size, ui.Image img) {
+    final w = img.width.toDouble(), h = img.height.toDouble();
+    final side = w < h ? w : h;
+    final src = Rect.fromCenter(
+        center: Offset(w / 2, h / 2), width: side, height: side);
+    canvas.drawImageRect(
+      img,
+      src,
+      Offset.zero & size,
+      Paint()..filterQuality = FilterQuality.high,
+    );
   }
 
   @override
-  bool shouldRepaint(AppMarkPainter old) =>
-      old.foregroundOnly != foregroundOnly || old.monochrome != monochrome;
+  bool shouldRepaint(covariant AppMarkPainter old) =>
+      old.image != image ||
+      old.foregroundOnly != foregroundOnly ||
+      old.monochrome != monochrome;
 }
 
-/// The adaptive icon's background layer: the ground, with no mark on it.
+/// Loads the source artwork and separates the shield from its ground.
+///
+/// ⚠️ THE KEYING IS SOFT, NOT A THRESHOLD. The shield is anti-aliased against
+/// the navy, so a hard cut-off leaves a one-pixel dark fringe all the way round
+/// — the same halo the background-removal tool left on the version of this art
+/// that was tried first. Ramping alpha across a band instead keeps the edge
+/// smooth, which matters most at mdpi where the whole icon is 108 pixels.
+abstract final class AppMarkImages {
+  /// Decode [bytes], and return the frame plus the shield keyed out of it.
+  static Future<({ui.Image full, ui.Image shield})> prepare(
+      Uint8List bytes) async {
+    final codec = await ui.instantiateImageCodec(bytes);
+    final full = (await codec.getNextFrame()).image;
+
+    final raw = await full.toByteData(format: ui.ImageByteFormat.rawRgba);
+    if (raw == null) return (full: full, shield: full);
+
+    final w = full.width, h = full.height;
+    final px = raw.buffer.asUint8List();
+
+    // Sampled from the corner rather than assumed: the ground is a flat navy
+    // with a faint texture, so the constant is a starting point and the actual
+    // corner pixel is the truth for THIS file.
+    final bgR = px[0], bgG = px[1], bgB = px[2];
+
+    // Below `clear` a pixel is ground; above `keep` it is shield; between the
+    // two it fades. Wide enough to swallow the texture, narrow enough that the
+    // shield's dark red border does not dissolve.
+    const clear = 40.0, keep = 110.0;
+
+    var minX = w, minY = h, maxX = 0, maxY = 0;
+    for (var i = 0; i < w * h; i++) {
+      final o = i * 4;
+      final d = ((px[o] - bgR).abs() +
+              (px[o + 1] - bgG).abs() +
+              (px[o + 2] - bgB).abs())
+          .toDouble();
+      final a = d <= clear
+          ? 0.0
+          : d >= keep
+              ? 1.0
+              : (d - clear) / (keep - clear);
+      px[o + 3] = (px[o + 3] * a).round();
+      if (a > 0.5) {
+        final x = i % w, y = i ~/ w;
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
+      }
+    }
+
+    final keyed = await _fromPixels(px, w, h);
+    if (minX >= maxX || minY >= maxY) return (full: full, shield: keyed);
+
+    // Cropped to the shield's own bounds and squared off, so the caller can
+    // scale it into the safe zone without having to know the artwork's
+    // margins. Measured on this file: the shield sits ~13% in from each side.
+    final side = (maxX - minX) > (maxY - minY) ? maxX - minX : maxY - minY;
+    final cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
+    final shield = await _crop(keyed, cx, cy, side.toDouble());
+    return (full: full, shield: shield);
+  }
+
+  static Future<ui.Image> _fromPixels(Uint8List px, int w, int h) {
+    final done = Completer<ui.Image>();
+    ui.decodeImageFromPixels(px, w, h, ui.PixelFormat.rgba8888, done.complete);
+    return done.future;
+  }
+
+  static Future<ui.Image> _crop(
+      ui.Image src, double cx, double cy, double side) async {
+    final recorder = ui.PictureRecorder();
+    final canvas = Canvas(recorder);
+    canvas.drawImageRect(
+      src,
+      Rect.fromCenter(center: Offset(cx, cy), width: side, height: side),
+      Rect.fromLTWH(0, 0, side, side),
+      Paint()..filterQuality = FilterQuality.high,
+    );
+    return recorder.endRecording().toImage(side.round(), side.round());
+  }
+}
+
+/// The adaptive icon's background layer: the shield's own ground, flat.
+///
+/// ⚠️ FLAT, AND THE SAME NAVY THE ARTWORK SITS ON. A launcher masks this to its
+/// own shape and may parallax it behind the foreground, so anything with
+/// detail — a gradient, a border, the artwork itself — would slide visibly
+/// against the shield and show its edge. One colour cannot.
+///
+/// It matches [AppMarkPainter.navy] on purpose: the shield is keyed OUT of that
+/// exact ground for the foreground layer, so any drift between the two would
+/// draw a seam around the shield at the join.
 class AppMarkBackgroundPainter extends CustomPainter {
   const AppMarkBackgroundPainter();
 
   @override
   void paint(Canvas canvas, Size size) {
-    canvas.drawRect(
-      Offset.zero & size,
-      Paint()
-        ..shader = const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [colorNavy, colorPrimary],
-        ).createShader(Offset.zero & size),
-    );
+    canvas.drawRect(Offset.zero & size, Paint()..color = AppMarkPainter.navy);
   }
 
   @override
-  bool shouldRepaint(AppMarkBackgroundPainter old) => false;
+  bool shouldRepaint(covariant AppMarkBackgroundPainter oldDelegate) => false;
 }

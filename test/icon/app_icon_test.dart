@@ -1,3 +1,6 @@
+import 'dart:io';
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:muqaddim/widgets/app_mark.dart';
@@ -25,7 +28,20 @@ import 'package:muqaddim/widgets/app_mark.dart';
 /// at each density, of which a launcher may mask away everything outside the
 /// centre 66dp — so the foreground is drawn on the larger canvas and the mark
 /// sized against the smaller one. See `AppMarkPainter.markDiameter`.
+late ui.Image _full;
+late ui.Image _shield;
+
 void main() {
+  // ⚠️ DECODED ONCE, AND `ensureInitialized` FIRST. Decoding needs the binding,
+  // and `setUpAll` runs before the first `testWidgets` would have created it.
+  setUpAll(() async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    final bytes = File('assets/icon/app_icon_source.png').readAsBytesSync();
+    final prepared = await AppMarkImages.prepare(bytes);
+    _full = prepared.full;
+    _shield = prepared.shield;
+  });
+
   /// Density buckets, and the multiplier Android applies to a dp figure.
   const densities = <String, double>{
     'mdpi': 1,
@@ -81,9 +97,9 @@ void main() {
           width: 432,
           height: 432,
           color: const Color(0xFF9AA3AE),
-          child: const CustomPaint(
-            painter: AppMarkPainter(foregroundOnly: true, monochrome: true),
-            size: Size(432, 432),
+          child: CustomPaint(
+            painter: AppMarkPainter(image: _shield, foregroundOnly: true, monochrome: true),
+            size: const Size(432, 432),
           ),
         ),
       ),
@@ -99,7 +115,7 @@ void main() {
     await render(
       tester,
       pixels: 1024,
-      painter: const AppMarkPainter(),
+      painter: AppMarkPainter(image: _full),
       path: 'out/app_icon_1024.png',
     );
   });
@@ -135,7 +151,7 @@ void main() {
       await render(
         tester,
         pixels: entry.value,
-        painter: const AppMarkPainter(),
+        painter: AppMarkPainter(image: _full),
         path: '../../ios/Runner/Assets.xcassets/AppIcon.appiconset/'
             '${entry.key}.png',
       );
@@ -150,7 +166,7 @@ void main() {
       await render(
         tester,
         pixels: 48 * scale,
-        painter: const AppMarkPainter(),
+        painter: AppMarkPainter(image: _full),
         path: '../../android/app/src/main/res/mipmap-$bucket/ic_launcher.png',
       );
     });
@@ -161,7 +177,7 @@ void main() {
         pixels: 108 * scale,
         // Transparent around the mark: the launcher composites this over the
         // background layer and may parallax the two apart.
-        painter: const AppMarkPainter(foregroundOnly: true),
+        painter: AppMarkPainter(image: _shield, foregroundOnly: true),
         path: '../../android/app/src/main/res/mipmap-$bucket/'
             'ic_launcher_foreground.png',
       );
@@ -175,7 +191,7 @@ void main() {
       await render(
         tester,
         pixels: 108 * scale,
-        painter: const AppMarkPainter(foregroundOnly: true, monochrome: true),
+        painter: AppMarkPainter(image: _shield, foregroundOnly: true, monochrome: true),
         path: '../../android/app/src/main/res/mipmap-$bucket/'
             'ic_launcher_monochrome.png',
       );
