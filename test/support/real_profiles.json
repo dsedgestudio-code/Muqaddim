@@ -12,13 +12,14 @@
     "pocket_id": null,
     "handover_until": null,
     "created_at": "2026-09-02T16:32:39.408573+00:00",
-    "updated_at": "2026-09-02T22:18:12.363244+00:00",
+    "updated_at": "2026-09-07T13:14:23.290224+00:00",
     "is_active": true,
     "rudad_streak": 0,
     "avatar_url": "https://ruaxogwiblcwownpfesa.supabase.co/storage/v1/object/public/avatars/7d95dfe8-c0fc-49df-bd34-678d2d32f0b5/2e0749e0f1.jpg",
     "deactivated_at": null,
     "circle_joined_at": null,
-    "bazm_id": null
+    "bazm_id": null,
+    "halqa_id": "0f87ddfb-c9de-495e-8d80-16fb4a7712be"
   },
   "circle": {
     "id": "582b2c7b-85e3-4eeb-8d47-1121727afcf3",
@@ -33,13 +34,14 @@
     "pocket_id": null,
     "handover_until": null,
     "created_at": "2026-09-06T16:31:34.846147+00:00",
-    "updated_at": "2026-09-06T16:31:35.122258+00:00",
+    "updated_at": "2026-09-07T13:14:23.290224+00:00",
     "is_active": true,
     "rudad_streak": 0,
     "avatar_url": null,
     "deactivated_at": null,
     "circle_joined_at": "2026-09-06T16:31:35.122258+00:00",
-    "bazm_id": null
+    "bazm_id": null,
+    "halqa_id": "0f87ddfb-c9de-495e-8d80-16fb4a7712be"
   },
   "bazm": {
     "id": "7131e4db-c00b-42cc-aedc-40bfa24f014f",
@@ -54,13 +56,14 @@
     "pocket_id": null,
     "handover_until": null,
     "created_at": "2026-09-06T16:26:45.272134+00:00",
-    "updated_at": "2026-09-06T16:28:18.751427+00:00",
+    "updated_at": "2026-09-07T13:14:23.290224+00:00",
     "is_active": true,
     "rudad_streak": 0,
     "avatar_url": null,
     "deactivated_at": null,
     "circle_joined_at": null,
-    "bazm_id": "3ca79cc8-e756-4268-90f4-1138e5d2d345"
+    "bazm_id": "3ca79cc8-e756-4268-90f4-1138e5d2d345",
+    "halqa_id": "0f87ddfb-c9de-495e-8d80-16fb4a7712be"
   },
   "pocket": {
     "id": "185752a6-1fc2-41bc-81be-4f17f5a08d4c",
@@ -75,13 +78,14 @@
     "pocket_id": "ea075027-21f7-4930-91f7-89d00eab00f7",
     "handover_until": null,
     "created_at": "2026-09-06T16:26:44.244906+00:00",
-    "updated_at": "2026-09-06T16:28:17.727776+00:00",
+    "updated_at": "2026-09-07T13:14:23.290224+00:00",
     "is_active": true,
     "rudad_streak": 0,
     "avatar_url": null,
     "deactivated_at": null,
     "circle_joined_at": null,
-    "bazm_id": null
+    "bazm_id": null,
+    "halqa_id": "0f87ddfb-c9de-495e-8d80-16fb4a7712be"
   },
   "finance": {
     "id": "981b053b-dda6-4146-a903-a4ba7a94d715",
@@ -96,13 +100,14 @@
     "pocket_id": null,
     "handover_until": null,
     "created_at": "2026-09-06T16:26:46.092404+00:00",
-    "updated_at": "2026-09-06T16:28:19.645473+00:00",
+    "updated_at": "2026-09-07T13:14:23.290224+00:00",
     "is_active": true,
     "rudad_streak": 0,
     "avatar_url": null,
     "deactivated_at": null,
     "circle_joined_at": null,
-    "bazm_id": null
+    "bazm_id": null,
+    "halqa_id": "0f87ddfb-c9de-495e-8d80-16fb4a7712be"
   },
   "library": {
     "id": "13d0be8e-da87-4a5e-8acf-c790be59c6c5",
@@ -117,13 +122,14 @@
     "pocket_id": null,
     "handover_until": null,
     "created_at": "2026-09-06T16:26:46.925602+00:00",
-    "updated_at": "2026-09-06T16:28:20.629835+00:00",
+    "updated_at": "2026-09-07T13:14:23.290224+00:00",
     "is_active": true,
     "rudad_streak": 0,
     "avatar_url": null,
     "deactivated_at": null,
     "circle_joined_at": null,
-    "bazm_id": null
+    "bazm_id": null,
+    "halqa_id": "0f87ddfb-c9de-495e-8d80-16fb4a7712be"
   },
   "member": {
     "id": "6d613311-85a3-40f0-9d39-73aadcfe3adb",
@@ -138,12 +144,13 @@
     "pocket_id": null,
     "handover_until": null,
     "created_at": "2026-01-01T00:00:00+00:00",
-    "updated_at": "2026-09-04T11:14:42.500766+00:00",
+    "updated_at": "2026-09-07T13:14:23.290224+00:00",
     "is_active": true,
     "rudad_streak": 0,
     "avatar_url": null,
     "deactivated_at": null,
     "circle_joined_at": "2026-01-01T00:00:00+00:00",
-    "bazm_id": null
+    "bazm_id": null,
+    "halqa_id": "0f87ddfb-c9de-495e-8d80-16fb4a7712be"
   }
 }
