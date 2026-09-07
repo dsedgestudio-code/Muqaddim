@@ -22,11 +22,13 @@ import 'icon_medallion.dart';
 /// A person opening this at 9am has prayed one of five, and an app that told
 /// them so in red would be technically right and would never be opened again.
 ///
-/// ⚠️ THE DISCLOSURE LINE IS NOT OPTIONAL. The owner's decision is that a
-/// member's Circle In-Charge can see how consistently they log — as an
-/// aggregate, never prayer by prayer. Somebody ticking these boxes has to know
-/// that before they tick them. Logging what you believe is private when it is
-/// not is the one way this feature does harm.
+/// ⚠️ THE DISCLOSURE LINE IS NOT OPTIONAL, AND IT NOW SAYS SOMETHING STRONGER.
+/// The owner's decision has changed twice. It was: the In-Charge sees an
+/// aggregate, never prayer by prayer. It is now: the In-Charge and the Nazim
+/// see the full month, and prayers count toward the leaderboard (patches 165
+/// and 166). Somebody ticking these boxes has to know that BEFORE they tick
+/// them — logging what you believe is private when it is not is the one way
+/// this feature does harm, and that is truer now, not less true.
 class PrayerCheckCard extends ConsumerStatefulWidget {
   /// Shown to the person whose prayers these are. False on a screen where the
   /// viewer is not the subject.
@@ -141,6 +143,13 @@ class _PrayerCheckCardState extends ConsumerState<PrayerCheckCard> {
                     done: logged?.contains(p.value) ?? false,
                     enabled: logged != null,
 
+                    // ⚠️ WITHOUT THIS, BLUE AND RED ARE UNREACHABLE. A tick
+                    // stores `mode = 'individual'` by default, so the grid
+                    // would be a wall of yellow and the two states the owner
+                    // asked for would exist in the database and nowhere else —
+                    // built at both ends, connected at neither.
+                    onLongPress: () => _askMode(context, ref, p),
+
                     onTap: () async {
                       AppFeedback.tap();
                       final was = logged!.contains(p.value);
@@ -184,9 +193,16 @@ class _PrayerCheckCardState extends ConsumerState<PrayerCheckCard> {
             if (widget.showDisclosure) ...[
               const SizedBox(height: spaceMedium),
               Text(
-                'Only you can see which prayers you logged. Your Circle '
-                'In-Charge can see how many days you have logged, so they know '
-                'when to check in.',
+                // ⚠️ THIS SENTENCE CHANGED WHEN THE RULE DID, AND IT HAD TO.
+                // It used to promise "only you can see which prayers you
+                // logged". Patch 165 gives the In-Charge and the Nazim the
+                // full month, and prayers now count toward your standing. A
+                // disclosure that goes on describing the old rule is worse
+                // than none: it is the app telling somebody their record is
+                // private while it is being read.
+                'Your Circle In-Charge and the Nazim can see your prayer '
+                'record, day by day. It counts toward your standing on the '
+                'leaderboard.',
                 style:
                     AppTextStyles.labelSmall.copyWith(color: context.textMuted),
               ),
@@ -234,12 +250,17 @@ class _PrayerChip extends StatelessWidget {
   final bool enabled;
   final VoidCallback onTap;
 
+  /// Opens the how-was-it-prayed sheet. Long-press, so the five-times-a-day
+  /// tap keeps its meaning and its speed.
+  final VoidCallback onLongPress;
+
 
   const _PrayerChip({
     required this.prayer,
     required this.done,
     required this.enabled,
     required this.onTap,
+    required this.onLongPress,
   });
 
   // ⚠️ THE FLOURISH IS NO LONGER HERE. It used to be a 48px Lottie stacked
@@ -250,7 +271,9 @@ class _PrayerChip extends StatelessWidget {
   Widget build(BuildContext context) => _chip(context);
 
   Widget _chip(BuildContext context) {
-    return ChoiceChip(
+    return GestureDetector(
+      onLongPress: enabled ? onLongPress : null,
+      child: ChoiceChip(
       selected: done,
       onSelected: enabled ? (_) => onTap() : null,
       // A tick when logged; nothing at all when not. An empty circle in each
@@ -265,6 +288,68 @@ class _PrayerChip extends StatelessWidget {
       backgroundColor: context.insetSurface,
       showCheckmark: false,
       side: BorderSide(color: context.hairline),
+      ),
     );
+  }
+}
+
+/// "How did you pray it?" — the sheet behind a long-press on a prayer chip.
+///
+/// Tapping a chip records the prayer and leaves the mode at 'individual',
+/// which is the common case and must stay one tap. This is the correction, and
+/// the only way to say "in congregation" or "qaza".
+///
+/// ⚠️ ALONE AND IN CONGREGATION SCORE THE SAME. The colour tells a member's
+/// In-Charge the story; it does not move the ranking. QAZA SCORES NOTHING —
+/// `member_scores()` counts the other two — so the sheet says so rather than
+/// letting somebody discover it from a standing that did not move.
+Future<void> _askMode(BuildContext context, WidgetRef ref, Prayer prayer) async {
+  AppFeedback.tap();
+  final chosen = await showModalBottomSheet<PrayerMode>(
+    context: context,
+    builder: (ctx) => SafeArea(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(spaceStandard),
+            child: Text('How did you pray ${prayer.label}?',
+                style: Theme.of(ctx).textTheme.titleMedium),
+          ),
+          ListTile(
+            leading: const Icon(Icons.groups_rounded, color: colorPrimary),
+            title: const Text('In congregation'),
+            onTap: () => Navigator.of(ctx).pop(PrayerMode.congregation),
+          ),
+          ListTile(
+            leading: const Icon(Icons.person_rounded, color: colorWarning),
+            title: const Text('Alone'),
+            onTap: () => Navigator.of(ctx).pop(PrayerMode.individual),
+          ),
+          ListTile(
+            leading: const Icon(Icons.history_rounded, color: colorRed),
+            title: const Text('Qaza — made up late'),
+            subtitle: const Text('Recorded, but does not count toward your '
+                'standing.'),
+            onTap: () => Navigator.of(ctx).pop(PrayerMode.qaza),
+          ),
+          const SizedBox(height: spaceSmall),
+        ],
+      ),
+    ),
+  );
+  if (chosen == null || !context.mounted) return;
+
+  try {
+    await ref.read(prayerActionsProvider.notifier).setMode(prayer, chosen);
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+          content: Text('${prayer.label} — ${chosen.label.toLowerCase()}.')));
+  } catch (_) {
+    if (!context.mounted) return;
+    AppFeedback.showError(context,
+        message: 'Could not save that just now. Try again.');
   }
 }

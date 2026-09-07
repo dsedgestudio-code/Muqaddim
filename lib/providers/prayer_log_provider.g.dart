@@ -55,6 +55,236 @@ final circlePrayerSupportProvider =
 
 typedef CirclePrayerSupportRef
     = AutoDisposeFutureProviderRef<List<PrayerSupportRow>>;
+String _$prayerMonthHash() => r'4397013de91ed406822647b08b8466181f31a082';
+
+/// Copied from Dart SDK
+class _SystemHash {
+  _SystemHash._();
+
+  static int combine(int hash, int value) {
+    // ignore: parameter_assignments
+    hash = 0x1fffffff & (hash + value);
+    // ignore: parameter_assignments
+    hash = 0x1fffffff & (hash + ((0x0007ffff & hash) << 10));
+    return hash ^ (hash >> 6);
+  }
+
+  static int finish(int hash) {
+    // ignore: parameter_assignments
+    hash = 0x1fffffff & (hash + ((0x03ffffff & hash) << 3));
+    // ignore: parameter_assignments
+    hash = hash ^ (hash >> 11);
+    return 0x1fffffff & (hash + ((0x00003fff & hash) << 15));
+  }
+}
+
+/// One person's month, as `prayer_month()` returns it.
+///
+/// ⚠️ NOT A QUERY. `prayer_log` is sealed and own-rows-only; the RPC is the
+/// only way anybody reads somebody else's, and it decides for itself whether
+/// the caller may. A `select()` here would return the caller's own rows no
+/// matter whose id was asked for — a confidently wrong answer.
+///
+/// Copied from [prayerMonth].
+@ProviderFor(prayerMonth)
+const prayerMonthProvider = PrayerMonthFamily();
+
+/// One person's month, as `prayer_month()` returns it.
+///
+/// ⚠️ NOT A QUERY. `prayer_log` is sealed and own-rows-only; the RPC is the
+/// only way anybody reads somebody else's, and it decides for itself whether
+/// the caller may. A `select()` here would return the caller's own rows no
+/// matter whose id was asked for — a confidently wrong answer.
+///
+/// Copied from [prayerMonth].
+class PrayerMonthFamily
+    extends Family<AsyncValue<Map<DateTime, Map<String, PrayerMode>>>> {
+  /// One person's month, as `prayer_month()` returns it.
+  ///
+  /// ⚠️ NOT A QUERY. `prayer_log` is sealed and own-rows-only; the RPC is the
+  /// only way anybody reads somebody else's, and it decides for itself whether
+  /// the caller may. A `select()` here would return the caller's own rows no
+  /// matter whose id was asked for — a confidently wrong answer.
+  ///
+  /// Copied from [prayerMonth].
+  const PrayerMonthFamily();
+
+  /// One person's month, as `prayer_month()` returns it.
+  ///
+  /// ⚠️ NOT A QUERY. `prayer_log` is sealed and own-rows-only; the RPC is the
+  /// only way anybody reads somebody else's, and it decides for itself whether
+  /// the caller may. A `select()` here would return the caller's own rows no
+  /// matter whose id was asked for — a confidently wrong answer.
+  ///
+  /// Copied from [prayerMonth].
+  PrayerMonthProvider call({
+    required String profileId,
+    required int year,
+    required int month,
+  }) {
+    return PrayerMonthProvider(
+      profileId: profileId,
+      year: year,
+      month: month,
+    );
+  }
+
+  @override
+  PrayerMonthProvider getProviderOverride(
+    covariant PrayerMonthProvider provider,
+  ) {
+    return call(
+      profileId: provider.profileId,
+      year: provider.year,
+      month: provider.month,
+    );
+  }
+
+  static const Iterable<ProviderOrFamily>? _dependencies = null;
+
+  @override
+  Iterable<ProviderOrFamily>? get dependencies => _dependencies;
+
+  static const Iterable<ProviderOrFamily>? _allTransitiveDependencies = null;
+
+  @override
+  Iterable<ProviderOrFamily>? get allTransitiveDependencies =>
+      _allTransitiveDependencies;
+
+  @override
+  String? get name => r'prayerMonthProvider';
+}
+
+/// One person's month, as `prayer_month()` returns it.
+///
+/// ⚠️ NOT A QUERY. `prayer_log` is sealed and own-rows-only; the RPC is the
+/// only way anybody reads somebody else's, and it decides for itself whether
+/// the caller may. A `select()` here would return the caller's own rows no
+/// matter whose id was asked for — a confidently wrong answer.
+///
+/// Copied from [prayerMonth].
+class PrayerMonthProvider
+    extends AutoDisposeFutureProvider<Map<DateTime, Map<String, PrayerMode>>> {
+  /// One person's month, as `prayer_month()` returns it.
+  ///
+  /// ⚠️ NOT A QUERY. `prayer_log` is sealed and own-rows-only; the RPC is the
+  /// only way anybody reads somebody else's, and it decides for itself whether
+  /// the caller may. A `select()` here would return the caller's own rows no
+  /// matter whose id was asked for — a confidently wrong answer.
+  ///
+  /// Copied from [prayerMonth].
+  PrayerMonthProvider({
+    required String profileId,
+    required int year,
+    required int month,
+  }) : this._internal(
+          (ref) => prayerMonth(
+            ref as PrayerMonthRef,
+            profileId: profileId,
+            year: year,
+            month: month,
+          ),
+          from: prayerMonthProvider,
+          name: r'prayerMonthProvider',
+          debugGetCreateSourceHash:
+              const bool.fromEnvironment('dart.vm.product')
+                  ? null
+                  : _$prayerMonthHash,
+          dependencies: PrayerMonthFamily._dependencies,
+          allTransitiveDependencies:
+              PrayerMonthFamily._allTransitiveDependencies,
+          profileId: profileId,
+          year: year,
+          month: month,
+        );
+
+  PrayerMonthProvider._internal(
+    super._createNotifier, {
+    required super.name,
+    required super.dependencies,
+    required super.allTransitiveDependencies,
+    required super.debugGetCreateSourceHash,
+    required super.from,
+    required this.profileId,
+    required this.year,
+    required this.month,
+  }) : super.internal();
+
+  final String profileId;
+  final int year;
+  final int month;
+
+  @override
+  Override overrideWith(
+    FutureOr<Map<DateTime, Map<String, PrayerMode>>> Function(
+            PrayerMonthRef provider)
+        create,
+  ) {
+    return ProviderOverride(
+      origin: this,
+      override: PrayerMonthProvider._internal(
+        (ref) => create(ref as PrayerMonthRef),
+        from: from,
+        name: null,
+        dependencies: null,
+        allTransitiveDependencies: null,
+        debugGetCreateSourceHash: null,
+        profileId: profileId,
+        year: year,
+        month: month,
+      ),
+    );
+  }
+
+  @override
+  AutoDisposeFutureProviderElement<Map<DateTime, Map<String, PrayerMode>>>
+      createElement() {
+    return _PrayerMonthProviderElement(this);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is PrayerMonthProvider &&
+        other.profileId == profileId &&
+        other.year == year &&
+        other.month == month;
+  }
+
+  @override
+  int get hashCode {
+    var hash = _SystemHash.combine(0, runtimeType.hashCode);
+    hash = _SystemHash.combine(hash, profileId.hashCode);
+    hash = _SystemHash.combine(hash, year.hashCode);
+    hash = _SystemHash.combine(hash, month.hashCode);
+
+    return _SystemHash.finish(hash);
+  }
+}
+
+mixin PrayerMonthRef
+    on AutoDisposeFutureProviderRef<Map<DateTime, Map<String, PrayerMode>>> {
+  /// The parameter `profileId` of this provider.
+  String get profileId;
+
+  /// The parameter `year` of this provider.
+  int get year;
+
+  /// The parameter `month` of this provider.
+  int get month;
+}
+
+class _PrayerMonthProviderElement extends AutoDisposeFutureProviderElement<
+    Map<DateTime, Map<String, PrayerMode>>> with PrayerMonthRef {
+  _PrayerMonthProviderElement(super.provider);
+
+  @override
+  String get profileId => (origin as PrayerMonthProvider).profileId;
+  @override
+  int get year => (origin as PrayerMonthProvider).year;
+  @override
+  int get month => (origin as PrayerMonthProvider).month;
+}
+
 String _$todaysPrayersHash() => r'8d2853a9a15f59f930f691731f71b5d3d65c1117';
 
 /// See also [TodaysPrayers].

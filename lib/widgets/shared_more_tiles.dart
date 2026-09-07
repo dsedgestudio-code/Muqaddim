@@ -64,6 +64,15 @@ class SharedMoreTiles extends StatelessWidget {
           subtitle: 'Your badges, standing and streak.',
           onTap: () => context.push(Routes.honours),
         ),
+        // Shared for the same reason honours is: every role prays, and the
+        // record now carries ranking, so everybody needs to be able to read
+        // their own month rather than only the five chips for today.
+        MoreTile(
+          icon: Icons.mosque_outlined,
+          label: 'My Namaz record',
+          subtitle: 'Every prayer, month by month.',
+          onTap: () => context.push(Routes.prayers),
+        ),
         MoreTile(
           icon: Icons.person_outline,
           label: 'My profile',

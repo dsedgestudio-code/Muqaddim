@@ -22,6 +22,7 @@ import '../features/circle/circle_dashboard.dart';
 import '../features/circle/circle_join_requests_screen.dart';
 import '../features/circle/circle_more_screen.dart';
 import '../features/circle/circle_members_screen.dart';
+import '../features/circle/circle_prayers_screen.dart';
 import '../features/circle/circle_promotion_requests_screen.dart';
 import '../features/circle/circle_programs_screen.dart';
 import '../features/circle/circle_wall_screen.dart';
@@ -87,6 +88,7 @@ import '../features/pocket/pocket_wall_screen.dart';
 import '../features/rudad/nazim_rudad_screen.dart';
 import '../features/rudad/rudad_calibration_screen.dart';
 import '../features/rudad/rudad_screen.dart';
+import '../features/shared/prayer_history_screen.dart';
 import '../features/shared/report_problem_screen.dart';
 import '../features/shared/year_in_review_screen.dart';
 import '../features/shared/role_placeholder_screen.dart';
@@ -172,6 +174,9 @@ abstract final class Routes {
   /// scoped to the people who could plausibly fix something.
   static const reportProblem = '/report-problem';
 
+  /// Your own prayer record, a month at a time. Shared: every role prays.
+  static const prayers = '/prayers';
+
   /// The year-end ceremony. Shared: every role has a year.
   static const yearInReview = '/year-in-review';
 }
@@ -213,6 +218,7 @@ const _sharedPrefixes = <String>[
   // route table. Both halves existed; the guard was the half nobody asked.
   Routes.reportProblem,
   Routes.yearInReview,
+  Routes.prayers,
 ];
 
 /// Where a profile belongs.
@@ -449,6 +455,20 @@ GoRouter router(RouterRef ref) {
             builder: (_, __) => const AddNazimScreen(),
           ),
         ],
+      ),
+
+      // Your own month. Shared, like `/profile` and `/honours` — every role
+      // prays, and scoping this under `/member` would refuse it to six of the
+      // seven exactly as `/member/honours` once did.
+      GoRoute(
+        path: Routes.prayers,
+        builder: (ctx, __) => PrayerHistoryScreen(
+          profileId: ProviderScope.containerOf(ctx)
+                  .read(currentProfileProvider)
+                  .valueOrNull
+                  ?.id ??
+              '',
+        ),
       ),
 
       GoRoute(
@@ -850,6 +870,27 @@ GoRouter router(RouterRef ref) {
               path: Routes.circle,
               builder: (_, __) => const CircleDashboard(),
               routes: [
+                // The In-Charge's prayer list, and one member's month. Under
+                // `/circle` so the guard refuses every other role structurally
+                // — the same reason join requests live here. The DATABASE is
+                // what actually decides, though: `prayer_month()` admits the
+                // In-Charge of the circle a person is in and nobody else, so a
+                // guessed id gets 42501 rather than somebody's record.
+                GoRoute(
+                  path: 'prayers',
+                  parentNavigatorKey: _rootKey,
+                  builder: (_, __) => const CirclePrayersScreen(),
+                  routes: [
+                    GoRoute(
+                      path: ':id',
+                      parentNavigatorKey: _rootKey,
+                      builder: (_, state) => PrayerHistoryScreen(
+                        profileId: state.pathParameters['id']!,
+                        personName: state.extra as String?,
+                      ),
+                    ),
+                  ],
+                ),
                 // Join requests live ONLY under /circle. The route guard keeps
                 // every other role out of this subtree, which is how rule 16 is
                 // enforced structurally rather than by hiding a button.

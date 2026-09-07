@@ -66,6 +66,17 @@ class CircleMoreScreen extends ConsumerWidget {
             subtitle: 'Your ceiling this month, and how to raise it.',
             onTap: () => context.push('${Routes.circle}/budget'),
           ),
+          // ⚠️ THE END THAT WAS MISSING. `circle_prayer_support()` has existed
+          // since 99z and no screen ever rendered it, so an In-Charge has
+          // never once seen who in his circle has gone quiet. Prayers now
+          // carry ranking too, which is why the list opens into a full month
+          // rather than stopping at the thirty-day count.
+          MoreTile(
+            icon: Icons.mosque_outlined,
+            label: 'Namaz',
+            subtitle: 'Who has gone quiet, and any member\'s full month.',
+            onTap: () => context.push('${Routes.circle}/prayers'),
+          ),
         ]),
         MoreSection('Daily', [
           MoreTile(

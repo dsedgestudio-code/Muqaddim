@@ -26,10 +26,14 @@ enum Prayer {
 
 /// Which of today's prayers this person has logged.
 ///
-/// ⚠️ THEIR OWN, ALWAYS. `prayer_select_own` is the only SELECT policy on
-/// `prayer_log` — no In-Charge policy, no Nazim policy — so this cannot return
-/// anybody else's rows however it is called. The In-Charge's pastoral view is a
-/// separate aggregate function that never exposes individual prayers.
+/// ⚠️ THEIR OWN, ALWAYS. `prayer_select_own` is still the only SELECT policy
+/// on `prayer_log`, so this query cannot return anybody else's rows however it
+/// is called.
+///
+/// It used to add "no In-Charge policy, no Nazim policy", and that is no longer
+/// the whole truth: patch 165 gave the In-Charge and the Nazim a way in. It is
+/// a DEFINER FUNCTION (`prayer_month`), not a policy — the table itself is
+/// still own-rows-only, which is why this provider is unaffected.
 /// Today's set with one prayer ticked or unticked.
 ///
 /// A plain function so the arithmetic behind the optimistic update can be
@@ -123,11 +127,17 @@ class PrayerActions extends _$PrayerActions {
   /// ⚠️ `ignoreDuplicates: true` IS LOAD-BEARING — this is not a normal upsert.
   ///
   /// A plain `.upsert()` compiles to `INSERT ... ON CONFLICT DO UPDATE`, which
-  /// requires the UPDATE privilege. `99z` §1 deliberately revokes UPDATE on this
-  /// table, so that call fails with 42501 and a hint suggesting you grant it.
-  /// DO NOT. There is nothing to update: the row's entire content IS its
-  /// primary key, so the only honest resolutions are "insert it" and "it is
-  /// already there".
+  /// requires the UPDATE privilege on every column it sends. For THIS call
+  /// there is nothing to update — the row's identity is (user, day, prayer)
+  /// and all three are in the payload — so the only honest resolutions are
+  /// "insert it" and "it is already there".
+  ///
+  /// ⚠️ THIS COMMENT USED TO SAY UPDATE IS REVOKED OUTRIGHT, AND SAID "DO NOT"
+  /// GRANT IT. Patch 165 granted exactly `UPDATE (mode)` and nothing else,
+  /// because a row now carries HOW a prayer was prayed and a man who tapped on
+  /// his way out then reached the mosque had no way to correct it. The date,
+  /// the prayer and the owner remain unwritable, so the warning still holds for
+  /// everything it was actually protecting — see [setMode].
   ///
   /// `ignoreDuplicates` maps to `ON CONFLICT DO NOTHING`, which needs INSERT
   /// alone — so a double tap is the same statement made twice rather than an
@@ -184,6 +194,49 @@ class PrayerActions extends _$PrayerActions {
           .eq('prayed_on', today)
           .eq('prayer', prayer.value);
     }
+  }
+
+  /// Record HOW a prayer was prayed — alone, in congregation, or qaza.
+  ///
+  /// ⚠️ UPDATE-THEN-INSERT, NOT AN UPSERT, AND THE GRANTS ARE WHY. PostgREST's
+  /// upsert compiles to `ON CONFLICT DO UPDATE SET` every column it was given,
+  /// and `authenticated` holds `UPDATE (mode)` on this table and nothing else
+  /// — patch 165 deliberately kept the date, the prayer and the owner
+  /// unwritable. So an upsert would be refused on a row that already exists,
+  /// which is exactly the case this method is for.
+  ///
+  /// Ticking a prayer normally leaves `mode` at its default, 'individual'.
+  /// This is the correction for a man who tapped on the way out and then
+  /// reached the mosque.
+  Future<void> setMode(Prayer prayer, PrayerMode mode) async {
+    final me = currentUserId;
+    if (me == null) return;
+    final today = DateTime.now().toIso8601String().split('T').first;
+
+    final changed = await supabase
+        .from('prayer_log')
+        .update({'mode': mode.value})
+        .eq('user_id', me)
+        .eq('prayed_on', today)
+        .eq('prayer', prayer.value)
+        .select('prayer');
+
+    if (changed.isEmpty) {
+      // Not logged yet — recording the mode also records the prayer.
+      await supabase.from('prayer_log').insert({
+        'user_id': me,
+        'prayed_on': today,
+        'prayer': prayer.value,
+        'mode': mode.value,
+      });
+      ref
+          .read(todaysPrayersProvider.notifier)
+          .applyLocally(prayer.value, prayed: true);
+    }
+
+    // ⚠️ QAZA SCORES NOTHING, so switching to or from it changes the standing.
+    ref.invalidate(prayerStreakProvider);
+    ref.invalidate(myAchievementsProvider);
   }
 }
 
@@ -253,4 +306,58 @@ class PrayerSupportRow {
             ? null
             : DateTime.parse(j['last_logged'] as String),
       );
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// The month grid — patch 165. See LEADERBOARD.md.
+// ═══════════════════════════════════════════════════════════════════════════
+
+/// How a prayer was prayed. Absence of a row is the fourth state, and it has
+/// no enum value because it is not a record — it is the lack of one.
+enum PrayerMode {
+  individual('individual', 'Alone'),
+  congregation('congregation', 'In congregation'),
+  qaza('qaza', 'Qaza');
+
+  /// The value stored in `prayer_log.mode`.
+  final String value;
+  final String label;
+
+  const PrayerMode(this.value, this.label);
+
+  static PrayerMode from(String? v) =>
+      values.firstWhere((m) => m.value == v, orElse: () => individual);
+
+  /// ⚠️ QAZA SCORES NOTHING. Owner's decision — it is a record of a prayer made
+  /// up late, not a credit, which is why it is red on the grid and absent from
+  /// `member_scores()`. Alone and in congregation score identically.
+  bool get counts => this != qaza;
+}
+
+/// One person's month, as `prayer_month()` returns it.
+///
+/// ⚠️ NOT A QUERY. `prayer_log` is sealed and own-rows-only; the RPC is the
+/// only way anybody reads somebody else's, and it decides for itself whether
+/// the caller may. A `select()` here would return the caller's own rows no
+/// matter whose id was asked for — a confidently wrong answer.
+@riverpod
+Future<Map<DateTime, Map<String, PrayerMode>>> prayerMonth(
+  PrayerMonthRef ref, {
+  required String profileId,
+  required int year,
+  required int month,
+}) async {
+  final rows = await supabase.rpc('prayer_month', params: {
+    'p_profile': profileId,
+    'p_year': year,
+    'p_month': month,
+  }) as List;
+
+  final out = <DateTime, Map<String, PrayerMode>>{};
+  for (final r in rows.cast<Map<String, dynamic>>()) {
+    final day = DateTime.parse(r['prayed_on'] as String);
+    out.putIfAbsent(DateTime(day.year, day.month, day.day), () => {})[
+        r['prayer'] as String] = PrayerMode.from(r['mode'] as String?);
+  }
+  return out;
 }
