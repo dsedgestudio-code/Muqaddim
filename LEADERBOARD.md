@@ -214,3 +214,36 @@ restrictive seal in the same patch that opens it up, not afterwards.
   prayer logged this morning moves you this morning — the whole point.
 - **`leaderboard_seasons` history is kept.** The old 10-day season stays as a
   row; the new scheme starts at the next period boundary.
+
+## Built, and what was found on the way
+
+Patches 164–166 plus the Dart. Every board verified live to produce **no ties**:
+halqa 10/10, circle 5/5, circles 5/5, pockets 3/3 distinct positions. 44 sealed
+tables, 0 orphaned rows, today is period 16 (1–15 September).
+
+Three defects surfaced that were not part of the request:
+
+1. ⚠️ **`ORDER BY period_index DESC` picked the wrong previous season.** The one
+   surviving 10-day row is index 24; new indices are 0..23, so it would have
+   outranked every future season forever and every movement arrow would have
+   been permanently wrong. Seasons are ordered by `opens_on` now.
+2. ⚠️ **`award_member_medals` would have written NULL-halqa medals.** It ran
+   from the cron as `postgres`, where `auth.uid()` is NULL, so
+   `member_medals.halqa_id DEFAULT my_halqa_id()` resolved to NULL — sealed
+   away from everybody including the person who earned it. Now per halqa,
+   written explicitly.
+3. ⚠️ **`circle_prayer_support()` had no UI consumer.** It has existed since
+   99z and no In-Charge has ever seen it. That, more than anything, is why the
+   prayer feature read as missing.
+
+And one promise that had to be withdrawn: the check-in card told every member
+*"only you can see which prayers you logged"*. It now says the opposite,
+because the opposite is true.
+
+## Still open
+
+- The Year in Review screens still need their design pass.
+- `PRAYER_WEIGHT = 3` is a judgement, not a fact. One named constant in
+  `member_scores()`; retune it after a month of real numbers.
+- The check-in chip does not show which mode was recorded — the grid, one tap
+  away, does. Worth revisiting if members find it confusing.
