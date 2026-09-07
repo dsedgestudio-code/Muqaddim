@@ -168,19 +168,21 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
 
 class _Logo extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => Container(
-        width: 112,
-        height: 112,
-        padding: const EdgeInsets.all(spaceStandard),
-        decoration: BoxDecoration(
-          // The same frosted disc the login screen gives it — the mark is a
-          // colour logo and sinks into navy without a surface under it.
-          color: colorWhite.withValues(alpha: 0.14),
-          shape: BoxShape.circle,
-          border: Border.all(color: colorWhite.withValues(alpha: 0.20)),
-        ),
+  // ⚠️ THE FROSTED DISC IS GONE, AND ITS REASON WENT WITH IT.
+  //
+  // It read: "the mark is a colour logo and sinks into navy without a surface
+  // under it". That was true of the old mark. The shield is a bright blue body
+  // with a red border and a white crescent — it holds against navy on its own,
+  // and a translucent CIRCLE behind a pointed SHIELD is two silhouettes
+  // arguing rather than a surface helping.
+  //
+  // Put it back by restoring the `decoration` below if it reads better on a
+  // real screen; the sizing already accounts for the padding being gone.
+  Widget build(BuildContext context) => SizedBox(
+        width: 132,
+        height: 132,
         child: Image.asset(
-          'assets/images/logo.png',
+          'assets/images/logov2.png',
           errorBuilder: (_, __, ___) => const Icon(
             Icons.account_balance_rounded,
             size: 52,

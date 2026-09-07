@@ -179,18 +179,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   // would sink into the navy on its own; the disc gives it a
                   // surface to sit on, and matches the Hijri pill's treatment
                   // on the dashboard header.
-                  Container(
-                    width: 96,
-                    height: 96,
-                    padding: const EdgeInsets.all(spaceStandard),
-                    decoration: BoxDecoration(
-                      color: colorWhite.withValues(alpha: 0.14),
-                      shape: BoxShape.circle,
-                      border:
-                          Border.all(color: colorWhite.withValues(alpha: 0.20)),
-                    ),
+                  // The frosted disc is gone — see the note on the splash
+                  // screen's `_Logo`, which carried the same construction and
+                  // the same reason for it. The shield does not sink into navy
+                  // the way the old mark did, and a circle behind a shield is
+                  // two silhouettes arguing.
+                  SizedBox(
+                    width: 112,
+                    height: 112,
                     child: Image.asset(
-                      'assets/images/logo.png',
+                      'assets/images/logov2.png',
                       errorBuilder: (_, __, ___) => const Icon(
                         Icons.account_balance_rounded,
                         size: 44,

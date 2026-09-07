@@ -27,7 +27,7 @@ class WelcomeScreen extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Image.asset(
-                'assets/images/logo.png',
+                'assets/images/logov2.png',
                 height: 72,
                 errorBuilder: (_, __, ___) =>
                     const Icon(Icons.account_balance, size: 72, color: colorNavy),
