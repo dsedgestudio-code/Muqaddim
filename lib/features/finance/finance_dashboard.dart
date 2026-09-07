@@ -241,8 +241,10 @@ class FinancePositionCard extends StatelessWidget {
 
     // Guard the divide: a month with nothing logged at all must render an
     // empty bar, not a NaN-width one that throws in the layout pass.
-    final span = s.totalInflow + s.totalOutflow;
-    final inShare = span <= 0 ? 0.0 : s.totalInflow / span;
+    final inShare = flowInShare(
+      inflow: s.totalInflow,
+      outflow: s.totalOutflow,
+    );
 
     return Padding(
       padding:
@@ -305,23 +307,20 @@ class FinancePositionCard extends StatelessWidget {
                   // every segment collapsed to zero height and the bar drew
                   // nothing at all while still reserving its 10pt of space.
                   crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Expanded(
-                      flex: (inShare * 1000).round().clamp(0, 1000),
-                      child: const ColoredBox(color: colorInflow),
-                    ),
-                    Expanded(
-                      flex: ((1 - inShare) * 1000).round().clamp(0, 1000),
-                      child: const ColoredBox(color: colorOutflow),
-                    ),
-                    // A month with no movement at all: neither segment has any
-                    // flex, so without this the Row collapses to nothing and
-                    // the bar disappears rather than reading as empty.
-                    if (span <= 0)
-                      Expanded(
-                        child: ColoredBox(color: context.hairline),
-                      ),
-                  ],
+                  // An empty month is its own case, not a third segment — see
+                  // `flowInShare`, which returns null to say so.
+                  children: inShare == null
+                      ? [Expanded(child: ColoredBox(color: context.hairline))]
+                      : [
+                          Expanded(
+                            flex: (inShare * 1000).round().clamp(0, 1000),
+                            child: const ColoredBox(color: colorInflow),
+                          ),
+                          Expanded(
+                            flex: ((1 - inShare) * 1000).round().clamp(0, 1000),
+                            child: const ColoredBox(color: colorOutflow),
+                          ),
+                        ],
                 ),
               ),
             ),
@@ -630,4 +629,27 @@ Color? _deltaColour(
   if (t.isUp == null) return colorTextMuted;
   final good = t.isUp! == higherIsBetter;
   return good ? colorSuccess : colorRed;
+}
+
+/// The inflow's share of the month's movement, or null when nothing moved.
+///
+/// ⚠️ NULL IS THE POINT, AND RETURNING 0.0 INSTEAD SHIPPED A RED BAR.
+///
+/// The flow bar is a Row of two `Expanded`s weighted by this number. When it
+/// was `span <= 0 ? 0.0 : ...`, a month with no money in and none out gave the
+/// OUTFLOW segment a weight of `1 - 0 = 1` — so red took the entire bar. A
+/// hairline "empty" segment existed for that case and never appeared, because
+/// it carried flex 1 against the outflow's 1000.
+///
+/// The screen therefore read "Net this month · PKR 0" over a full red bar,
+/// which is exactly what a new organisation sees the first time it opens
+/// Finance. Red for "nothing has happened yet" is not a cosmetic slip: it
+/// tells a treasurer the books are underwater when they are merely empty.
+///
+/// Null forces the caller to handle the empty month as its own case rather
+/// than as a ratio that happens to be zero.
+double? flowInShare({required num inflow, required num outflow}) {
+  final span = inflow + outflow;
+  if (span <= 0) return null;
+  return inflow / span;
 }
