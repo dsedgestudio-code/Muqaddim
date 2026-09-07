@@ -353,3 +353,39 @@ again.
 Previously open in this file. The picker sits before the three doors, so a
 guest belongs to the halqa he picked on the way in — the only answer that lets
 him see anything at all.
+
+## The definer functions 157 never looked at
+
+⚠️ **157 CHOSE ITS 23 FUNCTIONS BY GREPPING FOR `is_nazim()`.** That found
+every function whose problem was AUTHORITY and none whose problem is
+VISIBILITY — a definer function that merely SELECTs has no guard to substitute
+and so was invisible to the sweep, while still bypassing all 43 seals.
+
+The re-audit asked a different question: every definer function `authenticated`
+may EXECUTE, that reads a table carrying `halqa_id`, whose body never says the
+word. 46 candidates, most of them false positives that scope by `auth.uid()` or
+`my_circle_id()`. **Sixteen did not**, and they were the whole of the app's
+leaderboard (circles, pockets, members, decorations, standing detail, Bazm
+trend), the nudge audience, the weekly challenge, the month-close state, the
+medal counts and the member standing detail.
+
+`leaderboard_circles()` is the clearest: it joined standings to circles,
+filtered on season and board, and stopped — every circle of every halqa to
+every member, through the Leaderboard tab patch 148 opened to all seven roles.
+
+Two were found only by reading the bodies after the audit, not by the audit:
+
+- `request_budget_extension` notified `profiles WHERE role = 'nazim'` — every
+  Nazim in the region, with a circle's name and an amount. **The audit flagged
+  it for what it READ; the damage was what it WROTE.**
+- `month_is_closed` had no halqa, so one halqa's Finance closing December would
+  have frozen writes in every other halqa through `guard_closed_month`.
+
+### The lesson worth keeping
+
+An audit's *criterion* is the thing to doubt. 157's was reasonable, ran
+cleanly, reported success, and left a whole class untouched — because the
+question it asked could not see them. Patch 161 fails loudly when an anchor
+string is not found, for the same reason: a `replace()` that matches nothing
+returns the original and `CREATE OR REPLACE` then reports success on an
+unchanged, still-leaking function.
