@@ -258,3 +258,94 @@ control and a recorded password.
 Not done here. It is a real security decision and it is the owner's to make.
 The alternatives are to reset the real Nazim's password (which locks out a
 live person) or to leave those eight checks skipping.
+
+---
+
+# Update — 2026-09-06, final pass
+
+The seven dummy accounts were used as real access points: signed in, walked
+through every tab, and looked at. That found four defects nothing else could
+have, because each one needs a rendered screen with real data behind it.
+
+## 9 · The achievement banner shipped underlined in yellow — HIGH · FIXED
+
+`RoleShell` mounts its overlays as siblings of the Scaffold in a `Stack`, so
+they sit outside the only `Material` in the tree, and a `Text` with no Material
+ancestor inherits Flutter's unstyled-text fallback — `TextDecoration.underline`,
+double, in yellow. The banner's styles set a colour and inherited the rest, so
+the colour looked right and the underline came with it.
+
+⚠️ Nothing could have caught it. A missing Material is a rendering DEFAULT, not
+an error: no exception, no overflow stripe, no red test. `OfflineBanner` and
+`NudgeBanner` each wrapped themselves in one and were fine, which is exactly
+why the two that did not went unnoticed.
+
+## 10 · An empty month drew a bar that was entirely red — HIGH · FIXED
+
+Finance showed "Net this month · PKR 0" over a full red flow bar. The inflow's
+share was `span <= 0 ? 0.0 : ...`, so with nothing in and nothing out the
+OUTFLOW segment weighed `1 - 0 = 1` and took the whole width. A hairline
+"empty" segment existed for that case and never showed — flex 1 against 1000.
+
+This is what a new organisation sees the first time it opens Finance, and what
+THIS organisation showed: every figure in the project is still zero.
+
+## 11 · Two FABs, one hero tag — HIGH · FIXED · a regression of the restructure
+
+Opening the leaderboard from Library's More threw *"multiple heroes that share
+the same tag within a subtree"*. `StatefulShellRoute.indexedStack` keeps every
+branch MOUNTED — that is what makes a tab switch an index change — so all of a
+role's tab screens now exist at once, and every `FloatingActionButton` defaults
+to the same hero tag. Before the restructure only one tab screen existed at a
+time and it could never collide.
+
+⚠️ Nothing in that diff mentioned heroes. It needs two FABs alive plus a push
+over them to appear, so only a walk through a real role's tabs finds it.
+
+## 12 · The board overstated where people stood — MEDIUM · FIXED
+
+The members board said "Leading the organisation" to everyone. It scopes to the
+caller's circle when they have one (patch 139), and the comment ten lines above
+the label says so; the label never followed. A member topping their own circle
+of five was told they led the organisation.
+
+## 13 · The podium could not be drawn — MEDIUM · FIXED (patch 150)
+
+Every board ranked with `RANK()`, so ties shared a position and the podium
+rendered `2 · 1 · 2` with the bronze plinth labelled 2. Meanwhile
+`award_member_medals` already used `ROW_NUMBER`, so it handed bronze to
+somebody the board called joint-second.
+
+Owner's ruling: strict unique placement, ties broken by score → consistency →
+entity id. Patch 150 applies it to all three boards and to the medals, and
+rewrites the standings already stored under `RANK`.
+
+## Where the leaderboard now stands
+
+Asked for explicitly, and checked three ways:
+
+- `isRouteAllowed` admits all seven roles to `/leaderboard` (router_guard_test)
+- the More tile leads the shared block on all seven More screens
+- the walkthrough WALKS it — More, scroll, tap — for every role whose nav has
+  no Leaderboard tab, and asserts all three boards are present
+
+The screen has no role gating in it at all, so a Finance Rufqa opening it sees
+what the Nazim's tab shows.
+
+## The laurels were slow, not missing
+
+The three wreaths are Lotties pinned to their last frame, and `Lottie.asset`
+paints NOTHING until the JSON parses — no placeholder, no fallback. With no
+motion to notice, a parse that lost the race to the first paint simply showed a
+podium that never had wreaths. `warmLottie` now runs on mount, overlapping the
+parse with the standings query.
+
+## Still open, unchanged
+
+- `ios/Runner/adhan_full.mp3` is still the 180-second file, so the adhan stays
+  guarded off on iOS. Android has the looping 10-second cut.
+- `push_service.dart` has no tap handler, so no notification deep-links —
+  including the year-in-review the feature was designed around.
+- `bugv2.md`'s remaining HIGH findings, deferred by the owner.
+- The dashboard's `supabase_admin` default-privilege gap (patch 144 §2).
+- Nine providers nothing watches (§6 above).
