@@ -389,3 +389,55 @@ question it asked could not see them. Patch 161 fails loudly when an anchor
 string is not found, for the same reason: a `replace()` that matches nothing
 returns the original and `CREATE OR REPLACE` then reports success on an
 unchanged, still-leaking function.
+
+## Stage 3, as built
+
+### He gets one screen, and that is the design
+
+HALQA.md gives the Nazim-e-Ilaqa "a region dashboard and the halqa board". It
+does not give him a licence to browse another Nazim's members one by one, and
+**the database agrees**: passing a restrictive seal only means the permissive
+policies get their turn, and those are written around circles, pockets and
+departments he does not belong to. Everything on his screen comes from
+`ilaqa_halqa_board()`, a definer function.
+
+So he has no bottom nav. Five tabs over one board would be four tabs of empty
+lists — how a role gets shipped that looks broken rather than narrow.
+
+### The vacancy branch
+
+`is_nazim_of()` gained one clause: the head runs a halqa in his own region that
+has **no seated Nazim**. Without it, a vacant halqa is a halqa nobody can run —
+its members, money and Rudad cycle carry on and no account on earth can act on
+them. It is the narrowest widening available (his region only, vacancy only)
+and it goes false the instant somebody is placed.
+
+⚠️ It widens 71 policies at once, which is exactly why they all ask one
+predicate.
+
+### "Appointing moves up" means the Nazim loses it
+
+Two people able to found halqas in a region with a head is not a transition, it
+is two policies. `may_appoint_nazims()` answers which world the caller is in,
+and **the app asks the database** rather than inferring from the profile —
+nothing on a Nazim's own row says whether a region head now exists.
+
+Handing over your own seat does **not** move. That is a man resigning his
+office to a successor he names, not appointing.
+
+### The `NOT can_see_halqa(x)` bug
+
+Latent since 158. `p_halqa = my_halqa_id()` is NULL — not FALSE — whenever the
+CALLER has no halqa: every unassigned Nazim, every fresh registration, and the
+region head. Nothing leaked (a restrictive policy treats NULL as a refusal),
+but any caller NEGATING it got NULL, which an `IF` reads as false. A check
+written to prove a halqa is invisible quietly reported that it was not.
+`COALESCE(..., FALSE)` now.
+
+### Still open
+
+- Whether the Ilaqa's own seat can be handed over, and to whom.
+- What removing a halqa means, if it is possible at all.
+- The library stock split (`books.total_copies` → per-halqa) is untouched.
+- The Ilaqa has no Rudad — deferred by the original design, and the tier that
+  would receive one now exists.

@@ -72,7 +72,83 @@ final allHalqasProvider = AutoDisposeFutureProvider<List<Halqa>>.internal(
 );
 
 typedef AllHalqasRef = AutoDisposeFutureProviderRef<List<Halqa>>;
-String _$halqaAdminHash() => r'c87282ba68f98cb9d1cf99024736d4ddfe1ced98';
+String _$halqaBoardHash() => r'4842e852aee30cfd3f5c78ceb5a94f851a1ce468';
+
+/// Every halqa in the region, ranked. Empty for everybody but its head.
+///
+/// Copied from [halqaBoard].
+@ProviderFor(halqaBoard)
+final halqaBoardProvider =
+    AutoDisposeFutureProvider<List<HalqaStanding>>.internal(
+  halqaBoard,
+  name: r'halqaBoardProvider',
+  debugGetCreateSourceHash:
+      const bool.fromEnvironment('dart.vm.product') ? null : _$halqaBoardHash,
+  dependencies: null,
+  allTransitiveDependencies: null,
+);
+
+typedef HalqaBoardRef = AutoDisposeFutureProviderRef<List<HalqaStanding>>;
+String _$unassignedNazimsHash() => r'dd282b86029bc9d30544914fda39c547134d7a24';
+
+/// Nazims holding the rank and no halqa — the pool the head places from.
+///
+/// An RPC for the same reason [eligibleSuccessors] is: they have a NULL halqa
+/// and the seal hides them from every query.
+///
+/// Copied from [unassignedNazims].
+@ProviderFor(unassignedNazims)
+final unassignedNazimsProvider =
+    AutoDisposeFutureProvider<List<Successor>>.internal(
+  unassignedNazims,
+  name: r'unassignedNazimsProvider',
+  debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
+      ? null
+      : _$unassignedNazimsHash,
+  dependencies: null,
+  allTransitiveDependencies: null,
+);
+
+typedef UnassignedNazimsRef = AutoDisposeFutureProviderRef<List<Successor>>;
+String _$mayAppointNazimsHash() => r'c11969a719942b4e80f6eeb226b053e56e53ed59';
+
+/// Whether this caller may found a halqa and put a Nazim in it.
+///
+/// ⚠️ ASKED, NOT INFERRED FROM THE ROLE. The answer changes the moment the
+/// region gets a head — it passes from the Nazim to him — and the client
+/// cannot work that out from its own profile. See `may_appoint_nazims()`.
+///
+/// Copied from [mayAppointNazims].
+@ProviderFor(mayAppointNazims)
+final mayAppointNazimsProvider = AutoDisposeFutureProvider<bool>.internal(
+  mayAppointNazims,
+  name: r'mayAppointNazimsProvider',
+  debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
+      ? null
+      : _$mayAppointNazimsHash,
+  dependencies: null,
+  allTransitiveDependencies: null,
+);
+
+typedef MayAppointNazimsRef = AutoDisposeFutureProviderRef<bool>;
+String _$ilaqaNeedsHeadHash() => r'1e93217458dc2525726a0dead825de29a8c2d574';
+
+/// True while the region exists and nobody heads it.
+///
+/// Copied from [ilaqaNeedsHead].
+@ProviderFor(ilaqaNeedsHead)
+final ilaqaNeedsHeadProvider = AutoDisposeFutureProvider<bool>.internal(
+  ilaqaNeedsHead,
+  name: r'ilaqaNeedsHeadProvider',
+  debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
+      ? null
+      : _$ilaqaNeedsHeadHash,
+  dependencies: null,
+  allTransitiveDependencies: null,
+);
+
+typedef IlaqaNeedsHeadRef = AutoDisposeFutureProviderRef<bool>;
+String _$halqaAdminHash() => r'c427b64a91e984110aba0abbdfd15e000ed550b7';
 
 /// Founding halqas and moving the seat.
 ///

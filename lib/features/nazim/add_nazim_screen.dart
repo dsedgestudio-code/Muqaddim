@@ -40,11 +40,20 @@ class _AddNazimScreenState extends ConsumerState<AddNazimScreen> {
   bool _busy = false;
   NewAccount? _created;
 
+  /// Set when founding this halqa brought the region into being and nobody
+  /// heads it yet. See [_headStep].
+  bool _needsHead = false;
+  NewAccount? _head;
+  final _headName = TextEditingController();
+  final _headEmail = TextEditingController();
+
   @override
   void dispose() {
     _name.dispose();
     _email.dispose();
     _halqa.dispose();
+    _headName.dispose();
+    _headEmail.dispose();
     super.dispose();
   }
 
@@ -85,7 +94,12 @@ class _AddNazimScreenState extends ConsumerState<AddNazimScreen> {
           );
       if (!mounted) return;
       AppFeedback.successHaptic();
-      setState(() => _created = account);
+      final needsHead = await ref.read(ilaqaNeedsHeadProvider.future);
+      if (!mounted) return;
+      setState(() {
+        _created = account;
+        _needsHead = needsHead;
+      });
     } on AuthException catch (e) {
       _error(e.statusCode == '422'
           ? 'That email already has an account.'
@@ -237,8 +251,104 @@ class _AddNazimScreenState extends ConsumerState<AddNazimScreen> {
               ..showSnackBar(const SnackBar(content: Text('Copied.')));
           },
         ),
+        if (_needsHead) _headStep(context),
       ],
     );
+  }
+
+  /// ⚠️ THE SECOND HALQA IS WHAT CREATES THE REGION, and the region needs a
+  /// head. This step appears only when it has none — which, after the first
+  /// success, is exactly once in the life of the organisation.
+  ///
+  /// It is offered here rather than made automatically because the account
+  /// needs a name and an email nobody but the person doing this knows, and
+  /// because its password is shown once and has to be read off a screen
+  /// somebody is actually looking at.
+  Widget _headStep(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final head = _head;
+
+    if (head != null) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const SizedBox(height: spaceXL),
+          Text('The region head', style: text.titleMedium),
+          const SizedBox(height: spaceMedium),
+          _field(context, 'Email', head.email),
+          const SizedBox(height: spaceMedium),
+          _field(context, 'Password', head.password),
+        ],
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: spaceXL),
+        const Divider(),
+        const SizedBox(height: spaceStandard),
+        Text('There are two halqas now', style: text.titleMedium),
+        const SizedBox(height: spaceSmall),
+        Text(
+          'A region exists above them and needs a head. He sees every '
+          'halqa, appoints every Nazim, and from now on adding a Nazim is '
+          'his job rather than yours.',
+          style: text.bodyMedium,
+        ),
+        const SizedBox(height: spaceStandard),
+        TextField(
+          controller: _headName,
+          textCapitalization: TextCapitalization.words,
+          decoration: const InputDecoration(
+            labelText: 'His name',
+            prefixIcon: Icon(Icons.person_outline),
+          ),
+        ),
+        const SizedBox(height: spaceStandard),
+        TextField(
+          controller: _headEmail,
+          keyboardType: TextInputType.emailAddress,
+          autocorrect: false,
+          decoration: const InputDecoration(
+            labelText: 'His email',
+            prefixIcon: Icon(Icons.alternate_email),
+          ),
+        ),
+        const SizedBox(height: spaceStandard),
+        PrimaryButton(
+          label: 'Create the region head',
+          icon: Icons.workspace_premium_outlined,
+          isLoading: _busy,
+          onPressed: _createHead,
+        ),
+      ],
+    );
+  }
+
+  Future<void> _createHead() async {
+    if (_headName.text.trim().isEmpty || !_headEmail.text.contains('@')) {
+      _error('A name and an email are needed.');
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      final head = await ref.read(halqaAdminProvider.notifier).createIlaqaHead(
+            fullName: _headName.text,
+            email: _headEmail.text,
+          );
+      if (!mounted) return;
+      AppFeedback.successHaptic();
+      setState(() => _head = head);
+    } on AuthException catch (e) {
+      _error(e.statusCode == '422'
+          ? 'That email already has an account.'
+          : e.message);
+    } catch (e) {
+      _error('Could not create the region head. ');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   Widget _field(BuildContext context, String label, String value) => Container(

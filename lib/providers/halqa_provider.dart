@@ -178,6 +178,53 @@ class HalqaAdmin extends _$HalqaAdmin {
     ref.invalidate(myHalqaProvider);
   }
 
+  /// Create the region head, once, and hand back the credentials.
+  ///
+  /// Same mechanism as [addNazim] — an ordinary sign-up on a throwaway
+  /// client — and the same warning applies twice over: this account reads
+  /// every halqa and appoints every Nazim, and the password is shown once.
+  Future<NewAccount> createIlaqaHead({
+    required String fullName,
+    required String email,
+  }) async {
+    final password = _generatePassword();
+    final scratch = SupabaseClient(supabaseUrl, supabaseAnonKey);
+    try {
+      final res = await scratch.auth.signUp(
+        email: email.trim(),
+        password: password,
+        data: {'full_name': fullName.trim()},
+      );
+      final user = res.user;
+      if (user == null) {
+        throw const AuthException('The account was not created.');
+      }
+      await supabase.rpc('seat_ilaqa', params: {'p_profile_id': user.id});
+      ref.invalidate(ilaqaNeedsHeadProvider);
+      ref.invalidate(mayAppointNazimsProvider);
+      return NewAccount(
+        email: email.trim(), password: password, halqaName: 'the region');
+    } finally {
+      await scratch.dispose();
+    }
+  }
+
+  /// Place a Nazim between seats into a halqa, displacing whoever sits there.
+  Future<void> assignNazim(String profileId, String halqaId) async {
+    await supabase.rpc('assign_nazim_to_halqa',
+        params: {'p_profile_id': profileId, 'p_halqa': halqaId});
+    ref.invalidate(halqaBoardProvider);
+    ref.invalidate(unassignedNazimsProvider);
+  }
+
+  /// Remove a halqa's Nazim, leaving it vacant. The head acts in the seat
+  /// until somebody is placed — `is_nazim_of()` says so.
+  Future<void> vacateHalqa(String halqaId) async {
+    await supabase.rpc('vacate_halqa', params: {'p_halqa': halqaId});
+    ref.invalidate(halqaBoardProvider);
+    ref.invalidate(unassignedNazimsProvider);
+  }
+
   /// Rename the halqa, or change its picture. Its own Nazim only —
   /// `halqas_update_own`, and the column grant is (name, avatar_url).
   Future<void> updateHalqa(String id, {String? name, String? avatarUrl}) async {
@@ -218,4 +265,93 @@ String _generatePassword() {
 Future<List<Halqa>> allHalqas(AllHalqasRef ref) async {
   final rows = await supabase.from('halqas').select('*').order('name');
   return rows.map((e) => Halqa.fromJson(e)).toList();
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// The Ilaqa — the tier above the halqas. See HALQA.md stage 3.
+// ═══════════════════════════════════════════════════════════════════════════
+
+/// One halqa's line on the region board.
+class HalqaStanding {
+  final int rankPosition;
+  final String halqaId;
+  final String name;
+  final String? avatarUrl;
+
+  /// NULL when the seat is vacant — the Nazim-e-Ilaqa acts in it himself.
+  final String? nazimName;
+
+  final int circles;
+  final int members;
+
+  /// The AVERAGE of this halqa's circles, or null when none of them is ranked.
+  ///
+  /// ⚠️ NULL IS NOT ZERO. An empty halqa has no score; calling it nought would
+  /// place a brand-new halqa below a struggling one that has at least been
+  /// running. The board sorts nulls last for the same reason.
+  final double? score;
+
+  const HalqaStanding({
+    required this.rankPosition,
+    required this.halqaId,
+    required this.name,
+    this.avatarUrl,
+    this.nazimName,
+    required this.circles,
+    required this.members,
+    this.score,
+  });
+
+  factory HalqaStanding.fromJson(Map<String, dynamic> json) => HalqaStanding(
+        rankPosition: json['rank_position'] as int,
+        halqaId: json['halqa_id'] as String,
+        name: json['name'] as String,
+        avatarUrl: json['avatar_url'] as String?,
+        nazimName: json['nazim_name'] as String?,
+        circles: (json['circles'] as int?) ?? 0,
+        members: (json['members'] as int?) ?? 0,
+        score: (json['score'] as num?)?.toDouble(),
+      );
+
+  bool get isVacant => nazimName == null;
+}
+
+/// Every halqa in the region, ranked. Empty for everybody but its head.
+@riverpod
+Future<List<HalqaStanding>> halqaBoard(HalqaBoardRef ref) async {
+  final rows = await supabase.rpc('ilaqa_halqa_board') as List<dynamic>;
+  return rows
+      .map((e) => HalqaStanding.fromJson(e as Map<String, dynamic>))
+      .toList();
+}
+
+/// Nazims holding the rank and no halqa — the pool the head places from.
+///
+/// An RPC for the same reason [eligibleSuccessors] is: they have a NULL halqa
+/// and the seal hides them from every query.
+@riverpod
+Future<List<Successor>> unassignedNazims(UnassignedNazimsRef ref) async {
+  final rows = await supabase.rpc('unassigned_nazims') as List<dynamic>;
+  return rows
+      .map((e) => Successor.fromJson({...e as Map<String, dynamic>,
+            'role': 'nazim',
+          }))
+      .toList();
+}
+
+/// Whether this caller may found a halqa and put a Nazim in it.
+///
+/// ⚠️ ASKED, NOT INFERRED FROM THE ROLE. The answer changes the moment the
+/// region gets a head — it passes from the Nazim to him — and the client
+/// cannot work that out from its own profile. See `may_appoint_nazims()`.
+@riverpod
+Future<bool> mayAppointNazims(MayAppointNazimsRef ref) async {
+  ref.watch(currentProfileProvider);
+  return await supabase.rpc('may_appoint_nazims') as bool;
+}
+
+/// True while the region exists and nobody heads it.
+@riverpod
+Future<bool> ilaqaNeedsHead(IlaqaNeedsHeadRef ref) async {
+  return await supabase.rpc('ilaqa_needs_head') as bool;
 }

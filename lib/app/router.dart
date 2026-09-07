@@ -101,6 +101,7 @@ import '../features/utilities/prayer_times_screen.dart';
 import '../features/utilities/qibla_screen.dart';
 import '../features/utilities/utilities_screen.dart';
 import '../features/guest/guest_dashboard.dart';
+import '../features/ilaqa/ilaqa_dashboard.dart';
 import '../features/shared/catalogue_screen.dart';
 import '../features/waiting/waiting_dashboard.dart';
 import '../models/profile.dart';
@@ -121,6 +122,9 @@ abstract final class Routes {
 
   /// The guest's home. Signed up, no circle wanted, never asked for one.
   static const guest   = '/guest';
+
+  /// The Nazim-e-Ilaqa. One screen, deliberately — see [IlaqaDashboard].
+  static const ilaqa = '/ilaqa';
 
   static const nazim = '/nazim';
   static const circle = '/circle';
@@ -223,6 +227,9 @@ String dashboardFor(Profile profile) {
   // draw the whole dashboard as empty lists and permission errors instead
   // of asking him the one question that places him again. He falls through
   // to the waiting screen below, which is where that question lives.
+  // The tier above every Nazim. First, because he outranks all of them and
+  // holds none of the flags below.
+  if (profile.isIlaqaHead) return Routes.ilaqa;
   if (profile.isSeatedNazim) return Routes.nazim;
   if (profile.isCircleIncharge) return Routes.circle;
   if (profile.isBazmIncharge) return Routes.bazm;
@@ -428,6 +435,20 @@ GoRouter router(RouterRef ref) {
       GoRoute(
         path: Routes.profile,
         builder: (_, __) => const MemberProfileScreen(),
+      ),
+
+      // ⚠️ A PLAIN ROUTE, NOT A SHELL. He has one screen; five tabs over one
+      // board would be four tabs of empty lists. See [IlaqaDashboard].
+      GoRoute(
+        path: Routes.ilaqa,
+        builder: (_, __) => const IlaqaDashboard(),
+        routes: [
+          GoRoute(
+            path: 'add-nazim',
+            parentNavigatorKey: _rootKey,
+            builder: (_, __) => const AddNazimScreen(),
+          ),
+        ],
       ),
 
       GoRoute(

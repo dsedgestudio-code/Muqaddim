@@ -47,6 +47,10 @@ class Profile {
   /// handed his halqa over and holds the rank with no seat. See HALQA.md.
   final String? halqaId;
 
+  /// The region this person HEADS. Set only on the Nazim-e-Ilaqa, who
+  /// belongs to no halqa and so needs a column of his own to be placed.
+  final String? ilaqaId;
+
   /// The halqa an unassigned Nazim handed over, so the waiting screen can
   /// ask whether he is still in it. NULL for everyone else.
   final String? formerHalqaId;
@@ -71,6 +75,7 @@ class Profile {
     this.pocketId,
     this.bazmId,
     this.halqaId,
+    this.ilaqaId,
     this.formerHalqaId,
     this.handoverUntil,
     required this.createdAt,
@@ -81,6 +86,9 @@ class Profile {
     handoverUntil != null && handoverUntil!.isAfter(DateTime.now());
 
   // ── Rank ──────────────────────────────────────────────────────
+  /// Head of the region, a tier above every Nazim. HALQA.md stage 3.
+  bool get isIlaqaHead => role == 'nazim_ilaqa';
+
   bool get isNazim  => role == 'nazim';
 
   /// Promoted. Appears in the Nazim's Rufqa list, with or without a
@@ -174,6 +182,7 @@ class Profile {
     circleId:            json['circle_id'] as String?,
     bazmId:              json['bazm_id'] as String?,
     halqaId:             json['halqa_id'] as String?,
+    ilaqaId:             json['ilaqa_id'] as String?,
     formerHalqaId:       json['former_halqa_id'] as String?,
     pocketId:            json['pocket_id'] as String?,
     handoverUntil:       json['handover_until'] == null

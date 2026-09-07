@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/router.dart';
 import '../../providers/budget_provider.dart';
+import '../../providers/halqa_provider.dart';
 import '../../providers/problem_report_provider.dart';
 import '../../widgets/more_tile.dart';
 import '../shared/more_scaffold.dart';
@@ -28,6 +29,8 @@ class NazimMoreScreen extends ConsumerWidget {
     final pendingBudgets =
         (ref.watch(pendingBudgetExtensionsProvider).valueOrNull ?? const [])
             .length;
+    final mayAppoint =
+        ref.watch(mayAppointNazimsProvider).valueOrNull ?? false;
     final openReports =
         (ref.watch(allProblemReportsProvider).valueOrNull ?? const [])
             .where((r) => r.status == 'open')
@@ -178,12 +181,17 @@ class NazimMoreScreen extends ConsumerWidget {
         // daily tools where a wrong tap lives.
         //
         // Both move up to the Nazim-e-Ilaqa when he exists — stage 3.
-        MoreTile(
-          icon: Icons.add_moderator_outlined,
-          label: 'Add a Nazim',
-          subtitle: 'Create his login and found the halqa he will run.',
-          onTap: () => context.push('${Routes.nazim}/add-nazim'),
-        ),
+        // ⚠️ ASKED OF THE DATABASE, NOT INFERRED FROM THIS PROFILE. Founding
+        // halqas passes from the Nazim to the Nazim-e-Ilaqa the moment one
+        // exists, and nothing on his own row says whether that has happened.
+        // A tile that stayed would open a screen whose RPC now refuses him.
+        if (mayAppoint)
+          MoreTile(
+            icon: Icons.add_moderator_outlined,
+            label: 'Add a Nazim',
+            subtitle: 'Create his login and found the halqa he will run.',
+            onTap: () => context.push('${Routes.nazim}/add-nazim'),
+          ),
         MoreTile(
           icon: Icons.swap_horiz_rounded,
           label: 'Hand over my halqa',

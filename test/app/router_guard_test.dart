@@ -68,6 +68,35 @@ void main() {
     //
     // This is the only assertion standing between that and a screen full of
     // errors, because a stale `profile.isNazim` check reads perfectly.
+    // The tier above every Nazim. He holds no halqa and none of the In-Charge
+    // flags, so without an explicit branch he falls all the way through to the
+    // waiting screen — a region head parked in a queue for a circle.
+    test('the Nazim-e-Ilaqa gets the region, not the waiting screen', () {
+      final head = _p(role: 'nazim_ilaqa', halqaId: null);
+
+      expect(head.isIlaqaHead, isTrue);
+      expect(head.isNazim, isFalse, reason: 'a different office, not a Nazim');
+      expect(head.isSeatedNazim, isFalse);
+      expect(dashboardFor(head), Routes.ilaqa);
+      expect(isRouteAllowed(head, Routes.ilaqa), isTrue);
+      expect(isRouteAllowed(head, '${Routes.ilaqa}/add-nazim'), isTrue);
+
+      // ⚠️ AND HE IS KEPT OUT OF EVERY HALQA-LEVEL ROOT. Oversight is not the
+      // same as running one, the database draws the same line, and a screen
+      // he could open would be a page of empty lists.
+      for (final r in [
+        Routes.nazim,
+        Routes.circle,
+        Routes.bazm,
+        Routes.pocket,
+        Routes.finance,
+        Routes.library,
+        Routes.member,
+      ]) {
+        expect(isRouteAllowed(head, r), isFalse, reason: 'head reached $r');
+      }
+    });
+
     test('a Nazim with no halqa is not seated and waits instead', () {
       final unassigned = _p(role: 'nazim', halqaId: null);
 
