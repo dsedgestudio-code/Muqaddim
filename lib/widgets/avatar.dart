@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'icon_medallion.dart';
+import 'nazim_insignia.dart';
 
 /// A person's face, or their initial when they have not set one.
 ///
@@ -33,16 +34,61 @@ class Avatar extends StatelessWidget {
   /// greyed — dimming someone's face to encode a status reads as a mistake.
   final bool inactive;
 
+  /// The profile this face belongs to, or null when it is not a person.
+  ///
+  /// See the two named constructors below — this is never set by hand.
+  final String? profileId;
+
+  /// ⚠️ USE [Avatar.person] OR [Avatar.entity], NOT THIS.
+  ///
+  /// Kept for the handful of call sites that build an avatar from parts and
+  /// genuinely do not know which they have. Everything else should say.
   const Avatar({
     required this.url,
     required this.name,
     this.size = MedallionSize.medium,
     this.inactive = false,
+    this.profileId,
     super.key,
   });
 
+  /// A PERSON's face. The id is required because it is the only way to know
+  /// whether this face belongs to the Nazim, and therefore whether to draw the
+  /// office insignia.
+  ///
+  /// ⚠️ REQUIRED ON PURPOSE, AND THIS IS THE WHOLE POINT OF THE SPLIT. An
+  /// optional flag would be forgotten at one call site out of twelve, and the
+  /// insignia would appear in some lists and not others — at which point its
+  /// ABSENCE stops meaning anything, which is worse than never having it. The
+  /// compiler asks the question instead of a reviewer having to.
+  const Avatar.person({
+    required this.url,
+    required this.name,
+    required String this.profileId,
+    this.size = MedallionSize.medium,
+    this.inactive = false,
+    super.key,
+  });
+
+  /// A CIRCLE, POCKET or BAZM's picture. Never wears an insignia — the mark is
+  /// an office held by a person, and a circle does not hold an office.
+  const Avatar.entity({
+    required this.url,
+    required this.name,
+    this.size = MedallionSize.medium,
+    super.key,
+  })  : inactive = false,
+        profileId = null;
+
   @override
   Widget build(BuildContext context) {
+    final face = _face(context);
+    final id = profileId;
+    if (id == null) return face;
+    return NazimInsignia(profileId: id, size: size, child: face);
+  }
+
+  Widget _face(BuildContext context) {
     final u = url;
     if (u == null || u.isEmpty) {
       return IconMedallion.initial(name, size: size, inactive: inactive);

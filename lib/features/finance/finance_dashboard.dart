@@ -113,6 +113,7 @@ class FinanceDashboard extends ConsumerWidget {
             children: [
               // ── 1. Header ────────────────────────────────────────────────
               DashboardHeader(
+                profileId: profile.id,
                 name: profile.fullName,
                 subtitle: 'Finance · ${MonthChips.nameOf(now.month)} ${now.year}',
                 trailing: closed

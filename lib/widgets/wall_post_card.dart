@@ -101,11 +101,23 @@ class WallPostCard extends StatelessWidget {
                   //
                   // The org wall has no entity, so it falls through to the
                   // author's face — the only identity a post there has.
-                  Avatar(
-                    url: post.wallAvatarUrl ?? post.authorAvatarUrl,
-                    name: post.wallName ?? post.authorName,
-                    size: MedallionSize.small,
-                  ),
+                  // 26a0Fe0f PERSON OR ENTITY DEPENDING ON THE WALL, and the
+                  // insignia may only ride the first. On a circle or pocket
+                  // wall this face is the CIRCLE's picture; only the org wall,
+                  // which has no entity, falls through to the author's own —
+                  // and only there can it be the Nazim's.
+                  post.wallAvatarUrl == null && post.wallName == null
+                      ? Avatar.person(
+                          url: post.authorAvatarUrl,
+                          name: post.authorName,
+                          profileId: post.authorId,
+                          size: MedallionSize.small,
+                        )
+                      : Avatar.entity(
+                          url: post.wallAvatarUrl ?? post.authorAvatarUrl,
+                          name: post.wallName ?? post.authorName,
+                          size: MedallionSize.small,
+                        ),
                   const SizedBox(width: spaceMedium),
                   Expanded(
                     child: Column(

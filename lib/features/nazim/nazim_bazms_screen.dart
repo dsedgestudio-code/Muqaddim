@@ -106,7 +106,7 @@ class NazimBazmsScreen extends ConsumerWidget {
                   AppCard(
                     title: p.name,
                     subtitle: 'In ${p.circleName}',
-                    leading: Avatar(url: p.avatarUrl, name: p.name),
+                    leading: Avatar.entity(url: p.avatarUrl, name: p.name),
                     isAlert: true,
                   ),
               ],
@@ -286,7 +286,7 @@ class _BazmCard extends StatelessWidget {
             // opens the app to nothing, and only the Nazim can fix that.
             ? 'No pockets yet — its In-Charge will see nothing'
             : pockets.map((p) => p.name).join(' · '),
-        leading: Avatar(url: bazm.avatarUrl, name: bazm.name),
+        leading: Avatar.entity(url: bazm.avatarUrl, name: bazm.name),
         trailingText: '${pockets.length}',
         isAlert: pockets.isEmpty,
         onTap: onManage,

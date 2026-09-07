@@ -1,5 +1,7 @@
 import 'package:adhan/adhan.dart';
 import 'package:flutter/material.dart';
+
+import 'nazim_insignia.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:hijri/hijri_calendar.dart';
 import 'package:intl/intl.dart';
@@ -50,8 +52,14 @@ class DashboardHeader extends StatelessWidget {
   /// tappable-looking-and-dead.
   final VoidCallback? onAvatarTap;
 
+  /// The signed-in person, so the header can show the office insignia beside
+  /// their name when they hold it. Null on the guest and waiting dashboards,
+  /// which have no profile to be the Nazim of.
+  final String? profileId;
+
   const DashboardHeader({
     required this.name,
+    this.profileId,
     this.subtitle,
     this.latitude = 24.8607,
     this.longitude = 67.0011,
@@ -162,11 +170,32 @@ class DashboardHeader extends StatelessWidget {
                             const Text('Assalamu Alaikum,',
                                 style: AppTextStyles.heroGreeting),
                             const SizedBox(height: spaceMicro),
-                            Text(
-                              name,
-                              style: AppTextStyles.heroName,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+                            // 26a0Fe0f THE INSIGNIA SITS BESIDE THE NAME, NOT ON A
+                            // FACE. The Nazim's header deliberately shows no
+                            // avatar — "a command surface does not need their
+                            // own face on it" — so there is nothing here to
+                            // notch. Beside the name is where the owner asked
+                            // for it and, on this screen, the only place it
+                            // can be.
+                            //
+                            // `Flexible`, so a long name ellipsizes and the
+                            // shield keeps its size rather than the row
+                            // overflowing.
+                            Row(
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    name,
+                                    style: AppTextStyles.heroName,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                                if (profileId != null) ...[
+                                  const SizedBox(width: spaceSmall),
+                                  NazimNameMark(profileId: profileId!),
+                                ],
+                              ],
                             ),
                             if (subtitle != null) ...[
                               const SizedBox(height: spaceMicro),

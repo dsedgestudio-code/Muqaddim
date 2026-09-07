@@ -192,7 +192,7 @@ class _MemberProfileScreenState extends ConsumerState<MemberProfileScreen> {
                   value: circle?.name ?? 'Not assigned',
                   leading: circle == null
                       ? null
-                      : Avatar(
+                      : Avatar.entity(
                           url: circle.avatarUrl,
                           name: circle.name,
                           size: MedallionSize.small,

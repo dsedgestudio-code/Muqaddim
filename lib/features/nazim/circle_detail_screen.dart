@@ -106,7 +106,7 @@ class CircleDetailScreen extends ConsumerWidget {
                   subtitle: circle.avatarUrl == null
                       ? 'No picture set — its In-Charge can add one.'
                       : 'Set by its In-Charge.',
-                  leading: Avatar(url: circle.avatarUrl, name: circle.name),
+                  leading: Avatar.entity(url: circle.avatarUrl, name: circle.name),
                 ),
 
               // ── Who runs it ────────────────────────────────────────────
@@ -198,9 +198,10 @@ class CircleDetailScreen extends ConsumerWidget {
                     // was a near-white disc with navy initials on a #000521
                     // canvas. `Avatar` is the design system's medallion and
                     // shows their real photo when they have set one.
-                    leading: Avatar(
+                    leading: Avatar.person(
                       url: p.avatarUrl,
                       name: p.fullName,
+                      profileId: p.id,
                       size: MedallionSize.small,
                     ),
                     trailing: FilledButton.tonal(

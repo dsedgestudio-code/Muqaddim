@@ -49,6 +49,7 @@ class LibraryDashboard extends ConsumerWidget {
             children: [
               // 1. Hero Card
               DashboardHeader(
+                profileId: profile.id,
                 name: profile.fullName,
                 subtitle: 'Library  ·  ${s.available} available  ·  ${s.onLoan} on loan',
                 ),

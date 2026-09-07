@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:muqaddim/app/theme.dart';
 import 'package:muqaddim/features/shared/leaderboard_screen.dart';
@@ -29,10 +30,14 @@ LeaderboardStanding _standing({
       isMine: isMine,
     );
 
+// ⚠️ A ProviderScope, because Avatar.person reads who the Nazim is so it can
+// draw the office insignia — and without a scope above it, that throws.
 Future<void> _pump(WidgetTester tester, Widget card) => tester.pumpWidget(
-      MaterialApp(
-        theme: buildAppTheme(),
-        home: Scaffold(body: SingleChildScrollView(child: card)),
+      ProviderScope(
+        child: MaterialApp(
+          theme: buildAppTheme(),
+          home: Scaffold(body: SingleChildScrollView(child: card)),
+        ),
       ),
     );
 
@@ -42,6 +47,7 @@ void main() {
     await _pump(
       tester,
       LeaderboardHeaderCard(
+        board: LeaderboardBoard.members,
         standing: null,
         topEntity: _standing(name: 'Bilal Hussain', streak: 12),
       ),
@@ -60,6 +66,7 @@ void main() {
     await _pump(
       tester,
       LeaderboardHeaderCard(
+        board: LeaderboardBoard.members,
         standing: null,
         topEntity: _standing(name: 'Bilal Hussain'),
       ),
@@ -75,7 +82,7 @@ void main() {
     // real state — the card must not render an empty row for it.
     await _pump(
       tester,
-      const LeaderboardHeaderCard(standing: null, topEntity: null),
+      const LeaderboardHeaderCard(standing: null, topEntity: null, board: LeaderboardBoard.members),
     );
 
     expect(find.textContaining('Nothing ranked yet'), findsOneWidget);
@@ -88,6 +95,7 @@ void main() {
     await _pump(
       tester,
       LeaderboardHeaderCard(
+        board: LeaderboardBoard.members,
         standing: _standing(name: 'Circle A', rank: 2, isMine: true),
         topEntity: _standing(name: 'Bilal Hussain'),
       ),

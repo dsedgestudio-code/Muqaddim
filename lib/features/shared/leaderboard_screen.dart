@@ -228,6 +228,7 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
           // says which of those it is.
           LeaderboardHeaderCard(
             standing: own,
+            board: _board,
             topEntity: switch (_board) {
               LeaderboardBoard.circles =>
                 ref.watch(circleBoardProvider).valueOrNull?.firstOrNull,
@@ -477,11 +478,37 @@ class LeaderboardCountdownLine extends StatelessWidget {
 /// right. The screen now has exactly one hero, which is the podium, and this
 /// card reads as the line of address before it rather than a rival to it.
 /// The header card's no-circle branch: who is leading the organisation.
+
+/// The standing's entity id when it names a PERSON, else null.
+///
+/// ⚠️ `entityId` MEANS THREE DIFFERENT THINGS depending on the tab: a profile
+/// on Members, a circle on Circles, a pocket on Pockets. Only the first can
+/// wear the Nazim's insignia, and only the first may be passed to
+/// `Avatar.person`. Passing a circle id would never match and so would never
+/// misdraw — but it would put a false claim in the code, and the next reader
+/// would believe it.
+String? _personIdOf(LeaderboardStanding s, LeaderboardBoard board) =>
+    board == LeaderboardBoard.members ? s.entityId : null;
+
+/// A standing's face, as a person or as an entity — never guessed.
+Widget _face(LeaderboardStanding s, LeaderboardBoard board, MedallionSize size) {
+  final id = _personIdOf(s, board);
+  return id == null
+      ? Avatar.entity(url: s.avatarUrl, name: s.displayName, size: size)
+      : Avatar.person(
+          url: s.avatarUrl, name: s.displayName, profileId: id, size: size);
+}
+
 class _LeadingTheOrg extends StatelessWidget {
   final LeaderboardStanding? top;
   final String label;
 
-  const _LeadingTheOrg({required this.top, required this.label});
+  /// Which board this is naming the leader of — the insignia may only be drawn
+  /// when that leader is a person. See [_personIdOf].
+  final LeaderboardBoard board;
+
+  const _LeadingTheOrg(
+      {required this.top, required this.label, required this.board});
 
   @override
   Widget build(BuildContext context) {
@@ -511,10 +538,7 @@ class _LeadingTheOrg extends StatelessWidget {
 
     return Row(
       children: [
-        Avatar(
-            url: t.avatarUrl,
-            name: t.displayName,
-            size: MedallionSize.medium),
+        _face(t, board, MedallionSize.medium),
         const SizedBox(width: spaceMedium),
         Expanded(
           flex: 5,
@@ -574,8 +598,14 @@ class LeaderboardHeaderCard extends StatelessWidget {
   /// on all three boards, which is only true on one of them.
   final String topLabel;
 
+  /// Which board is open. Decides whether the face on this card belongs to a
+  /// PERSON, and so whether it may carry the Nazim's insignia — see
+  /// [_personIdOf].
+  final LeaderboardBoard board;
+
   const LeaderboardHeaderCard({
     required this.standing,
+    required this.board,
     this.topEntity,
     this.topLabel = 'Leading the organisation',
     super.key,
@@ -624,13 +654,10 @@ class LeaderboardHeaderCard extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(
                 4 + spaceStandard, spaceStandard, spaceStandard, spaceStandard),
             child: s == null
-                ? _LeadingTheOrg(top: topEntity, label: topLabel)
+                ? _LeadingTheOrg(top: topEntity, label: topLabel, board: board)
                 : Row(
                     children: [
-                      Avatar(
-                          url: s.avatarUrl,
-                          name: s.displayName,
-                          size: MedallionSize.medium),
+                      _face(s, board, MedallionSize.medium),
                       const SizedBox(width: spaceMedium),
                       Expanded(
                         flex: 5,
@@ -1717,8 +1744,7 @@ class LeaderboardRow extends StatelessWidget {
                     size: 16, color: context.textMuted),
           ),
           const SizedBox(width: spaceSmall),
-          Avatar(
-              url: s.avatarUrl, name: s.displayName, size: MedallionSize.small),
+          _face(standing, board, MedallionSize.small),
           const SizedBox(width: spaceSmall),
           Expanded(
             // ⚠️ THE "(you)"/"(yours)" MARKER IS A SEPARATE, NON-FLEXIBLE

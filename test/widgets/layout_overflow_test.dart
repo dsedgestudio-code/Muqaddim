@@ -43,13 +43,20 @@ void main() {
     tester.view.devicePixelRatio = 3.0;
     addTearDown(tester.view.reset);
 
-    await tester.pumpWidget(MaterialApp(
-      theme: buildAppTheme(),
-      home: MediaQuery(
-        data: MediaQueryData(textScaler: TextScaler.linear(textScale)),
-        child: Scaffold(
-          appBar: appBar,
-          body: SingleChildScrollView(child: child),
+    // ⚠️ A `ProviderScope`, BECAUSE A PERSON'S AVATAR NOW READS APP STATE.
+    // `Avatar.person` asks who the Nazim is so it can draw the office
+    // insignia, and a widget pumped with no scope above it throws
+    // "No ProviderScope found" — which is what every leaderboard and wall
+    // case in this file did the moment that landed.
+    await tester.pumpWidget(ProviderScope(
+      child: MaterialApp(
+        theme: buildAppTheme(),
+        home: MediaQuery(
+          data: MediaQueryData(textScaler: TextScaler.linear(textScale)),
+          child: Scaffold(
+            appBar: appBar,
+            body: SingleChildScrollView(child: child),
+          ),
         ),
       ),
     ));
@@ -514,6 +521,7 @@ void main() {
           width: width,
           textScale: scale,
           child: const LeaderboardHeaderCard(
+            board: LeaderboardBoard.members,
             standing: LeaderboardStanding(
               rankPosition: 2,
               prevRankPosition: 5,

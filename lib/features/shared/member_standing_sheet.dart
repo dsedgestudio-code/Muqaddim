@@ -96,9 +96,10 @@ class MemberStandingSheet extends ConsumerWidget {
               children: [
                 Row(
                   children: [
-                    Avatar(
+                    Avatar.person(
                         url: d.avatarUrl,
                         name: d.displayName,
+                        profileId: profileId,
                         size: MedallionSize.medium),
                     const SizedBox(width: spaceMedium),
                     Expanded(

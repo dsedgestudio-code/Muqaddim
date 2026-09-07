@@ -92,7 +92,7 @@ void main() {
       tester.view.devicePixelRatio = 3.0;
       addTearDown(tester.view.reset);
 
-      await tester.pumpWidget(MaterialApp(
+      await tester.pumpWidget(ProviderScope(child: MaterialApp(
         theme: buildAppTheme(),
         darkTheme: buildDarkTheme(),
         themeMode: mode,
@@ -178,7 +178,7 @@ void main() {
             ),
           ),
         ),
-      ));
+      )));
 
       // Settle the entry animations and the ring tween.
       await tester.pumpAndSettle(const Duration(seconds: 2));
@@ -210,7 +210,7 @@ void secondaryPreview() {
       tester.view.devicePixelRatio = 3.0;
       addTearDown(tester.view.reset);
 
-      await tester.pumpWidget(MaterialApp(
+      await tester.pumpWidget(ProviderScope(child: MaterialApp(
         theme: buildAppTheme(),
         darkTheme: buildDarkTheme(),
         themeMode: mode,
@@ -290,7 +290,7 @@ void secondaryPreview() {
             ),
           ),
         ),
-      ));
+      )));
 
       // NOT pumpAndSettle: the skeleton shimmer and the loading button repeat
       // forever by design, so nothing ever settles. Pump a fixed number of
@@ -323,7 +323,7 @@ void statesPreview() {
       tester.view.devicePixelRatio = 3.0;
       addTearDown(tester.view.reset);
 
-      await tester.pumpWidget(MaterialApp(
+      await tester.pumpWidget(ProviderScope(child: MaterialApp(
         theme: buildAppTheme(),
         darkTheme: buildDarkTheme(),
         themeMode: mode,
@@ -356,7 +356,7 @@ void statesPreview() {
             ),
           ),
         ),
-      ));
+      )));
 
       await tester.pumpAndSettle(const Duration(seconds: 2));
 
@@ -411,7 +411,7 @@ void onboardingPreview() {
       tester.view.devicePixelRatio = 3.0;
       addTearDown(tester.view.reset);
 
-      await tester.pumpWidget(MaterialApp(
+      await tester.pumpWidget(ProviderScope(child: MaterialApp(
         theme: buildAppTheme(),
         darkTheme: buildDarkTheme(),
         themeMode: mode,
@@ -444,7 +444,7 @@ void onboardingPreview() {
             ),
           ),
         ),
-      ));
+      )));
       await tester.pumpAndSettle(const Duration(seconds: 1));
 
       await expectLater(
@@ -489,7 +489,7 @@ void financePreview() {
         markaz: 15000,
       );
 
-      await tester.pumpWidget(MaterialApp(
+      await tester.pumpWidget(ProviderScope(child: MaterialApp(
         theme: buildAppTheme(),
         darkTheme: buildDarkTheme(),
         themeMode: mode,
@@ -590,7 +590,7 @@ void financePreview() {
             ),
           ),
         ),
-      ));
+      )));
       await tester.pumpAndSettle(const Duration(seconds: 1));
 
       await expectLater(
@@ -637,7 +637,7 @@ void financeChartsPreview() {
         MonthFlow(month: 12, inflow: 0, outflow: 0),
       ];
 
-      await tester.pumpWidget(MaterialApp(
+      await tester.pumpWidget(ProviderScope(child: MaterialApp(
         theme: buildAppTheme(),
         darkTheme: buildDarkTheme(),
         themeMode: mode,
@@ -678,7 +678,7 @@ void financeChartsPreview() {
             ),
           ),
         ),
-      ));
+      )));
       await tester.pumpAndSettle(const Duration(seconds: 2));
 
       await expectLater(
@@ -710,7 +710,7 @@ void memberLadderPreview() {
       tester.view.devicePixelRatio = 3.0;
       addTearDown(tester.view.reset);
 
-      await tester.pumpWidget(MaterialApp(
+      await tester.pumpWidget(ProviderScope(child: MaterialApp(
         theme: buildAppTheme(),
         darkTheme: buildDarkTheme(),
         themeMode: mode,
@@ -731,7 +731,7 @@ void memberLadderPreview() {
             ),
           ),
         ),
-      ));
+      )));
       await tester.pumpAndSettle(const Duration(seconds: 1));
 
       await expectLater(
@@ -936,7 +936,7 @@ void leaderboardPreview() {
       // own comment for why MEMBERS (below) never shows this line.
       final daysLeft = daysUntilNextLeaderboardReveal(previewClock);
 
-      await tester.pumpWidget(MaterialApp(
+      await tester.pumpWidget(ProviderScope(child: MaterialApp(
         theme: buildAppTheme(),
         darkTheme: buildDarkTheme(),
         themeMode: mode,
@@ -951,7 +951,7 @@ void leaderboardPreview() {
             body: ListView(
               padding: const EdgeInsets.only(top: spaceLarge, bottom: spaceXL),
               children: [
-                const LeaderboardHeaderCard(standing: ownCircle),
+                const LeaderboardHeaderCard(standing: ownCircle, board: LeaderboardBoard.circles),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(
                       spaceScreen, spaceMedium, spaceScreen, 0),
@@ -977,7 +977,7 @@ void leaderboardPreview() {
             ),
           ),
         ),
-      ));
+      )));
       await tester.pumpAndSettle(const Duration(seconds: 1));
 
       await expectLater(
@@ -998,7 +998,7 @@ void leaderboardPreview() {
       tester.view.devicePixelRatio = 3.0;
       addTearDown(tester.view.reset);
 
-      await tester.pumpWidget(MaterialApp(
+      await tester.pumpWidget(ProviderScope(child: MaterialApp(
         theme: buildAppTheme(),
         darkTheme: buildDarkTheme(),
         themeMode: mode,
@@ -1031,7 +1031,7 @@ void leaderboardPreview() {
             ),
           ),
         ),
-      ));
+      )));
       await tester.pumpAndSettle(const Duration(seconds: 1));
 
       await expectLater(
@@ -1229,7 +1229,7 @@ void profilePreview() {
       tester.view.devicePixelRatio = 3.0;
       addTearDown(tester.view.reset);
 
-      await tester.pumpWidget(MaterialApp(
+      await tester.pumpWidget(ProviderScope(child: MaterialApp(
         theme: buildAppTheme(),
         darkTheme: buildDarkTheme(),
         themeMode: mode,
@@ -1322,7 +1322,7 @@ void profilePreview() {
             ),
           ),
         ),
-      ));
+      )));
       await tester.pumpAndSettle(const Duration(seconds: 1));
 
       await expectLater(

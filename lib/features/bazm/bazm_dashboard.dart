@@ -50,6 +50,7 @@ class BazmDashboard extends ConsumerWidget {
             children: [
               // 1. Hero Card
               DashboardHeader(
+                profileId: profile.id,
                 name: profile.fullName,
                 subtitle: 'Bazm In-Charge  ·  ${s.totalPockets} pockets  ·  '
                       '${s.totalMembers} members',

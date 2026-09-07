@@ -95,7 +95,7 @@ class _NazimCirclesScreenState extends ConsumerState<NazimCirclesScreen> {
                   // 126: the circle's own picture, monogram when unset. NOT
                   // the In-Charge's face — a circle is not a person, and the
                   // office changes hands.
-                  leading: Avatar(url: c.avatarUrl, name: c.name),
+                  leading: Avatar.entity(url: c.avatarUrl, name: c.name),
                   subtitle: c.description?.isNotEmpty == true
                       ? c.description
                       : _pocketLine(pockets, c.id),

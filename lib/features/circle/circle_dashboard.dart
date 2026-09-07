@@ -68,6 +68,7 @@ class CircleDashboard extends ConsumerWidget {
             children: [
               // 1. Hero Card
               DashboardHeader(
+                profileId: profile.id,
                 name: profile.fullName,
                 subtitle: 'Circle In-Charge  ·  ${s.memberCount} members  ·  '
                     '${s.programsThisMonth} programmes this month',

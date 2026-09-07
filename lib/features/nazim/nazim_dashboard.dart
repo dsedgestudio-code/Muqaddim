@@ -83,6 +83,7 @@ class NazimDashboard extends ConsumerWidget {
               padding: const EdgeInsets.only(bottom: navCapsuleHeight + spaceXL),
               children: [
                 DashboardHeader(
+                  profileId: profile.id,
                   name: profile.fullName,
                   subtitle: 'Nazim  ·  ${s.roofkaCount} Rufqa  ·  '
                       '${s.memberCount} members',

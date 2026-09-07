@@ -67,7 +67,7 @@ class LeaderboardSummarySheet extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _SummaryHeader(standing: standing),
+            _SummaryHeader(standing: standing, board: board),
             const SizedBox(height: spaceLarge),
             LeaderboardSummaryBody(standing: standing, board: board),
           ],
@@ -80,15 +80,28 @@ class LeaderboardSummarySheet extends StatelessWidget {
 class _SummaryHeader extends StatelessWidget {
   final LeaderboardStanding standing;
 
-  const _SummaryHeader({required this.standing});
+  /// Which board this standing came from. Only 'members' names a PERSON, and
+  /// only a person may wear the Nazim's insignia — a circle's id passed as a
+  /// profile id would be a claim the compiler cannot check.
+  final String board;
+
+  const _SummaryHeader({required this.standing, required this.board});
 
   @override
   Widget build(BuildContext context) {
     final s = standing;
     return Row(
       children: [
-        Avatar(
-            url: s.avatarUrl, name: s.displayName, size: MedallionSize.medium),
+        board == 'members'
+            ? Avatar.person(
+                url: s.avatarUrl,
+                name: s.displayName,
+                profileId: s.entityId,
+                size: MedallionSize.medium)
+            : Avatar.entity(
+                url: s.avatarUrl,
+                name: s.displayName,
+                size: MedallionSize.medium),
         const SizedBox(width: spaceMedium),
         Expanded(
           child: Column(

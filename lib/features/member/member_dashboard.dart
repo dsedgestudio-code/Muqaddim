@@ -105,6 +105,7 @@ class MemberDashboard extends ConsumerWidget {
               children: [
                 // ── 1. Header ────────────────────────────────────────────
                 DashboardHeader(
+                  profileId: profile.id,
                   name: profile.fullName,
                   subtitle: _subtitle(attended, earned.length),
                   showAvatar: true,
