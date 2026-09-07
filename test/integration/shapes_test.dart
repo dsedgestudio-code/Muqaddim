@@ -88,8 +88,20 @@ void main() {
   shapeTest('bazm', 'bazm_dashboard_summary',
       {'total_pockets', 'total_members', 'pending_count', 'pending_total'});
 
-  shapeTest('member', 'circle_leaderboard',
-      {'rank_position', 'full_name', 'streak', 'is_me'});
+  // The member board the app actually reads. This replaced `circle_leaderboard`,
+  // deleted in patch 164 as a duplicate member ranking that nothing rendered
+  // and that used RANK(), so two members on the same streak shared a place.
+  shapeTest('member', 'leaderboard_members', {
+    'rank_position',
+    'prev_rank_position',
+    'entity_id',
+    'display_name',
+    'avatar_url',
+    'streak',
+    'consistency',
+    'is_ranked',
+    'is_mine',
+  });
 
   shapeTest('finance', 'monthly_report_full', {
     'opening_balance',

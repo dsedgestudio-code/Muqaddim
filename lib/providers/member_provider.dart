@@ -176,55 +176,14 @@ Future<List<({Program program, String? postId})>> upcomingInvitations(
   ];
 }
 
-/// One row of the circle leaderboard.
-class LeaderboardEntry {
-  /// Shared rank — two members on the same streak both show the same position.
-  final int position;
-  final String fullName;
-  final int streak;
-
-  /// Whether this row is the signed-in member, so their own line can be marked
-  /// without the screen having to know anyone's id.
-  final bool isMe;
-
-  const LeaderboardEntry({
-    required this.position,
-    required this.fullName,
-    required this.streak,
-    required this.isMe,
-  });
-
-  factory LeaderboardEntry.fromJson(Map<String, dynamic> json) =>
-      LeaderboardEntry(
-        // ⚠️ `rank_position`, NOT `position`. `circle_leaderboard` names the
-        // column `rank_position` — `position` does not exist, so this read
-        // null and `?? 0` turned every entry on the leaderboard into a
-        // zero-ranked one. Third instance of this exact class after
-        // `monthly_report_full` and `bazm_dashboard_summary`; caught by
-        // calling the function and reading its keys, and now guarded by
-        // `test/providers/rpc_shape_test.dart`.
-        position: (json['rank_position'] as num?)?.toInt() ?? 0,
-        fullName: json['full_name'] as String? ?? 'Unknown',
-        streak: (json['streak'] as num?)?.toInt() ?? 0,
-        isMe: (json['is_me'] as bool?) ?? false,
-      );
-}
-
-/// This member's circle, ranked by streak.
-///
-/// An RPC, not a query. A regular member cannot read another member's
-/// `member_engagement` row and must not be able to — `circle_leaderboard()`
-/// returns the one projection they may see, and rule 21 is enforced by that
-/// function's return type rather than by this file remembering to omit a
-/// column.
-@riverpod
-Future<List<LeaderboardEntry>> circleLeaderboard(
-    CircleLeaderboardRef ref) async {
-  final data = await supabase.rpc('circle_leaderboard');
-  return (data as List)
-      .map((e) => LeaderboardEntry.fromJson(e as Map<String, dynamic>))
-      .toList();
-}
+// ⚠️ `LeaderboardEntry` AND `circleLeaderboard` WERE REMOVED HERE (patch 164).
+//
+// They were a SECOND member ranking that nothing rendered — the provider had
+// no consumer anywhere in lib/ — and it disagreed with the one the app shows:
+// it used RANK(), so two members on the same streak shared a position, while
+// the real board uses ROW_NUMBER with three tie-breakers. The owner's rule is
+// that no board may ever produce a tie, so the duplicate went rather than
+// being fixed twice. The circle VIEW is a scope argument on the one board.
 
 /// Posts on this member's circle wall. READ ONLY.
 ///

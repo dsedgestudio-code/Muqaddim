@@ -148,8 +148,11 @@ void main() {
       'Future<NazimSummary> nazimSummary');
   // The third one this caught: it returns `rank_position`, and the Dart read
   // `position`, so every row on the member leaderboard ranked zero.
-  check('circle_leaderboard', 'lib/providers/member_provider.dart',
-      'factory LeaderboardEntry.fromJson');
+  // `circle_leaderboard` was deleted in patch 164 — a second member ranking
+  // that nothing rendered and that used RANK(), so it could tie. The board the
+  // app really reads is checked against the live database in
+  // `test/integration/shapes_test.dart`, and its parser in
+  // `test/providers/leaderboard_test.dart`.
   check('circle_summary', 'lib/providers/circle_ic_provider.dart',
       'Future<CircleSummary> circleSummary');
   check('pocket_summary', 'lib/providers/pocket_ic_provider.dart',

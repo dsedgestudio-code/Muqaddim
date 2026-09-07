@@ -172,13 +172,26 @@ void main() {
     });
 
     /// Rule 21. `necki_points` is private, and the view does not expose it.
-    needs('member', 'the leaderboard carries no points column', (s) async {
-      final rows = await s.rpc('circle_leaderboard') as List;
-      if (rows.isEmpty) {
-        markTestSkipped('this member is not in a circle with anyone');
-        return;
+    /// ⚠️ RE-AIMED IN PATCH 164. This asked `circle_leaderboard()`, which has
+    /// been deleted — a duplicate member ranking that nothing rendered. Asking
+    /// a function the app does not use proved nothing about the board a member
+    /// actually opens, so it now asks all three of the real ones.
+    needs('member', 'no board carries a points column', (s) async {
+      var checked = 0;
+      for (final fn in const [
+        'leaderboard_members',
+        'leaderboard_circles',
+        'leaderboard_pockets',
+      ]) {
+        final rows = await s.rpc(fn) as List;
+        if (rows.isEmpty) continue;
+        expect((rows.first as Map).keys, isNot(contains('necki_points')),
+            reason: '$fn leaks necki_points — CLAUDE.md rule 21');
+        checked++;
       }
-      expect((rows.first as Map).keys, isNot(contains('necki_points')));
+      if (checked == 0) {
+        markTestSkipped('no board returned a row for this member');
+      }
     });
   });
 

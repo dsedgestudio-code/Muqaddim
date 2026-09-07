@@ -113,31 +113,6 @@ final upcomingInvitationsProvider = AutoDisposeFutureProvider<
 
 typedef UpcomingInvitationsRef
     = AutoDisposeFutureProviderRef<List<({Program program, String? postId})>>;
-String _$circleLeaderboardHash() => r'76ee84a4a7e7fc444a2de94079db8cd5cb89da84';
-
-/// This member's circle, ranked by streak.
-///
-/// An RPC, not a query. A regular member cannot read another member's
-/// `member_engagement` row and must not be able to — `circle_leaderboard()`
-/// returns the one projection they may see, and rule 21 is enforced by that
-/// function's return type rather than by this file remembering to omit a
-/// column.
-///
-/// Copied from [circleLeaderboard].
-@ProviderFor(circleLeaderboard)
-final circleLeaderboardProvider =
-    AutoDisposeFutureProvider<List<LeaderboardEntry>>.internal(
-  circleLeaderboard,
-  name: r'circleLeaderboardProvider',
-  debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
-      ? null
-      : _$circleLeaderboardHash,
-  dependencies: null,
-  allTransitiveDependencies: null,
-);
-
-typedef CircleLeaderboardRef
-    = AutoDisposeFutureProviderRef<List<LeaderboardEntry>>;
 String _$myCircleWallHash() => r'1303b65bec99d645a0d8a85cfc59309f14c807e8';
 
 /// Posts on this member's circle wall. READ ONLY.
