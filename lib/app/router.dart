@@ -7,6 +7,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../features/auth/login_screen.dart';
 import '../features/auth/onboarding/announcement_screen.dart';
 import '../features/auth/onboarding/find_circle_screen.dart';
+import '../features/auth/onboarding/find_halqa_screen.dart';
 import '../features/auth/onboarding/hadith_screen.dart';
 import '../features/auth/onboarding/register_account_screen.dart';
 import '../features/auth/onboarding/register_name_screen.dart';
@@ -275,9 +276,14 @@ bool isRouteAllowed(Profile profile, String location) {
   for (final p in _sharedPrefixes) {
     if (_isUnder(location, p)) return true;
   }
-  // The circle picker, for the same reason the redirect exempts it: an unplaced
+  // The two pickers, for the same reason the redirect exempts them: an unplaced
   // member's dashboard is `/waiting`, so without this the guard refuses the one
   // screen that would place them.
+  //
+  // ⚠️ THE HALQA PICKER IS THE FIRST OF THE TWO AND NOT OPTIONAL. Until a
+  // profile has a halqa the restrictive seal refuses it everything, so the
+  // circle picker below lists nothing at all. See patch 160.
+  if (location == '${Routes.onboarding}/halqa') return true;
   if (location == '${Routes.onboarding}/circle') return true;
   return _isUnder(location, dashboardFor(profile));
 }
@@ -358,11 +364,27 @@ GoRouter router(RouterRef ref) {
       // (the waiting screen's tile, and MembershipBanner's "Find my circle")
       // were dead links that looked live.
       const circlePicker = '${Routes.onboarding}/circle';
+      const halqaPicker = '${Routes.onboarding}/halqa';
       final isAuthRoute = loc != circlePicker &&
+          loc != halqaPicker &&
           (loc.startsWith(Routes.login) || loc.startsWith(Routes.onboarding));
 
       // Signed out.
       if (profile == null) return isAuthRoute ? null : Routes.login;
+
+      // ⚠️ THE HALQA COMES FIRST, AND THIS IS THE ONE PLACE THAT ENFORCES IT.
+      //
+      // Until a profile has a halqa the restrictive seal (patch 156) refuses it
+      // every row in the app, so the circle picker lists NOTHING and a join
+      // request for a circle it could not have listed is rejected outright.
+      // Three separate buttons lead to that picker — the waiting screen's tile,
+      // MembershipBanner, and the guest dashboard — and editing all three would
+      // leave the fourth somebody adds later still broken.
+      //
+      // A guest reaches it too: he picked a halqa when he registered, so he
+      // passes straight through, and one who somehow has none is sent to pick
+      // rather than shown an empty list.
+      if (loc == circlePicker && profile.halqaId == null) return halqaPicker;
 
       // Signed in but sitting on login/onboarding.
       if (isAuthRoute) return dashboardFor(profile);
@@ -397,6 +419,7 @@ GoRouter router(RouterRef ref) {
           GoRoute(
               path: 'account',
               builder: (_, __) => const RegisterAccountScreen()),
+          GoRoute(path: 'halqa', builder: (_, __) => const FindHalqaScreen()),
           GoRoute(path: 'circle', builder: (_, __) => const FindCircleScreen()),
           GoRoute(path: 'done', builder: (_, __) => const OnboardingAnnouncementScreen()),
         ],

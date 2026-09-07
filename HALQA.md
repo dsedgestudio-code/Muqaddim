@@ -315,3 +315,41 @@ and neither order works split:
 - **No Nazim-e-Ilaqa account is created when a second halqa appears.** That is
   stage 3, and until it lands two halqas coexist with nobody above them —
   sealed from each other, so nothing leaks, but the region has no head.
+
+## The picker was not a step in a flow — it was the door
+
+⚠️ **REGISTRATION WAS DEAD END TO END BETWEEN PATCHES 156 AND 160**, and
+nothing in the app or the test suite said so. Measured live:
+
+```
+circles visible to a fresh registration: 0
+halqas visible to a fresh registration:  1
+join request INSERT: REFUSED — new row violates row-level security
+  policy "halqa_seal" for table "circle_join_requests"
+```
+
+`handle_new_user()` creates a profile with no halqa, correctly — a stranger has
+not said which one he is joining. Then the seal refused him every row in the
+app, because `can_see_halqa(NULL)` is false for everything.
+
+Two things hid it. Every one of the seven walkthrough accounts was backfilled
+into Paposh by 154, so all seven roles stayed green; the only person this broke
+is one who did not exist when it was written. And a RESTRICTIVE policy with a
+`USING` clause and no `WITH CHECK` **uses `USING` as the INSERT check**, so the
+failure was a hard refusal rather than a quiet empty list — which is the only
+reason it was found at all.
+
+The fix is what the design already asked for. "A new member picks his halqa
+first, then a circle inside it" reads like an ordering preference and is
+actually structural: **until he has a halqa there is no circle for him to see.**
+
+The router enforces it in ONE place — `/onboarding/circle` with a null halqa
+redirects to `/onboarding/halqa` — rather than at the three buttons that lead
+there, because the fourth one somebody adds later would otherwise be broken
+again.
+
+### And a guest's halqa is answered by the same change
+
+Previously open in this file. The picker sits before the three doors, so a
+guest belongs to the halqa he picked on the way in — the only answer that lets
+him see anything at all.

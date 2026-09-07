@@ -79,7 +79,7 @@ class _RegisterAccountScreenState extends ConsumerState<RegisterAccountScreen> {
       // Go before the router's redirect can fire: the new session resolves to a
       // profile with no circle, which would otherwise bounce straight to
       // /waiting and skip the circle-picking step entirely.
-      context.go('/onboarding/circle');
+      context.go('/onboarding/halqa');
     } on AuthException catch (e) {
       _showError(switch (e.statusCode) {
         '422' => 'That email is already registered, or the password is too weak.',

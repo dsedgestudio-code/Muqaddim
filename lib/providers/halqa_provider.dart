@@ -207,3 +207,15 @@ String _generatePassword() {
   return List.generate(16, (_) => alphabet[rng.nextInt(alphabet.length)])
       .join();
 }
+
+/// Every halqa a caller may see.
+///
+/// ⚠️ ONLY EVER MORE THAN ONE ROW FOR SOMEBODY WHO HAS NO HALQA. `halqas_select`
+/// is `can_see_halqa(id) OR my_halqa_id() IS NULL`, so a placed member gets his
+/// own and a registering stranger gets the list to choose from. That is what
+/// makes this both the registration picker and safe to call from anywhere.
+@riverpod
+Future<List<Halqa>> allHalqas(AllHalqasRef ref) async {
+  final rows = await supabase.from('halqas').select('*').order('name');
+  return rows.map((e) => Halqa.fromJson(e)).toList();
+}

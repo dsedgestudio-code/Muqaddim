@@ -51,6 +51,27 @@ final eligibleSuccessorsProvider =
 );
 
 typedef EligibleSuccessorsRef = AutoDisposeFutureProviderRef<List<Successor>>;
+String _$allHalqasHash() => r'757750cc1c65216dd41b8053699bf41bacee23d7';
+
+/// Every halqa a caller may see.
+///
+/// ⚠️ ONLY EVER MORE THAN ONE ROW FOR SOMEBODY WHO HAS NO HALQA. `halqas_select`
+/// is `can_see_halqa(id) OR my_halqa_id() IS NULL`, so a placed member gets his
+/// own and a registering stranger gets the list to choose from. That is what
+/// makes this both the registration picker and safe to call from anywhere.
+///
+/// Copied from [allHalqas].
+@ProviderFor(allHalqas)
+final allHalqasProvider = AutoDisposeFutureProvider<List<Halqa>>.internal(
+  allHalqas,
+  name: r'allHalqasProvider',
+  debugGetCreateSourceHash:
+      const bool.fromEnvironment('dart.vm.product') ? null : _$allHalqasHash,
+  dependencies: null,
+  allTransitiveDependencies: null,
+);
+
+typedef AllHalqasRef = AutoDisposeFutureProviderRef<List<Halqa>>;
 String _$halqaAdminHash() => r'c87282ba68f98cb9d1cf99024736d4ddfe1ced98';
 
 /// Founding halqas and moving the seat.
