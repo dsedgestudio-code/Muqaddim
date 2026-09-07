@@ -213,3 +213,33 @@ board, and appointments moving up to him.
 - Whether the Ilaqa's own seat can be handed over, and to whom.
 - What removing a halqa means, if it is possible at all.
 - Which halqa a **guest** belongs to — a guest has no circle by definition.
+
+## Where a new tier is added
+
+⚠️ **ONE FUNCTION, `can_see_halqa(halqa_id)`.** Every one of the 43 restrictive
+seals asks it and nothing else. It currently answers "your own halqa, and
+nothing else".
+
+Stage 3's Nazim-e-Ilaqa widens it to also admit the halqas in his own ilaqa. A
+**Zone** — a collection of ilaqas, which the owner raised as a hypothetical —
+would add one more hop to the same expression.
+
+Neither needs a policy, a table or a column to change.
+
+### Why this was worth doing before stage 3 rather than during it
+
+RESTRICTIVE policies are combined with **AND**, so no permissive policy can let
+anybody past them. The Nazim-e-Ilaqa would have been blocked by all 43 whatever
+he was granted — meaning stage 3 had to rewrite every one of them regardless.
+Naming the question once turns that into a single function body.
+
+The Zone is a side effect. The change pays for itself on the Ilaqa alone.
+
+### What was deliberately not built
+
+A recursive `org_units` table with `parent_id` and arbitrary depth. The tiers
+differ in BEHAVIOUR, not depth — a Nazim runs a halqa, a Nazim-e-Ilaqa oversees
+several and appoints their Nazims, and they have different powers and different
+screens. Anonymous nodes would lose the names the domain is expressed in and
+buy nothing, because the difficulty is the differing authority, not the
+recursion.
