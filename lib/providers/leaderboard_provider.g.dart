@@ -51,28 +51,7 @@ final pocketBoardProvider =
 
 typedef PocketBoardRef
     = AutoDisposeFutureProviderRef<List<LeaderboardStanding>>;
-String _$memberBoardHash() => r'cef688d4836c38cf0785183dbe15b97fe6767405';
-
-/// The people in the caller's own circle, ranked on streak.
-///
-/// `leaderboard_members()` is STABLE and live — it ranks on current streak
-/// rather than reading a sealed snapshot.
-///
-/// Copied from [memberBoard].
-@ProviderFor(memberBoard)
-final memberBoardProvider =
-    AutoDisposeFutureProvider<List<LeaderboardStanding>>.internal(
-  memberBoard,
-  name: r'memberBoardProvider',
-  debugGetCreateSourceHash:
-      const bool.fromEnvironment('dart.vm.product') ? null : _$memberBoardHash,
-  dependencies: null,
-  allTransitiveDependencies: null,
-);
-
-typedef MemberBoardRef
-    = AutoDisposeFutureProviderRef<List<LeaderboardStanding>>;
-String _$standingDetailHash() => r'50f1675a55e1f51fc1712083fb4c722f10ae65be';
+String _$memberBoardHash() => r'871264d20a52003fdb867c98f7944d43bc02a035';
 
 /// Copied from Dart SDK
 class _SystemHash {
@@ -94,6 +73,180 @@ class _SystemHash {
     return 0x1fffffff & (hash + ((0x00003fff & hash) << 15));
   }
 }
+
+/// The member board, live rather than sealed, at the caller's chosen scope.
+///
+/// `leaderboard_members()` ranks on a score computed for the current
+/// half-month — attendance rate plus three times prayer rate (patch 166) —
+/// rather than reading a snapshot, so a prayer logged this morning moves the
+/// reader this morning.
+///
+/// Copied from [memberBoard].
+@ProviderFor(memberBoard)
+const memberBoardProvider = MemberBoardFamily();
+
+/// The member board, live rather than sealed, at the caller's chosen scope.
+///
+/// `leaderboard_members()` ranks on a score computed for the current
+/// half-month — attendance rate plus three times prayer rate (patch 166) —
+/// rather than reading a snapshot, so a prayer logged this morning moves the
+/// reader this morning.
+///
+/// Copied from [memberBoard].
+class MemberBoardFamily extends Family<AsyncValue<List<LeaderboardStanding>>> {
+  /// The member board, live rather than sealed, at the caller's chosen scope.
+  ///
+  /// `leaderboard_members()` ranks on a score computed for the current
+  /// half-month — attendance rate plus three times prayer rate (patch 166) —
+  /// rather than reading a snapshot, so a prayer logged this morning moves the
+  /// reader this morning.
+  ///
+  /// Copied from [memberBoard].
+  const MemberBoardFamily();
+
+  /// The member board, live rather than sealed, at the caller's chosen scope.
+  ///
+  /// `leaderboard_members()` ranks on a score computed for the current
+  /// half-month — attendance rate plus three times prayer rate (patch 166) —
+  /// rather than reading a snapshot, so a prayer logged this morning moves the
+  /// reader this morning.
+  ///
+  /// Copied from [memberBoard].
+  MemberBoardProvider call({
+    BoardScope scope = BoardScope.halqa,
+  }) {
+    return MemberBoardProvider(
+      scope: scope,
+    );
+  }
+
+  @override
+  MemberBoardProvider getProviderOverride(
+    covariant MemberBoardProvider provider,
+  ) {
+    return call(
+      scope: provider.scope,
+    );
+  }
+
+  static const Iterable<ProviderOrFamily>? _dependencies = null;
+
+  @override
+  Iterable<ProviderOrFamily>? get dependencies => _dependencies;
+
+  static const Iterable<ProviderOrFamily>? _allTransitiveDependencies = null;
+
+  @override
+  Iterable<ProviderOrFamily>? get allTransitiveDependencies =>
+      _allTransitiveDependencies;
+
+  @override
+  String? get name => r'memberBoardProvider';
+}
+
+/// The member board, live rather than sealed, at the caller's chosen scope.
+///
+/// `leaderboard_members()` ranks on a score computed for the current
+/// half-month — attendance rate plus three times prayer rate (patch 166) —
+/// rather than reading a snapshot, so a prayer logged this morning moves the
+/// reader this morning.
+///
+/// Copied from [memberBoard].
+class MemberBoardProvider
+    extends AutoDisposeFutureProvider<List<LeaderboardStanding>> {
+  /// The member board, live rather than sealed, at the caller's chosen scope.
+  ///
+  /// `leaderboard_members()` ranks on a score computed for the current
+  /// half-month — attendance rate plus three times prayer rate (patch 166) —
+  /// rather than reading a snapshot, so a prayer logged this morning moves the
+  /// reader this morning.
+  ///
+  /// Copied from [memberBoard].
+  MemberBoardProvider({
+    BoardScope scope = BoardScope.halqa,
+  }) : this._internal(
+          (ref) => memberBoard(
+            ref as MemberBoardRef,
+            scope: scope,
+          ),
+          from: memberBoardProvider,
+          name: r'memberBoardProvider',
+          debugGetCreateSourceHash:
+              const bool.fromEnvironment('dart.vm.product')
+                  ? null
+                  : _$memberBoardHash,
+          dependencies: MemberBoardFamily._dependencies,
+          allTransitiveDependencies:
+              MemberBoardFamily._allTransitiveDependencies,
+          scope: scope,
+        );
+
+  MemberBoardProvider._internal(
+    super._createNotifier, {
+    required super.name,
+    required super.dependencies,
+    required super.allTransitiveDependencies,
+    required super.debugGetCreateSourceHash,
+    required super.from,
+    required this.scope,
+  }) : super.internal();
+
+  final BoardScope scope;
+
+  @override
+  Override overrideWith(
+    FutureOr<List<LeaderboardStanding>> Function(MemberBoardRef provider)
+        create,
+  ) {
+    return ProviderOverride(
+      origin: this,
+      override: MemberBoardProvider._internal(
+        (ref) => create(ref as MemberBoardRef),
+        from: from,
+        name: null,
+        dependencies: null,
+        allTransitiveDependencies: null,
+        debugGetCreateSourceHash: null,
+        scope: scope,
+      ),
+    );
+  }
+
+  @override
+  AutoDisposeFutureProviderElement<List<LeaderboardStanding>> createElement() {
+    return _MemberBoardProviderElement(this);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is MemberBoardProvider && other.scope == scope;
+  }
+
+  @override
+  int get hashCode {
+    var hash = _SystemHash.combine(0, runtimeType.hashCode);
+    hash = _SystemHash.combine(hash, scope.hashCode);
+
+    return _SystemHash.finish(hash);
+  }
+}
+
+mixin MemberBoardRef
+    on AutoDisposeFutureProviderRef<List<LeaderboardStanding>> {
+  /// The parameter `scope` of this provider.
+  BoardScope get scope;
+}
+
+class _MemberBoardProviderElement
+    extends AutoDisposeFutureProviderElement<List<LeaderboardStanding>>
+    with MemberBoardRef {
+  _MemberBoardProviderElement(super.provider);
+
+  @override
+  BoardScope get scope => (origin as MemberBoardProvider).scope;
+}
+
+String _$standingDetailHash() => r'50f1675a55e1f51fc1712083fb4c722f10ae65be';
 
 /// The breakdown behind one circle's or pocket's place — patch 125's
 /// `leaderboard_standing_detail()`.

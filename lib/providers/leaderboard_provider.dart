@@ -45,17 +45,42 @@ Future<List<LeaderboardStanding>> pocketBoard(PocketBoardRef ref) async {
   return _parse(await supabase.rpc('leaderboard_pockets'));
 }
 
-/// The people in the caller's own circle, ranked on streak.
+/// Which people the member board shows.
 ///
-/// `leaderboard_members()` is STABLE and live — it ranks on current streak
-/// rather than reading a sealed snapshot.
+/// ⚠️ THE WHOLE HALQA IS THE DEFAULT, AND THAT IS THE POINT OF THE TOGGLE.
+/// The owner's reason for adding it: a member leads his own circle, assumes he
+/// leads outright, and does not — *"the prizes go to the people ranking
+/// highest of the halqa, not in their circle."* So the wider board is what he
+/// sees first, and his circle is the view he opts into.
+enum BoardScope {
+  halqa('halqa', 'Everyone'),
+  circle('circle', 'My circle');
+
+  /// The value `leaderboard_members(p_scope)` accepts. It raises 22023 on
+  /// anything else rather than guessing, so this string is not free-form.
+  final String value;
+  final String label;
+
+  const BoardScope(this.value, this.label);
+}
+
+/// The member board, live rather than sealed, at the caller's chosen scope.
+///
+/// `leaderboard_members()` ranks on a score computed for the current
+/// half-month — attendance rate plus three times prayer rate (patch 166) —
+/// rather than reading a snapshot, so a prayer logged this morning moves the
+/// reader this morning.
 @riverpod
-Future<List<LeaderboardStanding>> memberBoard(MemberBoardRef ref) async {
+Future<List<LeaderboardStanding>> memberBoard(
+  MemberBoardRef ref, {
+  BoardScope scope = BoardScope.halqa,
+}) async {
   // ⚠️ SHORTER THAN THE OTHER TWO, DELIBERATELY. This board is live rather
   // than sealed, so the cache is here to cover a tab switch and nothing
   // more — thirty seconds, not three minutes.
   cacheFor(ref, const Duration(seconds: 30));
-  return _parse(await supabase.rpc('leaderboard_members'));
+  return _parse(
+      await supabase.rpc('leaderboard_members', params: {'p_scope': scope.value}));
 }
 
 /// The breakdown behind one circle's or pocket's place — patch 125's

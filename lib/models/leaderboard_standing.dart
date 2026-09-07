@@ -54,10 +54,12 @@ class LeaderboardStanding {
   /// Share of members with a live streak, 0–1, on the circle and pocket
   /// boards — a rate, not a score, so showing it does not breach rule 21.
   ///
-  /// ⚠️ On the MEMBER board this is `0::numeric` hardcoded on every row, not a
-  /// measurement. It reads identically to "measured 0%" — do not build any UI
-  /// affordance (a bar, a badge, a sort) that treats a member-board 0 as a
-  /// real figure.
+  /// ⚠️ ON THE MEMBER BOARD THIS IS NOW A REAL MEASUREMENT — patch 166. It
+  /// used to be `0::numeric` hardcoded on every row, indistinguishable from
+  /// "measured 0%", and this comment said so and warned against building any
+  /// UI on it. It is now his **prayer rate**: prayers prayed on time this
+  /// period over prayers possible. That is exactly what consistency means for
+  /// a person, and it is safe to render.
   final double consistency;
 
   /// False for a circle below the three-member floor: shown as building,
@@ -67,6 +69,17 @@ class LeaderboardStanding {
 
   /// The caller's own circle, pocket, or self.
   final bool isMine;
+
+  /// Prayers prayed on time this period. Member board only; null elsewhere.
+  ///
+  /// Qaza is deliberately absent from this count — it is a record of a prayer
+  /// made up late, not a credit. See patch 166.
+  final int? prayers;
+
+  /// The member score this position was computed from — `attendance rate +
+  /// 3 x prayer rate`. Member board only; null on circles and pockets, which
+  /// carry a sealed snapshot rank instead.
+  final double? score;
 
   const LeaderboardStanding({
     required this.rankPosition,
@@ -78,6 +91,8 @@ class LeaderboardStanding {
     required this.consistency,
     required this.isRanked,
     required this.isMine,
+    this.prayers,
+    this.score,
   });
 
   factory LeaderboardStanding.fromJson(Map<String, dynamic> json) {
@@ -101,6 +116,8 @@ class LeaderboardStanding {
       consistency: _numeric(json['consistency']),
       isRanked: isRanked,
       isMine: (json['is_mine'] as bool?) ?? false,
+      prayers: (json['prayers'] as num?)?.toInt(),
+      score: json['score'] == null ? null : _numeric(json['score']),
     );
   }
 }

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/router.dart';
 import '../../app/theme.dart';
+import '../../core/app_feedback.dart';
 import '../../core/leaderboard_period.dart';
 import '../../core/ordinal.dart';
 import '../../models/leaderboard_standing.dart';
@@ -112,6 +113,11 @@ class LeaderboardScreen extends ConsumerStatefulWidget {
 
 class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
   LeaderboardBoard _board = LeaderboardBoard.members;
+
+  /// Which people the Members tab shows. Defaults to the whole halqa because
+  /// that is the board the prizes are decided on; his own circle is the view
+  /// he opts into. Remembered for the life of the screen.
+  BoardScope _scope = BoardScope.halqa;
 
   @override
   void initState() {
@@ -234,11 +240,13 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                 ref.watch(circleBoardProvider).valueOrNull?.firstOrNull,
               LeaderboardBoard.pockets =>
                 ref.watch(pocketBoardProvider).valueOrNull?.firstOrNull,
-              // `leaderboard_members()` scopes to the caller's circle when
-              // they have one and to the whole organisation when they do
-              // not (patch 139).
-              LeaderboardBoard.members =>
-                ref.watch(memberBoardProvider).valueOrNull?.firstOrNull,
+              // The scope the reader has chosen — his own circle or the whole
+              // halqa. The headline names whoever leads the board he is
+              // actually looking at.
+              LeaderboardBoard.members => ref
+                  .watch(memberBoardProvider(scope: _scope))
+                  .valueOrNull
+                  ?.firstOrNull,
             },
             topLabel: switch (_board) {
               LeaderboardBoard.circles => 'Leading circle',
@@ -281,16 +289,26 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
             selected: _board,
             onSelected: (b) => setState(() => _board = b),
           ),
+          // ⚠️ MEMBERS ONLY. Circles and Pockets are org-wide by definition —
+          // there is no narrower view of them to switch to, and a toggle that
+          // did nothing on two tabs out of three would read as broken.
+          if (_board == LeaderboardBoard.members)
+            _ScopeToggle(
+              selected: _scope,
+              onSelected: (s) => setState(() => _scope = s),
+            ),
           Expanded(
             child: _BoardBody(
               board: _board,
               async: switch (_board) {
-                LeaderboardBoard.members => ref.watch(memberBoardProvider),
+                LeaderboardBoard.members =>
+                  ref.watch(memberBoardProvider(scope: _scope)),
                 LeaderboardBoard.circles => circles,
                 LeaderboardBoard.pockets => ref.watch(pocketBoardProvider),
               },
               onRetry: () => switch (_board) {
-                LeaderboardBoard.members => ref.invalidate(memberBoardProvider),
+                LeaderboardBoard.members =>
+                  ref.invalidate(memberBoardProvider(scope: _scope)),
                 LeaderboardBoard.circles => ref.invalidate(circleBoardProvider),
                 LeaderboardBoard.pockets => ref.invalidate(pocketBoardProvider),
               },
@@ -1992,6 +2010,39 @@ class _BoardBody extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+/// Everyone in the halqa, or just my circle.
+///
+/// ⚠️ IT EXISTS BECAUSE OF A REAL FAILURE, not for symmetry. A member leads
+/// his own circle, assumes he leads outright, and does not — and the prizes go
+/// to the top of the HALQA. Showing him only one of the two numbers is what
+/// made that possible, so he is given both and chooses.
+class _ScopeToggle extends StatelessWidget {
+  final BoardScope selected;
+  final ValueChanged<BoardScope> onSelected;
+
+  const _ScopeToggle({required this.selected, required this.onSelected});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+          spaceScreen, spaceSmall, spaceScreen, spaceMicro),
+      child: SegmentedButton<BoardScope>(
+        segments: [
+          for (final s in BoardScope.values)
+            ButtonSegment(value: s, label: Text(s.label)),
+        ],
+        selected: {selected},
+        showSelectedIcon: false,
+        onSelectionChanged: (v) {
+          AppFeedback.tap();
+          onSelected(v.first);
+        },
+      ),
     );
   }
 }
