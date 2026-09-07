@@ -42,6 +42,7 @@ class NazimWallScreen extends ConsumerWidget {
       floatingActionButtonLocation: aboveNavCapsule,
       floatingActionButton: mayPostToWall(me, 'org')
           ? FloatingActionButton.extended(
+              heroTag: null,
               onPressed: () => composeWallPost(
                 context: context,
                 ref: ref,

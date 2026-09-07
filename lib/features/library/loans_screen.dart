@@ -64,6 +64,7 @@ class _LoansScreenState extends ConsumerState<LoansScreen> {
           ),
           floatingActionButtonLocation: aboveNavCapsule,
           floatingActionButton: FloatingActionButton.extended(
+            heroTag: null,
             onPressed: _issue,
             icon: const Icon(Icons.outbound),
             label: const Text('Issue Book'),

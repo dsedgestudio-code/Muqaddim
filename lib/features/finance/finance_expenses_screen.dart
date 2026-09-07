@@ -82,6 +82,7 @@ class _FinanceExpensesScreenState
     );
 
     final fab = FloatingActionButton.extended(
+      heroTag: null,
       onPressed: () => _openForm(),
       icon: const Icon(Icons.add),
       label: const Text('Log Expense'),

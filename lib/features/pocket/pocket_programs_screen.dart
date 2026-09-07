@@ -61,6 +61,7 @@ class _PocketProgramsScreenState extends ConsumerState<PocketProgramsScreen> {
           ),
           floatingActionButtonLocation: aboveNavCapsule,
           floatingActionButton: FloatingActionButton.extended(
+            heroTag: null,
             onPressed: _openForm,
             icon: const Icon(Icons.add),
             label: const Text('Log Program'),

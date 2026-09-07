@@ -126,3 +126,31 @@ class _LottiePlayerState extends State<LottiePlayer>
         ),
       );
 }
+
+/// Parse and cache a composition before anything needs to draw it.
+///
+/// ⚠️ THE COST IS THE PARSE, NOT THE PLAYBACK, AND UNTIL IT FINISHES THE
+/// ANIMATION IS SIMPLY ABSENT. A Lottie is JSON; the library decodes the whole
+/// file before it can paint frame one, and `Lottie.asset` renders NOTHING in
+/// the meantime — not a fallback, not a box. So an asset that arrives late
+/// does not look like it is loading, it looks like it was never there.
+///
+/// That is what happened to the podium wreaths: the leaderboard's laurels are
+/// pinned to their last frame, so there is no animation to notice, and on a
+/// run where the parse lost the race to the first paint the champion simply
+/// appeared bare. Two captures of the same screen, one with wreaths and one
+/// without, from identical code.
+///
+/// Called when a screen MOUNTS, the parse overlaps the query that screen is
+/// waiting on, and the artwork is ready by the time there is anything to put
+/// it behind.
+///
+/// Safe to call repeatedly: once per asset per session, then a set lookup.
+/// Errors are swallowed on purpose — a warm-up is an optimisation, and one
+/// that cannot warm must not take down the screen it was helping.
+void warmLottie(String asset) {
+  if (!_warmed.add(asset)) return;
+  AssetLottie(asset).load().then((_) {}, onError: (_, __) {});
+}
+
+final Set<String> _warmed = <String>{};

@@ -56,6 +56,7 @@ class _NazimProgramsScreenState extends ConsumerState<NazimProgramsScreen> {
           ),
           floatingActionButtonLocation: aboveNavCapsule,
           floatingActionButton: FloatingActionButton.extended(
+            heroTag: null,
             onPressed: _openForm,
             icon: const Icon(Icons.add),
             label: const Text('Log programme'),

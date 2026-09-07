@@ -62,6 +62,7 @@ class _BooksScreenState extends ConsumerState<BooksScreen> {
           ),
           floatingActionButtonLocation: aboveNavCapsule,
           floatingActionButton: FloatingActionButton.extended(
+            heroTag: null,
             onPressed: () => _openForm(),
             icon: const Icon(Icons.add),
             label: const Text('Add Book'),

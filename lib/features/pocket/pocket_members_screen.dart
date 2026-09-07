@@ -55,6 +55,7 @@ class _PocketMembersScreenState extends ConsumerState<PocketMembersScreen> {
       ),
       floatingActionButtonLocation: aboveNavCapsule,
       floatingActionButton: FloatingActionButton.extended(
+        heroTag: null,
         // Reuses the Bazm In-Charge's form. `om_insert_scoped` scopes the write
         // for both: a Pocket In-Charge may only insert into `my_pocket_id()`,
         // so the shared screen cannot become a way into someone else's pocket.

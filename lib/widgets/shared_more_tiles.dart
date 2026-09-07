@@ -35,17 +35,23 @@ class SharedMoreTiles extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         if (sectionTitle != null) SectionHeader(title: sectionTitle!),
+        // ⚠️ THE BOARD LEADS THIS BLOCK, AND IT DID NOT USED TO.
+        //
+        // Owner, on seeing every role's More screen rendered: the leaderboard
+        // "should be accessible by all" and they could not find it outside the
+        // member's tab. It WAS reachable — this tile has always been here, and
+        // the screen it opens is the same one the Nazim gets, all three boards
+        // and no role gating anywhere in it. It was simply fifth in a block
+        // that renders BELOW the role's own sections, which on the Finance
+        // More screen puts it under four ledgers, the closed-months list and
+        // the handover briefing. Reachable and undiscoverable are not the same
+        // thing, and a board nobody opens is a board that does not exist.
         MoreTile(
-          icon: Icons.person_outline,
-          label: 'My profile',
-          subtitle: 'Your photo, name and phone.',
-          onTap: () => context.push(Routes.profile),
-        ),
-        MoreTile(
-          icon: Icons.menu_book_outlined,
-          label: 'Library',
-          subtitle: 'Browse and read the catalogue.',
-          onTap: () => context.push(Routes.books),
+          icon: Icons.leaderboard_outlined,
+          label: 'Leaderboard',
+          subtitle: 'Members, circles and pockets — the same board the '
+              'Nazim sees.',
+          onTap: () => context.push(Routes.leaderboard),
         ),
         // S9.2 — staff attend programmes and earn the same badges for it, and
         // `_memberTabs` is the only nav with an Honours tab. Until `/honours`
@@ -58,16 +64,17 @@ class SharedMoreTiles extends StatelessWidget {
           subtitle: 'Your badges, standing and streak.',
           onTap: () => context.push(Routes.honours),
         ),
-        // Circles and pockets are org-wide boards — an In-Charge or Finance
-        // has as much reason to check where their circle or pocket stands as
-        // any member does. `Routes.leaderboard` is shared for exactly that
-        // reason (see router.dart); this is the tile that makes it reachable
-        // for every role that has no bottom-nav tab pointed at it.
         MoreTile(
-          icon: Icons.leaderboard_outlined,
-          label: 'Leaderboard',
-          subtitle: 'Circles, pockets and your own standing.',
-          onTap: () => context.push(Routes.leaderboard),
+          icon: Icons.person_outline,
+          label: 'My profile',
+          subtitle: 'Your photo, name and phone.',
+          onTap: () => context.push(Routes.profile),
+        ),
+        MoreTile(
+          icon: Icons.menu_book_outlined,
+          label: 'Library',
+          subtitle: 'Browse and read the catalogue.',
+          onTap: () => context.push(Routes.books),
         ),
         // ⚠️ HERE RATHER THAN ON EACH ROLE'S OWN MORE SCREEN, AND THAT IS THE
         // WHOLE POINT. All seven More screens render `SharedMoreTiles`, so one

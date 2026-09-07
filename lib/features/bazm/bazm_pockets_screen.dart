@@ -69,6 +69,7 @@ class _BazmPocketsScreenState extends ConsumerState<BazmPocketsScreen> {
       ),
       floatingActionButtonLocation: aboveNavCapsule,
       floatingActionButton: FloatingActionButton.extended(
+        heroTag: null,
         onPressed: () => context.push('${Routes.bazm}/members/add'),
         icon: const Icon(Icons.person_add_alt),
         label: const Text('Add Member'),

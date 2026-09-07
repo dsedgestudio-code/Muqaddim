@@ -58,6 +58,7 @@ class _NazimCirclesScreenState extends ConsumerState<NazimCirclesScreen> {
       ),
       floatingActionButtonLocation: aboveNavCapsule,
       floatingActionButton: FloatingActionButton.extended(
+        heroTag: null,
         onPressed: () => _addCircle(context, ref),
         icon: const Icon(Icons.add),
         label: const Text('Add Circle'),

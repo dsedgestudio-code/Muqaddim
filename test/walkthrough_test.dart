@@ -20,6 +20,7 @@ import 'package:muqaddim/features/splash/splash_screen.dart';
 import 'package:muqaddim/models/profile.dart';
 import 'package:muqaddim/providers/auth_provider.dart';
 import 'package:muqaddim/widgets/app_bottom_nav.dart';
+import 'package:muqaddim/widgets/more_tile.dart';
 
 import 'integration/harness.dart';
 import 'support/preview_fonts.dart';
@@ -256,6 +257,52 @@ void main() {
           final slug = tabs[i].label.toLowerCase().replaceAll(' ', '_');
           await expectLater(find.byType(MaterialApp),
               matchesGoldenFile('preview/walk_${role.key}_${i}_$slug.png'));
+        }
+      }
+
+      // ── The board every role is entitled to ────────────────────────────
+      //
+      // Owner: the leaderboard "should be accessible by all" — a Finance Rufqa
+      // should be able to open More, find it, and see what the Nazim sees.
+      // Only two navs carry a Leaderboard TAB, so for everybody else this is
+      // the whole path, and it is worth walking rather than asserting from the
+      // source that a tile exists.
+      if (!tabs.any((t) => t.label == 'Leaderboard')) {
+        await tester.tap(find.descendant(
+          of: find.byType(AppBottomNav),
+          matching: find.byIcon(tabs.last.icon),
+        ));
+        await _settle(tester);
+
+        final tile = find.widgetWithText(MoreTile, 'Leaderboard');
+        await tester.scrollUntilVisible(tile, 200,
+            scrollable: find.byType(Scrollable).first);
+        await tester.pump();
+        expect(tile, findsOneWidget,
+            reason: "no Leaderboard tile on the ${role.label}'s More screen, "
+                'so this role has no way to reach the board at all.');
+
+        await tester.tap(tile);
+        // Twice: the board fires three queries of its own plus the period
+        // snapshot behind the top banner, and one settle's worth of real time
+        // photographed a shimmer under a banner still saying "Nothing ranked
+        // yet" — which reads as an empty board rather than a loading one.
+        await _settle(tester);
+        await _settle(tester);
+
+        // The same three boards the Nazim's tab opens — not a members-only
+        // cut-down. There is no role gating inside `LeaderboardScreen`, and
+        // this is what holds that true.
+        for (final board in ['Members', 'Circles', 'Pockets']) {
+          expect(find.text(board), findsWidgets,
+              reason: 'the ${role.label} opened the leaderboard and the '
+                  '"$board" board is missing. Every role gets the whole '
+                  'board or the tile is a lie.');
+        }
+
+        if (autoUpdateGoldenFiles) {
+          await expectLater(find.byType(MaterialApp),
+              matchesGoldenFile('preview/walk_${role.key}_9_leaderboard.png'));
         }
       }
 

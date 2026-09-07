@@ -51,6 +51,7 @@ class NazimBazmScreen extends ConsumerWidget {
       // that exists — creating one is a structural change, like a circle.
       floatingActionButtonLocation: aboveNavCapsule,
       floatingActionButton: FloatingActionButton.extended(
+        heroTag: null,
         onPressed: () => _addPocket(context, ref, circles),
         icon: const Icon(Icons.add_location_alt_outlined),
         label: const Text('Add Pocket'),

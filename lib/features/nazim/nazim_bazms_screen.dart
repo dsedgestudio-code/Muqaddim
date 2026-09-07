@@ -56,6 +56,7 @@ class NazimBazmsScreen extends ConsumerWidget {
       ),
       floatingActionButtonLocation: aboveNavCapsule,
       floatingActionButton: FloatingActionButton.extended(
+        heroTag: null,
         onPressed: () => _addBazm(context, ref),
         icon: const Icon(Icons.add_circle_outline),
         label: const Text('Add Bazm'),

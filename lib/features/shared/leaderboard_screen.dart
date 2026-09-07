@@ -113,6 +113,29 @@ class LeaderboardScreen extends ConsumerStatefulWidget {
 class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
   LeaderboardBoard _board = LeaderboardBoard.members;
 
+  @override
+  void initState() {
+    super.initState();
+    // ⚠️ WITHOUT THIS THE CHAMPION SOMETIMES APPEARS BARE — and looks finished
+    // while doing so.
+    //
+    // The three wreaths are Lotties pinned to their last frame, so there is no
+    // motion whose absence would give the game away, and `Lottie.asset` paints
+    // NOTHING at all until the JSON is parsed — no placeholder, no fallback.
+    // A parse that loses the race to the first paint therefore shows a podium
+    // with no laurels, which reads as a design that never had any. Two
+    // captures of this screen from identical code, one wreathed and one not,
+    // are what surfaced it.
+    //
+    // Warming on mount overlaps the parse with the standings query this screen
+    // is already waiting on, so the artwork is ready by the time there is a
+    // podium to sit behind. All three metals, because second and third are
+    // separate files and a silver wreath that lost the race is the same bug.
+    for (final tier in _PodiumTier.values) {
+      warmLottie(tier.laurel);
+    }
+  }
+
   /// Guards against a second push within one mount. `LeaderboardRevealGate`
   /// already guarantees once per PERIOD across launches; this is the narrower
   /// in-session guarantee, because `build` runs on every rebuild and the
@@ -219,7 +242,23 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
             topLabel: switch (_board) {
               LeaderboardBoard.circles => 'Leading circle',
               LeaderboardBoard.pockets => 'Leading pocket',
-              LeaderboardBoard.members => 'Leading the organisation',
+              // ⚠️ THE MEMBERS BOARD IS NOT ALWAYS THE ORGANISATION, AND THIS
+              // LABEL USED TO SAY IT WAS.
+              //
+              // `leaderboard_members()` scopes to the caller's circle when
+              // they have one and goes org-wide only when they do not — the
+              // comment ten lines above says exactly that. The label did not
+              // follow: a member topping their own circle of five was told
+              // they were "leading the organisation", and so was a Circle
+              // In-Charge looking at a board that contained nobody but their
+              // own circle.
+              //
+              // Overstating someone's standing is not a copy nit. The whole
+              // board is a claim about where you stand, and a claim that
+              // inflates itself is one nobody can trust the second time.
+              LeaderboardBoard.members => profile.circleId == null
+                  ? 'Leading the organisation'
+                  : 'Leading your circle',
             },
           ),
           // ⚠️ HIDDEN ON THE MEMBERS BOARD — a fix flagged before and never
