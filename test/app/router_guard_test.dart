@@ -41,6 +41,8 @@ final _member = _p(circleId: 'c1');
 final _unplaced = _p();
 
 void main() {
+  theBoardIsOpenToEveryRole();
+
   group('dashboardFor — all seven roles', () {
     test('each role lands on its own root', () {
       expect(dashboardFor(_nazim), Routes.nazim);
@@ -412,6 +414,52 @@ void main() {
         expect(isRouteAllowed(p, '/utilities/qibla'), isTrue);
         expect(isRouteAllowed(p, Routes.waiting), isTrue);
       }
+    });
+  });
+}
+
+/// ⚠️ THE BOARD BELONGS TO EVERYONE, AND THAT HAS TO BE ENFORCED SOMEWHERE.
+///
+/// Owner, after reviewing every role's screens: the leaderboard "should be
+/// accessible by all". It is a SHARED route rather than a member one for
+/// exactly that reason, and `isRouteAllowed` is the only thing standing
+/// between that intention and a role being bounced to its dashboard.
+///
+/// The tile in `SharedMoreTiles` is what makes it findable; this is what makes
+/// it reachable. Both are needed — a tile pointing at a route the guard
+/// refuses is a trapdoor, which is precisely what `/member/honours` was before
+/// it became shared.
+void theBoardIsOpenToEveryRole() {
+  group('the leaderboard is open to every role', () {
+    final everyone = <String, Profile>{
+      'the Nazim': _p(role: 'nazim'),
+      'a Circle In-Charge': _p(circleIc: true, circleId: 'c1'),
+      'a Bazm In-Charge': _p(bazmIc: true),
+      'a Pocket In-Charge': _p(pocketIc: true, pocketId: 'p1'),
+      'Finance': _p(department: 'finance'),
+      'Library': _p(department: 'library'),
+      'a plain member': _p(role: 'member', circleId: 'c1'),
+    };
+
+    for (final who in everyone.entries) {
+      test('${who.key} may open it', () {
+        expect(isRouteAllowed(who.value, Routes.leaderboard), isTrue,
+            reason: '${who.key} is refused ${Routes.leaderboard} and would be '
+                'redirected to their dashboard. The More tile pointing at it '
+                'would be a button that goes to the wrong screen.');
+      });
+    }
+
+    // The two roles that own it as a TAB reach it by their own path as well.
+    test('the Nazim reaches their tab copy', () {
+      expect(isRouteAllowed(_p(role: 'nazim'), '${Routes.nazim}/leaderboard'),
+          isTrue);
+    });
+    test('a member reaches their tab copy', () {
+      expect(
+          isRouteAllowed(
+              _p(role: 'member', circleId: 'c1'), '${Routes.member}/leaderboard'),
+          isTrue);
     });
   });
 }
