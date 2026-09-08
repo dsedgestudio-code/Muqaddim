@@ -345,18 +345,17 @@ class RoleAssignment extends _$RoleAssignment {
   /// people or by nobody. The outgoing holder's handover window is stamped from
   /// the DATABASE clock, not the device's.
   ///
-  /// ⚠️ SEVEN DAYS, NOT 24 HOURS — this said 24 hours and the function has
-  /// stamped `NOW() + INTERVAL '7 days'` since 01_hardening. Checked against the
-  /// live definition, not the patch file. A comment that disagrees with its
-  /// function is how `clearRole` came to send a role the RPC never accepted.
+  /// ⚠️ SEVEN DAYS HERE, AND THAT IS NOT THE 24-HOUR RULE. The 24 hours belongs
+  /// to `hand_over_seat` — the NAZIM's seat changing hands. This window is the
+  /// separate one an In-Charge gets when somebody replaces him, and it is seven
+  /// days. Owner's clarification, 2026-09-08; an earlier reading of this comment
+  /// conflated the two and briefly changed the database to match.
   ///
-  /// ⚠️ AND THE WINDOW GRANTS NOTHING TODAY. `is_in_handover()` exists for
+  /// ⚠️ AND THE WINDOW GRANTS NOTHING YET. `is_in_handover()` exists for
   /// policies that need handover semantics, and no policy calls it — the
   /// In-Charge flags are cleared immediately, so the outgoing holder loses
-  /// access at once. The stamp drives one "Handover" badge on the Nazim's
-  /// members list and nothing else. That is the safe direction and the screen
-  /// promises nothing more, but do not read the window as a grace period that
-  /// keeps anybody working.
+  /// access at once. The stamp drives one "Handover" badge and nothing else.
+  /// The owner wants it to keep READ access for the window; that is not built.
   ///
   /// Valid roles: circle_incharge, bazm_incharge, pocket_incharge, finance,
   /// library, member. Anything else is rejected server-side.
