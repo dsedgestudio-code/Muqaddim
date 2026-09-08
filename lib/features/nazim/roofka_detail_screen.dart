@@ -123,13 +123,13 @@ class _NoRosterRow extends StatelessWidget {
           leading: const Icon(Icons.phone_outlined, color: colorPrimary),
         ),
         const SectionHeader(title: 'Attendance'),
-        const Padding(
-          padding: EdgeInsets.symmetric(horizontal: spaceScreen),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: spaceScreen),
           child: Text(
             'Not on any roster, so there is no attendance record to show. '
             'Promotion makes somebody a Rufqa; it does not add them to a '
             'circle or pocket. Their In-Charge can add them.',
-            style: AppTextStyles.bodyMedium,
+            style: AppTextStyles.bodyMedium.copyWith(color: context.textSecondary),
           ),
         ),
       ],

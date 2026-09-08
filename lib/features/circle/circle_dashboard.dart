@@ -267,13 +267,13 @@ class CircleDashboard extends ConsumerWidget {
                     ],
                   ),
                 ),
-                const Padding(
-                  padding: EdgeInsets.fromLTRB(
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
                       spaceScreen, spaceMicro, spaceScreen, 0),
                   child: Text(
                     'Geographic grouping only — pockets are run by the Bazm '
                     'In-Charge.',
-                    style: AppTextStyles.labelSmall,
+                    style: AppTextStyles.labelSmall.copyWith(color: context.textSecondary),
                   ),
                 ),
               ],
@@ -285,12 +285,12 @@ class CircleDashboard extends ConsumerWidget {
                 onAction: () => context.go('${Routes.circle}/programs'),
               ),
               if (programs.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.symmetric(
+                Padding(
+                  padding: const EdgeInsets.symmetric(
                       horizontal: spaceScreen, vertical: spaceSmall),
                   child: Text(
                     'No programs recorded yet this month. Tap "Log Program" to record one.',
-                    style: AppTextStyles.bodyMedium,
+                    style: AppTextStyles.bodyMedium.copyWith(color: context.textSecondary),
                   ),
                 )
               else

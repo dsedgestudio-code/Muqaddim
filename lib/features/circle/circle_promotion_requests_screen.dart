@@ -46,13 +46,13 @@ class CirclePromotionRequestsScreen extends ConsumerWidget {
           return ListView(
             padding: const EdgeInsets.only(bottom: spaceXL),
             children: [
-              const Padding(
-                padding: EdgeInsets.fromLTRB(
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
                     spaceScreen, spaceStandard, spaceScreen, spaceSmall),
                 child: Text(
                   'Accepting moves them out of their pocket and into your '
                   'circle. Their attendance history and streak come with them.',
-                  style: AppTextStyles.bodyMedium,
+                  style: AppTextStyles.bodyMedium.copyWith(color: context.textSecondary),
                 ),
               ),
               for (final r in requests) _RequestCard(request: r),
@@ -107,7 +107,7 @@ class _RequestCardState extends ConsumerState<_RequestCard> {
                         ),
                       ),
                       Text('From ${r.fromPocketName}',
-                          style: AppTextStyles.bodyMedium),
+                          style: AppTextStyles.bodyMedium.copyWith(color: context.textSecondary)),
                     ],
                   ),
                 ),

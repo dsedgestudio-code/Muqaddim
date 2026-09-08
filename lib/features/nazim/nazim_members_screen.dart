@@ -278,7 +278,7 @@ class _RoofkaRow extends ConsumerWidget {
               child: Column(
                 children: [
                   Text(p.fullName, style: AppTextStyles.headlineMedium),
-                  Text(entry.scopeLabel, style: AppTextStyles.bodyMedium),
+                  Text(entry.scopeLabel, style: AppTextStyles.bodyMedium.copyWith(color: context.textSecondary)),
                 ],
               ),
             ),

@@ -215,7 +215,7 @@ class _BookRow extends StatelessWidget {
                       style:
                           AppTextStyles.bodyLarge.copyWith(color: onSurface)),
                   if (book.author?.isNotEmpty == true)
-                    Text(book.author!, style: AppTextStyles.labelSmall),
+                    Text(book.author!, style: AppTextStyles.labelSmall.copyWith(color: context.textSecondary)),
                   const SizedBox(height: spaceMicro),
                   Text(
                     book.availabilityLabel,
@@ -450,7 +450,7 @@ class _BookFormSheetState extends State<BookFormSheet> {
               else
                 Text(
                   widget.existing!.isPdf ? 'PDF book' : 'Physical book',
-                  style: AppTextStyles.labelSmall,
+                  style: AppTextStyles.labelSmall.copyWith(color: context.textSecondary),
                 ),
               const SizedBox(height: spaceLarge),
 
@@ -676,9 +676,9 @@ class _PdfField extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                 ),
                 if (!has)
-                  const Text(
+                  Text(
                     'A PDF book without a file cannot be lent.',
-                    style: AppTextStyles.labelSmall,
+                    style: AppTextStyles.labelSmall.copyWith(color: context.textSecondary),
                   ),
               ],
             ),

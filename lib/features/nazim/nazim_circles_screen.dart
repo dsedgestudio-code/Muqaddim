@@ -110,12 +110,12 @@ class _NazimCirclesScreenState extends ConsumerState<NazimCirclesScreen> {
               // the only place holding Restore — becomes unreachable.
               if (archived.isNotEmpty) ...[
                 const SectionHeader(title: 'Retired'),
-                const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: spaceScreen),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: spaceScreen),
                   child: Text(
                     'Hidden from lists and from registration. Everything in '
                     'them is kept — open one to restore it.',
-                    style: AppTextStyles.labelSmall,
+                    style: AppTextStyles.labelSmall.copyWith(color: context.textSecondary),
                   ),
                 ),
                 const SizedBox(height: spaceSmall),

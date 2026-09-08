@@ -66,13 +66,13 @@ class ManageMuawineenScreen extends ConsumerWidget {
                   ),
                 ),
               if (retired.isNotEmpty) ...[
-                const Padding(
-                  padding: EdgeInsets.fromLTRB(
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
                       spaceScreen, spaceLarge, spaceScreen, spaceSmall),
                   child: Text(
                     'RETIRED — their past Aanat is kept and still counts in '
                     'the months it was collected.',
-                    style: AppTextStyles.labelSmall,
+                    style: AppTextStyles.labelSmall.copyWith(color: context.textSecondary),
                   ),
                 ),
                 for (final m in retired)
@@ -280,12 +280,12 @@ class ManageFinanceMembersScreen extends ConsumerWidget {
                   ),
                 ),
               if (retired.isNotEmpty) ...[
-                const Padding(
-                  padding: EdgeInsets.fromLTRB(
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
                       spaceScreen, spaceLarge, spaceScreen, spaceSmall),
                   child: Text(
                     'RETIRED — their past contributions are kept.',
-                    style: AppTextStyles.labelSmall,
+                    style: AppTextStyles.labelSmall.copyWith(color: context.textSecondary),
                   ),
                 ),
                 for (final m in retired)

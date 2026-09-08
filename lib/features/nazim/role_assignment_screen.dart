@@ -285,7 +285,7 @@ class _CurrentRole extends StatelessWidget {
           const SizedBox(height: spaceMicro),
           Text(
             held.isEmpty ? 'No responsibility assigned' : held.join(' · '),
-            style: AppTextStyles.bodyMedium,
+            style: AppTextStyles.bodyMedium.copyWith(color: context.textSecondary),
           ),
         ],
       ),

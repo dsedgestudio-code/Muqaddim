@@ -391,7 +391,7 @@ class _DecisionDialogState extends State<_DecisionDialog> {
                     'and ${r.requestedByName} is notified.'
                 : '${r.requestedByName} is told the request was not approved. '
                     'The ceiling stays at ${pkr(r.currentAmount)}.',
-            style: AppTextStyles.bodyMedium,
+            style: AppTextStyles.bodyMedium.copyWith(color: context.textSecondary),
           ),
           const SizedBox(height: spaceStandard),
           TextField(
@@ -503,7 +503,7 @@ class _SetBudgetSheetState extends State<_SetBudgetSheet> {
               'For ${MonthChips.nameOf(widget.month)} ${widget.year}. A budget '
               'never blocks an expense — going over raises a flag and lets the '
               'In-Charge ask for more.',
-              style: AppTextStyles.bodyMedium,
+              style: AppTextStyles.bodyMedium.copyWith(color: context.textSecondary),
             ),
             const SizedBox(height: spaceLarge),
 

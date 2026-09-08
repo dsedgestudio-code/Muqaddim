@@ -93,10 +93,10 @@ class _PocketExpensesScreenState extends ConsumerState<PocketExpensesScreen> {
                     title: 'With the Bazm In-Charge  ·  ${waiting.length}',
                   ),
                   if (waiting.isEmpty)
-                    const Padding(
-                      padding: EdgeInsets.symmetric(horizontal: spaceScreen),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: spaceScreen),
                       child: Text('Nothing waiting on review.',
-                          style: AppTextStyles.bodyMedium),
+                          style: AppTextStyles.bodyMedium.copyWith(color: context.textSecondary)),
                     )
                   else
                     for (final e in waiting)
@@ -273,10 +273,10 @@ class _ExpenseFormState extends State<_ExpenseForm> {
           children: [
             const Text('Log an expense', style: AppTextStyles.headlineLarge),
             const SizedBox(height: spaceSmall),
-            const Text(
+            Text(
               'Goes to the Bazm In-Charge for review. Finance sees it only '
               'after they forward it.',
-              style: AppTextStyles.labelSmall,
+              style: AppTextStyles.labelSmall.copyWith(color: context.textSecondary),
             ),
             const SizedBox(height: spaceLarge),
 

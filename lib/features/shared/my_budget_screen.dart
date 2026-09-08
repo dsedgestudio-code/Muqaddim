@@ -286,7 +286,7 @@ class _RequestSheetState extends State<_RequestSheet> {
               'Your ceiling is ${pkr(current)} and you have spent '
               '${pkr(widget.budget.spent)}. The Nazim decides, and both of you '
               'get a record of it.',
-              style: AppTextStyles.bodyMedium,
+              style: AppTextStyles.bodyMedium.copyWith(color: context.textSecondary),
             ),
             const SizedBox(height: spaceLarge),
             TextFormField(

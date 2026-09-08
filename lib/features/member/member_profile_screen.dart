@@ -155,7 +155,7 @@ class _MemberProfileScreenState extends ConsumerState<MemberProfileScreen> {
                   child: Padding(
                     padding: const EdgeInsets.only(top: spaceMicro),
                     child: Text(titles.join('  ·  '),
-                        style: AppTextStyles.labelSmall),
+                        style: AppTextStyles.labelSmall.copyWith(color: context.textSecondary)),
                   ),
                 ),
 
@@ -534,10 +534,10 @@ class _EditSheetState extends State<_EditSheet> {
           children: [
             const Text('Edit profile', style: AppTextStyles.headlineLarge),
             const SizedBox(height: spaceSmall),
-            const Text(
+            Text(
               'Your circle is set by your Circle In-Charge and cannot be '
               'changed here.',
-              style: AppTextStyles.labelSmall,
+              style: AppTextStyles.labelSmall.copyWith(color: context.textSecondary),
             ),
             const SizedBox(height: spaceLarge),
             TextFormField(

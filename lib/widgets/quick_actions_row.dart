@@ -72,7 +72,7 @@ class _ActionChip extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: spaceMicro),
                 child: Text(
                   action.label,
-                  style: AppTextStyles.labelSmall,
+                  style: AppTextStyles.labelSmall.copyWith(color: context.textSecondary),
                   textAlign: TextAlign.center,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,

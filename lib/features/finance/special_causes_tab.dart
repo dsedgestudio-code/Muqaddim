@@ -59,13 +59,13 @@ class _SpecialCausesTabState extends ConsumerState<SpecialCausesTab> {
         return ListView(
           padding: const EdgeInsets.only(top: spaceSmall, bottom: 96),
           children: [
-            const Padding(
-              padding: EdgeInsets.fromLTRB(
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
                   spaceScreen, 0, spaceScreen, spaceSmall),
               child: Text(
                 'Held separately. These totals are not part of the branch '
                 'balance.',
-                style: AppTextStyles.labelSmall,
+                style: AppTextStyles.labelSmall.copyWith(color: context.textSecondary),
               ),
             ),
             for (final c in causes)
@@ -157,10 +157,10 @@ class _CauseCardState extends ConsumerState<_CauseCard> {
             if (widget.expanded) ...[
               const Divider(height: 1),
               if (entries.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.all(spaceStandard),
+                Padding(
+                  padding: const EdgeInsets.all(spaceStandard),
                   child: Text('Nothing collected for this cause yet.',
-                      style: AppTextStyles.bodyMedium),
+                      style: AppTextStyles.bodyMedium.copyWith(color: context.textSecondary)),
                 )
               else
                 for (final e in entries)
@@ -190,7 +190,7 @@ class _CauseCardState extends ConsumerState<_CauseCard> {
                                 Text(
                                   '${e.collectedOn.day}/${e.collectedOn.month}/'
                                   '${e.collectedOn.year}',
-                                  style: AppTextStyles.labelSmall,
+                                  style: AppTextStyles.labelSmall.copyWith(color: context.textSecondary),
                                 ),
                               ],
                             ),
@@ -394,8 +394,8 @@ class _CauseDonationSheetState extends State<_CauseDonationSheet> {
           children: [
             Text(widget.causeName, style: AppTextStyles.headlineLarge),
             const SizedBox(height: spaceMicro),
-            const Text('Held separately from the branch balance.',
-                style: AppTextStyles.labelSmall),
+            Text('Held separately from the branch balance.',
+                style: AppTextStyles.labelSmall.copyWith(color: context.textSecondary)),
             const SizedBox(height: spaceLarge),
 
             TextFormField(

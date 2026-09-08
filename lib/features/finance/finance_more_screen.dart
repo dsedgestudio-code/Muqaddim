@@ -75,12 +75,12 @@ class _FinanceMoreScreenState extends ConsumerState<FinanceMoreScreen> {
         ]),
         MoreSection('Closed months  ·  ${closed.length}', [
           if (closed.isEmpty)
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: spaceScreen),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: spaceScreen),
               child: Text(
                 'None yet. Closing a month locks its entries and produces the '
                 'report for the Nazim.',
-                style: AppTextStyles.bodyMedium,
+                style: AppTextStyles.bodyMedium.copyWith(color: context.textSecondary),
               ),
             )
           else
@@ -235,10 +235,10 @@ class _HandoverCard extends StatelessWidget {
                   color: onSurface,
                 )),
             const SizedBox(height: spaceSmall),
-            const Text(
+            Text(
               'What the next Finance Rufqa inherits. Everything here is live — '
               'it is never a stale note.',
-              style: AppTextStyles.labelSmall,
+              style: AppTextStyles.labelSmall.copyWith(color: context.textSecondary),
             ),
             const SizedBox(height: spaceMedium),
             _line(context, 'Current balance',
@@ -252,10 +252,10 @@ class _HandoverCard extends StatelessWidget {
             _line(context, 'Months closed', '$closedCount'),
             if (!zakatClear) ...[
               const SizedBox(height: spaceSmall),
-              const Text(
+              Text(
                 'Zakat must reach zero before a handover. It is money held for '
                 'others, and it cannot be left as someone else\'s problem.',
-                style: AppTextStyles.labelSmall,
+                style: AppTextStyles.labelSmall.copyWith(color: context.textSecondary),
               ),
             ],
           ],
@@ -270,7 +270,7 @@ class _HandoverCard extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: spaceMicro),
         child: Row(
           children: [
-            Expanded(child: Text(label, style: AppTextStyles.bodyMedium)),
+            Expanded(child: Text(label, style: AppTextStyles.bodyMedium.copyWith(color: context.textSecondary))),
             Text(
               value,
               style: AppTextStyles.bodyLarge.copyWith(
@@ -331,10 +331,10 @@ class _OpeningSheetState extends State<_OpeningSheet> {
             Text('Opening balance ${widget.year}',
                 style: AppTextStyles.headlineLarge),
             const SizedBox(height: spaceSmall),
-            const Text(
+            Text(
               'Funds carried in from the previous system or handover. Every '
               'carry-forward figure for the year is measured from this.',
-              style: AppTextStyles.bodyMedium,
+              style: AppTextStyles.bodyMedium.copyWith(color: context.textSecondary),
             ),
             const SizedBox(height: spaceLarge),
             TextFormField(

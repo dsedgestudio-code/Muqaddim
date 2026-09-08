@@ -134,11 +134,11 @@ class _ReviewCardState extends ConsumerState<_ReviewCard> {
                 '${e.expenseDate.day}/${e.expenseDate.month}/${e.expenseDate.year}',
                 'by ${e.loggedByName}',
               ].join('  ·  '),
-              style: AppTextStyles.bodyMedium,
+              style: AppTextStyles.bodyMedium.copyWith(color: context.textSecondary),
             ),
             if (e.notes != null && e.notes!.isNotEmpty) ...[
               const SizedBox(height: spaceSmall),
-              Text(e.notes!, style: AppTextStyles.bodyMedium),
+              Text(e.notes!, style: AppTextStyles.bodyMedium.copyWith(color: context.textSecondary)),
             ],
             const SizedBox(height: spaceMedium),
             SizedBox(

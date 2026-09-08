@@ -104,10 +104,10 @@ class _NazimRudadScreenState extends ConsumerState<NazimRudadScreen> {
 
               const SectionHeader(title: 'Monthly bundles'),
               if (upTo == 0)
-                const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: spaceScreen),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: spaceScreen),
                   child: Text('Nothing due yet this year.',
-                      style: AppTextStyles.bodyMedium),
+                      style: AppTextStyles.bodyMedium.copyWith(color: context.textSecondary)),
                 )
               else
                 // Newest first: the month someone is chasing is almost always

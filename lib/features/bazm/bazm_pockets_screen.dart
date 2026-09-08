@@ -106,13 +106,13 @@ class _BazmPocketsScreenState extends ConsumerState<BazmPocketsScreen> {
           // Stated whenever a circle name is doing the filtering, because that
           // is exactly the moment the UI could be misread as an authority tree.
           if (selected != null)
-            const Padding(
+            Padding(
               padding:
-                  EdgeInsets.fromLTRB(spaceScreen, spaceSmall, spaceScreen, 0),
+                  const EdgeInsets.fromLTRB(spaceScreen, spaceSmall, spaceScreen, 0),
               child: Text(
                 'Filtered by location. These pockets are yours to manage like '
                 'every other — the circle does not own them.',
-                style: AppTextStyles.labelSmall,
+                style: AppTextStyles.labelSmall.copyWith(color: context.textSecondary),
               ),
             ),
 
@@ -144,7 +144,7 @@ class _BazmPocketsScreenState extends ConsumerState<BazmPocketsScreen> {
                         spaceScreen, spaceMedium, spaceScreen, spaceMicro),
                     child: Text(
                       _circleName(circles, entry.key),
-                      style: AppTextStyles.labelSmall,
+                      style: AppTextStyles.labelSmall.copyWith(color: context.textSecondary),
                     ),
                   ));
                   for (final p in matches) {

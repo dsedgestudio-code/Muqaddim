@@ -201,23 +201,25 @@ class _SummaryStrip extends StatelessWidget {
             spaceScreen, spaceMedium, spaceScreen, spaceSmall),
         child: Row(
           children: [
-            _stat('Titles', '${summary.titles}'),
-            _stat('Available', '${summary.available}'),
-            _stat('On loan', '${summary.onLoan}'),
+            _stat(context, 'Titles', '${summary.titles}'),
+            _stat(context, 'Available', '${summary.available}'),
+            _stat(context, 'On loan', '${summary.onLoan}'),
             if (summary.hasOverdue)
-              _stat('Overdue', '${summary.overdue}', colorRed),
+              _stat(context, 'Overdue', '${summary.overdue}', colorRed),
           ],
         ),
       );
 
-  Widget _stat(String label, String value, [Color? colour]) => Expanded(
+  Widget _stat(BuildContext context, String label, String value,
+          [Color? colour]) =>
+      Expanded(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(value,
                 style: AppTextStyles.headlineLarge
                     .copyWith(color: colour ?? colorPrimary)),
-            Text(label, style: AppTextStyles.labelSmall),
+            Text(label, style: AppTextStyles.labelSmall.copyWith(color: context.textSecondary)),
           ],
         ),
       );

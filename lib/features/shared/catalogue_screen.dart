@@ -370,7 +370,7 @@ class _BookSheet extends ConsumerWidget {
 
             if (book.description != null && book.description!.isNotEmpty) ...[
               const SizedBox(height: spaceStandard),
-              Text(book.description!, style: AppTextStyles.bodyMedium),
+              Text(book.description!, style: AppTextStyles.bodyMedium.copyWith(color: context.textSecondary)),
             ],
 
             const SizedBox(height: spaceLarge),

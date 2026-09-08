@@ -209,8 +209,8 @@ class _RunningBalance extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(MonthChips.nameOf(1), style: AppTextStyles.labelSmall),
-              Text(MonthChips.nameOf(12), style: AppTextStyles.labelSmall),
+              Text(MonthChips.nameOf(1), style: AppTextStyles.labelSmall.copyWith(color: context.textSecondary)),
+              Text(MonthChips.nameOf(12), style: AppTextStyles.labelSmall.copyWith(color: context.textSecondary)),
             ],
           ),
         ],
@@ -309,9 +309,9 @@ class _CategoryBar extends StatelessWidget {
                   child: Text(label,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: AppTextStyles.bodyMedium),
+                      style: AppTextStyles.bodyMedium.copyWith(color: context.textSecondary)),
                 ),
-                Text(pkr(value), style: AppTextStyles.labelSmall),
+                Text(pkr(value), style: AppTextStyles.labelSmall.copyWith(color: context.textSecondary)),
               ],
             ),
             const SizedBox(height: spaceMicro),

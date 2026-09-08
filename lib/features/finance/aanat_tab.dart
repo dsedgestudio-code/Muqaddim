@@ -109,7 +109,7 @@ class _AanatTabState extends ConsumerState<AanatTab>
           padding: const EdgeInsets.symmetric(horizontal: spaceScreen),
           child: Row(
             children: [
-              Text('$_year', style: AppTextStyles.labelSmall),
+              Text('$_year', style: AppTextStyles.labelSmall.copyWith(color: context.textSecondary)),
               const Spacer(),
               if (canManage)
                 TextButton.icon(
@@ -179,13 +179,13 @@ class _AanatTabState extends ConsumerState<AanatTab>
                   // on `onTap` below) — the hint was simply left advertising
                   // it.
                   if (!widget.readOnly)
-                    const Padding(
-                      padding: EdgeInsets.fromLTRB(
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(
                           spaceScreen, spaceSmall, spaceScreen, spaceSmall),
                       child: Text(
                         'Tap a name to log this month. Long-press to log '
                         'several months at once.',
-                        style: AppTextStyles.labelSmall,
+                        style: AppTextStyles.labelSmall.copyWith(color: context.textSecondary),
                       ),
                     ),
                   for (final circle in circleNames) ...[
@@ -224,9 +224,9 @@ class _AanatTabState extends ConsumerState<AanatTab>
                         horizontal: spaceScreen, vertical: spaceSmall),
                     child: Row(
                       children: [
-                        const Expanded(
+                        Expanded(
                           child: Text('GRAND TOTAL',
-                              style: AppTextStyles.labelSmall),
+                              style: AppTextStyles.labelSmall.copyWith(color: context.textSecondary)),
                         ),
                         Text(pkr(grand),
                             style: AppTextStyles.numberMedium
@@ -352,9 +352,9 @@ class _CircleHeader extends StatelessWidget {
           children: [
             Expanded(
               child: Text(name.toUpperCase(),
-                  style: AppTextStyles.labelSmall),
+                  style: AppTextStyles.labelSmall.copyWith(color: context.textSecondary)),
             ),
-            Text(pkr(total), style: AppTextStyles.labelSmall),
+            Text(pkr(total), style: AppTextStyles.labelSmall.copyWith(color: context.textSecondary)),
           ],
         ),
       );
@@ -502,7 +502,7 @@ class _LogAanatSheetState extends ConsumerState<_LogAanatSheet> {
             Text(
               '${widget.muawein.circleName}  ·  '
               '${MonthChips.nameOf(widget.month)} ${widget.year}',
-              style: AppTextStyles.labelSmall,
+              style: AppTextStyles.labelSmall.copyWith(color: context.textSecondary),
             ),
             const SizedBox(height: spaceStandard),
 
@@ -644,7 +644,7 @@ class _BulkMonthsSheetState extends State<_BulkMonthsSheet> {
           const SizedBox(height: spaceMicro),
           Text(
             'Same amount for each month selected, in ${widget.year}.',
-            style: AppTextStyles.labelSmall,
+            style: AppTextStyles.labelSmall.copyWith(color: context.textSecondary),
           ),
           const SizedBox(height: spaceLarge),
 
@@ -719,9 +719,9 @@ class _BulkMonthsSheetState extends State<_BulkMonthsSheet> {
             },
           ),
           const SizedBox(height: spaceSmall),
-          const Text(
+          Text(
             'A month already recorded will be overwritten with this amount.',
-            style: AppTextStyles.labelSmall,
+            style: AppTextStyles.labelSmall.copyWith(color: context.textSecondary),
           ),
         ],
       ),

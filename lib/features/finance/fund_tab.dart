@@ -63,10 +63,10 @@ class _FundTabState extends ConsumerState<FundTab>
                   horizontal: spaceScreen, vertical: spaceSmall),
               child: Row(
                 children: [
-                  Text('$_year', style: AppTextStyles.labelSmall),
+                  Text('$_year', style: AppTextStyles.labelSmall.copyWith(color: context.textSecondary)),
                   const Spacer(),
                   Text('${MonthChips.nameOf(_month)} total: ${pkr(total)}',
-                      style: AppTextStyles.labelSmall),
+                      style: AppTextStyles.labelSmall.copyWith(color: context.textSecondary)),
                 ],
               ),
             ),
@@ -242,7 +242,7 @@ class _FundRow extends StatelessWidget {
                   Text(
                     '${entry.donorName}  ·  ${entry.collectedOn.day}/'
                     '${entry.collectedOn.month}/${entry.collectedOn.year}',
-                    style: AppTextStyles.labelSmall,
+                    style: AppTextStyles.labelSmall.copyWith(color: context.textSecondary),
                   ),
                 ],
               ),

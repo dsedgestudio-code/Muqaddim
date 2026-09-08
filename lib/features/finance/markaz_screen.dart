@@ -100,7 +100,7 @@ class _MarkazScreenState extends ConsumerState<MarkazScreen>
                         children: [
                           Expanded(
                             child: Text('Submitted in $thisYear',
-                                style: AppTextStyles.bodyMedium),
+                                style: AppTextStyles.bodyMedium.copyWith(color: context.textSecondary)),
                           ),
                           Text(pkr(yearTotal),
                               style: AppTextStyles.numberMedium
@@ -110,9 +110,9 @@ class _MarkazScreenState extends ConsumerState<MarkazScreen>
                       const Divider(height: spaceLarge),
                       Row(
                         children: [
-                          const Expanded(
+                          Expanded(
                             child: Text('Total ever submitted',
-                                style: AppTextStyles.bodyMedium),
+                                style: AppTextStyles.bodyMedium.copyWith(color: context.textSecondary)),
                           ),
                           Text(pkr(allTime),
                               style: AppTextStyles.bodyLarge
@@ -255,7 +255,7 @@ class _MarkazRow extends StatelessWidget {
                     if (entry.description?.isNotEmpty == true)
                       entry.description!,
                   ].join('  ·  '),
-                  style: AppTextStyles.labelSmall,
+                  style: AppTextStyles.labelSmall.copyWith(color: context.textSecondary),
                 ),
               ],
             ),

@@ -260,7 +260,7 @@ class _BalanceCard extends StatelessWidget {
               Text(
                 '${pkr(balance.overSubmitted)} more was sent than received — '
                 'branch funds went to Markaz as Zakat.',
-                style: AppTextStyles.labelSmall,
+                style: AppTextStyles.labelSmall.copyWith(color: context.textSecondary),
               ),
             ],
           ],
@@ -334,7 +334,7 @@ class _ZakatRow extends StatelessWidget {
                   Text(
                     '${entry.transactionDate.day}/${entry.transactionDate.month}/'
                     '${entry.transactionDate.year}',
-                    style: AppTextStyles.labelSmall,
+                    style: AppTextStyles.labelSmall.copyWith(color: context.textSecondary),
                   ),
                 ],
               ),
@@ -360,7 +360,7 @@ class _Empty extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.symmetric(horizontal: spaceScreen),
-        child: Text(text, style: AppTextStyles.bodyMedium),
+        child: Text(text, style: AppTextStyles.bodyMedium.copyWith(color: context.textSecondary)),
       );
 }
 

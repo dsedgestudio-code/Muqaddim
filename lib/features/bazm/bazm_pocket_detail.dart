@@ -215,10 +215,10 @@ Future<void> _titlesSheet(BuildContext context, OrgMember member) {
               padding: EdgeInsets.all(spaceXL),
               child: Center(child: CircularProgressIndicator()),
             ),
-            error: (_, __) => const Padding(
-              padding: EdgeInsets.all(spaceLarge),
+            error: (_, __) => Padding(
+              padding: const EdgeInsets.all(spaceLarge),
               child: Text('Titles could not load.',
-                  style: AppTextStyles.bodyMedium),
+                  style: AppTextStyles.bodyMedium.copyWith(color: context.textSecondary)),
             ),
             data: (titles) => Column(
               mainAxisSize: MainAxisSize.min,
@@ -231,12 +231,12 @@ Future<void> _titlesSheet(BuildContext context, OrgMember member) {
                       style: AppTextStyles.headlineLarge),
                 ),
                 if (titles.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.fromLTRB(
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
                         spaceScreen, 0, spaceScreen, spaceLarge),
                     child: Text(
                       'No titles have been defined yet. The Nazim creates them.',
-                      style: AppTextStyles.bodyMedium,
+                      style: AppTextStyles.bodyMedium.copyWith(color: context.textSecondary),
                     ),
                   )
                 else
@@ -247,7 +247,7 @@ Future<void> _titlesSheet(BuildContext context, OrgMember member) {
                       subtitle: t.description == null
                           ? null
                           : Text(t.description!,
-                              style: AppTextStyles.labelSmall),
+                              style: AppTextStyles.labelSmall.copyWith(color: context.textSecondary)),
                       onChanged: (on) async {
                         final actions = ref.read(titleActionsProvider.notifier);
                         try {

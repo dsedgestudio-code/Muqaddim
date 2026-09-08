@@ -53,10 +53,10 @@ class CircleJoinRequestsScreen extends ConsumerWidget {
                 isAlert: pending.isNotEmpty,
               ),
               if (pending.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: spaceScreen),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: spaceScreen),
                   child: Text('Nothing waiting on you.',
-                      style: AppTextStyles.bodyMedium),
+                      style: AppTextStyles.bodyMedium.copyWith(color: context.textSecondary)),
                 )
               else
                 for (final r in pending)
@@ -134,7 +134,7 @@ class _PendingCardState extends ConsumerState<_PendingCard> {
                       ),
                       Text(
                         r.requesterPhone ?? 'No phone on file',
-                        style: AppTextStyles.bodyMedium,
+                        style: AppTextStyles.bodyMedium.copyWith(color: context.textSecondary),
                       ),
                     ],
                   ),

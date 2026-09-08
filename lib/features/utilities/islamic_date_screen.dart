@@ -244,7 +244,7 @@ class _MonthHeader extends StatelessWidget {
                           .copyWith(color: context.textPrimary)),
                   Text(arabic,
                       textDirection: TextDirection.rtl,
-                      style: AppTextStyles.labelSmall),
+                      style: AppTextStyles.labelSmall.copyWith(color: context.textSecondary)),
                 ],
               ),
             ),
@@ -280,7 +280,7 @@ class _MonthGrid extends StatelessWidget {
                 for (final d in _weekdays)
                   Expanded(
                     child: Center(
-                      child: Text(d, style: AppTextStyles.labelSmall),
+                      child: Text(d, style: AppTextStyles.labelSmall.copyWith(color: context.textSecondary)),
                     ),
                   ),
               ],

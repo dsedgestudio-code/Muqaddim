@@ -85,11 +85,11 @@ class _NazimRudadViewerState extends ConsumerState<NazimRudadViewer> {
                 padding: const EdgeInsets.all(spaceScreen),
                 child: Column(
                   children: [
-                    const Text(
+                    Text(
                       'Acknowledging starts a 10-day countdown, after which '
                       'this year\'s monthly reports are deleted. Until you do, '
                       'they are kept.',
-                      style: AppTextStyles.labelSmall,
+                      style: AppTextStyles.labelSmall.copyWith(color: context.textSecondary),
                     ),
                     const SizedBox(height: spaceSmall),
                     PrimaryButton(
@@ -209,7 +209,7 @@ class _Header extends StatelessWidget {
               // the reviewer should read its totals knowing that.
               if (r.isAutoAggregated) 'rolled up from other reports',
             ].join('  ·  '),
-            style: AppTextStyles.labelSmall,
+            style: AppTextStyles.labelSmall.copyWith(color: context.textSecondary),
           ),
         ],
       ),
@@ -236,8 +236,8 @@ class _Annotation extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('Your private note',
-                      style: AppTextStyles.labelSmall),
+                  Text('Your private note',
+                      style: AppTextStyles.labelSmall.copyWith(color: context.textSecondary)),
                   Text(text,
                       style:
                           AppTextStyles.bodyMedium.copyWith(color: context.textPrimary)),
@@ -281,10 +281,10 @@ class _AnnotationSheetState extends State<_AnnotationSheet> {
         children: [
           const Text('Private note', style: AppTextStyles.headlineLarge),
           const SizedBox(height: spaceMicro),
-          const Text(
+          Text(
             'Only you can see this. The in-charge who filed the report is '
             'never shown it.',
-            style: AppTextStyles.labelSmall,
+            style: AppTextStyles.labelSmall.copyWith(color: context.textSecondary),
           ),
           const SizedBox(height: spaceLarge),
           TextField(

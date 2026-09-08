@@ -155,10 +155,10 @@ class _JoinOfferState extends ConsumerState<_JoinOffer> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'You can join a circle at any time. Nothing here expires, and the '
             'library stays open either way.',
-            style: AppTextStyles.bodyMedium,
+            style: AppTextStyles.bodyMedium.copyWith(color: context.textSecondary),
           ),
           const SizedBox(height: spaceSmall),
           OutlinedButton(

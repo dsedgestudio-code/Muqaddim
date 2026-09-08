@@ -320,7 +320,7 @@ class _LoanRow extends StatelessWidget {
                 children: [
                   Text(loan.bookTitle,
                       style: AppTextStyles.bodyLarge.copyWith(color: onSurface)),
-                  Text(loan.borrowerName, style: AppTextStyles.bodyMedium),
+                  Text(loan.borrowerName, style: AppTextStyles.bodyMedium.copyWith(color: context.textSecondary)),
                   const SizedBox(height: spaceMicro),
                   Text(
                     _line(loan),
@@ -494,10 +494,10 @@ class _IssueSheetState extends ConsumerState<_IssueSheet> {
                 onChanged: _onSearchChanged,
               ),
               if (_query.trim().length >= 2 && results.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.only(top: spaceSmall),
+                Padding(
+                  padding: const EdgeInsets.only(top: spaceSmall),
                   child: Text('Nobody matches that name.',
-                      style: AppTextStyles.labelSmall),
+                      style: AppTextStyles.labelSmall.copyWith(color: context.textSecondary)),
                 ),
               for (final b in results)
                 ListTile(

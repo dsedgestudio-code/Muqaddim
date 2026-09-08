@@ -114,7 +114,7 @@ class _BookDetailScreenState extends ConsumerState<BookDetailScreen> {
                               .copyWith(color: onSurface)),
                       if (book.author?.isNotEmpty == true) ...[
                         const SizedBox(height: spaceMicro),
-                        Text(book.author!, style: AppTextStyles.bodyMedium),
+                        Text(book.author!, style: AppTextStyles.bodyMedium.copyWith(color: context.textSecondary)),
                       ],
                       const SizedBox(height: spaceMedium),
                       Text(
@@ -134,7 +134,7 @@ class _BookDetailScreenState extends ConsumerState<BookDetailScreen> {
                           book.isPdf
                               ? '${book.copiesOnLoan} lent'
                               : '${book.copiesOnLoan} on loan',
-                          style: AppTextStyles.labelSmall,
+                          style: AppTextStyles.labelSmall.copyWith(color: context.textSecondary),
                         ),
                       if (book.isPdf && !book.isPdfWithoutFile) ...[
                         const SizedBox(height: spaceMedium),
@@ -170,16 +170,16 @@ class _BookDetailScreenState extends ConsumerState<BookDetailScreen> {
             const SectionHeader(title: 'About'),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: spaceScreen),
-              child: Text(book.description!, style: AppTextStyles.bodyMedium),
+              child: Text(book.description!, style: AppTextStyles.bodyMedium.copyWith(color: context.textSecondary)),
             ),
           ],
 
           SectionHeader(title: 'Currently out  ·  ${open.length}'),
           if (open.isEmpty)
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: spaceScreen),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: spaceScreen),
               child: Text('Every copy is on the shelf.',
-                  style: AppTextStyles.bodyMedium),
+                  style: AppTextStyles.bodyMedium.copyWith(color: context.textSecondary)),
             )
           else
             for (final l in open)
@@ -219,7 +219,7 @@ class _BookDetailScreenState extends ConsumerState<BookDetailScreen> {
               subtitle: Text(
                 'Returned ${l.returnedAt?.day}/${l.returnedAt?.month}/'
                 '${l.returnedAt?.year}',
-                style: AppTextStyles.labelSmall,
+                style: AppTextStyles.labelSmall.copyWith(color: context.textSecondary),
               ),
             ),
         ],

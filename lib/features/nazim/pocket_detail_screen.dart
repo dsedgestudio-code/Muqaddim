@@ -106,7 +106,7 @@ class PocketDetailScreen extends ConsumerWidget {
                 preferredSize: const Size.fromHeight(20),
                 child: Padding(
                   padding: const EdgeInsets.only(bottom: spaceSmall),
-                  child: Text(pocket.circleName, style: AppTextStyles.labelSmall),
+                  child: Text(pocket.circleName, style: AppTextStyles.labelSmall.copyWith(color: context.textSecondary)),
                 ),
               ),
       ),
@@ -154,7 +154,7 @@ class PocketDetailScreen extends ConsumerWidget {
                           'In-Charge — pockets have no join-request flow.'
                       : '$withAccount of ${members.length} have an app account. '
                           'The rest are tracked without one.',
-                  style: AppTextStyles.labelSmall,
+                  style: AppTextStyles.labelSmall.copyWith(color: context.textSecondary),
                 ),
               ),
               const SizedBox(height: spaceSmall),

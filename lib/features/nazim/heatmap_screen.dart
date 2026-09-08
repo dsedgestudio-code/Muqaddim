@@ -132,10 +132,10 @@ class _HeatmapScreenState extends ConsumerState<HeatmapScreen> {
                       '${selectedPrograms.length == 1 ? '' : 's'}',
                 ),
                 if (selectedPrograms.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: spaceScreen),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: spaceScreen),
                     child: Text('Nothing was logged on this day.',
-                        style: AppTextStyles.bodyMedium),
+                        style: AppTextStyles.bodyMedium.copyWith(color: context.textSecondary)),
                   )
                 else
                   for (final p in selectedPrograms)
@@ -194,7 +194,7 @@ class _MonthGrid extends StatelessWidget {
               for (final d in const ['M', 'T', 'W', 'T', 'F', 'S', 'S'])
                 Expanded(
                   child: Center(
-                    child: Text(d, style: AppTextStyles.labelSmall),
+                    child: Text(d, style: AppTextStyles.labelSmall.copyWith(color: context.textSecondary)),
                   ),
                 ),
             ],
@@ -311,7 +311,7 @@ class _Legend extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.end,
         children: [
-          const Text('Less', style: AppTextStyles.labelSmall),
+          Text('Less', style: AppTextStyles.labelSmall.copyWith(color: context.textSecondary)),
           const SizedBox(width: spaceSmall),
           for (final c in const [0, 1, 2, 3, 5])
             Padding(
@@ -327,7 +327,7 @@ class _Legend extends StatelessWidget {
               ),
             ),
           const SizedBox(width: spaceMicro),
-          const Text('More', style: AppTextStyles.labelSmall),
+          Text('More', style: AppTextStyles.labelSmall.copyWith(color: context.textSecondary)),
         ],
       ),
     );

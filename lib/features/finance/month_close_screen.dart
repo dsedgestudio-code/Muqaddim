@@ -101,14 +101,14 @@ class _MonthCloseScreenState extends ConsumerState<MonthCloseScreen>
                 for (final c in checks.checks) _CheckRow(check: c),
 
                 if (!checks.canClose)
-                  const Padding(
-                    padding: EdgeInsets.fromLTRB(
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
                         spaceScreen, spaceSmall, spaceScreen, 0),
                     child: Text(
                       'This one has to be resolved first. Ask the Bazm '
                       'In-Charge to send the pending expenses to Finance, then '
                       'come back.',
-                      style: AppTextStyles.bodyMedium,
+                      style: AppTextStyles.bodyMedium.copyWith(color: context.textSecondary),
                     ),
                   )
                 else if (checks.warnings > 0)
@@ -119,7 +119,7 @@ class _MonthCloseScreenState extends ConsumerState<MonthCloseScreen>
                       '${checks.warnings} thing${checks.warnings == 1 ? "" : "s"} '
                       'still open. You can close anyway — they stay open and '
                       'carry into next month.',
-                      style: AppTextStyles.bodyMedium,
+                      style: AppTextStyles.bodyMedium.copyWith(color: context.textSecondary),
                     ),
                   ),
 
@@ -141,7 +141,7 @@ class _MonthCloseScreenState extends ConsumerState<MonthCloseScreen>
                       child: Text(
                         '${pkr(report.causesTotal)} held for special causes is '
                         'not part of this balance.',
-                        style: AppTextStyles.labelSmall,
+                        style: AppTextStyles.labelSmall.copyWith(color: context.textSecondary),
                       ),
                     ),
                 ],
@@ -155,13 +155,13 @@ class _MonthCloseScreenState extends ConsumerState<MonthCloseScreen>
                     onPressed: checks.canClose ? _confirm : null,
                   ),
                 ),
-                const Padding(
-                  padding: EdgeInsets.fromLTRB(
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
                       spaceScreen, spaceSmall, spaceScreen, 0),
                   child: Text(
                     'Locks every entry for the month. Only the Nazim can '
                     'reopen it, and doing so is recorded.',
-                    style: AppTextStyles.labelSmall,
+                    style: AppTextStyles.labelSmall.copyWith(color: context.textSecondary),
                   ),
                 ),
               ],
@@ -318,7 +318,7 @@ class _SummaryBlock extends StatelessWidget {
                 child: Row(
                   children: [
                     Expanded(
-                      child: Text(r.$1, style: AppTextStyles.bodyMedium),
+                      child: Text(r.$1, style: AppTextStyles.bodyMedium.copyWith(color: context.textSecondary)),
                     ),
                     Text(pkr(r.$2),
                         style: AppTextStyles.bodyLarge.copyWith(color: onSurface)),
@@ -328,9 +328,9 @@ class _SummaryBlock extends StatelessWidget {
             const Divider(height: spaceLarge),
             Row(
               children: [
-                const Expanded(
+                Expanded(
                   child: Text('Closing balance',
-                      style: AppTextStyles.bodyMedium),
+                      style: AppTextStyles.bodyMedium.copyWith(color: context.textSecondary)),
                 ),
                 Text(pkr(closing),
                     style: AppTextStyles.numberMedium.copyWith(

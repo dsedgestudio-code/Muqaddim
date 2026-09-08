@@ -57,9 +57,9 @@ class _RegisterNameScreenState extends ConsumerState<RegisterNameScreen> {
               style: AppTextStyles.displayMedium.copyWith(color: onSurface),
             ),
             const SizedBox(height: spaceSmall),
-            const Text(
+            Text(
               'This is how you will appear to your circle.',
-              style: AppTextStyles.bodyMedium,
+              style: AppTextStyles.bodyMedium.copyWith(color: context.textSecondary),
             ),
             const SizedBox(height: spaceXL),
             TextFormField(

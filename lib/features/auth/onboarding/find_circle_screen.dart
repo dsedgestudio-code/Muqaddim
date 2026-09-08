@@ -143,9 +143,9 @@ class _FindCircleScreenState extends ConsumerState<FindCircleScreen> {
             style: AppTextStyles.displayMedium.copyWith(color: onSurface),
           ),
           const SizedBox(height: spaceSmall),
-          const Text(
+          Text(
             'Your request goes to that circle\'s In-Charge for approval.',
-            style: AppTextStyles.bodyMedium,
+            style: AppTextStyles.bodyMedium.copyWith(color: context.textSecondary),
           ),
           const SizedBox(height: spaceStandard),
           TextField(
@@ -173,7 +173,7 @@ class _FindCircleScreenState extends ConsumerState<FindCircleScreen> {
                       circles.isEmpty
                           ? 'No circles have been set up yet.'
                           : 'No circle matches "$_query".',
-                      style: AppTextStyles.bodyMedium,
+                      style: AppTextStyles.bodyMedium.copyWith(color: context.textSecondary),
                       textAlign: TextAlign.center,
                     ),
                   );

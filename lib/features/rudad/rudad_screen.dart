@@ -74,14 +74,14 @@ class _RudadScreenState extends ConsumerState<RudadScreen> {
             ErrorState.fromError(e, () => ref.invalidate(rudadYearProvider(_year))),
         data: (all) {
           if (scope == null) {
-            return const Padding(
-              padding: EdgeInsets.all(spaceScreen),
+            return Padding(
+              padding: const EdgeInsets.all(spaceScreen),
               child: Center(
                 child: Text(
                   'Rudad is filed by the Circle, Pocket and Bazm In-Charges. '
                   'Your role does not file one.',
                   textAlign: TextAlign.center,
-                  style: AppTextStyles.bodyMedium,
+                  style: AppTextStyles.bodyMedium.copyWith(color: context.textSecondary),
                 ),
               ),
             );
@@ -156,7 +156,7 @@ class _RudadScreenState extends ConsumerState<RudadScreen> {
                   child: Text(
                     '$submitted of 12 months filed. The yearly report unlocks '
                     'once every month is in.',
-                    style: AppTextStyles.bodyMedium,
+                    style: AppTextStyles.bodyMedium.copyWith(color: context.textSecondary),
                   ),
                 ),
             ],
@@ -299,7 +299,7 @@ class _NazimYearlyGate extends ConsumerWidget {
             child: Text(
               'No circle or Bazm has filed a yearly report for $year yet. '
               'Yours rolls those up, so there is nothing to summarise.',
-              style: AppTextStyles.bodyMedium,
+              style: AppTextStyles.bodyMedium.copyWith(color: context.textSecondary),
             ),
           );
         }
@@ -400,7 +400,7 @@ class _YearDots extends StatelessWidget {
                 ),
                 const SizedBox(height: spaceMicro),
                 Text(MonthChips.nameOf(month),
-                    style: AppTextStyles.labelSmall),
+                    style: AppTextStyles.labelSmall.copyWith(color: context.textSecondary)),
               ],
             ),
           );
@@ -441,16 +441,16 @@ class _MonthRow extends StatelessWidget {
                       style: AppTextStyles.bodyLarge.copyWith(color: onSurface)),
                   const SizedBox(height: spaceMicro),
                   if (r == null)
-                    const Text('Not started', style: AppTextStyles.labelSmall)
+                    Text('Not started', style: AppTextStyles.labelSmall.copyWith(color: context.textSecondary))
                   else if (r.isSubmitted)
                     Text(
                       'Filed ${r.submittedAt?.day ?? '?'}/'
                       '${r.submittedAt?.month ?? '?'}',
-                      style: AppTextStyles.labelSmall,
+                      style: AppTextStyles.labelSmall.copyWith(color: context.textSecondary),
                     )
                   else
-                    const Text('Draft — not yet filed',
-                        style: AppTextStyles.labelSmall),
+                    Text('Draft — not yet filed',
+                        style: AppTextStyles.labelSmall.copyWith(color: context.textSecondary)),
 
                   // A bar, no percentage text: the number invites arguing over
                   // a figure that is only a proxy for "is this finished".
@@ -488,14 +488,14 @@ class _MonthRow extends StatelessWidget {
 
 class _BazmNote extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => const Padding(
-        padding: EdgeInsets.fromLTRB(
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(
             spaceScreen, spaceSmall, spaceScreen, 0),
         child: Text(
           'Your summary is rolled up from the pocket reports for that month. '
           'Open it to read, correct and file — the totals are arithmetic, and '
           'arithmetic cannot tell when a pocket mis-typed a figure.',
-          style: AppTextStyles.labelSmall,
+          style: AppTextStyles.labelSmall.copyWith(color: context.textSecondary),
         ),
       );
 }

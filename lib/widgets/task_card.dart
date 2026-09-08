@@ -89,12 +89,12 @@ class TaskCard extends StatelessWidget {
                                 ),
                               ),
                             if (dueLabel != null && task.assignedToName != null)
-                              const Text(' · ', style: AppTextStyles.labelSmall),
+                              Text(' · ', style: AppTextStyles.labelSmall.copyWith(color: context.textSecondary)),
                             if (task.assignedToName != null)
                               Flexible(
                                 child: Text(
                                   task.assignedToName!,
-                                  style: AppTextStyles.labelSmall,
+                                  style: AppTextStyles.labelSmall.copyWith(color: context.textSecondary),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                 ),

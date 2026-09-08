@@ -85,12 +85,12 @@ class NazimBazmScreen extends ConsumerWidget {
                 SectionHeader(
                   title: _circleName(circles, entry.key, entry.value),
                 ),
-                const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: spaceScreen),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: spaceScreen),
                   child: Text(
                     'Geographic grouping — pockets are managed by the Bazm '
                     'In-Charge.',
-                    style: AppTextStyles.labelSmall,
+                    style: AppTextStyles.labelSmall.copyWith(color: context.textSecondary),
                   ),
                 ),
                 const SizedBox(height: spaceSmall),
@@ -111,13 +111,13 @@ class NazimBazmScreen extends ConsumerWidget {
               // lives — could not be reached.
               if (archived.isNotEmpty) ...[
                 const SectionHeader(title: 'Retired'),
-                const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: spaceScreen),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: spaceScreen),
                   child: Text(
                     'Hidden from the lists and from the add-member picker. '
                     'Members, attendance and streaks are all kept — open one '
                     'to restore it.',
-                    style: AppTextStyles.labelSmall,
+                    style: AppTextStyles.labelSmall.copyWith(color: context.textSecondary),
                   ),
                 ),
                 const SizedBox(height: spaceSmall),

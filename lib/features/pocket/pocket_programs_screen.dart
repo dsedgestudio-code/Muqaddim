@@ -320,10 +320,10 @@ class _ProgramFormState extends State<_ProgramForm> {
               onChanged: (v) => setState(() => _announce = v),
               contentPadding: EdgeInsets.zero,
               title: const Text('Announce it on the wall'),
-              subtitle: const Text(
+              subtitle: Text(
                 'Everyone is notified and can answer "I\'ll be there". Their '
                 'answers arrive pre-ticked when you mark attendance.',
-                style: AppTextStyles.labelSmall,
+                style: AppTextStyles.labelSmall.copyWith(color: context.textSecondary),
               ),
             ),
             const SizedBox(height: spaceLarge),

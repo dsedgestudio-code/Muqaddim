@@ -312,7 +312,7 @@ class _RudadCanvasScreenState extends ConsumerState<RudadCanvasScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text('$completeness% of the form is filled in.',
-                style: AppTextStyles.bodyMedium),
+                style: AppTextStyles.bodyMedium.copyWith(color: context.textSecondary)),
             if (remaining > 0) ...[
               const SizedBox(height: spaceSmall),
               Text(
@@ -323,10 +323,10 @@ class _RudadCanvasScreenState extends ConsumerState<RudadCanvasScreen> {
               ),
             ],
             const SizedBox(height: spaceSmall),
-            const Text(
+            Text(
               'Once submitted it cannot be edited — it goes on as the record '
               'for this month.',
-              style: AppTextStyles.labelSmall,
+              style: AppTextStyles.labelSmall.copyWith(color: context.textSecondary),
             ),
           ],
         ),
@@ -443,14 +443,14 @@ class _SubmittedBanner extends StatelessWidget {
         color: colorSurface,
         padding: const EdgeInsets.symmetric(
             horizontal: spaceScreen, vertical: spaceMedium),
-        child: const Row(
+        child: Row(
           children: [
-            Icon(Icons.lock_outline, size: 18, color: colorTextSecondary),
-            SizedBox(width: spaceMedium),
+            const Icon(Icons.lock_outline, size: 18, color: colorTextSecondary),
+            const SizedBox(width: spaceMedium),
             Expanded(
               child: Text('Submitted. This Rudad is now the record for the '
                   'month and cannot be changed.',
-                  style: AppTextStyles.bodyMedium),
+                  style: AppTextStyles.bodyMedium.copyWith(color: context.textSecondary)),
             ),
           ],
         ),
@@ -504,9 +504,9 @@ class _EntrySheetState extends State<_EntrySheet> {
           Text(f.label, style: AppTextStyles.headlineLarge),
           if (widget.wasAutofilled) ...[
             const SizedBox(height: spaceMicro),
-            const Text(
+            Text(
               'This figure came from your records. Change it if it is wrong.',
-              style: AppTextStyles.labelSmall,
+              style: AppTextStyles.labelSmall.copyWith(color: context.textSecondary),
             ),
           ],
           const SizedBox(height: spaceLarge),

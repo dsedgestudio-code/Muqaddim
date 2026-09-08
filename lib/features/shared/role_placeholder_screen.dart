@@ -55,7 +55,7 @@ class RolePlaceholderScreen extends ConsumerWidget {
                   const SizedBox(height: spaceSmall),
                   Text(
                     'This dashboard is built in $buildStep.',
-                    style: AppTextStyles.bodyMedium,
+                    style: AppTextStyles.bodyMedium.copyWith(color: context.textSecondary),
                     textAlign: TextAlign.center,
                   ),
                   if (profile != null) ...[
@@ -68,7 +68,7 @@ class RolePlaceholderScreen extends ConsumerWidget {
                     ),
                     Text(
                       'role: ${profile.role} · department: ${profile.department}',
-                      style: AppTextStyles.labelSmall,
+                      style: AppTextStyles.labelSmall.copyWith(color: context.textSecondary),
                     ),
                   ],
                   const SizedBox(height: spaceXL),

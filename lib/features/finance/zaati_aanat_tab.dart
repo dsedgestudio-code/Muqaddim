@@ -122,11 +122,11 @@ class _ZaatiAanatTabState extends ConsumerState<ZaatiAanatTab> {
                         cellWidth: _cellWidth,
                         onCell: _logCell,
                       ),
-                    const Padding(
-                      padding: EdgeInsets.fromLTRB(
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(
                           spaceScreen, spaceMedium, spaceScreen, spaceXL),
                       child: Text('Tap any cell to log that month.',
-                          style: AppTextStyles.labelSmall),
+                          style: AppTextStyles.labelSmall.copyWith(color: context.textSecondary)),
                     ),
                   ],
                 ),
@@ -209,7 +209,7 @@ class _Section extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.fromLTRB(
               spaceScreen, spaceLarge, spaceScreen, spaceSmall),
-          child: Text(title, style: AppTextStyles.labelSmall),
+          child: Text(title, style: AppTextStyles.labelSmall.copyWith(color: context.textSecondary)),
         ),
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
@@ -225,13 +225,13 @@ class _Section extends StatelessWidget {
                       width: cellWidth,
                       child: Center(
                         child: Text(MonthChips.nameOf(m),
-                            style: AppTextStyles.labelSmall),
+                            style: AppTextStyles.labelSmall.copyWith(color: context.textSecondary)),
                       ),
                     ),
                   SizedBox(
                     width: cellWidth,
-                    child: const Center(
-                      child: Text('Total', style: AppTextStyles.labelSmall),
+                    child: Center(
+                      child: Text('Total', style: AppTextStyles.labelSmall.copyWith(color: context.textSecondary)),
                     ),
                   ),
                 ],
@@ -267,7 +267,7 @@ class _Section extends StatelessWidget {
                           (monthTotals[m] ?? 0) == 0
                               ? '—'
                               : amountOnly(monthTotals[m]),
-                          style: AppTextStyles.labelSmall,
+                          style: AppTextStyles.labelSmall.copyWith(color: context.textSecondary),
                         ),
                       ),
                     ),
@@ -407,7 +407,7 @@ class _ZaatiCellSheetState extends State<_ZaatiCellSheet> {
           Text(widget.name, style: AppTextStyles.headlineLarge),
           const SizedBox(height: spaceMicro),
           Text('${MonthChips.nameOf(widget.month)} ${widget.year}',
-              style: AppTextStyles.labelSmall),
+              style: AppTextStyles.labelSmall.copyWith(color: context.textSecondary)),
           const SizedBox(height: spaceLarge),
           TextField(
             controller: _amount,

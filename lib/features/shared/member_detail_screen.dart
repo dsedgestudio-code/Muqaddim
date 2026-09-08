@@ -408,7 +408,7 @@ class _RankPickerState extends ConsumerState<_RankPicker> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('Rank', style: AppTextStyles.labelSmall),
+          Text('Rank', style: AppTextStyles.labelSmall.copyWith(color: context.textSecondary)),
           const SizedBox(height: spaceMicro),
           Text(
             widget.member.isPocketMember

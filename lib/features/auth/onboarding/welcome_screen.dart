@@ -39,7 +39,7 @@ class WelcomeScreen extends StatelessWidget {
                 textDirection: TextDirection.rtl,
               ),
               const SizedBox(height: spaceMicro),
-              const Text('Assalamu Alaikum', style: AppTextStyles.bodyMedium),
+              Text('Assalamu Alaikum', style: AppTextStyles.bodyMedium.copyWith(color: context.textSecondary)),
               const GeometricDivider(),
               Text(
                 'Welcome to Muqaddim',

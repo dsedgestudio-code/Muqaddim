@@ -51,19 +51,19 @@ class BazmMoreScreen extends ConsumerWidget {
           ),
         ]),
         MoreSection('Promotions awaiting a circle  ·  ${proposed.length}', [
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: spaceScreen),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: spaceScreen),
             child: Text(
               'Proposed from a pocket member’s card. The receiving Circle '
               'In-Charge accepts or declines — you cannot decide these.',
-              style: AppTextStyles.labelSmall,
+              style: AppTextStyles.labelSmall.copyWith(color: context.textSecondary),
             ),
           ),
           const SizedBox(height: spaceSmall),
           if (proposed.isEmpty)
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: spaceScreen),
-              child: Text('Nothing waiting.', style: AppTextStyles.bodyMedium),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: spaceScreen),
+              child: Text('Nothing waiting.', style: AppTextStyles.bodyMedium.copyWith(color: context.textSecondary)),
             )
           else
             for (final r in proposed)

@@ -238,7 +238,7 @@ class _ExpenseFormSheetState extends ConsumerState<ExpenseFormSheet> {
                 Text(
                   'Filed by ${widget.existing!.loggedByName} as '
                   '${widget.existing!.sourceLabel}',
-                  style: AppTextStyles.labelSmall,
+                  style: AppTextStyles.labelSmall.copyWith(color: context.textSecondary),
                 ),
               ],
               const SizedBox(height: spaceLarge),
@@ -295,20 +295,20 @@ class _ExpenseFormSheetState extends ConsumerState<ExpenseFormSheet> {
               // in the expense list afterwards. Unexplained, that reads as a
               // save that failed.
               if (_isMarkaz(_category))
-                const Padding(
-                  padding: EdgeInsets.only(top: spaceSmall),
+                Padding(
+                  padding: const EdgeInsets.only(top: spaceSmall),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Icon(Icons.info_outline_rounded,
+                      const Icon(Icons.info_outline_rounded,
                           size: 16, color: colorPrimary),
-                      SizedBox(width: spaceSmall),
+                      const SizedBox(width: spaceSmall),
                       Expanded(
                         child: Text(
                           'This is recorded as a Markaz submission, not a '
                           'general expense — it appears under Markaz and on '
                           'the statement\'s Markaz line.',
-                          style: AppTextStyles.labelSmall,
+                          style: AppTextStyles.labelSmall.copyWith(color: context.textSecondary),
                         ),
                       ),
                     ],
@@ -387,11 +387,11 @@ class _ExpenseFormSheetState extends ConsumerState<ExpenseFormSheet> {
               ),
               if (_linkProgram)
                 if (programs.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.only(bottom: spaceSmall),
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: spaceSmall),
                     child: Text(
                       'No programmes were logged in this month.',
-                      style: AppTextStyles.labelSmall,
+                      style: AppTextStyles.labelSmall.copyWith(color: context.textSecondary),
                     ),
                   )
                 else
@@ -649,7 +649,7 @@ class _SplitTally extends StatelessWidget {
         children: [
           Expanded(
             child: Text('Lines total ${pkr(splitTotal)}',
-                style: AppTextStyles.labelSmall),
+                style: AppTextStyles.labelSmall.copyWith(color: context.textSecondary)),
           ),
           Text(
             balanced

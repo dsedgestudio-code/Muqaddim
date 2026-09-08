@@ -223,7 +223,7 @@ class _FinanceExpensesScreenState
                     Expanded(
                       child: Text(
                         'Total — ${MonthChips.nameOf(_month)}',
-                        style: AppTextStyles.bodyMedium,
+                        style: AppTextStyles.bodyMedium.copyWith(color: context.textSecondary),
                       ),
                     ),
                     Text(pkr(total),
@@ -509,7 +509,7 @@ class _ExpenseCard extends StatelessWidget {
                           Text(
                             '${e.expenseDate.day}/${e.expenseDate.month}/'
                             '${e.expenseDate.year}',
-                            style: AppTextStyles.labelSmall,
+                            style: AppTextStyles.labelSmall.copyWith(color: context.textSecondary),
                           ),
                         ],
                       ),
@@ -517,7 +517,7 @@ class _ExpenseCard extends StatelessWidget {
                         Padding(
                           padding: const EdgeInsets.only(top: spaceMicro),
                           child: Text('For ${e.linkedProgramName}',
-                              style: AppTextStyles.labelSmall),
+                              style: AppTextStyles.labelSmall.copyWith(color: context.textSecondary)),
                         ),
                       if (e.flaggedForNazim && e.flaggedNote != null)
                         Padding(
@@ -609,7 +609,7 @@ class _FlagDialogState extends State<_FlagDialog> {
         children: [
           Text(
             '${pkr(widget.expense.amount)} — ${widget.expense.description}',
-            style: AppTextStyles.bodyMedium,
+            style: AppTextStyles.bodyMedium.copyWith(color: context.textSecondary),
           ),
           const SizedBox(height: spaceMedium),
           TextField(
@@ -621,10 +621,10 @@ class _FlagDialogState extends State<_FlagDialog> {
             ),
           ),
           const SizedBox(height: spaceSmall),
-          const Text(
+          Text(
             'The entry is left exactly as filed. Flagging asks a question, it '
             'does not change the figures.',
-            style: AppTextStyles.labelSmall,
+            style: AppTextStyles.labelSmall.copyWith(color: context.textSecondary),
           ),
         ],
       ),

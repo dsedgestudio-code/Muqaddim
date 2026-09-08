@@ -201,11 +201,11 @@ class PocketDashboard extends ConsumerWidget {
                   onAction: () => context.go('${Routes.pocket}/programs'),
                 ),
                 if (!s.hasLoggedAnything)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: spaceScreen),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: spaceScreen),
                     child: Text(
                       'No programs logged yet this month. Tap "Log Program" after holding one.',
-                      style: AppTextStyles.bodyMedium,
+                      style: AppTextStyles.bodyMedium.copyWith(color: context.textSecondary),
                     ),
                   )
                 else

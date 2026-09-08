@@ -139,11 +139,11 @@ class CircleDetailScreen extends ConsumerWidget {
                     : () => context.go('${Routes.nazim}/members'),
               ),
               if (roofka.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: spaceScreen),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: spaceScreen),
                   child: Text(
                     'Nobody from this circle has been promoted yet.',
-                    style: AppTextStyles.bodyMedium,
+                    style: AppTextStyles.bodyMedium.copyWith(color: context.textSecondary),
                   ),
                 )
               else
@@ -212,12 +212,12 @@ class CircleDetailScreen extends ConsumerWidget {
 
               // ── Pockets, drillable ──────────────────────────────────────
               SectionHeader(title: 'Pockets  ·  ${pockets.length}'),
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: spaceScreen),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: spaceScreen),
                 child: Text(
                   'Geographic grouping only — pockets answer to the Bazm '
                   'In-Charge. Tap one for its detail.',
-                  style: AppTextStyles.labelSmall,
+                  style: AppTextStyles.labelSmall.copyWith(color: context.textSecondary),
                 ),
               ),
               const SizedBox(height: spaceSmall),
@@ -460,7 +460,7 @@ class _ProgramsSection extends ConsumerWidget {
                   ? 'Nothing logged in ${now.year} yet.'
                   : 'Nothing logged this month. Earlier months are under '
                       '"See all".',
-              style: AppTextStyles.bodyMedium,
+              style: AppTextStyles.bodyMedium.copyWith(color: context.textSecondary),
             ),
           )
         else
@@ -504,7 +504,7 @@ class _AccountlessNote extends ConsumerWidget {
         '$missing more ${missing == 1 ? 'person is' : 'people are'} on the '
         "In-Charge's roster without an app account, so $roster in total. They "
         'cannot be promoted until they register.',
-        style: AppTextStyles.labelSmall,
+        style: AppTextStyles.labelSmall.copyWith(color: context.textSecondary),
       ),
     );
   }
