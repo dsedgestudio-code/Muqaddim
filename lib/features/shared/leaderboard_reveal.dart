@@ -100,10 +100,17 @@ class LeaderboardRevealGate {
 // MATERIAL: Structure drawn clean, on the owner's instruction — rings, ticks,
 //   numerals and dots, no bevels, no embossing, no inner shadows. Depth is a
 //   later decision to be made against a render, not assumed now.
-// CHOREOGRAPHY: The owner's own words. The dial comes to the middle; the three
-//   top rankers rise from the bottom to the centre; the laurel plays over them;
-//   the background falls away; then they animate back out to their places with
-//   a gentle tug.
+// CHOREOGRAPHY: The dial comes to the middle; the three top rankers rise from
+//   the bottom; they are tugged out to their plinths; the ground falls away;
+//   and then they are crowned IN PLACE — third, then second, then first, each
+//   in its own metal — before the frame comes to rest.
+//   ⚠️ THE AWARDING WAS ONE WREATH OVER ALL THREE AT THE GATHER, and the owner
+//   replaced it after seeing it run: the three ranks are the point, so each is
+//   awarded separately and in ascending order. The stage is therefore fully set
+//   BEFORE the ceremony starts, which is why the tug now comes before the
+//   wreaths rather than after them.
+//   ⚠️ AND IT IS PACED TO BE WATCHED. Every window here was widened after the
+//   same viewing: the first cut was correct and hurried.
 // ═══════════════════════════════════════════════════════════════════════════
 
 /// The crowning: a countdown on the dial, then the podium it resolves into.
@@ -149,6 +156,16 @@ class LeaderboardRevealOverlay extends StatefulWidget {
     super.key,
   });
 
+  /// ⚠️ 700ms A TICK, NOT 320. The owner watched it on the phone and the
+  /// verdict was that it ran too fast to feel deliberate. Seven seconds for
+  /// ten counts is a countdown you watch rather than one that is over before
+  /// you have registered it starting, and a tap still skips the whole thing.
+  ///
+  /// Public so the tests pace themselves off the real value rather than a
+  /// copy of it — a hard-coded 320 in a test is a check that keeps passing
+  /// after the thing it checks has changed.
+  static const tick = Duration(milliseconds: 700);
+
   LeaderboardStanding get champion => podium.first;
 
   @override
@@ -159,8 +176,6 @@ class LeaderboardRevealOverlay extends StatefulWidget {
 enum RevealPhase { countdown, wreath, summary }
 
 class _LeaderboardRevealOverlayState extends State<LeaderboardRevealOverlay> {
-  static const _tick = Duration(milliseconds: 320);
-
   late RevealPhase _phase = widget.initialPhase;
   int _count = 10;
   Timer? _timer;
@@ -178,7 +193,7 @@ class _LeaderboardRevealOverlayState extends State<LeaderboardRevealOverlay> {
   }
 
   void _startCountdown() {
-    _timer = Timer.periodic(_tick, (t) {
+    _timer = Timer.periodic(LeaderboardRevealOverlay.tick, (t) {
       if (!mounted) return;
       if (_count <= 1) {
         t.cancel();
@@ -443,7 +458,11 @@ class _Countdown extends StatelessWidget {
                 label: '$count',
                 liveRegion: true,
                 child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 140),
+                  // Slow enough to watch one numeral leave and the next
+                  // arrive, rather than a hard cut dressed up as a fade.
+                  duration: const Duration(milliseconds: 280),
+                  switchInCurve: Curves.easeInOut,
+                  switchOutCurve: Curves.easeInOut,
                   child: CustomPaint(
                     key: ValueKey(count),
                     painter: _MatrixPainter(
@@ -500,17 +519,45 @@ const Cubic _tug = Cubic(0.18, 1.24, 0.36, 1.0);
 
 class _CrowningState extends State<_Crowning>
     with TickerProviderStateMixin {
+  /// ⚠️ SIX SECONDS, AND MOST OF IT IS THE CROWNING ITSELF. It was 4200ms with
+  /// one wreath over all three. Three wreaths in turn need a beat each that is
+  /// long enough to be watched rather than glimpsed, and the owner's note after
+  /// seeing it on the phone was that the whole thing ran too fast.
   late final AnimationController _clock = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 4200),
+    duration: const Duration(milliseconds: 6000),
   );
 
-  /// The laurel is driven from the master clock rather than playing itself, so
-  /// it cannot finish early or late relative to everything around it.
-  late final AnimationController _laurel =
-      AnimationController(vsync: this, duration: const Duration(seconds: 1));
+  /// One controller per wreath, all driven from the master clock rather than
+  /// playing themselves — three self-playing Lotties would drift apart from
+  /// each other and from the movement underneath them.
+  late final List<AnimationController> _wreaths = [
+    for (var i = 0; i < 3; i++)
+      AnimationController(
+          vsync: this, duration: const Duration(milliseconds: 900)),
+  ];
 
   bool _started = false;
+
+  /// When each place is crowned, as a window on the master clock.
+  ///
+  /// ⚠️ THIRD FIRST, CHAMPION LAST. The owner's instruction: bronze, then
+  /// silver, then gold. Awarding upward is what makes it a ceremony rather
+  /// than three animations that happen to overlap.
+  static const _crownings = [
+    (0.76, 0.94), // 1st — gold
+    (0.60, 0.78), // 2nd — silver
+    (0.44, 0.62), // 3rd — bronze
+  ];
+
+  /// The wreath each place wears. Same three files the leaderboard's own
+  /// podium uses, so a tier cannot end up wearing two different metals in two
+  /// places in the app.
+  static const _metal = [
+    'assets/lottie/laurels.json',
+    'assets/lottie/muqaddim_laurel_silver.json',
+    'assets/lottie/muqaddim_laurel_bronze.json',
+  ];
 
   @override
   void initState() {
@@ -544,7 +591,9 @@ class _CrowningState extends State<_Crowning>
   }
 
   void _drive() {
-    _laurel.value = _window(0.38, 0.72);
+    for (var i = 0; i < _wreaths.length; i++) {
+      _wreaths[i].value = _window(_crownings[i].$1, _crownings[i].$2);
+    }
     if (mounted) setState(() {});
   }
 
@@ -555,16 +604,27 @@ class _CrowningState extends State<_Crowning>
   @override
   void dispose() {
     _clock.dispose();
-    _laurel.dispose();
+    for (final c in _wreaths) {
+      c.dispose();
+    }
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final settle = Curves.easeOutCubic.transform(_window(0.0, 0.20));
-    final rise = Curves.easeOutCubic.transform(_window(0.14, 0.44));
-    final fade = 1 - Curves.easeInOut.transform(_window(0.62, 0.82));
-    final spread = _tug.transform(_window(0.72, 1.0));
+    // ⚠️ THE PODIUM IS BUILT BEFORE ANYONE IS CROWNED. It used to gather the
+    // three in the middle, drop one wreath over all of them, and only then tug
+    // them out. The owner's instruction after seeing it: award them in place,
+    // third then second then first, each in its own metal. So the movement
+    // finishes first and the ceremony happens on a stage that is already set.
+    //
+    // ⚠️ EASE IN AND OUT, NOT EASE OUT. `easeOutCubic` leaves at full speed and
+    // slows into the mark, which is what made this read as hurried on the
+    // phone. `easeInOutCubic` takes its time at both ends.
+    final settle = Curves.easeInOutCubic.transform(_window(0.0, 0.10));
+    final rise = Curves.easeInOutCubic.transform(_window(0.06, 0.26));
+    final spread = _tug.transform(_window(0.24, 0.44));
+    final fade = 1 - Curves.easeInOut.transform(_window(0.28, 0.46));
 
     final three = widget.podium.take(3).toList();
 
@@ -661,26 +721,34 @@ class _CrowningState extends State<_Crowning>
               ),
             ),
 
-            // The laurel, over the three, for its window only.
-            if (_clock.value > 0.34 && _clock.value < 0.78)
-              Positioned(
-                left: 0,
-                right: 0,
-                // Over the cluster, not over the frame — the laurel and
-                // the three it crowns are measured from the same unit.
-                top: centre.dy - unit * 0.52,
-                child: IgnorePointer(
-                  child: Center(
+            // The wreaths, each over the one it crowns.
+            //
+            // ⚠️ ONCE A WREATH IS ON, IT STAYS ON. The window drives the
+            // Lottie's own progress, but the widget is kept mounted for the
+            // rest of the ceremony — a wreath that vanished when its beat
+            // ended would mean the final frame showed only the champion's,
+            // and the point of awarding three is that all three are wearing
+            // them when the ceremony rests.
+            for (var i = 0; i < three.length; i++)
+              if (_clock.value >= _crownings[i].$1)
+                Positioned(
+                  // Centred on the figure's own head, not on the frame.
+                  left: stands[i].faceX(centre, spread) - stands[i].figure * 1.1,
+                  top: stands[i].topY(centre) +
+                      stands[i].figure * 0.5 -
+                      stands[i].figure * 1.1,
+                  width: stands[i].figure * 2.2,
+                  height: stands[i].figure * 2.2,
+                  child: IgnorePointer(
                     child: LottiePlayer(
-                      asset: 'assets/lottie/laurels.json',
-                      size: unit * 0.90,
-                      controller: _laurel,
+                      asset: _metal[i],
+                      size: stands[i].figure * 2.2,
+                      controller: _wreaths[i],
                       fallbackIcon: Icons.emoji_events_rounded,
                       fallbackColor: _live,
                     ),
                   ),
                 ),
-              ),
           ],
         );
       },

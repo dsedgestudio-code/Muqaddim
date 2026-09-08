@@ -160,7 +160,7 @@ void main() {
       expect(find.bySemanticsLabel('10'), findsOneWidget);
       expect(find.text('Tap to skip'), findsOneWidget);
 
-      await tester.pump(const Duration(milliseconds: 320));
+      await tester.pump(LeaderboardRevealOverlay.tick);
       expect(find.bySemanticsLabel('9'), findsOneWidget);
 
       await tester.tap(find.text('Tap to skip'));
@@ -181,7 +181,7 @@ void main() {
       await _pump(tester);
       // Nine ticks takes it from 10 to 1, the tenth switches phase.
       for (var i = 0; i < 11; i++) {
-        await tester.pump(const Duration(milliseconds: 320));
+        await tester.pump(LeaderboardRevealOverlay.tick);
       }
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.bySemanticsLabel('1'), findsNothing);
@@ -233,18 +233,18 @@ void main() {
   // `_Riser` besides.
   for (final (name, phase, at) in [
     ('countdown', RevealPhase.countdown, 200),
-    // Mid-choreography: the three gathered at the centre under the laurel,
-    // before the ground falls away.
+    // Mid-flight: the three on their way up, the dial still lit. The frame
+    // where the movement can be wrong — a crash here hid behind a t=0 golden
+    // once already.
+    ('crowning_rise', RevealPhase.wreath, 1100),
+    // 5800 of 6000: all three on their plinths wearing their metals, the
+    // moment before the clock completes and hands off to the summary.
     //
-    // ⚠️ THE LAUREL ITSELF IS NOT IN THIS PICTURE AND THAT IS NOT A BUG.
-    // `Lottie.asset` decodes off a future, which two pumps do not resolve, so
-    // no golden of this phase can ever show it. This frame is here for the
-    // GATHER — that the three read as three rather than as one pile — and the
-    // laurel stays a device check.
-    ('crowning_laurel', RevealPhase.wreath, 1900),
-    // 3800 of 4200: after the tug has settled the podium, before the clock
-    // completes and hands off to the summary.
-    ('crowning', RevealPhase.wreath, 3800),
+    // ⚠️ THE WREATHS THEMSELVES ARE NOT IN THIS PICTURE AND THAT IS NOT A
+    // BUG. `Lottie.asset` decodes off a future that two pumps do not resolve,
+    // so no golden of this phase can ever show one. What these check is the
+    // composition underneath them; the wreaths stay a device check.
+    ('crowning', RevealPhase.wreath, 5800),
     ('summary', RevealPhase.summary, 200),
   ]) {
     testWidgets(
