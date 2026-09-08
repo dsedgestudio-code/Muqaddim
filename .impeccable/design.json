@@ -1,0 +1,278 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-09-07T00:00:00Z",
+  "title": "Design System: Muqaddim",
+  "extensions": {
+    "colorMeta": {
+      "navy": {
+        "role": "primary",
+        "displayName": "Deep Imperial Navy",
+        "canonical": "#03045E",
+        "tonalRamp": ["#01021F", "#03045E", "#04077F", "#0A3B8F", "#0077B6", "#00B4D8", "#90E0EF", "#CAF0F8"]
+      },
+      "ocean": {
+        "role": "primary",
+        "displayName": "Ocean Blue",
+        "canonical": "#0077B6",
+        "tonalRamp": ["#021A2B", "#01324F", "#014A75", "#005F96", "#0077B6", "#2E96CE", "#7CC2E4", "#C6E6F5"]
+      },
+      "cyan": {
+        "role": "secondary",
+        "displayName": "Electric Cyan",
+        "canonical": "#00B4D8",
+        "tonalRamp": ["#00232B", "#003D4A", "#005A6D", "#008AA7", "#00B4D8", "#4DCDE6", "#90E0EF", "#CAF0F8"]
+      },
+      "sky": {
+        "role": "secondary",
+        "displayName": "Soft Sky",
+        "canonical": "#90E0EF",
+        "tonalRamp": ["#0D2E36", "#155060", "#1E7386", "#3FA0B6", "#6EC7DC", "#90E0EF", "#B6ECF5", "#DFF7FB"]
+      },
+      "ice": {
+        "role": "secondary",
+        "displayName": "Icy Ice",
+        "canonical": "#CAF0F8",
+        "tonalRamp": ["#123138", "#1D5560", "#2C7C8B", "#4BA3B4", "#7EC7D6", "#A6DEEA", "#CAF0F8", "#EAFAFD"]
+      },
+      "navy-mid": {
+        "role": "tertiary",
+        "displayName": "Ocean Midpoint",
+        "canonical": "#004B87",
+        "tonalRamp": ["#00101D", "#001F3A", "#003057", "#004B87", "#0066B0", "#2E8AD0", "#77B8E5", "#C4E1F6"]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Clean Canvas",
+        "canonical": "#F7FAFD",
+        "tonalRamp": ["#161A20", "#2A3038", "#414951", "#5A6470", "#8994A2", "#B9C3CF", "#E2EAF4", "#F7FAFD"]
+      },
+      "surface-elev": {
+        "role": "neutral",
+        "displayName": "Inset Tint",
+        "canonical": "#EDF4FA",
+        "tonalRamp": ["#141A20", "#26303A", "#3B4855", "#556474", "#8496A8", "#B4C6D6", "#EDF4FA", "#F9FCFE"]
+      },
+      "border": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "#E2EAF4",
+        "tonalRamp": ["#12161C", "#232B35", "#37414E", "#4F5B6B", "#7D8B9C", "#AFBCCB", "#E2EAF4", "#F4F8FC"]
+      },
+      "text-secondary": {
+        "role": "neutral",
+        "displayName": "Slate Blue-Grey",
+        "canonical": "#5A6E85",
+        "tonalRamp": ["#0F141A", "#1D2630", "#2D3A48", "#425265", "#5A6E85", "#8496A8", "#B4C1CE", "#E0E7EE"]
+      },
+      "text-muted": {
+        "role": "neutral",
+        "displayName": "Muted Grey",
+        "canonical": "#6B7C90",
+        "tonalRamp": ["#111519", "#1F262D", "#303A45", "#48555F", "#6B7C90", "#94A3B3", "#BEC9D4", "#E5EAEF"]
+      },
+      "red": {
+        "role": "semantic",
+        "displayName": "Alert Coral",
+        "canonical": "#E63946",
+        "tonalRamp": ["#2B080B", "#4C1015", "#711A20", "#9A242C", "#C22F39", "#E63946", "#F0797F", "#FAC6C9"]
+      },
+      "success": {
+        "role": "semantic",
+        "displayName": "Confirm Green",
+        "canonical": "#10B981",
+        "tonalRamp": ["#04241A", "#063E2C", "#085840", "#0A7757", "#0D9A6D", "#10B981", "#5CD3AB", "#B7EEDB"]
+      },
+      "warning": {
+        "role": "semantic",
+        "displayName": "Pending Amber",
+        "canonical": "#F59E0B",
+        "tonalRamp": ["#301E01", "#4F3202", "#714803", "#966005", "#C07C07", "#F59E0B", "#F9C25E", "#FDE6B8"]
+      },
+      "dark-bg": {
+        "role": "neutral",
+        "displayName": "Midnight Ground",
+        "canonical": "#02060E",
+        "tonalRamp": ["#02060E", "#080F1C", "#0D1728", "#1B2C4A", "#2E4570", "#4C6A9C", "#7E9AC4", "#C3D3E8"]
+      },
+      "dark-accent": {
+        "role": "primary",
+        "displayName": "Midnight Accent",
+        "canonical": "#2E7BE8",
+        "tonalRamp": ["#04101F", "#071E3B", "#0A2F5C", "#0356C5", "#2E7BE8", "#5F9BF0", "#95BEF6", "#D2E4FC"]
+      },
+      "night": {
+        "role": "ceremonial",
+        "displayName": "Night",
+        "canonical": "#01021F",
+        "tonalRamp": ["#01021F", "#040733", "#08104F", "#0F1F74", "#2C3FA0", "#5A6FC4", "#94A5DF", "#D2D9F4"]
+      },
+      "star-gold": {
+        "role": "ceremonial",
+        "displayName": "Star Gold",
+        "canonical": "#FFF3C4",
+        "tonalRamp": ["#332C0A", "#584C12", "#7D6D1C", "#A48F28", "#CBB53E", "#E5D57E", "#FFF3C4", "#FFFAE6"]
+      },
+      "night-dim": {
+        "role": "ceremonial",
+        "displayName": "Atlas Dim",
+        "canonical": "#8FA3C4",
+        "tonalRamp": ["#141A26", "#232D42", "#34425F", "#48597E", "#5F739C", "#7C8EB4", "#8FA3C4", "#C8D3E5"]
+      }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "The largest element on a screen; hero and dashboard titles." },
+      "headline": { "displayName": "Headline", "purpose": "Section and card titles." },
+      "body": { "displayName": "Body", "purpose": "Card subtitles and paragraph-length empty-state guidance." },
+      "overline": { "displayName": "Overline", "purpose": "The uppercase rule above every section; +0.9 tracking because caps clot at 11px." },
+      "number-large": { "displayName": "Hero Figure", "purpose": "The big count on a navy hero band. Tabular figures, so a ticking value does not jitter." },
+      "podium": { "displayName": "Podium Serif", "purpose": "Playfair Bold on the leaderboard podium name, and nowhere else in the app." },
+      "ceremonial-year": { "displayName": "Ceremonial Year", "purpose": "Year in Review only. Playfair 38px at the top of the star chart." },
+      "ceremonial-figure-name": { "displayName": "Figure Name", "purpose": "Year in Review only. Larger than the year: the figure is the subject." }
+    },
+    "shadows": [
+      { "name": "soft", "value": "0 1px 3.4px rgba(3,4,94,0.03), 0 2px 10px rgba(3,4,94,0.05)", "purpose": "Chips, pills, inline badges." },
+      { "name": "card", "value": "0 2px 6.1px rgba(3,4,94,0.04), 0 6px 18px rgba(3,4,94,0.07)", "purpose": "The standard card lift: cockpit tiles, list cards, sheets. Light mode only." },
+      { "name": "float", "value": "0 3px 9.5px rgba(3,4,94,0.07), 0 10px 28px rgba(3,4,94,0.16)", "purpose": "The bottom nav capsule, FABs, the hero header." },
+      { "name": "pressed", "value": "0 0.3px 2px rgba(3,4,94,0.03), 0 1px 6px rgba(3,4,94,0.04)", "purpose": "A card while the finger is on it, paired with scale 0.985." },
+      { "name": "glow", "value": "0 4px 16px rgba(0,180,216,0.34)", "purpose": "Only for a surface meant to read as emitting: the active FAB, the primary button, a lit medallion." }
+    ],
+    "motion": [
+      { "name": "fast", "value": "140ms", "purpose": "Press and release. Past ~160ms a press stops reading as cause and effect." },
+      { "name": "base", "value": "240ms", "purpose": "State change: colour, size, selection, a value ticking." },
+      { "name": "slow", "value": "420ms", "purpose": "Content arriving: a card fading up, a sheet opening." },
+      { "name": "page", "value": "320ms", "purpose": "Route to route." },
+      { "name": "stagger", "value": "45ms", "purpose": "Between siblings in a list entrance." },
+      { "name": "ease-emphasized", "value": "cubic-bezier(0.2, 0, 0, 1)", "purpose": "The house curve: enters fast, decelerates long. Anything arriving." },
+      { "name": "ease-spring", "value": "cubic-bezier(0.34, 1.4, 0.64, 1)", "purpose": "Overshoot for a badge unlocking or a value crossing its target. Never on layout." },
+      { "name": "ease-exit", "value": "cubic-bezier(0.4, 0, 1, 1)", "purpose": "Leaving, so an exit is not an entrance played backwards." },
+      { "name": "ceremonial-plot", "value": "2600ms", "purpose": "Year in Review: one controller for the field, the stars and the joins." }
+    ],
+    "breakpoints": [
+      { "name": "min-phone", "value": "320dp" },
+      { "name": "sheet-max", "value": "640px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one committing action on a screen. Full-bleed, glowing, compresses under the finger.",
+      "html": "<button class=\"ds-btn-primary\">Save</button>",
+      "css": ".ds-btn-primary { display:flex; align-items:center; justify-content:center; width:100%; height:52px; background:#0077B6; color:#FFFFFF; font-family:Inter,sans-serif; font-size:14px; font-weight:600; letter-spacing:-0.05px; border:none; border-radius:14px; box-shadow:0 4px 16px rgba(0,119,182,0.34); transition:transform 140ms cubic-bezier(0.2,0,0,1), box-shadow 140ms cubic-bezier(0.2,0,0,1); } .ds-btn-primary:hover { background:#0A82BF; } .ds-btn-primary:focus-visible { outline:none; box-shadow:0 0 0 2px #00B4D8; } .ds-btn-primary:active { transform:scale(0.985); box-shadow:0 1px 6px rgba(3,4,94,0.06); } .ds-btn-primary:disabled { background:rgba(0,119,182,0.35); box-shadow:none; }"
+    },
+    {
+      "name": "Outlined Button",
+      "kind": "button",
+      "refersTo": "button-outlined",
+      "description": "The secondary action. The outline thickens on hover and focus rather than the fill changing.",
+      "html": "<button class=\"ds-btn-outlined\">Cancel</button>",
+      "css": ".ds-btn-outlined { height:48px; padding:0 24px; background:transparent; color:#0077B6; font-family:Inter,sans-serif; font-size:13px; font-weight:600; border:1.4px solid rgba(0,119,182,0.45); border-radius:14px; transition:border-color 140ms, border-width 140ms, background 140ms; } .ds-btn-outlined:hover, .ds-btn-outlined:focus-visible { outline:none; border:1.8px solid #0077B6; background:rgba(0,119,182,0.07); } .ds-btn-outlined:disabled { color:#6B7C90; border-color:#E2EAF4; }"
+    },
+    {
+      "name": "App Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "The list and cockpit surface. Outlined and lifted; drops its shadow and scales down on press.",
+      "html": "<div class=\"ds-card\"><div class=\"ds-card-title\">Circle attendance</div><div class=\"ds-card-sub\">14 of 18 marked this week</div></div>",
+      "css": ".ds-card { background:#FFFFFF; border:1px solid #E2EAF4; border-radius:16px; padding:15px 16px; box-shadow:0 2px 6px rgba(3,4,94,0.04), 0 6px 18px rgba(3,4,94,0.07); transition:transform 140ms cubic-bezier(0.2,0,0,1), box-shadow 140ms cubic-bezier(0.2,0,0,1); } .ds-card:hover { background:#FAFCFE; } .ds-card:active { transform:scale(0.985); box-shadow:0 1px 6px rgba(3,4,94,0.04); } .ds-card-title { font-family:Inter,sans-serif; font-size:14px; font-weight:600; color:#03045E; } .ds-card-sub { margin-top:2px; font-family:Inter,sans-serif; font-size:13px; line-height:1.45; color:#5A6E85; }"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "A well cut into the surface, not a card on it. Focus is a 2px cyan border on both themes.",
+      "html": "<input class=\"ds-input\" type=\"text\" placeholder=\"Search members\" />",
+      "css": ".ds-input { width:100%; box-sizing:border-box; padding:14px 16px; background:#EDF4FA; color:#03045E; font-family:Inter,sans-serif; font-size:13px; line-height:1.45; border:1.2px solid #E2EAF4; border-radius:14px; } .ds-input::placeholder { color:#5A6E85; } .ds-input:focus { outline:none; border:2px solid #00B4D8; padding:13.2px 15.2px; } .ds-input:disabled { border-color:rgba(226,234,244,0.5); color:#6B7C90; }"
+    },
+    {
+      "name": "Filter Chip",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "Pill, inset fill, hairline border, no checkmark. Selected takes the ice tint.",
+      "html": "<span class=\"ds-chip\">All</span><span class=\"ds-chip ds-chip-selected\">This month</span>",
+      "css": ".ds-chip { display:inline-block; padding:6px 12px; margin-right:8px; background:#EDF4FA; color:#5A6E85; font-family:Inter,sans-serif; font-size:11px; font-weight:600; letter-spacing:0.3px; border:1px solid #E2EAF4; border-radius:30px; transition:background 240ms, color 240ms; } .ds-chip:hover { background:#E4EFF8; } .ds-chip-selected { background:#CAF0F8; color:#0077B6; border-color:#90E0EF; }"
+    },
+    {
+      "name": "Section Header",
+      "kind": "custom",
+      "refersTo": "section-header",
+      "description": "The uppercase rule above every group. Lopsided on purpose: 32px above, 8px below.",
+      "html": "<div class=\"ds-section-header\">Yours</div>",
+      "css": ".ds-section-header { padding:32px 20px 8px 20px; font-family:Inter,sans-serif; font-size:11px; font-weight:600; letter-spacing:0.9px; text-transform:uppercase; color:#5A6E85; }"
+    },
+    {
+      "name": "Icon Medallion",
+      "kind": "custom",
+      "refersTo": "medallion",
+      "description": "The recurring identity object at 34 / 44 / 68px, one glyph-to-box ratio, the size's own radius.",
+      "html": "<span class=\"ds-medallion\"><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2\"/><circle cx=\"9\" cy=\"7\" r=\"4\"/><path d=\"M23 21v-2a4 4 0 0 0-3-3.87\"/></svg></span>",
+      "css": ".ds-medallion { display:inline-flex; align-items:center; justify-content:center; width:44px; height:44px; background:#0077B6; color:#FFFFFF; border-radius:14px; }"
+    },
+    {
+      "name": "Dashboard Header Band",
+      "kind": "nav",
+      "refersTo": "card",
+      "description": "The first of the four dashboard bands: a full-bleed navy to ocean gradient carrying the greeting and the Hijri pill.",
+      "html": "<div class=\"ds-header\"><div class=\"ds-header-greet\">Assalamu alaikum</div><div class=\"ds-header-name\">Hamza</div><span class=\"ds-header-pill\">12 Rabi al-Awwal</span></div>",
+      "css": ".ds-header { padding:24px 20px 32px; background:linear-gradient(135deg,#03045E 0%,#004B87 55%,#0077B6 100%); border-radius:0 0 28px 28px; box-shadow:0 10px 28px rgba(3,4,94,0.16); } .ds-header-greet { font-family:Inter,sans-serif; font-size:14px; color:#FFFFFF; opacity:0.9; } .ds-header-name { margin-top:2px; font-family:Poppins,sans-serif; font-size:24px; font-weight:700; letter-spacing:-0.5px; line-height:1.2; color:#FFFFFF; } .ds-header-pill { display:inline-block; margin-top:12px; padding:5px 12px; background:rgba(255,255,255,0.16); color:#FFFFFF; font-family:Inter,sans-serif; font-size:11px; font-weight:600; letter-spacing:0.2px; border-radius:30px; }"
+    },
+    {
+      "name": "Constellation Note (Year in Review)",
+      "kind": "custom",
+      "refersTo": "card",
+      "description": "The ceremonial world's only text object: a painted star, a figure and a sentence on the night ground. No card, no panel.",
+      "html": "<div class=\"ds-night\"><span class=\"ds-star\"></span><div class=\"ds-night-figure\">142</div><div class=\"ds-night-note\">prayers you logged in congregation</div><div class=\"ds-night-annotation\">MARCH — SEPTEMBER</div></div>",
+      "css": ".ds-night { position:relative; padding:24px 20px; background:#01021F; } .ds-star { display:inline-block; width:5px; height:5px; border-radius:50%; background:#FFF3C4; box-shadow:0 0 8px 3px rgba(255,243,196,0.18); } .ds-night-figure { margin-top:12px; font-family:Inter,sans-serif; font-size:30px; font-weight:600; line-height:1.5; color:#90E0EF; } .ds-night-note { font-family:Poppins,sans-serif; font-size:15px; line-height:1.5; color:#DCE6F5; } .ds-night-annotation { margin-top:8px; font-family:Inter,sans-serif; font-size:12px; line-height:1.5; letter-spacing:0.4px; color:#8FA3C4; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Lit Instrument",
+    "overview": "Muqaddim is one ramp of blue, lit rather than painted. Every colour on screen is a stop between deep imperial navy (#03045E) and electric cyan (#00B4D8), and depth — not hue — is what separates one element from the next. The app is dense in the way a working tool is dense: a dashboard carries a full-bleed gradient hero, a progress band, a cockpit tile grid and an activity list, and none of those bands share a seam. Light and dark are both shipped and both maintained; dark is not a tinted inversion but its own Midnight Blue ground (#02060E) with near-neutral lifts, so blue means something wherever it lands.\n\nThe system's discipline is that Material 3's defaults are never allowed to surface. Every colour role in the scheme is set, surfaceTint is transparent, the elevation overlay is off, and every common chrome component carries a house theme, so a screen that reaches for a bare AlertDialog inherits the system rather than reintroducing drift. Shadows are always two layers, always navy-tinted, never black.\n\nOne surface departs deliberately and completely: the Year in Review, a ceremonial star-chart world with its own ground, its own type roles and no cards, chips or panels at all. It governs exactly one screen and is recorded as a scoped world, not as the app's identity.",
+    "keyCharacteristics": [
+      "One blue ramp; hue never separates decorative peers, depth does.",
+      "Semantic red/amber/green sit deliberately off the ramp, and only where the colour carries meaning.",
+      "Two-layer navy shadows in light; no drop shadows at all in dark.",
+      "Bundled fonts only — no runtime font fetch, ever.",
+      "Every layout survives 320dp at 1.6 text scale; there is a golden that proves it."
+    ],
+    "rules": [
+      { "name": "The One Ramp Rule", "body": "Decorative peers separate by depth on the navy to cyan ramp, never by hue. #03045E against #00B4D8 is a bigger perceptual step than violet against orange, and it is a step the rest of the app already speaks.", "section": "colors" },
+      { "name": "The Meaning-Only Rule", "body": "Red, amber and green are the only off-ramp colours, and they appear only where the colour is the difference between overdue and fine, or delete and save.", "section": "colors" },
+      { "name": "The Never-Only-Colour Rule", "body": "Colour never carries meaning alone. The constellation plate is decorative precisely because the notes below it are complete sentences.", "section": "colors" },
+      { "name": "The No-Lavender Rule", "body": "Every Material 3 colour role is specified, including the ones nothing appears to use. Any unset role falls back to M3's baseline purple and leaks into components no screen file ever styled.", "section": "colors" },
+      { "name": "The w600 Ceiling Rule", "body": "No Inter style exceeds weight 600. There is no Inter Bold in the bundle, so a w700 silently resolves to 600. Anything that must hit harder switches face to Poppins.", "section": "typography" },
+      { "name": "The Optical Tracking Rule", "body": "Tracking is a function of size: roughly -0.022em at 28px, easing to 0 around 15px, then positive below it.", "section": "typography" },
+      { "name": "The Tabular Figures Rule", "body": "Every number that can tick, or that sits in a column with other numbers, uses tabular figures.", "section": "typography" },
+      { "name": "The Bundled Face Rule", "body": "Fonts are bundled .ttf assets. A network fetch before first paint is not acceptable on the cheap Android phone this app targets.", "section": "typography" },
+      { "name": "The 320-at-1.6 Rule", "body": "Every layout must survive a 320dp viewport at 1.6 text scale. Enforced by a golden in test/design_preview_test.dart.", "section": "layout" },
+      { "name": "The Capsule Clearance Rule", "body": "Anything floating at the bottom of the screen clears the 76px nav capsule plus 12px.", "section": "layout" },
+      { "name": "The 44px Target Rule", "body": "No interactive control is shorter than 44px.", "section": "layout" },
+      { "name": "The Emitting-Only Glow Rule", "body": "A haloed coloured shadow is legitimate only when the object is meant to read as a light source. Everywhere else a glow is decoration pretending to be elevation.", "section": "elevation" },
+      { "name": "The Press Is Physical Rule", "body": "A press is scale 0.985 and a shadow collapse together, on 140ms. Scale alone reads as the card shrinking; shadow alone as the light changing.", "section": "elevation" },
+      { "name": "The Transform-Only Transition Rule", "body": "The route transition is a rise on the house curve with no fade. FadeTransition rasterises the entire page into an offscreen saveLayer every frame.", "section": "components" },
+      { "name": "The Reduced-Motion Cut Rule", "body": "Reduced motion is honoured by removing travel, not shortening it. The Year in Review jumps its controller to the finished plate on the first frame.", "section": "components" }
+    ],
+    "dos": [
+      "Do separate decorative peers by depth on the navy to cyan ramp; six tiles from #03045E to #90E0EF read cleaner than six hues.",
+      "Do use red, amber and green only where the colour is the meaning.",
+      "Do pair every colour signal with a word or a shape; the app must be readable in greyscale.",
+      "Do pair scale and shadow on a press (0.985 plus the pressed lift) on the 140ms step.",
+      "Do give text on a gradient or coloured fill an explicit colour. Inheriting means inheriting the surface's colour, and a hero band is not the surface.",
+      "Do theme any new Material component in lib/app/theme.dart rather than styling it at the call site.",
+      "Do hold every new layout to 320dp at 1.6 text scale and add its golden.",
+      "Do use tabular figures for anything that ticks or sits in a column."
+    ],
+    "donts": [
+      "Don't introduce a hue that is not on the ramp for decoration. The palette has no third hue by design.",
+      "Don't put w700 on an Inter style; the bundle has no Inter Bold and the weight silently collapses to 600.",
+      "Don't fetch a font at runtime.",
+      "Don't use a black shadow, a single-layer shadow, or any drop shadow at all in dark mode.",
+      "Don't put a coloured glow on anything that is not meant to read as emitting light.",
+      "Don't set text that is read in the muted tone — hints, placeholders and captions take the secondary tone.",
+      "Don't wrap a page in a FadeTransition.",
+      "Don't float anything within 76px of the bottom edge without clearing the nav capsule.",
+      "Don't carry the ceremonial world's ground, serif or point-light onto a working screen, and don't put a card, a chip or a panel onto the ceremonial one."
+    ]
+  }
+}
