@@ -241,6 +241,95 @@ List<_Chapter> _chaptersOf(YearInReview r) {
 // THE SEQUENCE — the arc, its stops, and the one you are on
 // ═══════════════════════════════════════════════════════════════════════════
 
+/// Everything the composition needs, measured once from the real box.
+///
+/// ⚠️ NOTHING HERE IS A CONSTANT, AND THAT IS THE WHOLE POINT. The first build
+/// hard-coded the numeral at 96px and both column positions in raw pixels. At
+/// 320dp and 1.6 text scale — this project's binding constraint — the numerals
+/// piled into a heap on the arc, "Arrival" broke to "Arr / iva / l", and the
+/// body set one word per line. A composition that does not measure is a
+/// composition that only works at the width it was drawn at.
+class _Metrics {
+  final double w;
+  final double h;
+  final Offset centre;
+  final double radius;
+
+  /// Vertical distance between neighbouring stops.
+  final double stopGap;
+
+  /// The active numeral's point size. Ghosts derive from it.
+  final double numeral;
+
+  /// Where the words start, and how much room they get.
+  final double wordsLeft;
+  final double wordsWidth;
+
+  /// True when there is no honest room for words beside the numeral, so they
+  /// go beneath it instead.
+  final bool stacked;
+
+  const _Metrics({
+    required this.w,
+    required this.h,
+    required this.centre,
+    required this.radius,
+    required this.stopGap,
+    required this.numeral,
+    required this.wordsLeft,
+    required this.wordsWidth,
+    required this.stacked,
+  });
+
+  Offset at(double slot) {
+    final a = slot * _Sequence._step;
+    return centre + Offset(math.cos(a), math.sin(a)) * radius;
+  }
+
+  factory _Metrics.of(BoxConstraints box, double scale) {
+    final w = box.maxWidth;
+    final h = box.maxHeight;
+    final centre = Offset(_Sequence._cx * w, h / 2);
+    final radius = _Sequence._r * w;
+    final stopGap = radius * _Sequence._step;
+
+    // ⚠️ THE NUMERAL IS SIZED FROM THE GAP BETWEEN STOPS, not from a constant.
+    // Tie it to the spacing and two numerals can never collide however narrow
+    // the page gets — which is exactly what went wrong before.
+    final numeral = math.min(w * 0.17, stopGap * 0.78);
+
+    // Where the active numeral sits, and roughly how wide two digits run.
+    final gutter = centre.dx + radius + 26;
+    final digits = numeral * 1.26;
+    final left = gutter + digits + 18;
+    final room = w - spaceScreen - left;
+
+    // Words need real measure. Below roughly ten characters of their own label
+    // they stop being a column and start being a stack of syllables.
+    //
+    // ⚠️ TUNED SO A NORMAL PHONE KEEPS THE REFERENCE'S SIDE-BY-SIDE
+    // ARRANGEMENT. The first pass was strict enough that a 390dp phone stacked
+    // too, which reads well but is not the composition that was approved —
+    // stacking is the fallback for when the room genuinely is not there, not
+    // the default.
+    final stacked = room < 118 * scale;
+
+    return _Metrics(
+      w: w,
+      h: h,
+      centre: centre,
+      radius: radius,
+      stopGap: stopGap,
+      // Stacked, the numeral no longer competes for width, but it does compete
+      // for height with the words underneath it.
+      numeral: stacked ? math.min(numeral, stopGap * 0.62) : numeral,
+      wordsLeft: stacked ? gutter : left,
+      wordsWidth: stacked ? w - spaceScreen - gutter : room,
+      stacked: stacked,
+    );
+  }
+}
+
 class _Sequence extends StatelessWidget {
   final List<_Chapter> chapters;
   final double t;
@@ -257,23 +346,18 @@ class _Sequence extends StatelessWidget {
   static const _cx = -1.35; // × width
   static const _r = 1.62; // × width
 
-  /// How far apart the stops sit, in radians along that circle.
-  static const _step = 0.115;
+  /// How far apart the stops sit, in radians along that circle. Widened from
+  /// 0.115: at the old spacing the numerals overlapped each other before the
+  /// page was anywhere near its narrowest.
+  static const _step = 0.160;
 
   @override
   Widget build(BuildContext context) {
+    final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+
     return LayoutBuilder(
       builder: (context, box) {
-        final w = box.maxWidth;
-        final h = box.maxHeight;
-        final centre = Offset(_cx * w, h / 2);
-        final radius = _r * w;
-
-        Offset at(double slot) {
-          // slot 0 is the active stop, dead centre; negatives sit above.
-          final a = slot * _step;
-          return centre + Offset(math.cos(a), math.sin(a)) * radius;
-        }
+        final m = _Metrics.of(box, scale);
 
         // ⚠️ CLIPPED TO ITS OWN BOX. A CustomPaint does not clip, so the
         // arc — a circle wider than the page — drew straight over the year in
@@ -286,10 +370,10 @@ class _Sequence extends StatelessWidget {
             Positioned.fill(
               child: CustomPaint(
                 painter: _ArcPainter(
-                  centre: centre,
-                  radius: radius,
+                  centre: m.centre,
+                  radius: m.radius,
                   stops: [
-                    for (var i = 0; i < chapters.length; i++) at(i - t),
+                    for (var i = 0; i < chapters.length; i++) m.at(i - t),
                   ],
                   activeIndex: t,
                 ),
@@ -301,12 +385,20 @@ class _Sequence extends StatelessWidget {
               _Numeral(
                 index: i,
                 offset: i - t,
-                at: at(i - t),
+                at: m.at(i - t),
+                size: m.numeral,
+                // ⚠️ STACKED, THE SLOT DIRECTLY BELOW THE ACTIVE ONE IS WHERE
+                // THE WORDS GO. Drawn there it sits under the body text as a
+                // smudge. The other ghosts are clear of it and stay, so the
+                // arc keeps its texture; only the one that actually collides
+                // is dropped, and the dot on the arc still marks the stop.
+                hidden: m.stacked && (i - t) > 0.4 && (i - t) < 1.6,
                 onTap: () => onTapStop(i),
               ),
 
-            // The active chapter's words, beside its stop.
-            _Words(chapters: chapters, t: t, at: at(0)),
+            // The active chapter's words — beside the numeral when there is
+            // room for a column, beneath it when there is not.
+            _Words(chapters: chapters, t: t, m: m),
           ],
         );
       },
@@ -364,37 +456,47 @@ class _ArcPainter extends CustomPainter {
 }
 
 /// One oversized numeral, sitting on the arc and leaning with it.
+/// One oversized numeral, sitting on the arc and leaning with it.
 class _Numeral extends StatelessWidget {
   final int index;
 
   /// Distance from the reader, in stops. 0 is the active one.
   final double offset;
   final Offset at;
+
+  /// The active numeral's point size, measured from the page — see [_Metrics].
+  final double size;
+
+  /// Suppressed because the words are standing where it would be drawn.
+  final bool hidden;
   final VoidCallback onTap;
 
   const _Numeral({
     required this.index,
     required this.offset,
     required this.at,
+    required this.size,
+    required this.hidden,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
+    if (hidden) return const SizedBox.shrink();
     final d = offset.abs();
 
     // The active numeral is the subject; the rest are the sequence around it.
-    final size = 96 - (d * 22).clamp(0.0, 40.0);
+    final pt = size * (1 - (d * 0.20).clamp(0.0, 0.42));
     final t = (1 - d).clamp(0.0, 1.0);
     final colour = Color.lerp(colorBorder, colorNavy, t * t)!;
 
     // Leaning with the curve is what makes this an arc and not a list. The
-    // tangent at this stop is the arc's angle plus a quarter turn.
+    // tangent at this stop is the arc's own angle.
     final lean = offset * _Sequence._step;
 
     return Positioned(
       left: at.dx + 26,
-      top: at.dy - size * 0.72,
+      top: at.dy - pt * 0.72,
       child: Transform.rotate(
         angle: lean,
         alignment: Alignment.centerLeft,
@@ -405,12 +507,17 @@ class _Numeral extends StatelessWidget {
             // 01, 02 … the reference's own device, and it numbers a real
             // sequence rather than decorating one.
             (index + 1).toString().padLeft(2, '0'),
+            // ⚠️ THE NUMERAL DOES NOT TAKE TEXT SCALE. It is a graphic mark,
+            // sized from the arc's own geometry so two stops can never
+            // collide; letting it grow to 1.6x is what turned the sequence
+            // into a heap. Every WORD on this screen scales normally.
+            textScaler: TextScaler.noScaling,
             style: TextStyle(
               fontFamily: 'Poppins',
               fontWeight: FontWeight.w700,
-              fontSize: size,
+              fontSize: pt,
               height: 1,
-              letterSpacing: -size * 0.045,
+              letterSpacing: -pt * 0.045,
               color: colour,
             ),
           ),
@@ -420,13 +527,17 @@ class _Numeral extends StatelessWidget {
   }
 }
 
-/// The active chapter's label and line, set beside its numeral.
+/// The active chapter's label and line.
+///
+/// Beside the numeral when the page can carry a column; beneath it when it
+/// cannot. Both are the same composition — the words follow the numeral either
+/// way — rather than a phone layout and a separate small-screen fallback.
 class _Words extends StatelessWidget {
   final List<_Chapter> chapters;
   final double t;
-  final Offset at;
+  final _Metrics m;
 
-  const _Words({required this.chapters, required this.t, required this.at});
+  const _Words({required this.chapters, required this.t, required this.m});
 
   @override
   Widget build(BuildContext context) {
@@ -437,10 +548,16 @@ class _Words extends StatelessWidget {
     // they belong to.
     final settle = (1 - (t - i).abs() * 2.4).clamp(0.0, 1.0);
 
+    final at = m.at(0);
+    final top = m.stacked
+        // Below the numeral, clear of its descender.
+        ? at.dy + m.numeral * 0.42
+        : at.dy - 44;
+
     return Positioned(
-      left: at.dx + 168,
-      right: spaceScreen,
-      top: at.dy - 44,
+      left: m.wordsLeft,
+      width: math.max(m.wordsWidth, 96),
+      top: top,
       child: Opacity(
         opacity: settle,
         child: Column(
@@ -456,6 +573,7 @@ class _Words extends StatelessWidget {
     );
   }
 }
+
 
 // ═══════════════════════════════════════════════════════════════════════════
 // CHROME
