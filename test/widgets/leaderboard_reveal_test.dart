@@ -7,6 +7,7 @@ import 'package:muqaddim/features/shared/leaderboard_reveal.dart';
 import 'package:muqaddim/models/leaderboard_detail.dart';
 import 'package:muqaddim/models/leaderboard_standing.dart';
 import 'package:muqaddim/providers/leaderboard_provider.dart';
+import 'package:muqaddim/widgets/lottie_player.dart';
 
 import '../support/preview_fonts.dart';
 
@@ -94,6 +95,25 @@ Future<void> _pump(
 
 void main() {
   setUpAll(loadPreviewFonts);
+
+  // ⚠️ WARMED, OR THE GOLDENS PHOTOGRAPH WHICHEVER WREATHS HAPPENED TO FINISH
+  // DECODING. A Lottie resolves off a future, so which of the three appears in
+  // a two-pump frame depended on how long ago each was mounted — the last one
+  // laid never made it, and the first golden run silently disagreed with the
+  // second once another test had warmed the cache. Warming all three up front
+  // makes the frames deterministic and lets them show the ceremony's actual
+  // subject.
+  setUpAll(() async {
+    for (final a in const [
+      'assets/lottie/laurels.json',
+      'assets/lottie/muqaddim_laurel_silver.json',
+      'assets/lottie/muqaddim_laurel_bronze.json',
+    ]) {
+      warmLottie(a);
+    }
+    // Let the loads settle before any frame is captured.
+    await Future<void>.delayed(const Duration(milliseconds: 400));
+  });
 
   group('LeaderboardRevealGate', () {
     setUp(() => LeaderboardRevealGate.debugStore = {});
@@ -199,6 +219,26 @@ void main() {
       expect(find.text('CIRCLE HIRA'), findsOneWidget);
     });
 
+    testWidgets('every place is crowned, in its own metal', (tester) async {
+      // ⚠️ THE GOLDENS CANNOT CHECK THIS. A wreath only photographs once its
+      // Lottie has decoded, and the one laid last never has — so the finished
+      // frame shows two wreaths and would keep showing two if the champion's
+      // were dropped entirely. This asserts what the picture cannot: three
+      // wreaths, one per place, each with its own asset.
+      await _pump(tester, phase: RevealPhase.wreath);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 10000));
+
+      final players = tester
+          .widgetList<LottiePlayer>(find.byType(LottiePlayer))
+          .map((p) => p.asset)
+          .toList();
+      expect(players, hasLength(3));
+      expect(players, contains('assets/lottie/laurels.json'));
+      expect(players, contains('assets/lottie/muqaddim_laurel_silver.json'));
+      expect(players, contains('assets/lottie/muqaddim_laurel_bronze.json'));
+    });
+
     testWidgets('the summary shows the same figures the sheet does',
         (tester) async {
       // Not a coincidence to be maintained — both surfaces render
@@ -233,19 +273,20 @@ void main() {
   // `_Riser` besides.
   for (final (name, phase, at) in [
     ('countdown', RevealPhase.countdown, 200),
-    // Mid-flight: the three on their way up, the dial still lit. The frame
-    // where the movement can be wrong — a crash here hid behind a t=0 golden
-    // once already.
-    ('crowning_rise', RevealPhase.wreath, 1100),
-    // 5800 of 6000: all three on their plinths wearing their metals, the
-    // moment before the clock completes and hands off to the summary.
+    // The ceremony is three acts on one 10.2s clock — third is awarded, then
+    // second, then first — so one still cannot say whether it works. These are
+    // the moment each place has finished plugging into its own step.
     //
-    // ⚠️ THE WREATHS THEMSELVES ARE NOT IN THIS PICTURE AND THAT IS NOT A
-    // BUG. `Lottie.asset` decodes off a future that two pumps do not resolve,
-    // so no golden of this phase can ever show one. What these check is the
-    // composition underneath them; the wreaths stay a device check.
-    ('crowning', RevealPhase.wreath, 5800),
-    ('summary', RevealPhase.summary, 200),
+    // WARNING: A WREATH APPEARS ONLY ONCE IT HAS HAD TIME TO DECODE, so the
+    // LAST one laid is missing from the last golden. That is the test harness,
+    // not the ceremony: a Lottie resolves off a future, and these frames are
+    // two pumps apart, so bronze (laid first) photographs and gold (laid last)
+    // does not. 'every place is crowned' below asserts all three are mounted;
+    // whether they PLAY is a device check.
+    ('crowning_third', RevealPhase.wreath, 3600),
+    ('crowning_second', RevealPhase.wreath, 6600),
+    ('crowning', RevealPhase.wreath, 10000),
+    ('summary', RevealPhase.summary, 900),
   ]) {
     testWidgets(
       'reveal — $name',
