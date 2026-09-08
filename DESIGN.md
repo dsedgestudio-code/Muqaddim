@@ -224,6 +224,22 @@ components:
     padding: "32px 20px 8px 20px"
 ---
 
+> ⚠️ **STALE IN ONE PLACE — read this first.**
+>
+> Every section describing the Year in Review as a *drenched night world* —
+> the `#01021F` ground, the constellation plate, the point-light tokens —
+> documents a direction the owner REJECTED, and the screen it described has
+> been deleted. That surface was rebuilt on the product's own light palette
+> (`colorSurface` ground, `colorNavy` ink, `colorBorder` hairline) as a
+> numbered sequence on an arc.
+>
+> The rejection reason is recorded in TASTE/Color: a reference supplies
+> structure, never colour, and inventing a considered neutral the product does
+> not own is explicitly wrong here. The night ground was exactly that.
+>
+> The app-system sections below are unaffected and remain accurate.
+
+
 # Design System: Muqaddim
 
 ## Overview

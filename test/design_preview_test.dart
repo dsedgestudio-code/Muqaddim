@@ -1385,25 +1385,19 @@ void yearInReviewPreview() {
     ],
   );
 
-  // ⚠️ TWO CAPTURES, NOT THREE SLIDES. The ceremony was a PageView and is now
-  // one plate over its notes, so there is no page to drag: the plate is what
-  // the reader lands on and the notes are what they scroll to. Dragging a
-  // PageView that no longer exists is how a preview harness quietly starts
-  // filing the same frame three times.
-  for (final view in ['plate', 'notes']) {
-    testWidgets('year in review — $view', (tester) async {
+  // ⚠️ THE SCREEN WAS REBUILT FROM THE GROUND UP, so these captures were too.
+  // It is no longer a plate over notes and no longer scrolls: it is a numbered
+  // sequence on an arc, advanced by a vertical fling. Captures that dragged a
+  // CustomScrollView would now be filing the same opening frame under four
+  // different names.
+  for (final at in [0, 2]) {
+    testWidgets('year in review — chapter ${at + 1}', (tester) async {
       tester.view.physicalSize = const Size(1170, 2000);
       tester.view.devicePixelRatio = 3.0;
       addTearDown(tester.view.reset);
 
       await tester.pumpWidget(ProviderScope(
-        overrides: [
-          // ⚠️ SYNCHRONOUS, NOT `async`. An async override yields a loading
-          // frame first, and `ShimmerList` starts a flutter_animate timer that
-          // is still pending when the test ends. Returning the value directly
-          // resolves the provider without ever entering that state.
-          myYearInReviewProvider(2026).overrideWith((ref) => fixture),
-        ],
+        overrides: [myYearInReviewProvider(2026).overrideWith((ref) => fixture)],
         child: MaterialApp(
           theme: buildAppTheme(),
           debugShowCheckedModeBanner: false,
@@ -1412,82 +1406,62 @@ void yearInReviewPreview() {
       ));
       await tester.pumpAndSettle();
 
-      // The plate plots itself over 2.6s off one controller; settling runs it
-      // to the finished chart, which is the frame worth filing.
-      await tester.pumpAndSettle();
-
-      if (view == 'notes') {
-        await tester.drag(
-            find.byType(CustomScrollView), const Offset(0, -1100));
+      for (var i = 0; i < at; i++) {
+        await tester.fling(
+            find.byType(MaterialApp), const Offset(0, -160), 700);
         await tester.pumpAndSettle();
       }
 
       await expectLater(
         find.byType(MaterialApp),
-        matchesGoldenFile('preview/year_in_review_$view.png'),
+        matchesGoldenFile('preview/year_in_review_ch${at + 1}.png'),
       );
     });
   }
 
-  // ⚠️ THE SPARSE YEAR IS PROVEN, NOT ASSERTED. The direction card named it as
-  // the risk — "three stars and a lot of empty sky" — and the answer was a
-  // field of faint background stars plus a name that refuses to claim a figure
-  // from one point. Both of those are claims about a case no other preview
-  // renders, so they get their own.
-  for (final sparse in [1, 2]) {
-    testWidgets('year in review — $sparse moment year', (tester) async {
-      tester.view.physicalSize = const Size(1170, 2000);
-      tester.view.devicePixelRatio = 3.0;
-      addTearDown(tester.view.reset);
+  // ⚠️ A QUIET YEAR IS A SHORT SEQUENCE, NOT AN EMPTY ONE. Chapters are only
+  // written where a figure exists, so this proves the arc still reads with two
+  // stops rather than five.
+  testWidgets('year in review — a quiet year', (tester) async {
+    tester.view.physicalSize = const Size(1170, 2000);
+    tester.view.devicePixelRatio = 3.0;
+    addTearDown(tester.view.reset);
 
-      final thin = YearInReview(
-        year: 2026,
-        joinedOn: DateTime(2026, 11, 2),
-        joinedThisYear: true,
-        gatherings: sparse,
-        firstGathering: DateTime(2026, 11, 9),
-        lastGathering: DateTime(2026, 11, 9),
-        busiestMonth: 11,
-        prayers: 20,
-        fajr: 4,
-        prayerDays: 6,
-        books: 0,
-        achievements: 0,
-        bestStreak: 2,
-        medals: const {},
-        moments: [
-          YearMoment(
-              kind: 'joined',
-              on: DateTime(2026, 11, 2),
-              label: 'You joined Muqaddim'),
-          if (sparse > 1)
-            YearMoment(
-                kind: 'first',
-                on: DateTime(2026, 11, 9),
-                label: 'Your first gathering of the year'),
-        ],
-      );
+    final thin = YearInReview(
+      year: 2026,
+      joinedOn: DateTime(2026, 11, 2),
+      joinedThisYear: true,
+      gatherings: 1,
+      firstGathering: DateTime(2026, 11, 9),
+      lastGathering: DateTime(2026, 11, 9),
+      busiestMonth: 11,
+      prayers: 20,
+      fajr: 0,
+      prayerDays: 0,
+      books: 0,
+      achievements: 0,
+      bestStreak: 0,
+      medals: const {},
+      moments: const [],
+    );
 
-      await tester.pumpWidget(ProviderScope(
-        overrides: [myYearInReviewProvider(2026).overrideWith((ref) => thin)],
-        child: MaterialApp(
-          theme: buildAppTheme(),
-          debugShowCheckedModeBanner: false,
-          home: const YearInReviewScreen(year: 2026),
-        ),
-      ));
-      await tester.pumpAndSettle();
+    await tester.pumpWidget(ProviderScope(
+      overrides: [myYearInReviewProvider(2026).overrideWith((ref) => thin)],
+      child: MaterialApp(
+        theme: buildAppTheme(),
+        debugShowCheckedModeBanner: false,
+        home: const YearInReviewScreen(year: 2026),
+      ),
+    ));
+    await tester.pumpAndSettle();
 
-      await expectLater(
-        find.byType(MaterialApp),
-        matchesGoldenFile('preview/year_in_review_sparse_$sparse.png'),
-      );
-    });
-  }
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('preview/year_in_review_quiet.png'),
+    );
+  });
 
-  // ⚠️ 320dp AT 1.6 IS THIS PROJECT'S BINDING CONSTRAINT, and this screen had
-  // two places that broke there: an unwrapped medal row and a fixed-width date
-  // column. A constraint with no capture is a constraint nobody checks.
+  // 320dp at 1.6 text scale is this project's binding constraint.
   testWidgets('year in review — 320dp at 1.6 text scale', (tester) async {
     tester.view.physicalSize = const Size(960, 2400);
     tester.view.devicePixelRatio = 3.0;
@@ -1506,12 +1480,10 @@ void yearInReviewPreview() {
     ));
     await tester.pumpAndSettle();
 
-    await tester.drag(find.byType(CustomScrollView), const Offset(0, -900));
-    await tester.pumpAndSettle();
-
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile('preview/year_in_review_tight.png'),
     );
   });
+
 }
