@@ -161,15 +161,19 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
   /// first and `claim` is only called when there is something to show.
   void _maybeReveal(List<LeaderboardStanding> circles, DateTime now) {
     if (_revealHandled) return;
-    final champion = circles.where((c) => c.isRanked).firstOrNull;
-    if (champion == null) return;
+    // ⚠️ THE TOP THREE, NOT THE CHAMPION. The crowning rises three and tugs
+    // them out to a podium, so one standing cannot describe it. Fewer than
+    // three is a small org, not an error — the ceremony crowns whoever there
+    // is.
+    final podium = circles.where((c) => c.isRanked).take(3).toList();
+    if (podium.isEmpty) return;
     _revealHandled = true;
     if (!LeaderboardRevealGate.claim(now)) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       showLeaderboardReveal(
         context,
-        champion: champion,
+        podium: podium,
         board: LeaderboardBoard.circles.rpcBoard,
       );
     });
