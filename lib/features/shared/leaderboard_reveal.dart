@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
@@ -6,6 +7,8 @@ import '../../app/theme.dart';
 import '../../core/leaderboard_period.dart';
 import '../../models/leaderboard_standing.dart';
 import '../../providers/settings_provider.dart' show appPrefs;
+import '../../widgets/avatar.dart';
+import '../../widgets/icon_medallion.dart';
 import '../../widgets/lottie_player.dart';
 import 'leaderboard_summary_sheet.dart';
 
@@ -71,49 +74,67 @@ class LeaderboardRevealGate {
   }
 }
 
-/// The crowning: a countdown, then the champion's wreath, then the reason.
+// ═══════════════════════════════════════════════════════════════════════════
+// DIRECTION CONTRACT — rebuilt from the ground up, 2026-09-07.
+//
+// ⚠️ THIS REPLACES A REJECTED DIRECTION. The previous countdown was a serif
+// numeral on flat navy with a gold rule under it; the owner rejected it along
+// with the Year in Review. TASTE §34–35: name the dimension and match the
+// correction to it. What failed was VISUAL DIRECTION, so the direction is
+// replaced rather than adjusted.
+//
+// THESIS: The reveal is an INSTRUMENT. A machined dial counts the seconds down
+//   on a dot-matrix readout, then settles to the centre and becomes the plinth
+//   the podium is crowned on. One object, two jobs, no cut between them.
+// OWN-WORLD: The app's OWN DARK palette — `colorDarkBg` ground, `colorDarkText`
+//   for lit dots, `colorDarkTextMuted` for the engraved dial, `colorDarkAccent`
+//   for the one live mark. Owner's decision, and legitimate because every one
+//   of those is a shipped product token rather than a neutral chosen to match
+//   a reference.
+// FORM: Supplied reference (a machined timer) for STRUCTURE, TYPOGRAPHY,
+//   COMPOSITION and RHYTHM only — concentric engraved rings, numerals set
+//   around them, a dot-matrix readout in a band across the middle. Its charcoal
+//   and chrome are NOT taken: TASTE/Color's standing rule is that a reference
+//   never supplies colour. Owner asked for "just the seconds part", so the
+//   readout counts seconds and nothing else.
+// MATERIAL: Structure drawn clean, on the owner's instruction — rings, ticks,
+//   numerals and dots, no bevels, no embossing, no inner shadows. Depth is a
+//   later decision to be made against a render, not assumed now.
+// CHOREOGRAPHY: The owner's own words. The dial comes to the middle; the three
+//   top rankers rise from the bottom to the centre; the laurel plays over them;
+//   the background falls away; then they animate back out to their places with
+//   a gentle tug.
+// ═══════════════════════════════════════════════════════════════════════════
+
+/// The crowning: a countdown on the dial, then the podium it resolves into.
 ///
-/// ── THE SEQUENCE THE OWNER ASKED FOR ──────────────────────────────────────
-/// "it will be like the timer -> then the lottie", and then the summary that
-/// says why that circle was crowned. Three phases, in that order, on one
-/// opaque route:
-///   1. TEN TO ONE. Large numerals, one every 320ms. Tappable to skip — a
-///      ceremony nobody can escape is an obstacle, and the people most likely
-///      to want out are the ones who have seen it before.
-///   2. THE WREATH. The gold laurel Lottie, played once rather than held at
-///      its last frame — this is the one moment in the app it is an animation
-///      and not an ornament, which is why the podium keeps the still.
-///   3. THE REASON. The same breakdown the podium's "Why they lead" opens,
-///      built from the same widget, so the ceremony cannot drift from the
-///      sheet.
-///
-/// ⚠️ THE CIRCLE AND POCKET BOARDS ONLY. The member board is live rather than
-/// sealed — nobody is "crowned" on it, there is no reveal to hold, and
-/// `leaderboard_standing_detail` raises on it. The caller guards; this widget
-/// does not defend itself, because a member-board champion reaching here would
-/// be a routing bug worth crashing on rather than hiding.
+/// ⚠️ IT TAKES THE PODIUM, NOT ONE CHAMPION. The choreography crowns three,
+/// so a single standing cannot describe it. The caller passes the top of the
+/// board in order; anything past three is ignored and fewer than three is a
+/// legitimate small org rather than an error.
 Future<void> showLeaderboardReveal(
   BuildContext context, {
-  required LeaderboardStanding champion,
+  required List<LeaderboardStanding> podium,
   required String board,
 }) {
   return Navigator.of(context).push(PageRouteBuilder<void>(
     opaque: false,
-    barrierColor: colorScrim,
-    // Long enough that the scrim is established before the countdown starts —
-    // a numeral appearing over a half-faded page reads as a glitch.
-    transitionDuration: const Duration(milliseconds: 260),
+    // ⚠️ THE CEREMONY IS ITS OWN ROOM. It was a translucent scrim over the
+    // board; the dial needs a real ground to be engraved into, and a dial
+    // floating over a half-visible leaderboard reads as a dialog.
+    barrierColor: colorDarkBg,
+    transitionDuration: const Duration(milliseconds: 320),
     pageBuilder: (_, __, ___) =>
-        LeaderboardRevealOverlay(champion: champion, board: board),
+        LeaderboardRevealOverlay(podium: podium, board: board),
     transitionsBuilder: (_, animation, __, child) =>
         FadeTransition(opacity: animation, child: child),
   ));
 }
 
-/// Public so a preview golden can render each phase — see
-/// `LeaderboardSummarySheet`'s doc comment for why that matters.
+/// Public so a preview golden can render each phase.
 class LeaderboardRevealOverlay extends StatefulWidget {
-  final LeaderboardStanding champion;
+  /// The top of the board, in order. Up to three are crowned.
+  final List<LeaderboardStanding> podium;
   final String board;
 
   /// Starts the overlay at a given phase. Production always starts at
@@ -122,11 +143,13 @@ class LeaderboardRevealOverlay extends StatefulWidget {
   final RevealPhase initialPhase;
 
   const LeaderboardRevealOverlay({
-    required this.champion,
+    required this.podium,
     required this.board,
     this.initialPhase = RevealPhase.countdown,
     super.key,
   });
+
+  LeaderboardStanding get champion => podium.first;
 
   @override
   State<LeaderboardRevealOverlay> createState() =>
@@ -173,10 +196,6 @@ class _LeaderboardRevealOverlayState extends State<LeaderboardRevealOverlay> {
   }
 
   void _wreathDone() {
-    // ⚠️ GUARDED ON `mounted` AND ON THE PHASE. `LottiePlayer` calls
-    // `onComplete` from its `errorBuilder` too, via a post-frame callback, so
-    // a missing asset lands here on a frame where this widget may already be
-    // gone — and a viewer who tapped through must not be dragged back.
     if (!mounted || _phase != RevealPhase.wreath) return;
     setState(() => _phase = RevealPhase.summary);
   }
@@ -184,271 +203,752 @@ class _LeaderboardRevealOverlayState extends State<LeaderboardRevealOverlay> {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Colors.transparent,
-      child: SafeArea(
-        child: GestureDetector(
-          onTap: _skipToWreath,
-          behavior: HitTestBehavior.opaque,
-          child: Padding(
-            padding: const EdgeInsets.all(spaceScreen),
-            child: Center(
-              child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 280),
-                child: switch (_phase) {
-                  RevealPhase.countdown => _Countdown(count: _count),
-                  RevealPhase.wreath => _Crowning(
-                      key: const ValueKey('wreath'),
-                      champion: widget.champion,
-                      onDone: _wreathDone,
-                    ),
-                  RevealPhase.summary => _RevealSummary(
-                      key: const ValueKey('summary'),
-                      champion: widget.champion,
-                      board: widget.board,
-                    ),
-                },
+      color: colorDarkBg,
+      child: GestureDetector(
+        onTap: _skipToWreath,
+        behavior: HitTestBehavior.opaque,
+        // ⚠️ FULL BLEED, NOT CENTRED IN PADDING. The dial is the screen — an
+        // instrument inset from every edge is a picture of an instrument.
+        child: switch (_phase) {
+          RevealPhase.countdown => _Countdown(count: _count),
+          RevealPhase.wreath => _Crowning(
+              key: const ValueKey('wreath'),
+              podium: widget.podium,
+              onDone: _wreathDone,
+            ),
+          RevealPhase.summary => SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.all(spaceScreen),
+                child: Center(
+                  child: _RevealSummary(
+                    key: const ValueKey('summary'),
+                    champion: widget.champion,
+                    board: widget.board,
+                  ),
+                ),
               ),
             ),
-          ),
-        ),
+        },
       ),
     );
   }
 }
 
-/// ── ⚠️ REDESIGNED 2026-09-06, AND THE DIAGNOSIS CAME FIRST ────────────────
+// ═══════════════════════════════════════════════════════════════════════════
+// THE INSTRUMENT
+// ═══════════════════════════════════════════════════════════════════════════
+
+/// Engraving and lit values, all from the app's shipped dark palette. The
+/// ground itself is set on the Material and the route barrier, so it has no
+/// alias here.
+const Color _engraved = colorDarkTextMuted;
+const Color _lit = colorDarkText;
+const Color _live = colorDarkAccent;
+
+/// The dial: concentric engraved rings, ticks, and numerals set around them.
 ///
-/// Owner: the design of this screen is poor. TASTE §34/§35 require naming
-/// which dimension failed before correcting, and require the correction to
-/// match the failure — "a minor mutation after a fundamental rejection is
-/// itself a rejection-triggering behaviour".
+/// ⚠️ THE NUMERALS RIDE THE RING AND THE RING TURNS. That is the whole reason
+/// this is a dial and not a circle with a number in it — the reference's
+/// numbers belong to the mechanism, so as the count falls the ring rotates and
+/// the engraving moves past the readout.
+class _DialPainter extends CustomPainter {
+  /// 0..1 through the countdown. Drives the rotation.
+  final double progress;
+
+  /// 1.0 full size; the crowning shrinks it as it settles to centre.
+  final double scale;
+
+  /// Fades the whole instrument out under the podium.
+  final double opacity;
+
+  const _DialPainter({
+    required this.progress,
+    this.scale = 1,
+    this.opacity = 1,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (opacity <= 0.01) return;
+    // Centred off the left edge, as the reference's dial is — the instrument
+    // continues past the frame rather than sitting politely inside it.
+    final c = Offset(size.width * 0.30, size.height * 0.5);
+    // ⚠️ SIZED SO THE BANDS ARE READABLE, NOT SO THEY FILL THE FRAME. At 0.92
+    // the outer ring ran almost entirely off-screen and the engraving showed
+    // only as fragments in the corners — a vignette, not an instrument. The
+    // reference's dial bleeds past one edge and stays legible everywhere else.
+    final base = size.shortestSide * 0.72 * scale;
+
+    // A slow turn, a fifth of a revolution across the whole count.
+    final turn = progress * math.pi * 0.4;
+
+    for (final ring in const [1.0, 0.78, 0.56]) {
+      final r = base * ring;
+      canvas.drawCircle(
+        c,
+        r,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1
+          ..color = _engraved.withValues(alpha: 0.22 * opacity),
+      );
+    }
+
+    // Ticks and numerals on the outer ring.
+    final r = base;
+    for (var i = 0; i < 60; i++) {
+      final a = turn + (i / 60) * 2 * math.pi;
+      final dir = Offset(math.cos(a), math.sin(a));
+      final major = i % 5 == 0;
+      canvas.drawLine(
+        c + dir * (r - (major ? 12 : 6)),
+        c + dir * r,
+        Paint()
+          ..strokeWidth = 1
+          ..color = _engraved.withValues(alpha: (major ? 0.42 : 0.2) * opacity),
+      );
+
+      if (major) {
+        final tp = TextPainter(
+          text: TextSpan(
+            text: i.toString().padLeft(2, '0'),
+            style: TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 13,
+              height: 1,
+              letterSpacing: 0.5,
+              color: _engraved.withValues(alpha: 0.5 * opacity),
+            ),
+          ),
+          textDirection: TextDirection.ltr,
+        )..layout();
+
+        // Set radially, like an engraved bezel — the numerals lean with the
+        // ring rather than staying upright, which is what makes it a dial.
+        canvas.save();
+        canvas.translate(c.dx + dir.dx * (r - 30), c.dy + dir.dy * (r - 30));
+        canvas.rotate(a + math.pi / 2);
+        tp.paint(canvas, Offset(-tp.width / 2, -tp.height / 2));
+        canvas.restore();
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DialPainter old) =>
+      old.progress != progress || old.scale != scale || old.opacity != opacity;
+}
+
+/// The readout — seconds, drawn dot by dot.
 ///
-/// What failed: **too generic, and disconnected from the established reference
-/// set** — §14/§17 name that as the strongest predictor of rejection. This
-/// screen was a numeral centred on flat navy with 70% of the frame empty. That
-/// is not restraint; restraint is a decision about what to remove, and there
-/// was never anything here to remove. Two screens away the same app owns a
-/// whole ceremonial vocabulary — laurels in three metals, stepped plinths, a
-/// gold rule, the display serif for ceremonial numerals — and the countdown
-/// used none of it.
-///
-/// What did NOT fail: the direction. Dark, navy, gold, ceremonial is the app's
-/// own world and it is right. So the language is kept and the composition is
-/// rebuilt, rather than a new look being invented over the top.
-///
-/// The corrections:
-///
-///   * **The kicker is gone.** "THE STANDINGS ARE IN" sat above the numeral,
-///     and an eyebrow over a heading is banned outright in this app's quality
-///     bar — the heading carries its own weight. The line survives as a
-///     caption BELOW, in sentence case, where it explains rather than
-///     announces.
-///   * **The structure now encodes the content.** TASTE/Layout: "structure
-///     should encode something true about the content rather than decorate
-///     it." A countdown is time running out, so a gold measure under the
-///     numeral empties as it counts. It is not ornament — it carries the same
-///     fact continuously that the numeral gives in steps.
-///   * **Gold hits once.** TASTE/Color: one accent, used sparingly, "it should
-///     hit hard when it appears." The measure is the only gold on the screen.
-///   * **Tight group, generous separation.** The numeral, the measure and the
-///     caption are one object; "tap to skip" is pushed far below it.
+/// ⚠️ DRAWN, NOT SET IN A FONT. The app bundles no dot-matrix face and TASTE
+/// forbids fetching one at runtime, so the glyphs are a 5x7 bitmap painted as
+/// discs. That is also the honest way to get the reference's readout: its
+/// character comes from the grid being visible, which a font at small size
+/// would lose.
+class _MatrixPainter extends CustomPainter {
+  final String value;
+  final double opacity;
+
+  const _MatrixPainter({required this.value, required this.opacity});
+
+  static const _glyphs = <String, List<String>>{
+    '0': ['01110', '10001', '10011', '10101', '11001', '10001', '01110'],
+    '1': ['00100', '01100', '00100', '00100', '00100', '00100', '01110'],
+    '2': ['01110', '10001', '00001', '00010', '00100', '01000', '11111'],
+    '3': ['11111', '00010', '00100', '00010', '00001', '10001', '01110'],
+    '4': ['00010', '00110', '01010', '10010', '11111', '00010', '00010'],
+    '5': ['11111', '10000', '11110', '00001', '00001', '10001', '01110'],
+    '6': ['00110', '01000', '10000', '11110', '10001', '10001', '01110'],
+    '7': ['11111', '00001', '00010', '00100', '01000', '01000', '01000'],
+    '8': ['01110', '10001', '10001', '01110', '10001', '10001', '01110'],
+    '9': ['01110', '10001', '10001', '01111', '00001', '00010', '01100'],
+  };
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (opacity <= 0.01) return;
+    const rows = 7;
+    final cols = value.length * 5 + (value.length - 1);
+    final pitch = math.min(size.width / cols, size.height / rows);
+    final dot = pitch * 0.40;
+    final ox = (size.width - cols * pitch) / 2 + pitch / 2;
+    final oy = (size.height - rows * pitch) / 2 + pitch / 2;
+
+    // ⚠️ THE UNLIT DOTS ARE DRAWN TOO. A readout that only shows lit cells is
+    // a number; a readout with its whole grid visible is a display, and the
+    // grid is what carries the reference's character.
+    final off = Paint()..color = _lit.withValues(alpha: 0.05 * opacity);
+    final on = Paint()..color = _lit.withValues(alpha: opacity);
+
+    for (var ci = 0; ci < value.length; ci++) {
+      final g = _glyphs[value[ci]];
+      if (g == null) continue;
+      final colBase = ci * 6;
+      for (var y = 0; y < rows; y++) {
+        for (var x = 0; x < 5; x++) {
+          final lit = g[y][x] == '1';
+          canvas.drawCircle(
+            Offset(ox + (colBase + x) * pitch, oy + y * pitch),
+            dot,
+            lit ? on : off,
+          );
+        }
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_MatrixPainter old) =>
+      old.value != value || old.opacity != opacity;
+}
+
+/// The countdown: the dial turning, the seconds falling on the readout.
 class _Countdown extends StatelessWidget {
   final int count;
 
-  /// What the countdown starts from — the measure is drawn against it.
   static const _from = 10;
 
   const _Countdown({required this.count});
 
   @override
   Widget build(BuildContext context) {
-    return Column(
+    return Stack(
       key: ValueKey('count-$count'),
-      mainAxisSize: MainAxisSize.min,
+      fit: StackFit.expand,
       children: [
-        Text(
-          '$count',
-          // The display serif, at the one size in the app where a numeral is
-          // the whole screen. `numberLarge` is a dashboard figure and reads as
-          // a statistic; this is a countdown.
-          style: AppTextStyles.podiumName.copyWith(
-            color: colorWhite,
-            fontSize: 128,
-            height: 1,
+        CustomPaint(painter: _DialPainter(progress: 1 - count / _from)),
+
+        // The readout window, spanning the frame like the reference's band —
+        // two hairlines and the space between them. Structure, not material:
+        // no bevel, no recess, no inner shadow, per the owner's instruction to
+        // draw it clean first.
+        Center(
+          child: Container(
+            height: 108,
+            decoration: const BoxDecoration(
+              border: Border(
+                top: BorderSide(color: Color(0x336F82A0)),
+                bottom: BorderSide(color: Color(0x336F82A0)),
+              ),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                  horizontal: spaceSection, vertical: spaceMedium),
+              // ⚠️ THE READOUT IS PAINTED DOTS, SO IT CARRIES NO TEXT. To a
+              // screen reader that is a blank ceremony, and it was invisible to
+              // the tests as well. The label is the honest fix for both.
+              child: Semantics(
+                container: true,
+                label: '$count',
+                liveRegion: true,
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 140),
+                  child: CustomPaint(
+                    key: ValueKey(count),
+                    painter: _MatrixPainter(
+                        value: count.toString().padLeft(2, '0'), opacity: 1),
+                    child: const SizedBox.expand(),
+                  ),
+                ),
+              ),
+            ),
           ),
         ),
-        const SizedBox(height: spaceStandard),
-        _Measure(remaining: count / _from),
-        const SizedBox(height: spaceStandard),
-        Text(
-          'The standings are in',
-          style: AppTextStyles.bodyMedium
-              .copyWith(color: colorAccentLight, letterSpacing: 0.2),
-        ),
-        // ⚠️ THE ONE LARGE GAP ON THE SCREEN, and it is doing work. Everything
-        // above is the subject; this is an escape hatch, and putting it a
-        // whole rhythm away is what stops it reading as part of the ceremony.
-        const SizedBox(height: spaceXL * 2),
-        Text(
-          'Tap to skip',
-          style: AppTextStyles.labelSmall
-              .copyWith(color: colorWhite.withValues(alpha: 0.4)),
+
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: spaceSection,
+          child: SafeArea(
+            top: false,
+            child: Text(
+              'Tap to skip',
+              textAlign: TextAlign.center,
+              style: AppTextStyles.labelSmall
+                  .copyWith(color: _engraved.withValues(alpha: 0.7)),
+            ),
+          ),
         ),
       ],
     );
   }
 }
 
-/// The countdown, drawn — a gold rule that empties as the number falls.
-///
-/// ⚠️ NOT A PROGRESS BAR AND NOT A RING. Both are on this project's own
-/// refuse-list shapes (`sparklines, progress rings and soft-shadowed rounded
-/// rectangles standing in for content`). This is a rule, the same 1px gold
-/// motif the leaderboard header card already uses down its leading edge — the
-/// established vocabulary, turned on its side and given a length that means
-/// something.
-class _Measure extends StatelessWidget {
-  /// 0.0–1.0. How much of the countdown is left.
-  final double remaining;
+// ═══════════════════════════════════════════════════════════════════════════
+// THE CROWNING — the owner's choreography, on one clock
+// ═══════════════════════════════════════════════════════════════════════════
 
-  const _Measure({required this.remaining});
+/// ⚠️ ONE CONTROLLER FOR FIVE MOVEMENTS. The owner described a single
+/// continuous moment: the dial settles, the three rise, the laurel plays, the
+/// ground falls away, and then they are tugged back out to their places. Five
+/// separate animations would drift apart at exactly the seams where the eye is
+/// looking; phases off one clock cannot.
+class _Crowning extends StatefulWidget {
+  final List<LeaderboardStanding> podium;
+  final VoidCallback onDone;
 
-  static const _width = 148.0;
+  const _Crowning({required this.podium, required this.onDone, super.key});
+
+  @override
+  State<_Crowning> createState() => _CrowningState();
+}
+
+/// The tug. A little past the mark and back — the overshoot IS the gesture the
+/// owner asked for, so it is a named curve rather than a magic tuple.
+const Cubic _tug = Cubic(0.18, 1.24, 0.36, 1.0);
+
+class _CrowningState extends State<_Crowning>
+    with TickerProviderStateMixin {
+  late final AnimationController _clock = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 4200),
+  );
+
+  /// The laurel is driven from the master clock rather than playing itself, so
+  /// it cannot finish early or late relative to everything around it.
+  late final AnimationController _laurel =
+      AnimationController(vsync: this, duration: const Duration(seconds: 1));
+
+  bool _started = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _clock.addListener(_drive);
+    _clock.addStatusListener((s) {
+      if (s == AnimationStatus.completed) widget.onDone();
+    });
+  }
+
+  /// ⚠️ NOT `initState`. Reading MediaQuery there is reading an inherited
+  /// widget before this element is allowed to depend on one, and the first
+  /// draft did exactly that — which is also why calling `onDone` from it would
+  /// have been a setState during a build. Dependencies are ready here, and the
+  /// guard makes it run once.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+
+    // Reduce Motion gets the finished state, not a faster ceremony.
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _clock.value = 1;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) widget.onDone();
+      });
+    } else {
+      _clock.forward();
+    }
+  }
+
+  void _drive() {
+    _laurel.value = _window(0.38, 0.72);
+    if (mounted) setState(() {});
+  }
+
+  /// Map the master clock onto one movement's own 0..1.
+  double _window(double from, double to) =>
+      ((_clock.value - from) / (to - from)).clamp(0.0, 1.0);
+
+  @override
+  void dispose() {
+    _clock.dispose();
+    _laurel.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: _width,
-      height: 2,
-      child: Stack(
-        children: [
-          // The full span, barely there — so the gold is read as what is LEFT
-          // rather than as a bar that happens to be short.
-          Container(color: colorWhite.withValues(alpha: 0.14)),
-          AnimatedContainer(
-            duration: motionBase,
-            curve: curveEmphasized,
-            width: (_width * remaining).clamp(0.0, _width),
-            color: const Color(0xFFE0B54F),
-          ),
-        ],
-      ),
+    final settle = Curves.easeOutCubic.transform(_window(0.0, 0.20));
+    final rise = Curves.easeOutCubic.transform(_window(0.14, 0.44));
+    final fade = 1 - Curves.easeInOut.transform(_window(0.62, 0.82));
+    final spread = _tug.transform(_window(0.72, 1.0));
+
+    final three = widget.podium.take(3).toList();
+
+    return LayoutBuilder(
+      builder: (context, box) {
+        final w = box.maxWidth;
+        final h = box.maxHeight;
+        final centre = Offset(w / 2, h * 0.50);
+
+        // ⚠️ THE PODIUM'S UNIT IS NOT THE WIDTH. Measuring it from `w` alone
+        // draws a portrait composition and then, in landscape or on a tablet
+        // in split view, draws the same one far too tall for the frame it is
+        // in — the steps run off the bottom edge with the champion's head cut
+        // off the top. Taking the smaller of the two makes one drawing that
+        // fits every box it is given.
+        final unit = math.min(w, h * 0.60);
+
+        final stands = [
+          for (var i = 0; i < three.length; i++) _Stand.of(i + 1, unit),
+        ];
+
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            // The dial comes to the middle, then falls away under the podium.
+            CustomPaint(
+              painter: _DialPainter(
+                progress: 1,
+                // It settles inward as it takes its place as the plinth.
+                scale: 1 - 0.18 * settle,
+                opacity: fade,
+              ),
+            ),
+
+            // ⚠️ THE GROUND THE TUG LANDS THEM ON. The dial fades to nothing
+            // by the end of its window, and the first cut of this phase let it
+            // — which left the three floating in an empty frame at exactly the
+            // moment the ceremony is supposed to be at its most solid. The
+            // plinth engraves itself in as they are tugged out, so the world
+            // hands off rather than emptying.
+            CustomPaint(
+              painter: _PlinthPainter(
+                stands: stands,
+                centre: centre,
+                spread: spread,
+              ),
+            ),
+
+            // ⚠️ REVERSED, SO THE CHAMPION PAINTS LAST. At the gather the
+            // three overlap by design — a cluster, not a row — and in source
+            // order second and third were drawn OVER the one being crowned.
+            for (var i = three.length - 1; i >= 0; i--)
+              _Riser(
+                standing: three[i],
+                stand: stands[i],
+                rise: rise,
+                spread: spread,
+                centre: centre,
+                height: h,
+              ),
+
+            // The title engraves in with the plinth — the ground falls away
+            // and the frame names what it is left holding.
+            //
+            // ⚠️ ANCHORED TO THE CHAMPION'S HEAD, NOT TO THE TOP OF THE FRAME.
+            // Pinned to the top it floated half a screen clear of the podium
+            // on a tall phone — a caption with no subject under it. Measuring
+            // down from the same line the podium is measured from makes the
+            // whole thing one object at any height.
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: h - stands.first.topY(centre) + unit * 0.10,
+              child: Opacity(
+                opacity: spread.clamp(0.0, 1.0),
+                child: Column(
+                  children: [
+                    Text(
+                      'CROWNED',
+                      style: AppTextStyles.labelSmall.copyWith(
+                        color: _engraved,
+                        letterSpacing: 6,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: spaceMedium),
+                    Container(
+                      width: unit * 0.30,
+                      height: 1,
+                      color: _engraved.withValues(alpha: 0.28),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+
+            // The laurel, over the three, for its window only.
+            if (_clock.value > 0.34 && _clock.value < 0.78)
+              Positioned(
+                left: 0,
+                right: 0,
+                // Over the cluster, not over the frame — the laurel and
+                // the three it crowns are measured from the same unit.
+                top: centre.dy - unit * 0.52,
+                child: IgnorePointer(
+                  child: Center(
+                    child: LottiePlayer(
+                      asset: 'assets/lottie/laurels.json',
+                      size: unit * 0.90,
+                      controller: _laurel,
+                      fallbackIcon: Icons.emoji_events_rounded,
+                      fallbackColor: _live,
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
     );
   }
 }
 
-class _Crowning extends StatelessWidget {
-  final LeaderboardStanding champion;
-  final VoidCallback onDone;
+/// Where one of the three finally stands, and how much room it occupies.
+///
+/// ⚠️ THE PODIUM'S GEOMETRY LIVES HERE AND ONLY HERE. The riser and the plinth
+/// it stands on are two widgets that have to agree to the pixel, and the way
+/// that goes wrong in this codebase is each computing its own — built at both
+/// ends, connected at neither, with the seam showing as a figure hovering an
+/// inch above its own step. One source, handed to both.
+class _Stand {
+  /// 1, 2 or 3.
+  final int place;
 
-  const _Crowning({
-    required this.champion,
-    required this.onDone,
-    super.key,
+  /// The frame's width. ⚠️ EVERY MEASURE ON THIS SCREEN COMES FROM IT, so the
+  /// podium is one proportional drawing rather than a pile of pixel constants
+  /// that only agree at the width they were drawn at.
+  final double w;
+
+  const _Stand({required this.place, required this.w});
+
+  factory _Stand.of(int place, double w) => _Stand(place: place, w: w);
+
+  /// The riser's column width.
+  double get box => place == 1 ? w * 0.42 : w * 0.31;
+
+  /// How far out this place is tugged. The champion holds the middle.
+  double get dx => switch (place) { 1 => 0.0, 2 => -w * 0.32, _ => w * 0.32 };
+
+  /// The avatar's diameter. ⚠️ THE FIGURE IS SIZED FROM THE PODIUM, not taken
+  /// from a `MedallionSize`. The medallion tokens are list-row sizes — 68pt for
+  /// the champion — and at that size the three stood on steps twice their own
+  /// width, which reads as saucers rather than as a podium.
+  double get figure => box * (place == 1 ? 0.62 : 0.55);
+
+  double get nameGap => box * 0.09;
+  double get nameLine => box * 0.15;
+
+  /// The riser's column, top to bottom.
+  ///
+  /// ⚠️ THE NAME IS ALLOWED ITS 1.6x HEIGHT even though that leaves air at 1x.
+  /// The first cut measured at 1x and the names printed straight across their
+  /// own steps. Air under a name is a plaque margin; a name lying on a plinth
+  /// is a defect.
+  double get columnH => figure + nameGap + nameLine * 1.6;
+
+  /// ⚠️ ONE FLOOR FOR ALL THREE. The first cut centred each stand on its own
+  /// target, so the three steps hung at three unrelated heights and the whole
+  /// thing read as three separate objects. A podium is one object: a shared
+  /// floor, with the rank stated as how far each step rises off it.
+  double floorY(Offset centre) => centre.dy + w * 0.36;
+
+  /// How tall this step stands. This is where the ranking is stated — and the
+  /// reason second and third are told apart at a glance without a label.
+  double get depth =>
+      switch (place) { 1 => w * 0.19, 2 => w * 0.115, _ => w * 0.078 };
+
+  double faceY(Offset centre) => floorY(centre) - depth;
+
+  /// Where the column's top edge sits once it has taken its place.
+  double topY(Offset centre) => faceY(centre) - box * 0.05 - columnH;
+
+  double faceX(Offset centre, double spread) => centre.dx + dx * spread;
+
+  /// The step is narrower than the figure standing on it.
+  double get radius => figure * 0.52;
+  double get lift => radius * 0.22;
+}
+
+/// The steps the three are tugged out onto.
+///
+/// Drawn in the dial's language — hairline engraving, a face barely lighter
+/// than the ground, no gradients and no drop shadows. The depth comes from an
+/// ellipse and a wall, which is how a machined part reads as solid without
+/// being rendered.
+class _PlinthPainter extends CustomPainter {
+  final List<_Stand> stands;
+  final Offset centre;
+
+  /// The tug's own progress. Overshoots 1.0 — see [_tug].
+  final double spread;
+
+  const _PlinthPainter({
+    required this.stands,
+    required this.centre,
+    required this.spread,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final t = spread.clamp(0.0, 1.0);
+    if (t <= 0.01) return;
+
+    Paint hair(double a, [Color c = _engraved]) => Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1
+      ..color = c.withValues(alpha: a * t);
+
+    // ⚠️ NO HORIZON ELLIPSE. The first cut drew one, and a wide oval on a
+    // frame this tall shows both its arcs — one cutting through the avatars
+    // and one stranded in the empty lower third. Two stray curves, not a
+    // ground. The three steps on a shared baseline already say floor.
+
+    for (final s in stands) {
+      final cx = s.faceX(centre, spread);
+      final cy = s.faceY(centre);
+      final rx = s.radius;
+      final ry = s.lift;
+      final depth = s.depth;
+      final champion = s.place == 1;
+
+      final top = Rect.fromCenter(
+          center: Offset(cx, cy), width: rx * 2, height: ry * 2);
+      final base = Rect.fromCenter(
+          center: Offset(cx, cy + depth), width: rx * 2, height: ry * 2);
+
+      // The wall first, then the face over it — a flat fill and an ellipse is
+      // the whole of the solid.
+      final wall = Paint()..color = _lit.withValues(alpha: 0.022 * t);
+      canvas.drawRect(Rect.fromLTRB(cx - rx, cy, cx + rx, cy + depth), wall);
+      canvas.drawOval(base, wall);
+      canvas.drawOval(top, Paint()..color = _lit.withValues(alpha: 0.05 * t));
+
+      // The champion's step is the lit one. Everything else is engraving.
+      canvas.drawOval(top, hair(champion ? 0.5 : 0.3, champion ? _live : _engraved));
+      canvas.drawArc(base, 0, math.pi, false, hair(0.22));
+      canvas.drawLine(Offset(cx - rx, cy), Offset(cx - rx, cy + depth), hair(0.22));
+      canvas.drawLine(Offset(cx + rx, cy), Offset(cx + rx, cy + depth), hair(0.22));
+
+      // The place, engraved into the wall. It is the only numeral on this
+      // screen and it is doing the work a "1st / 2nd / 3rd" label would.
+      final tp = TextPainter(
+        text: TextSpan(
+          text: '${s.place}',
+          style: TextStyle(
+            fontFamily: 'Inter',
+            fontSize: depth * 0.62,
+            height: 1,
+            fontWeight: FontWeight.w600,
+            letterSpacing: 1,
+            color: (champion ? _live : _engraved)
+                .withValues(alpha: (champion ? 0.85 : 0.55) * t),
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      tp.paint(canvas,
+          Offset(cx - tp.width / 2, cy + depth / 2 - tp.height / 2 + ry * 0.3));
+    }
+  }
+
+  @override
+  bool shouldRepaint(_PlinthPainter old) =>
+      old.spread != spread || old.centre != centre;
+}
+
+/// One of the three, rising from the bottom and then tugged out to its place.
+class _Riser extends StatelessWidget {
+  final LeaderboardStanding standing;
+
+  /// Where this one ends up. Shared with the plinth — see [_Stand].
+  final _Stand stand;
+
+  /// 0..1 up from the bottom edge to the centre.
+  final double rise;
+
+  /// 0..1 out from the centre to the podium position.
+  final double spread;
+
+  final Offset centre;
+  final double height;
+
+  const _Riser({
+    required this.standing,
+    required this.stand,
+    required this.rise,
+    required this.spread,
+    required this.centre,
+    required this.height,
   });
 
   @override
   Widget build(BuildContext context) {
-    final trimmed = champion.displayName.trim();
-    final letter = trimmed.isEmpty ? '?' : trimmed[0].toUpperCase();
+    final place = stand.place;
+    final size = stand.box;
 
-    // ── ⚠️ THE VOID WAS THE LAUREL'S OWN BOUNDING BOX ─────────────────────
+    // Three points, and the clock walks between them: from under the frame, to
+    // the middle where they gather under the laurel, out to the stand.
     //
-    // The crest read as four objects floating apart: a monogram, then a
-    // hand's width of empty navy, then a name, then a label. It looked like a
-    // spacing bug and it was not — `laurels.json` draws its artwork at roughly
-    // 62% of the square it is given (the same fact `_Laurel` on the podium
-    // encodes as `_drawnFraction`), so a 260px box put ~50px of empty frame
-    // under the wreath before a single `SizedBox` was reached.
-    //
-    // Shrinking the box is therefore the fix, not shrinking the gaps: at 208px
-    // the drawn wreath is ~129px around a 76px monogram, which is a wreath
-    // that HUGS rather than one that hovers. The name then sits close enough
-    // to belong to it, and the four objects become one crest.
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        // ⚠️ THE LAUREL DRAWS AT 208 BUT ONLY OCCUPIES 150 OF LAYOUT HEIGHT.
-        //
-        // Shrinking the box alone was not enough: the wreath needs its full
-        // frame to draw into, and until the animation completes that frame is
-        // mostly empty navy — so the name still sat a wreath's radius below a
-        // monogram, in every frame of the crowning that anybody actually
-        // watches.
-        //
-        // `OverflowBox` is the same move `_Laurel` makes on the podium, where
-        // the wreath is allowed to exceed the column it is centred in. The art
-        // keeps its size; the LAYOUT stops reserving the empty half of it, and
-        // the name comes up to meet the crest.
-        SizedBox(
-          width: 208,
-          height: 150,
-          child: OverflowBox(
-            minHeight: 208,
-            maxHeight: 208,
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                // ⚠️ NO `controller` — AND THAT IS WHAT MAKES THIS THE ANIMATION.
-                // `LottiePlayer` only drives and reports completion for a
-                // controller it made itself; a supplied one means "the caller
-                // positions this", which is how the podium holds the same asset
-                // at its last frame. Passing none here is the entire difference
-                // between the ornament and the ceremony.
-                LottiePlayer(
-                  asset: 'assets/lottie/laurels.json',
-                  size: 208,
-                  fallbackIcon: Icons.workspace_premium_rounded,
-                  fallbackColor: const Color(0xFFE0B54F),
-                  onComplete: onDone,
-                ),
-                Container(
-                  width: 76,
-                  height: 76,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: colorNavy,
-                    borderRadius: BorderRadius.circular(26),
-                    border:
-                        Border.all(color: const Color(0xFFE0B54F), width: 2.5),
-                  ),
-                  child: Text(
-                    letter,
-                    style: AppTextStyles.numberInline.copyWith(
-                      color: colorWhite,
-                      fontSize: 36,
-                      fontWeight: FontWeight.w700,
-                      height: 1,
-                    ),
+    // ⚠️ THE GATHER IS A CLUSTER, NOT A POINT. Converging all three on the
+    // exact centre stacked them into one pile — two of the three vanished
+    // behind the champion for the whole laurel beat, which is the part of the
+    // ceremony they are actually in. They gather close enough to read as one
+    // group and far enough apart to still be three.
+    final gather = Offset(
+      centre.dx - size / 2 + stand.dx * 0.42,
+      centre.dy - stand.columnH / 2 + (place == 1 ? -stand.w * 0.03 : 0),
+    );
+    final placed = Offset(centre.dx - size / 2 + stand.dx, stand.topY(centre));
+
+    // ⚠️ `spread` OVERSHOOTS — see `_tug`. Lerping the POSITION with it is the
+    // gesture the owner asked for: a little past the mark and back. Every
+    // riser gets one, including the champion, whose tug is upward onto the
+    // tallest step rather than outward.
+    final at = Offset.lerp(gather, placed, spread)! +
+        Offset(0, height * 0.55 * (1 - rise));
+    final scale = (0.72 + 0.28 * rise);
+
+    return Positioned(
+      left: at.dx,
+      top: at.dy,
+      width: size,
+      child: Opacity(
+        opacity: rise,
+        child: Transform.scale(
+          scale: scale,
+          alignment: Alignment.bottomCenter,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // ⚠️ FITTED, NOT SCALED BY A TOKEN RATIO. `Avatar.entity` does
+              // not lay out at `MedallionSize.box` — it takes the width it is
+              // given — so scaling by `figure / token` left the tile taller
+              // than the box reserved for it and the name printed across it.
+              // Fitting into a square of the size the podium actually wants
+              // cannot disagree with the geometry.
+              SizedBox.square(
+                dimension: stand.figure,
+                child: FittedBox(
+                  fit: BoxFit.contain,
+                  child: Avatar.entity(
+                    url: standing.avatarUrl,
+                    name: standing.displayName,
+                    size: place == 1
+                        ? MedallionSize.large
+                        : MedallionSize.medium,
                   ),
                 ),
-              ],
-            ),
+              ),
+              SizedBox(height: stand.nameGap),
+              // The name only arrives once they are in place — during the
+              // rise they are three shapes, and a label mid-flight is noise.
+              Opacity(
+                // ⚠️ CLAMPED, BECAUSE `spread` IS AN OVERSHOOT. `_tug` runs
+                // past 1.0 on purpose — that overshoot IS the tug, and the
+                // position above wants every bit of it. `Opacity` asserts
+                // 0..1, so the same number that makes the movement work
+                // crashes the label riding on it.
+                opacity: spread.clamp(0.0, 1.0),
+                child: Text(
+                  standing.displayName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: AppTextStyles.labelSmall.copyWith(
+                    color: place == 1 ? _lit : _engraved,
+                    fontWeight: place == 1 ? FontWeight.w600 : FontWeight.w500,
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
-        const SizedBox(height: spaceSmall),
-        Text(
-          champion.displayName,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          textAlign: TextAlign.center,
-          // Larger than it was: this is the one name in the app that gets a
-          // whole screen, and the display serif is what the podium already
-          // crowns a winner in. Personality from type, not from effects
-          // (TASTE/Typography).
-          style: AppTextStyles.podiumName
-              .copyWith(color: colorWhite, fontSize: 34, height: 1.1),
-        ),
-        const SizedBox(height: spaceMicro),
-        // ⚠️ SENTENCE CASE, NOT AN OVERLINE. Tracked uppercase under a heading
-        // is the same eyebrow this file just deleted from the countdown,
-        // wearing the other end of the sandwich. It is a caption; it reads
-        // like one.
-        Text(
-          'Champion of this period',
-          style: AppTextStyles.bodyMedium.copyWith(color: colorAccentLight),
-        ),
-      ],
+      ),
     );
   }
 }

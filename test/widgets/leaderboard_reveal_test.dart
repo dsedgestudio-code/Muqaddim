@@ -22,6 +22,36 @@ const _champion = LeaderboardStanding(
   isMine: false,
 );
 
+/// ⚠️ THREE, BECAUSE THE CROWNING CROWNS THREE. The overlay took one champion
+/// and now takes the podium — the choreography rises three and tugs them out
+/// to their places, so a one-entry fixture would exercise a case production
+/// never reaches on a real board.
+const _podium = [
+  _champion,
+  LeaderboardStanding(
+    rankPosition: 2,
+    prevRankPosition: 1,
+    entityId: 'circle-noor',
+    displayName: 'CIRCLE NOOR',
+    avatarUrl: null,
+    streak: 0,
+    consistency: 0.8,
+    isRanked: true,
+    isMine: false,
+  ),
+  LeaderboardStanding(
+    rankPosition: 3,
+    prevRankPosition: 4,
+    entityId: 'circle-hira',
+    displayName: 'CIRCLE HIRA',
+    avatarUrl: null,
+    streak: 0,
+    consistency: 0.6,
+    isRanked: true,
+    isMine: false,
+  ),
+];
+
 const _detail = LeaderboardDetail(
   rankPosition: 1,
   programsHeld: 35,
@@ -52,7 +82,7 @@ Future<void> _pump(
       home: Scaffold(
         backgroundColor: colorNavy,
         body: LeaderboardRevealOverlay(
-          champion: _champion,
+          podium: _podium,
           board: 'circle',
           initialPhase: phase,
         ),
@@ -119,35 +149,54 @@ void main() {
 
   group('the overlay', () {
     testWidgets('counts down from ten and can be skipped', (tester) async {
+      // The semantics tree is off by default in a widget test, and the readout
+      // only exists there.
+      final semantics = tester.ensureSemantics();
       await _pump(tester);
-      expect(find.text('10'), findsOneWidget);
+      // ⚠️ BY SEMANTICS, NOT BY TEXT. The readout is a painted dot-matrix now,
+      // so there is no Text widget to find — and a display a test cannot read
+      // is a display a screen reader cannot read either, which is why the
+      // label exists rather than a test-only key.
+      expect(find.bySemanticsLabel('10'), findsOneWidget);
       expect(find.text('Tap to skip'), findsOneWidget);
 
       await tester.pump(const Duration(milliseconds: 320));
-      expect(find.text('9'), findsOneWidget);
+      expect(find.bySemanticsLabel('9'), findsOneWidget);
 
       await tester.tap(find.text('Tap to skip'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
-      // Past the countdown, on the crowning.
-      expect(find.textContaining('Champion'), findsOneWidget);
+      // Past the countdown, on the crowning: the readout is gone and the
+      // podium is on stage.
+      expect(find.bySemanticsLabel('9'), findsNothing);
+      expect(find.text('CIRCLE JAMA'), findsOneWidget);
+      // ⚠️ INLINE, NOT addTearDown. The framework verifies that every
+      // SemanticsHandle is gone BEFORE tear-downs run, so a handle disposed
+      // there fails the test it was meant to serve.
+      semantics.dispose();
     });
 
     testWidgets('the countdown runs out on its own', (tester) async {
+      final semantics = tester.ensureSemantics();
       await _pump(tester);
       // Nine ticks takes it from 10 to 1, the tenth switches phase.
       for (var i = 0; i < 11; i++) {
         await tester.pump(const Duration(milliseconds: 320));
       }
       await tester.pump(const Duration(milliseconds: 300));
-      expect(find.text('1'), findsNothing);
-      expect(find.textContaining('Champion'), findsOneWidget);
+      expect(find.bySemanticsLabel('1'), findsNothing);
+      expect(find.text('CIRCLE JAMA'), findsOneWidget);
+      semantics.dispose();
     });
 
     testWidgets('the crowning names the champion', (tester) async {
       await _pump(tester, phase: RevealPhase.wreath);
+      // ⚠️ ALL THREE, BECAUSE THE CROWNING CROWNS THREE. Asserting only the
+      // champion would pass on a build that silently dropped second and third
+      // — which is most of what this phase now is.
       expect(find.text('CIRCLE JAMA'), findsOneWidget);
-      expect(find.text('Champion of this period'), findsOneWidget);
+      expect(find.text('CIRCLE NOOR'), findsOneWidget);
+      expect(find.text('CIRCLE HIRA'), findsOneWidget);
     });
 
     testWidgets('the summary shows the same figures the sheet does',
@@ -170,24 +219,40 @@ void main() {
     });
   });
 
-  // One golden per phase. The ceremony is three seconds long and nobody will
-  // ever pause it to check the typography — these are how it gets looked at.
-  for (final (name, phase) in [
-    ('countdown', RevealPhase.countdown),
-    ('crowning', RevealPhase.wreath),
-    ('summary', RevealPhase.summary),
+  // The ceremony's frames. Two of them are the crowning, because the crowning
+  // is a four-second choreography and a single still cannot say whether it
+  // works — the laurel beat and the settled podium are different pictures with
+  // different failure modes, and each has already hidden one.
+  //
+  // ⚠️ THE PUMP IS PART OF THE SPECIFICATION HERE, NOT A DETAIL.
+  // `pumpAndSettle` runs the crowning's clock to completion, which fires
+  // `onDone` and advances to the summary — so the "crowning" golden
+  // photographed the summary card. Pumping only 200ms photographed the
+  // opposite failure: at t=0 nothing has risen, so the golden was an empty
+  // dial that told us nothing about the phase it names, and hid a crash in
+  // `_Riser` besides.
+  for (final (name, phase, at) in [
+    ('countdown', RevealPhase.countdown, 200),
+    // Mid-choreography: the three gathered at the centre under the laurel,
+    // before the ground falls away.
+    //
+    // ⚠️ THE LAUREL ITSELF IS NOT IN THIS PICTURE AND THAT IS NOT A BUG.
+    // `Lottie.asset` decodes off a future, which two pumps do not resolve, so
+    // no golden of this phase can ever show it. This frame is here for the
+    // GATHER — that the three read as three rather than as one pile — and the
+    // laurel stays a device check.
+    ('crowning_laurel', RevealPhase.wreath, 1900),
+    // 3800 of 4200: after the tug has settled the podium, before the clock
+    // completes and hands off to the summary.
+    ('crowning', RevealPhase.wreath, 3800),
+    ('summary', RevealPhase.summary, 200),
   ]) {
     testWidgets(
       'reveal — $name',
       (tester) async {
         await _pump(tester, phase: phase);
-        // ⚠️ NOT `pumpAndSettle`. The wreath phase is a Lottie, and settling
-        // runs it to its last frame — which fires `onComplete` and advances to
-        // the summary, so the "crowning" golden photographed the summary
-        // card. Two fixed pumps let the provider's future resolve without
-        // driving the animation to its end.
         await tester.pump();
-        await tester.pump(const Duration(milliseconds: 200));
+        await tester.pump(Duration(milliseconds: at));
         await expectLater(
           find.byType(MaterialApp),
           matchesGoldenFile('../preview/leaderboard_reveal_$name.png'),
