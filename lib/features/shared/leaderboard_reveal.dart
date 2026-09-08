@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 
 import '../../app/theme.dart';
 import '../../core/leaderboard_period.dart';
@@ -218,9 +219,22 @@ class _LeaderboardRevealOverlayState extends State<LeaderboardRevealOverlay> {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: _deep,
-      child: GestureDetector(
+    // ⚠️ THE STATUS BAR IS NOT OURS UNTIL WE CLAIM IT, and on a device the
+    // clock and the battery were drawing DARK on this near-black ground —
+    // effectively invisible for the whole ceremony. The app is light-themed, so
+    // the system had been told to use dark icons and nothing here countermanded
+    // it. No golden shows the status bar, which is why this survived.
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.light,
+        statusBarBrightness: Brightness.dark,
+        systemNavigationBarColor: _deep,
+        systemNavigationBarIconBrightness: Brightness.light,
+      ),
+      child: Material(
+        color: _deep,
+        child: GestureDetector(
         onTap: _skipToWreath,
         behavior: HitTestBehavior.opaque,
         // ⚠️ FULL BLEED, NOT CENTRED IN PADDING. The dial is the screen — an
@@ -251,7 +265,8 @@ class _LeaderboardRevealOverlayState extends State<LeaderboardRevealOverlay> {
                 ),
               ),
             ),
-        },
+          },
+        ),
       ),
     );
   }

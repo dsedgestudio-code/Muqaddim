@@ -152,7 +152,27 @@ class _YearInReviewScreenState extends ConsumerState<YearInReviewScreen>
                       ),
                     ),
                   ),
-                  _Footer(count: chapters.length, index: _index),
+                  // ⚠️ `_t.round()`, NOT `_index`. `_index` is the DESTINATION
+                  // and updates the instant a swipe starts, so mid-slide the
+                  // counter read "03 / 05" under a numeral still showing 02 —
+                  // caught on a device, invisible to every golden because a
+                  // golden never photographs a slide in progress. Rounding the
+                  // continuous position flips the counter when the active
+                  // numeral actually changes, which is also when `_Words`
+                  // swaps.
+                  //
+                  // ⚠️ AND IT HAS TO BE DRIVEN BY `_slide`. The footer sat
+                  // outside the AnimatedBuilder, where `_t` is only re-read on
+                  // setState — which happens once, at the START of a swipe.
+                  // Reading the continuous position from there would have
+                  // frozen the counter instead of fixing it.
+                  AnimatedBuilder(
+                    animation: _slide,
+                    builder: (_, __) => _Footer(
+                      count: chapters.length,
+                      index: _t.round().clamp(0, chapters.length - 1),
+                    ),
+                  ),
                 ],
               ),
             ),

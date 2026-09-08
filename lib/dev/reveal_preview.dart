@@ -27,7 +27,10 @@ import '../app/theme.dart';
 import '../features/shared/leaderboard_reveal.dart';
 import '../models/leaderboard_detail.dart';
 import '../models/leaderboard_standing.dart';
+import '../features/shared/year_in_review_screen.dart';
+import '../models/year_in_review.dart';
 import '../providers/leaderboard_provider.dart';
+import '../providers/year_in_review_provider.dart';
 
 const _podium = [
   LeaderboardStanding(
@@ -76,17 +79,55 @@ const _detail = LeaderboardDetail(
   periodIndex: 24,
 );
 
+/// A year with enough in it to fill every chapter. ⚠️ NOT AN EMPTY ONE —
+/// `YearInReview.isEmpty` is a real branch that refuses to run the ceremony,
+/// so a fixture with zeroes would preview the refusal rather than the screen.
+final _year = YearInReview(
+  year: 2026,
+  joinedOn: DateTime(2024, 3, 11),
+  joinedThisYear: false,
+  gatherings: 41,
+  firstGathering: DateTime(2026, 1, 9),
+  lastGathering: DateTime(2026, 12, 18),
+  busiestMonth: 10,
+  prayers: 1174,
+  fajr: 208,
+  prayerDays: 293,
+  books: 7,
+  achievements: 5,
+  bestStreak: 46,
+  medals: const {1: 2, 2: 1, 3: 3},
+  moments: [
+    YearMoment(
+        kind: 'first',
+        on: DateTime(2026, 1, 9),
+        label: 'First gathering of the year'),
+    YearMoment(kind: 'medal', on: DateTime(2026, 3, 31), label: 'Silver', medal: 2),
+    YearMoment(
+        kind: 'achievement',
+        on: DateTime(2026, 5, 2),
+        label: 'Forty days unbroken'),
+    YearMoment(kind: 'book', on: DateTime(2026, 7, 14), label: 'Tafheem ul Quran'),
+    YearMoment(kind: 'medal', on: DateTime(2026, 10, 15), label: 'Gold', medal: 1),
+    YearMoment(
+        kind: 'achievement',
+        on: DateTime(2026, 12, 1),
+        label: 'Two hundred Fajr'),
+  ],
+);
+
 void main() {
   runApp(ProviderScope(
-    // The summary card reads its figures from the network. Overridden so the
-    // preview needs no session — the last phase is part of the ceremony and
-    // dropping it would hide the handoff into it.
+    // Both surfaces read their figures from the network. Overridden so the
+    // preview needs no session — for the reveal, the summary is part of the
+    // ceremony and dropping it would hide the handoff into it.
     overrides: [
       standingDetailProvider(board: 'circle', entityId: 'circle-jama')
           .overrideWith((ref) async => _detail),
+      myYearInReviewProvider(2026).overrideWith((ref) async => _year),
     ],
     child: MaterialApp(
-      title: 'Reveal preview',
+      title: 'Muqaddim ceremonies',
       debugShowCheckedModeBanner: false,
       theme: buildAppTheme(),
       home: const _Stage(),
@@ -147,6 +188,24 @@ class _Stage extends StatelessWidget {
                     ),
                   ),
                 ),
+
+              const SizedBox(height: spaceSection),
+              Text(
+                'YEAR IN REVIEW',
+                style: AppTextStyles.labelSmall.copyWith(
+                  color: colorDarkTextMuted,
+                  letterSpacing: 6,
+                ),
+              ),
+              const SizedBox(height: spaceMedium),
+              _Button(
+                label: 'Open the year',
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const YearInReviewScreen(year: 2026),
+                  ),
+                ),
+              ),
             ],
           ),
         ),
