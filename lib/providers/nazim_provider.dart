@@ -121,10 +121,21 @@ class ProfileAdmin extends _$ProfileAdmin {
   ///
   /// Goes through `assign_role()` like any other role change — there is no
   /// other path the database accepts.
+  /// ⚠️ `'member'`, NOT `'roofka'`. This sent `'roofka'` and `assign_role`
+  /// raises `Unknown role: roofka` on it — the RPC's whitelist is
+  /// circle_incharge / bazm_incharge / pocket_incharge / finance / library /
+  /// member, and rank is not its business at all. `set_member_rank` owns rank;
+  /// this owns responsibility.
+  ///
+  /// `'member'` is the branch that clears every responsibility WITHOUT touching
+  /// `role`, which is exactly "stays a Rufqa, holds nothing" — it is the only
+  /// value that skips the "promote to Roufka first" guard for that reason.
+  ///
+  /// The screen offers this to the Nazim, so it threw every time it was used.
   Future<void> clearRole(String profileId) async {
     await supabase.rpc('assign_role', params: {
       'p_profile_id': profileId,
-      'p_new_role': 'roofka',
+      'p_new_role': 'member',
       'p_circle_id': null,
       'p_pocket_id': null,
     });
@@ -335,7 +346,11 @@ class RoleAssignment extends _$RoleAssignment {
   /// stamped from the DATABASE clock, not the device's.
   ///
   /// Valid roles: circle_incharge, bazm_incharge, pocket_incharge, finance,
-  /// library, roofka. Anything else is rejected server-side.
+  /// library, member. Anything else is rejected server-side.
+  /// ⚠️ THIS LIST SAID `roofka` AND THE RPC HAS NEVER ACCEPTED IT. A caller
+  /// trusted the comment over the function and shipped a button that threw.
+  /// `roofka` is a RANK and belongs to `set_member_rank`; this call assigns
+  /// RESPONSIBILITY, and `member` is how you assign none.
   /// ⚠️ [bazmId] IS REQUIRED FOR `bazm_incharge` SINCE PATCH 131, AND THE
   /// FOUR-ARGUMENT RPC NO LONGER EXISTS. `assign_role` was replaced by a
   /// five-argument version and the old signature DROPPED rather than left
