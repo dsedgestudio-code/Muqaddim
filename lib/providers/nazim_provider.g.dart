@@ -487,7 +487,7 @@ final nazimSummaryProvider = AutoDisposeFutureProvider<NazimSummary>.internal(
 );
 
 typedef NazimSummaryRef = AutoDisposeFutureProviderRef<NazimSummary>;
-String _$profileAdminHash() => r'57dc4c2e6704981bcb8e1b11e55cda4cbc0b9212';
+String _$profileAdminHash() => r'2ea77f805abeb421cfdd65b32f6c46f13beb4126';
 
 /// Nazim CRUD over Rufqa profiles.
 ///

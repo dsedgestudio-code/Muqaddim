@@ -90,6 +90,7 @@ import '../features/rudad/rudad_calibration_screen.dart';
 import '../features/rudad/rudad_screen.dart';
 import '../features/shared/prayer_history_screen.dart';
 import '../features/shared/report_problem_screen.dart';
+import '../features/shared/office_orientation.dart';
 import '../features/shared/year_in_review_screen.dart';
 import '../features/shared/role_placeholder_screen.dart';
 import '../features/shared/role_shell.dart';
@@ -179,6 +180,11 @@ abstract final class Routes {
 
   /// The year-end ceremony. Shared: every role has a year.
   static const yearInReview = '/year-in-review';
+
+  /// The orientation shown once on taking an office. Shared for the same
+  /// reason as the year: `my_office_overview()` reads `auth.uid()`, so the
+  /// route cannot open anybody's seat but the caller's own.
+  static const officeOrientation = '/office-orientation';
 }
 
 /// Reachable by any signed-in user regardless of role.
@@ -218,6 +224,9 @@ const _sharedPrefixes = <String>[
   // route table. Both halves existed; the guard was the half nobody asked.
   Routes.reportProblem,
   Routes.yearInReview,
+  // Six of the seven offices are not the Nazim, so a guard that admitted only
+  // `dashboardFor` roots would refuse this to almost everybody it is FOR.
+  Routes.officeOrientation,
   Routes.prayers,
 ];
 
@@ -544,6 +553,14 @@ GoRouter router(RouterRef ref) {
         builder: (_, state) => YearInReviewScreen(
           year: int.tryParse(state.uri.queryParameters['year'] ?? ''),
         ),
+      ),
+      // Pushed by `_OfficeOrientationTrigger` in app.dart, once per office.
+      // Registered as a route rather than pushed as a bare MaterialPageRoute
+      // because the trigger sits ABOVE the Navigator — it wraps it — and has
+      // no navigator context of its own to push into.
+      GoRoute(
+        path: Routes.officeOrientation,
+        builder: (_, __) => const OfficeOrientationScreen(),
       ),
       GoRoute(
         path: Routes.leaderboard,

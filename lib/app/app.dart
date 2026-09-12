@@ -5,6 +5,8 @@ import '../providers/adhan_settings_provider.dart';
 import '../providers/auth_provider.dart';
 import '../providers/settings_provider.dart';
 import '../core/notification_route.dart';
+import '../features/shared/office_orientation.dart';
+import '../providers/office_overview_provider.dart';
 import 'router.dart';
 import 'theme.dart';
 
@@ -109,6 +111,60 @@ class _AppState extends ConsumerState<App> {
       themeMode: themeMode,
       routerConfig: router,
       debugShowCheckedModeBanner: false,
+      // ⚠️ WRAPS THE NAVIGATOR, WHICH IS WHY IT PUSHES BY ROUTE. Everything
+      // under `builder` sits ABOVE the router's Navigator, so there is no
+      // navigator context here to push a page into — the trigger goes through
+      // `routerProvider` instead. It lives here rather than on a dashboard
+      // because there are seven dashboards and the orientation belongs to all
+      // of them.
+      builder: (_, child) =>
+          _OfficeOrientationTrigger(child: child ?? const SizedBox.shrink()),
     );
+  }
+}
+
+/// Shows the new office-holder their orientation, once.
+///
+/// ── WHY IT WAITS FOR THE PROFILE ──────────────────────────────────────────
+/// `myOfficeOverviewProvider` calls an RPC that reads `auth.uid()`. Watched
+/// unconditionally it would fire on the launch screen with no session, cache a
+/// null, and then never re-ask — so the orientation would be missed by exactly
+/// the person who just signed in. Hanging the watch off the profile means the
+/// provider is created when there is somebody to ask about, and disposed and
+/// re-created when the account changes.
+class _OfficeOrientationTrigger extends ConsumerStatefulWidget {
+  final Widget child;
+
+  const _OfficeOrientationTrigger({required this.child});
+
+  @override
+  ConsumerState<_OfficeOrientationTrigger> createState() =>
+      _OfficeOrientationTriggerState();
+}
+
+class _OfficeOrientationTriggerState
+    extends ConsumerState<_OfficeOrientationTrigger> {
+  /// In-session guard. `OfficeOrientationGate` already guarantees once per
+  /// office across launches; this is the narrower guarantee, because `build`
+  /// runs on every rebuild and a provider can deliver the same data twice.
+  bool _handled = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final signedIn = ref.watch(currentProfileProvider).valueOrNull != null;
+
+    if (signedIn && !_handled) {
+      final office = ref.watch(myOfficeOverviewProvider).valueOrNull;
+      if (office != null && OfficeOrientationGate.claim(office)) {
+        _handled = true;
+        // ⚠️ POST-FRAME. Navigating during a build is an error in itself, and
+        // the office arrives during one.
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) ref.read(routerProvider).push(Routes.officeOrientation);
+        });
+      }
+    }
+
+    return widget.child;
   }
 }

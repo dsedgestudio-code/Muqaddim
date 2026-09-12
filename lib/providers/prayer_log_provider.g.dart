@@ -301,7 +301,7 @@ final todaysPrayersProvider =
 );
 
 typedef _$TodaysPrayers = AutoDisposeAsyncNotifier<Set<String>>;
-String _$prayerActionsHash() => r'edd33878c6579cbda7b5fa368461c9c45652ee4c';
+String _$prayerActionsHash() => r'35b5224d02fa03a938dc41f39e1d802af8d53217';
 
 /// See also [PrayerActions].
 @ProviderFor(PrayerActions)

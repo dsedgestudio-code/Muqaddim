@@ -7,7 +7,7 @@ part 'auth_provider.g.dart';
 
 /// Supabase auth events — sign in, sign out, token refresh.
 /// The router watches this so a session change re-evaluates every guard.
-@riverpod
+@Riverpod(keepAlive: true)
 Stream<AuthState> authState(AuthStateRef ref) {
   return ref.watch(authRepositoryProvider).onAuthStateChange;
 }
@@ -36,17 +36,6 @@ class CurrentProfile extends _$CurrentProfile {
     await future;
   }
 
-  /// Update the fields a user may actually change.
-  ///
-  /// `Profile.toJson()` emits `full_name`, `phone` and `avatar_url` — the three
-  /// columns `99s` §3a grants UPDATE on. It is deliberately NOT a full
-  /// serialisation: `role`, the In-Charge flags, `department`, `circle_id`,
-  /// `pocket_id` and `handover_until` are authority and are never client
-  /// writable. The database agrees independently, with a trigger backstop, so a
-  /// forged payload is rejected server-side.
-  ///
-  /// (This comment used to say "only full_name and phone". It predated `99s`
-  /// and was wrong about a security-relevant surface.)
   Future<void> updateOwnDetails({String? fullName, String? phone}) async {
     final repo = ref.read(authRepositoryProvider);
     await repo.updateOwnDetails(fullName: fullName, phone: phone);
@@ -79,10 +68,6 @@ bool isAuthenticated(IsAuthenticatedRef ref) {
 bool isAwaitingProfile(IsAwaitingProfileRef ref) {
   final async = ref.watch(currentProfileProvider);
   final repo = ref.read(authRepositoryProvider);
-  // ⚠️ `!hasError` IS LOAD-BEARING. An error state also has `isLoading == false`
-  // and `valueOrNull == null`, so without it a signed-in member whose profile
-  // fetch merely FAILED on a bad connection was shown the "waiting for
-  // approval" screen — indistinguishable, to them, from not being approved.
   return repo.currentUser != null &&
       !async.isLoading &&
       !async.hasError &&

@@ -16,6 +16,9 @@ import 'package:muqaddim/features/finance/finance_dashboard.dart';
 import 'package:muqaddim/features/finance/year_strip.dart';
 import 'package:muqaddim/core/leaderboard_period.dart';
 import 'package:muqaddim/features/member/member_profile_screen.dart';
+import 'package:muqaddim/features/shared/office_orientation.dart';
+import 'package:muqaddim/models/office_overview.dart';
+import 'package:muqaddim/providers/office_overview_provider.dart';
 import 'package:muqaddim/features/shared/year_in_review_screen.dart';
 import 'package:muqaddim/models/year_in_review.dart';
 import 'package:muqaddim/providers/year_in_review_provider.dart';
@@ -79,6 +82,7 @@ void main() {
   hadithPreview();
   profilePreview();
   yearInReviewPreview();
+  officeOrientationPreview();
   // Shared with every other file that writes a golden — see
   // `test/support/preview_fonts.dart` for why it is not inlined here any more.
   setUpAll(loadPreviewFonts);
@@ -1486,4 +1490,189 @@ void yearInReviewPreview() {
     );
   });
 
+}
+
+/// The orientation a new office-holder is shown once.
+///
+/// ⚠️ THE REAL SCREEN, with its provider overridden — same reasoning as the
+/// Year in Review above. Four offices are captured because the chapters are
+/// per-office: a Nazim and a Library Rufqa share a world and not a single
+/// line of content, so one capture proves nothing about the other.
+void officeOrientationPreview() {
+  OfficeOverview office(String office, String? scope,
+          {String? predecessor,
+          DateTime? since,
+          Map<String, Object?> figures = const {}}) =>
+      OfficeOverview(
+        office: office,
+        scopeName: scope,
+        holderName: 'Bilal Ahmed',
+        predecessorName: predecessor,
+        predecessorSince: since,
+        figures: figures,
+      );
+
+  final scenes = <String, OfficeOverview>{
+    'nazim': office('nazim', 'Halqa Paposh',
+        predecessor: 'Hamza Siddiqui',
+        since: DateTime(2024, 3, 1),
+        figures: {
+          'circles': 5,
+          'pockets': 3,
+          'members': 118,
+          'roofka': 14,
+          'programs_this_month': 9,
+          'rudad_expected': 8,
+          'rudad_filed': 5,
+          'balance': '61985.00',
+        }),
+    'circle': office('circle_incharge', 'Circle Al-Badr',
+        predecessor: 'Usman Tariq',
+        figures: {
+          'members': 24,
+          'programs_this_month': 3,
+          'pending_requests': 2,
+        }),
+    'finance': office('finance', 'the whole branch', figures: {
+      'inflow_this_month': '48200.00',
+      'outflow_this_month': '31750.50',
+      'pocket_expenses_the_bazm_has_not_submitted': 4,
+      'month_is_closed': false,
+    }),
+    'library': office('library', 'the catalogue',
+        predecessor: 'Zaid Farooq',
+        since: DateTime(2025, 8, 1),
+        figures: {
+          'titles': 212,
+          'copies': 340,
+          'on_loan': 27,
+          'overdue': 3,
+          'requests_waiting': 0,
+        }),
+  };
+
+  for (final entry in scenes.entries) {
+    // Chapter 1 is the seat and the handover; chapter 2 is the first real
+    // figure. Both are captured because the two are composed differently —
+    // the seat's mark is a NAME and every other mark is a NUMBER.
+    for (final at in [0, 1]) {
+      testWidgets('office orientation — ${entry.key}, chapter ${at + 1}',
+          (tester) async {
+        tester.view.physicalSize = const Size(1170, 2000);
+        tester.view.devicePixelRatio = 3.0;
+        addTearDown(tester.view.reset);
+
+        await tester.pumpWidget(ProviderScope(
+          overrides: [
+            myOfficeOverviewProvider.overrideWith((ref) => entry.value)
+          ],
+          child: MaterialApp(
+            theme: buildAppTheme(),
+            debugShowCheckedModeBanner: false,
+            home: const OfficeOrientationScreen(),
+          ),
+        ));
+        await tester.pumpAndSettle();
+
+        for (var i = 0; i < at; i++) {
+          await tester.fling(
+              find.byType(MaterialApp), const Offset(0, -160), 700);
+          await tester.pumpAndSettle();
+        }
+
+        await expectLater(
+          find.byType(MaterialApp),
+          matchesGoldenFile(
+              'preview/office_orientation_${entry.key}_ch${at + 1}.png'),
+        );
+      });
+    }
+  }
+
+  // ⚠️ THE LAST CHAPTER CARRIES NO FIGURE, so it is the one composition the
+  // captures above never photograph: a label and a sentence with no mark
+  // between them, and no ghosts left below it.
+  testWidgets('office orientation — what is yours now', (tester) async {
+    tester.view.physicalSize = const Size(1170, 2000);
+    tester.view.devicePixelRatio = 3.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        myOfficeOverviewProvider.overrideWith((ref) => scenes['circle']!)
+      ],
+      child: MaterialApp(
+        theme: buildAppTheme(),
+        debugShowCheckedModeBanner: false,
+        home: const OfficeOrientationScreen(),
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    for (var i = 0; i < 4; i++) {
+      await tester.fling(find.byType(MaterialApp), const Offset(0, -160), 700);
+      await tester.pumpAndSettle();
+    }
+
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('preview/office_orientation_last.png'),
+    );
+  });
+
+  // A brand-new seat with nothing behind it — the owner's "show it, minus the
+  // history" case. Nothing is fabricated and no chapter carries a nought that
+  // stands in for absent data.
+  testWidgets('office orientation — a brand-new seat', (tester) async {
+    tester.view.physicalSize = const Size(1170, 2000);
+    tester.view.devicePixelRatio = 3.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        myOfficeOverviewProvider.overrideWith((ref) =>
+            office('pocket_incharge', 'Pocket Al-Falah',
+                figures: {'members': 6, 'programs_this_month': 0}))
+      ],
+      child: MaterialApp(
+        theme: buildAppTheme(),
+        debugShowCheckedModeBanner: false,
+        home: const OfficeOrientationScreen(),
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('preview/office_orientation_new_seat.png'),
+    );
+  });
+
+  // 320dp at 1.6 text scale is this project's binding constraint. The mark
+  // does not scale; every word does.
+  testWidgets('office orientation — 320dp at 1.6 text scale', (tester) async {
+    tester.view.physicalSize = const Size(960, 2400);
+    tester.view.devicePixelRatio = 3.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        myOfficeOverviewProvider.overrideWith((ref) => scenes['nazim']!)
+      ],
+      child: MaterialApp(
+        theme: buildAppTheme(),
+        debugShowCheckedModeBanner: false,
+        home: const MediaQuery(
+          data: MediaQueryData(textScaler: TextScaler.linear(1.6)),
+          child: OfficeOrientationScreen(),
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('preview/office_orientation_tight.png'),
+    );
+  });
 }

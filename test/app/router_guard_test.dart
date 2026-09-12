@@ -46,6 +46,7 @@ final _unplaced = _p();
 
 void main() {
   theBoardIsOpenToEveryRole();
+  theOrientationIsReachableByEveryOffice();
 
   group('dashboardFor — all seven roles', () {
     test('each role lands on its own root', () {
@@ -514,6 +515,49 @@ void theBoardIsOpenToEveryRole() {
           isRouteAllowed(
               _p(role: 'member', circleId: 'c1'), '${Routes.member}/leaderboard'),
           isTrue);
+    });
+  });
+}
+
+/// ⚠️ THE DEFECT THIS EXISTS FOR HAS ALREADY SHIPPED TWICE. `isRouteAllowed`
+/// admits a profile to its own `dashboardFor` root and to `_sharedPrefixes`,
+/// and nothing else — so a top-level route absent from both is refused to
+/// EVERYONE and the redirect quietly sends them home. Both Report a problem and
+/// the Year in Review shipped that way: registered, reachable in the code, and
+/// dead for every role in the app.
+///
+/// The orientation is worse than either if it goes that way, because it is
+/// shown exactly once. A reader who is bounced does not get a second chance to
+/// notice.
+
+void theOrientationIsReachableByEveryOffice() {
+  group('the new-office orientation is reachable', () {
+    // Six of the seven offices are not the Nazim, so a guard that admitted
+    // only dashboard roots would refuse this to almost everybody it is for.
+    final offices = {
+      'Nazim': _nazim,
+      'Circle In-Charge': _circleIc,
+      'Bazm In-Charge': _bazmIc,
+      'Pocket In-Charge': _pocketIc,
+      'Finance Rufqa': _finance,
+      'Library Rufqa': _library,
+    };
+
+    for (final entry in offices.entries) {
+      test('${entry.key} can open it', () {
+        expect(isRouteAllowed(entry.value, Routes.officeOrientation), isTrue,
+            reason: '${entry.key} is bounced off their own orientation');
+      });
+    }
+
+    // A plain member holds no office, so `my_office_overview()` returns null
+    // and the trigger never fires — but the route is shared rather than
+    // role-gated, and that is deliberate: the guard is not where this
+    // decision belongs. The RPC reads `auth.uid()` and can show nobody else's
+    // seat, so a member who reached the path sees the "nothing to show"
+    // message rather than another person's figures.
+    test('a member is not refused the path, and is shown nothing by it', () {
+      expect(isRouteAllowed(_member, Routes.officeOrientation), isTrue);
     });
   });
 }
