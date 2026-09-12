@@ -1,5 +1,6 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../core/realtime.dart';
 import '../core/repositories/auth_repository.dart';
 import '../models/profile.dart';
 
@@ -62,17 +63,20 @@ Stream<AuthState> authState(AuthStateRef ref) {
 /// person makes about THEMSELVES — picking a halqa, editing their own name,
 /// a guest becoming a member.
 ///
-/// Nothing here reacts to the Nazim appointing you. `profiles` is not in the
-/// `supabase_realtime` publication, so there is no push either. The result,
-/// observed in production: the Nazim makes somebody a Circle In-Charge, that
-/// person opens the app, and it still shows them as a plain member until the
-/// next Supabase token refresh fires an auth event — which is the fifteen to
-/// twenty minutes the owner reported, not a disposal race.
+/// None of that reacts to the Nazim appointing you, and `profiles` carried no
+/// realtime subscription either. The result, observed in production: the Nazim
+/// makes somebody a Circle In-Charge, that person opens the app, and it still
+/// shows them as a plain member until the next Supabase token refresh happens
+/// to fire an auth event — the fifteen to twenty minutes the owner reported,
+/// not a disposal race.
 ///
-/// [refreshOnResume] in `app.dart` is the fix that needs no schema change:
-/// coming back to the app re-asks. The complete fix is to publish `profiles`
-/// to realtime so the change arrives in under a second; that is a database
-/// patch and is not done here.
+/// Two things close it, and both are needed:
+///   · `refreshOnChange` below, with patch 182 publishing the table — a change
+///     made while the person is looking at the screen arrives in under a
+///     second;
+///   · `didChangeAppLifecycleState` in `app.dart` — the app re-asks on resume,
+///     which covers a dropped socket and the case where they were told to go
+///     and look.
 @riverpod
 class CurrentProfile extends _$CurrentProfile {
   @override
@@ -81,6 +85,22 @@ class CurrentProfile extends _$CurrentProfile {
     ref.watch(authStateProvider);
 
     final repo = ref.watch(authRepositoryProvider);
+
+    // ⚠️ THE ONLY THING THAT HEARS SOMEBODY ELSE CHANGE YOUR ROW. Patch 182
+    // publishes `profiles`; without both halves this is silent — a
+    // subscription to an unpublished table connects, succeeds, and never
+    // fires. `test/realtime_publication_test.dart` compares this call site
+    // against the patch.
+    //
+    // ⚠️ FILTERED TO SELF. The Nazim may read every profile in his halqa, so
+    // an unfiltered subscription would wake his phone on every member's every
+    // change to re-fetch the one row he actually asked about. Realtime applies
+    // RLS on top of this, so the filter is about noise, not about access.
+    final id = repo.currentUserId;
+    if (id != null) {
+      refreshOnChange(ref, table: 'profiles', filter: eqFilter('id', id));
+    }
+
     return repo.fetchCurrentProfile();
   }
 
