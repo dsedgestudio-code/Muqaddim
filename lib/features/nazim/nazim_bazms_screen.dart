@@ -85,10 +85,22 @@ class NazimBazmsScreen extends ConsumerWidget {
             padding: const EdgeInsets.only(bottom: navCapsuleHeight + spaceXL),
             children: [
               for (final b in bazms)
-                _BazmCard(
-                  bazm: b,
-                  pockets: pockets.where((p) => p.bazmId == b.id).toList(),
-                  onManage: () => _managePockets(context, ref, b, pockets),
+                // ⚠️ THE DELETE HAPPENS INSIDE `confirmDismiss`, NOT AFTER IT.
+                // The server can refuse — a Bazm with a pocket, a programme, a
+                // Rudad — and `onDismissed` fires only once the row has already
+                // animated away. Doing the work first and returning false on
+                // refusal means the row springs back and the reason arrives
+                // with it, instead of a card vanishing and then reappearing.
+                Dismissible(
+                  key: ValueKey(b.id),
+                  direction: DismissDirection.endToStart,
+                  background: const _DeleteSwipe(),
+                  confirmDismiss: (_) => _deleteBazm(context, ref, b),
+                  child: _BazmCard(
+                    bazm: b,
+                    pockets: pockets.where((p) => p.bazmId == b.id).toList(),
+                    onManage: () => _managePockets(context, ref, b, pockets),
+                  ),
                 ),
               if (unplaced.isNotEmpty) ...[
                 const SectionHeader(title: 'Not under any Bazm'),
@@ -291,4 +303,94 @@ class _BazmCard extends StatelessWidget {
         isAlert: pockets.isEmpty,
         onTap: onManage,
       );
+}
+
+/// What shows behind a Bazm card as it is swiped.
+///
+/// ⚠️ IT NAMES THE ACTION. A bare red field with an icon is the stock
+/// swipe-to-delete and says only "something destructive"; the word is what
+/// makes a half-swipe legible before the finger commits.
+class _DeleteSwipe extends StatelessWidget {
+  const _DeleteSwipe();
+
+  @override
+  Widget build(BuildContext context) => Container(
+        margin: const EdgeInsets.symmetric(
+            horizontal: spaceScreen, vertical: spaceSmall),
+        padding: const EdgeInsets.symmetric(horizontal: spaceLarge),
+        alignment: Alignment.centerRight,
+        decoration: BoxDecoration(
+          color: colorRed,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: const Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.delete_outline_rounded, color: colorWhite),
+            SizedBox(width: spaceSmall),
+            Text('Delete',
+                style: TextStyle(
+                    color: colorWhite, fontWeight: FontWeight.w600)),
+          ],
+        ),
+      );
+}
+
+/// Ask, delete, and say what happened.
+///
+/// Returns true only when the Bazm is actually gone, so the row animates away
+/// exactly when the database agrees it should.
+Future<bool> _deleteBazm(BuildContext context, WidgetRef ref, Bazm bazm) async {
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text('Delete ${bazm.name}?'),
+      content: const Text(
+        'This is for a Bazm added by mistake. A Bazm that runs pockets, or '
+        'that has programmes, expenses or reports against it, cannot be '
+        'deleted — you will be told which.',
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(ctx).pop(false),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          style: FilledButton.styleFrom(backgroundColor: colorRed),
+          onPressed: () => Navigator.of(ctx).pop(true),
+          child: const Text('Delete'),
+        ),
+      ],
+    ),
+  );
+  if (ok != true || !context.mounted) return false;
+
+  try {
+    await ref.read(bazmsNotifierProvider.notifier).delete(bazm.id);
+    if (!context.mounted) return true;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('${bazm.name} deleted.')),
+    );
+    return true;
+  } catch (e) {
+    if (!context.mounted) return false;
+    // ⚠️ THE SERVER'S OWN SENTENCE. `delete_bazm` raises "X still has 2
+    // pocket(s) under it. Move them to another Bazm first" — which tells the
+    // Nazim what to do next. "Could not delete" tells him nothing and is why
+    // the RPC was written to speak in the first place.
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(_refusal(e)),
+      backgroundColor: colorRed,
+      duration: const Duration(seconds: 6),
+    ));
+    return false;
+  }
+}
+
+/// Postgres wraps a RAISE in its own noise; the message is the part a person
+/// can act on.
+String _refusal(Object e) {
+  final m = RegExp(r'message: ([^,}]+)').firstMatch(e.toString());
+  final text = (m?.group(1) ?? '').trim();
+  return text.isEmpty ? 'Could not delete that Bazm.' : text;
 }

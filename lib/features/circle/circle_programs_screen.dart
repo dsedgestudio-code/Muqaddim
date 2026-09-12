@@ -18,6 +18,7 @@ import '../../widgets/primary_button.dart';
 import '../../widgets/shimmer_list.dart';
 import '../../widgets/success_animation.dart';
 import '../shared/role_shell.dart';
+import '../shared/program_actions.dart';
 import '../shared/program_period_screen.dart';
 import '../shared/wall_actions.dart';
 
@@ -138,28 +139,36 @@ class _CircleProgramsScreenState extends ConsumerState<CircleProgramsScreen> {
                 itemCount: programs.length,
                 itemBuilder: (_, i) {
                   final p = programs[i];
-                  return AppCard(
-                    title: p.name,
-                    subtitle: [
-                      '${p.heldOn.day}/${p.heldOn.month}/${p.heldOn.year}',
-                      // The number is arithmetic now, so it can say where it
-                      // came from. A programme with nobody marked reads as
-                      // unfinished work rather than as an empty gathering.
-                      if (p.attendance == 0)
-                        'Nobody marked yet'
-                      else if (p.guestCount > 0)
-                        '${p.markedCount} marked  ·  ${p.guestCount} others'
-                      else
-                        '${p.attendance} present',
-                      if (p.notes != null && p.notes!.isNotEmpty) p.notes!,
-                    ].join('  ·  '),
-                    trailingText: '${p.attendance}',
-                    // Tapping a programme opens its roster. This is where a
-                    // circle's attendance now comes from; before, the row was
-                    // inert and the only figure was whatever had been typed
-                    // into the form.
-                    onTap: () =>
-                        context.push('${Routes.circle}/attendance/${p.id}'),
+                  return Column(
+                    children: [
+                      AppCard(
+                        title: p.name,
+                        subtitle: [
+                          '${p.heldOn.day}/${p.heldOn.month}/${p.heldOn.year}',
+                          // The number is arithmetic now, so it can say where it
+                          // came from. A programme with nobody marked reads as
+                          // unfinished work rather than as an empty gathering.
+                          if (p.attendance == 0)
+                            'Nobody marked yet'
+                          else if (p.guestCount > 0)
+                            '${p.markedCount} marked  ·  ${p.guestCount} others'
+                          else
+                            '${p.attendance} present',
+                          if (p.notes != null && p.notes!.isNotEmpty) p.notes!,
+                        ].join('  ·  '),
+                        trailingText: '${p.attendance}',
+                        // Tapping a programme opens its roster. This is where a
+                        // circle's attendance now comes from; before, the row was
+                        // inert and the only figure was whatever had been typed
+                        // into the form.
+                        onTap: () =>
+                            context.push('${Routes.circle}/attendance/${p.id}'),
+                      ),
+                      ProgramActions(
+                        onEdit: () => _editProgram(p),
+                        onDelete: () => _deleteProgram(p),
+                      ),
+                    ],
                   );
                 },
               );
@@ -224,6 +233,97 @@ class _CircleProgramsScreenState extends ConsumerState<CircleProgramsScreen> {
       ));
     }
   }
+
+  /// Correct a programme that was logged wrongly.
+  ///
+  /// ⚠️ THE SAME FORM AS LOGGING, SEEDED. `_ProgramForm` takes an `initial`
+  /// draft; a second sheet with the same fields would drift from this one the
+  /// first time either gained a field. The announce switch is hidden while
+  /// editing — a correction is not news, and re-announcing on every edit is
+  /// how a wall becomes something people stop reading.
+  Future<void> _editProgram(Program p) async {
+    final draft = await showModalBottomSheet<_ProgramDraft>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => _ProgramForm(
+        initial: _ProgramDraft(name: p.name, date: p.heldOn, notes: p.notes),
+      ),
+    );
+    if (draft == null || !mounted) return;
+
+    try {
+      // ⚠️ A PATCH, NOT A ROW. Sending only what the form owns leaves
+      // `guest_count` and `logged_by` alone — and `attendance` is
+      // trigger-derived, so writing it here would be the one thing CLAUDE.md
+      // forbids outright.
+      await ref.read(programsNotifierProvider.notifier).updateProgram(p.id, {
+        'name': draft.name,
+        'held_on': draft.date.toIso8601String().split('T').first,
+        'notes': draft.notes,
+      });
+      ref.invalidate(myCircleProgramsProvider);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Programme updated.')));
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(programError(e, 'Could not update the programme.')),
+        backgroundColor: colorRed,
+      ));
+    }
+  }
+
+  /// Remove a programme, and say what goes with it.
+  ///
+  /// ⚠️ IT NAMES THE ATTENDANCE COUNT — the owner's instruction, and the right
+  /// one. Deleting a programme deletes its attendance records, and those are
+  /// what every streak is computed from. "This cannot be undone" is true and
+  /// tells nobody what they are actually undoing.
+  Future<void> _deleteProgram(Program p) async {
+    final marked = p.attendance;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('Delete ${p.name}?'),
+        content: Text(
+          marked == 0
+              ? 'Nobody was marked at this programme, so nothing else goes '
+                  'with it. This cannot be undone.'
+              : '$marked attendance mark${marked == 1 ? '' : 's'} will be '
+                  'deleted with it, and the streaks built on '
+                  '${marked == 1 ? 'it' : 'them'} will change. This cannot be '
+                  'undone.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: colorRed),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+
+    try {
+      await ref.read(programsNotifierProvider.notifier).deleteProgram(p.id);
+      ref.invalidate(myCircleProgramsProvider);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('${p.name} deleted.')));
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(programError(e, 'Could not delete the programme.')),
+        backgroundColor: colorRed,
+      ));
+    }
+  }
 }
 
 class _ProgramDraft {
@@ -250,14 +350,45 @@ class _ProgramDraft {
 @visibleForTesting
 const Widget debugProgramForm = _ProgramForm();
 
+/// The same form in its EDIT job, seeded — see
+/// test/widgets/program_edit_form_test.dart, which asks whether the announce
+/// switch is absent and whether the programme's own values arrived.
+@visibleForTesting
+final Widget debugProgramEditForm = _ProgramForm(
+  initial: _ProgramDraft(
+    name: 'Dars-e-Quran',
+    date: DateTime(2026, 9, 3),
+    notes: 'Held in the upper hall',
+  ),
+);
+
 class _ProgramForm extends StatefulWidget {
-  const _ProgramForm();
+  /// Seeds the fields when a programme is being EDITED rather than logged.
+  ///
+  /// ⚠️ ONE FORM, TWO JOBS, AND THAT IS DELIBERATE. A separate edit sheet would
+  /// be the same fields with the same validation, and the two would drift the
+  /// first time a field was added to one of them. Null means logging.
+  final _ProgramDraft? initial;
+
+  const _ProgramForm({this.initial});
 
   @override
   State<_ProgramForm> createState() => _ProgramFormState();
 }
 
 class _ProgramFormState extends State<_ProgramForm> {
+  bool get _editing => widget.initial != null;
+
+  @override
+  void initState() {
+    super.initState();
+    final i = widget.initial;
+    if (i == null) return;
+    _name.text = i.name;
+    _notes.text = i.notes ?? '';
+    _date = i.date;
+  }
+
   final _formKey = GlobalKey<FormState>();
   final _name = TextEditingController();
   bool _announce = false;
@@ -298,7 +429,8 @@ class _ProgramFormState extends State<_ProgramForm> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Log a program', style: AppTextStyles.headlineLarge),
+                Text(_editing ? 'Edit program' : 'Log a program',
+                    style: AppTextStyles.headlineLarge),
                 const SizedBox(height: spaceLarge),
 
                 TextFormField(
@@ -329,18 +461,25 @@ class _ProgramFormState extends State<_ProgramForm> {
                 // were none, because this scope had no marking screen at all. The
                 // number is now derived (99v §2) and is set by ticking names on
                 // the attendance screen, which every logged programme opens into.
-                SwitchListTile.adaptive(
-                  value: _announce,
-                  onChanged: (v) => setState(() => _announce = v),
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Announce it on the wall'),
-                  subtitle: Text(
-                    'Everyone is notified and can answer "I\'ll be there". Their '
-                    'answers arrive pre-ticked when you mark attendance.',
-                    style: AppTextStyles.labelSmall
-                        .copyWith(color: context.textSecondary),
+                // ⚠️ NOT OFFERED WHEN EDITING. Announcing posts to the wall and notifies
+
+                // everyone; a correction to a spelling is not news, and re-announcing on
+
+                // every edit is how a wall becomes something people stop reading.
+
+                if (!_editing)
+                  SwitchListTile.adaptive(
+                    value: _announce,
+                    onChanged: (v) => setState(() => _announce = v),
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Announce it on the wall'),
+                    subtitle: Text(
+                      'Everyone is notified and can answer "I\'ll be there". Their '
+                      'answers arrive pre-ticked when you mark attendance.',
+                      style: AppTextStyles.labelSmall
+                          .copyWith(color: context.textSecondary),
+                    ),
                   ),
-                ),
                 const SizedBox(height: spaceStandard),
 
                 TextFormField(

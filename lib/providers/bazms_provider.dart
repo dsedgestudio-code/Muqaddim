@@ -37,6 +37,28 @@ class BazmsNotifier extends _$BazmsNotifier {
     });
     ref.invalidateSelf();
   }
+
+  /// Delete a Bazm that should not exist — one added by mistake.
+  ///
+  /// ── ⚠️ THROUGH THE RPC, NOT A DELETE ON THE TABLE ───────────────────────
+  /// `bazms_delete_nazim` would permit the write directly, and every foreign
+  /// key pointing at `bazms` is NO ACTION, so a Bazm with anything under it is
+  /// already refused. But it is refused with `23503` and a constraint name, on
+  /// a screen where the Nazim is fixing a typo. `delete_bazm()` (patch 186)
+  /// makes the same checks first and raises a sentence naming what is in the
+  /// way — which pocket, how many programmes — and that sentence is what the
+  /// screen puts in front of him.
+  ///
+  /// ⚠️ THE NAZIM HIMSELF, AND NOBODY ELSE. Owner's instruction: not the Bazm
+  /// In-Charge. A seat holder deleting his own seat is how an organisation
+  /// loses a tier by accident, and he is the one person with a reason to.
+  ///
+  /// Throws on refusal. The caller shows the message — swallowing it here
+  /// would leave a row that springs back with no explanation.
+  Future<void> delete(String bazmId) async {
+    await supabase.rpc('delete_bazm', params: {'p_bazm_id': bazmId});
+    ref.invalidateSelf();
+  }
 }
 
 /// One Bazm by id, for detail screens and for resolving an In-Charge's own.
