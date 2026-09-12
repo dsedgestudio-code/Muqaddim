@@ -10,6 +10,7 @@ import '../../core/search_query.dart';
 import '../../providers/nazim_provider.dart';
 import 'roofka_detail_screen.dart';
 import '../../widgets/app_card.dart';
+import '../../widgets/confirm.dart';
 import '../../widgets/csv_export_button.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/error_state.dart';
@@ -368,6 +369,7 @@ class _RoofkaRow extends ConsumerWidget {
                   () => ref
                       .read(profileAdminProvider.notifier)
                       .setActive(p.id, !p.isActive),
+                  danger: p.isActive,
                 );
               },
             ),
@@ -383,26 +385,27 @@ class _RoofkaRow extends ConsumerWidget {
     WidgetRef ref,
     String title,
     String body,
-    Future<void> Function() action,
-  ) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(title),
-        content: Text(body),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Confirm'),
-          ),
-        ],
-      ),
-    );
-    if (ok != true) return;
+    Future<void> Function() action, {
+    /// ⚠️ FALSE FOR A RESTORE. Reactivating somebody gives an account back;
+    /// painting that verb red would warn about the one action here that undoes
+    /// harm rather than doing it.
+    bool danger = true,
+  }) async {
+    // ⚠️ THE SHARED CONFIRM, AND THE VERB IS THE TITLE'S OWN. This used to
+    // offer a button that said "Confirm" for every one of these — demote,
+    // deactivate, clear a responsibility — so the only thing distinguishing
+    // "stop being a Rufqa" from "lose every permission" was a sentence above a
+    // word that said nothing. Every one of these changes somebody's authority,
+    // so every one is `danger`.
+    if (!await confirm(
+      context,
+      title: title,
+      body: body,
+      verb: title.replaceAll('?', ''),
+      danger: danger,
+    )) {
+      return;
+    }
 
     try {
       await action();

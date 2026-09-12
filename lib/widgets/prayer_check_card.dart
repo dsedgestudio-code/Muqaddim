@@ -190,6 +190,25 @@ class _PrayerCheckCardState extends ConsumerState<PrayerCheckCard> {
               ],
             ),
 
+            // ⚠️ THE LONG-PRESS HAD TO BE SAID OUT LOUD. Reported from
+            // production: "Namaz ky option pe show nhi horha infiradi ya qaza"
+            // — the three modes are not showing. They were never missing; the
+            // sheet holds all three and always has. It opens on a LONG-PRESS,
+            // and nothing anywhere said so, which for the person holding the
+            // phone is the same as it not existing.
+            //
+            // The owner's call, 2026-09-12: keep the gesture, add the line.
+            // A tap must stay one tap — it is the thing done five times a day —
+            // so the mode cannot move onto the tap, and a second control per
+            // chip would crowd a row that already wraps at 1.6 text scale.
+            const SizedBox(height: spaceSmall),
+            Text(
+              'Hold a prayer to say how you prayed it — in congregation, '
+              'alone, or qaza.',
+              style:
+                  AppTextStyles.labelSmall.copyWith(color: context.textMuted),
+            ),
+
             if (widget.showDisclosure) ...[
               const SizedBox(height: spaceMedium),
               Text(

@@ -671,6 +671,27 @@ GoRouter router(RouterRef ref) {
             parentNavigatorKey: _rootKey,
             builder: (_, __) => const WaitingScreen(),
           ),
+          // ⚠️ THE SAME SCREEN THE CIRCLE IN-CHARGE HAS, AND THE DATABASE
+          // ALWAYS MEANT HIM TO. `circle_prayer_support()` returns every
+          // circle to the Nazim in its own WHERE clause and `prayer_month()`
+          // admits him; he had no route and no tile, so he reported "I can't
+          // see the namaz record of the rufqa". The screen derives its own
+          // drill-down root, so it serves both without a branch inside it.
+          GoRoute(
+            path: 'prayers',
+            parentNavigatorKey: _rootKey,
+            builder: (_, __) => const CirclePrayersScreen(),
+            routes: [
+              GoRoute(
+                path: ':id',
+                parentNavigatorKey: _rootKey,
+                builder: (_, state) => PrayerHistoryScreen(
+                  profileId: state.pathParameters['id']!,
+                  personName: state.extra as String?,
+                ),
+              ),
+            ],
+          ),
           GoRoute(
             path: 'circle-walls',
             parentNavigatorKey: _rootKey,

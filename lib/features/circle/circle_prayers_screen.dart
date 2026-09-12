@@ -11,6 +11,7 @@ import '../../widgets/app_header.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/error_state.dart';
 import '../../widgets/shimmer_list.dart';
+import '../shared/role_shell.dart';
 
 /// The Circle In-Charge's prayer list — his own circle, quietest first.
 ///
@@ -30,11 +31,29 @@ class CirclePrayersScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final rows = ref.watch(circlePrayerSupportProvider);
 
+    // ⚠️ THE ROOT IS THE VIEWER'S OWN, NOT A CONSTANT. `circle_prayer_support()`
+    // has always returned EVERY circle to the Nazim — "the Nazim sees every
+    // circle", in its own WHERE clause — and `prayer_month()` admits him too.
+    // He just had no tile and no route, so the capability sat unreachable:
+    // the same "built at both ends, connected at neither" failure this project
+    // keeps finding. Reported by him directly: "I can't see the namaz record
+    // of the rufqa".
+    //
+    // Pushing a hard-coded `/circle/prayers/:id` would be refused for him by
+    // `isRouteAllowed`, which admits a profile to its own root and the shared
+    // list and nothing else. Deriving the root means a third role gaining this
+    // screen costs a route and not an edit in here.
+    final profile = watchProfile(ref);
+    final root = profile == null ? Routes.circle : dashboardFor(profile);
+    final everyCircle = profile?.role == 'nazim';
+
     return Scaffold(
       backgroundColor: context.pageSurface,
-      appBar: const AppHeader(
+      appBar: AppHeader(
         title: 'Namaz',
-        subtitle: 'Your circle, quietest first. Tap for the full month.',
+        subtitle: everyCircle
+            ? 'Every circle, quietest first. Tap for the full month.'
+            : 'Your circle, quietest first. Tap for the full month.',
       ),
       body: RefreshIndicator(
         onRefresh: () async {
@@ -72,7 +91,7 @@ class CirclePrayersScreen extends ConsumerWidget {
                     isAlert: quiet,
                     trailingText: '${m.daysLogged}',
                     onTap: () => context.push(
-                      '${Routes.circle}/prayers/${m.memberId}',
+                      '$root/prayers/${m.memberId}',
                       extra: m.fullName,
                     ),
                   ),

@@ -11,6 +11,7 @@ import '../../providers/circles_provider.dart';
 import '../../providers/promotions_provider.dart';
 import '../../widgets/announcement_banner.dart';
 import '../../widgets/app_card.dart';
+import '../../widgets/confirm.dart';
 import '../../widgets/entity_avatar_picker.dart';
 import '../../widgets/icon_medallion.dart';
 import '../../widgets/cockpit_grid.dart';
@@ -178,8 +179,30 @@ class CircleDashboard extends ConsumerWidget {
                           icon: const Icon(Icons.close_rounded,
                               color: colorRed, size: 20),
                           tooltip: 'Reject',
-                          onPressed: () {
+                          // ⚠️ IT ASKS NOW, AND THE REASON IS TWO 20px TARGETS
+                          // A FINGER'S WIDTH APART. Reject and Approve sat
+                          // side by side on the dashboard and both fired on
+                          // the first tap — so a stray touch while scrolling
+                          // admitted somebody, or refused them, with nothing
+                          // in between. The owner reported exactly this shape
+                          // happening to a rank: "he was messing around and by
+                          // mistake he set my rank as that."
+                          //
+                          // The dedicated requests screen had always asked
+                          // before rejecting. This shortcut never did, for
+                          // either answer.
+                          onPressed: () async {
                             AppFeedback.tap();
+                            if (!await confirm(
+                              context,
+                              title: 'Reject ${r.requesterName}?',
+                              body: 'They will not join your circle. They can '
+                                  'request again later.',
+                              verb: 'Reject',
+                              danger: true,
+                            )) {
+                              return;
+                            }
                             ref
                                 .read(circleIcActionsProvider.notifier)
                                 .reject(r);
@@ -189,7 +212,19 @@ class CircleDashboard extends ConsumerWidget {
                           icon: const Icon(Icons.check_rounded,
                               color: colorPrimary, size: 22),
                           tooltip: 'Approve',
-                          onPressed: () {
+                          // Not `danger`. Taking somebody in is a real
+                          // decision and worth a question, but a red button
+                          // would read as a warning about the person.
+                          onPressed: () async {
+                            if (!await confirm(
+                              context,
+                              title: 'Take ${r.requesterName} in?',
+                              body: 'They join your circle straight away and '
+                                  'appear on your roster.',
+                              verb: 'Take them in',
+                            )) {
+                              return;
+                            }
                             AppFeedback.successHaptic();
                             ref
                                 .read(circleIcActionsProvider.notifier)

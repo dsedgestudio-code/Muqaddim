@@ -193,7 +193,11 @@ class DashboardHeader extends StatelessWidget {
                                 ),
                                 if (profileId != null) ...[
                                   const SizedBox(width: spaceSmall),
-                                  NazimNameMark(profileId: profileId!),
+                                  NazimNameMark(
+                                    profileId: profileId!,
+                                    fontSize:
+                                        AppTextStyles.heroName.fontSize!,
+                                  ),
                                 ],
                               ],
                             ),

@@ -113,6 +113,18 @@ class NazimMoreScreen extends ConsumerWidget {
             subtitle: 'What Finance filed when they closed each month.',
             onTap: () => context.push('${Routes.nazim}/finance/statements'),
           ),
+          // ⚠️ THE END THAT WAS MISSING. `circle_prayer_support()` returns
+          // every circle to the Nazim in its own WHERE clause, and
+          // `prayer_month()` admits him to any record in his halqa. Both have
+          // been true since patch 165 and he had no way in — he reported it
+          // himself: "I can't see the namaz record of the rufqa".
+          MoreTile(
+            icon: Icons.mosque_outlined,
+            label: 'Namaz',
+            subtitle: 'Every circle, quietest first. Tap somebody for their '
+                'full month.',
+            onTap: () => context.push('${Routes.nazim}/prayers'),
+          ),
           MoreTile(
             icon: Icons.grid_on,
             label: 'Activity heatmap',

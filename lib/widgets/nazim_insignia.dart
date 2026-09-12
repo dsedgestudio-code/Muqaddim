@@ -103,11 +103,26 @@ class NazimInsignia extends ConsumerWidget {
 class NazimNameMark extends ConsumerWidget {
   final String profileId;
 
-  /// Multiple of the surrounding text's height.
+  /// Multiple of the accompanying text's height.
   final double scale;
+
+  /// The point size of the text this sits beside.
+  ///
+  /// ── ⚠️ PASSED IN, BECAUSE READING IT WAS THE BUG ────────────────────────
+  /// This used to take `DefaultTextStyle.of(context).style.fontSize`, which is
+  /// the AMBIENT style of the row — not the style on the `Text` beside it. The
+  /// name carries an explicit `AppTextStyles.heroName` at 24px; the ambient
+  /// default in that header is around 13. So the shield rendered at 14.9px
+  /// against a 29px name — measured, not guessed — and the owner reported it
+  /// as "like a dot rn, isn't even shown properly".
+  ///
+  /// The em-scaling intent was right and is kept: a fixed pixel figure would
+  /// drift the moment `heroName` changed. It just has to be told WHICH text.
+  final double fontSize;
 
   const NazimNameMark({
     required this.profileId,
+    required this.fontSize,
     this.scale = 1.15,
     super.key,
   });
@@ -117,8 +132,10 @@ class NazimNameMark extends ConsumerWidget {
     final nazim = ref.watch(nazimIdProvider).valueOrNull;
     if (nazim == null || nazim != profileId) return const SizedBox.shrink();
 
-    final fontSize = DefaultTextStyle.of(context).style.fontSize ?? 20;
-    final side = fontSize * scale;
+    // ⚠️ IT SCALES WITH THE READER'S TEXT SIZE, because the name does. A mark
+    // that stayed put while the name grew would shrink in relative terms for
+    // exactly the people who turned the text up to read it.
+    final side = MediaQuery.textScalerOf(context).scale(fontSize) * scale;
     return Image.asset(
       'assets/images/logov2.png',
       width: side,
