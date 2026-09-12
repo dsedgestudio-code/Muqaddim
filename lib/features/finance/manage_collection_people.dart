@@ -7,6 +7,7 @@ import '../../models/circle.dart';
 import '../../providers/circles_provider.dart';
 import '../../providers/collection_provider.dart';
 import '../../widgets/app_card.dart';
+import '../../widgets/confirm.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/error_state.dart';
 import '../../widgets/primary_button.dart';
@@ -100,6 +101,28 @@ class ManageMuawineenScreen extends ConsumerWidget {
 
   Future<void> _setActive(
       BuildContext context, WidgetRef ref, Muawein m, bool active) async {
+    // ⚠️ A SWITCH RETIRES SOMEBODY ON THE TOUCH THAT MOVES IT. Retiring a
+    // collector takes them off the list Finance assigns collections to, and
+    // there is no second step between the finger and that. The owner's
+    // instruction after a rank was changed the same way: ask anywhere a
+    // decision is made.
+    //
+    // Restoring is not `danger` — it is the one direction here that gives
+    // something back.
+    if (!await confirm(
+      context,
+      title: active ? 'Bring m.name back?' : 'Retire m.name?',
+      body: active
+          ? 'They can be given collections again.'
+          : 'They stay on the record and stop being given collections. You '
+              'can bring them back at any time.',
+      verb: active ? 'Bring back' : 'Retire',
+      danger: !active,
+    )) {
+      return;
+    }
+    if (!context.mounted) return;
+
     try {
       await ref
           .read(collectionActionsProvider.notifier)
@@ -307,6 +330,28 @@ class ManageFinanceMembersScreen extends ConsumerWidget {
 
   Future<void> _setActive(
       BuildContext context, WidgetRef ref, String id, bool active) async {
+    // ⚠️ A SWITCH RETIRES SOMEBODY ON THE TOUCH THAT MOVES IT. Retiring a
+    // collector takes them off the list Finance assigns collections to, and
+    // there is no second step between the finger and that. The owner's
+    // instruction after a rank was changed the same way: ask anywhere a
+    // decision is made.
+    //
+    // Restoring is not `danger` — it is the one direction here that gives
+    // something back.
+    if (!await confirm(
+      context,
+      title: active ? 'Bring this person back?' : 'Retire this person?',
+      body: active
+          ? 'They can be given collections again.'
+          : 'They stay on the record and stop being given collections. You '
+              'can bring them back at any time.',
+      verb: active ? 'Bring back' : 'Retire',
+      danger: !active,
+    )) {
+      return;
+    }
+    if (!context.mounted) return;
+
     try {
       await ref
           .read(collectionActionsProvider.notifier)

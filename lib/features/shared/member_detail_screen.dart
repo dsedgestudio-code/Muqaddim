@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 
 import '../../app/theme.dart';
 import '../../widgets/app_header.dart';
+import '../../widgets/confirm.dart';
 import '../../models/org_member.dart';
 import '../../core/app_feedback.dart';
 import '../../providers/auth_provider.dart';
@@ -444,6 +445,33 @@ class _RankPickerState extends ConsumerState<_RankPicker> {
 
   Future<void> _set(String rank, String label) async {
     if (rank == widget.member.rank) return;
+
+    // ⚠️ IT ASKS NOW, AND THIS IS THE SCREEN THE OWNER MEANT. Reported by him:
+    // "the Nazim was trying to set my rank as a Rufqa, but he was messing
+    // around and by mistake he set my rank as that." A `ChoiceChip` writes on
+    // the touch that selects it — there is no second step and no undo — so a
+    // finger brushing a chip while scrolling reclassified a person.
+    //
+    // ⚠️ AND IT IS NOT COSMETIC. This rank is what the monthly Rudad COUNTS
+    // BY: a circle report autofills its Rufaqa and Karkunan totals from it,
+    // a pocket report its Shaheen and Members. A stray tap changes a figure
+    // that gets filed upward, and nobody reading the Rudad can see where it
+    // came from.
+    //
+    // Named on both sides — from what, to what — because "are you sure" about
+    // an unnamed change is a question nobody can answer.
+    if (!await confirm(
+      context,
+      title: 'Change rank to $label?',
+      body: '${widget.member.fullName} is ${widget.member.rankLabel} now. '
+          'This is what the ${widget.member.isPocketMember ? 'pocket' : 'circle'} '
+          'Rudad counts them as, so the monthly totals change with it.',
+      verb: 'Set $label',
+    )) {
+      return;
+    }
+    if (!mounted) return;
+
     setState(() => _busy = true);
     try {
       await ref
