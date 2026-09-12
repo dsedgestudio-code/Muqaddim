@@ -21,6 +21,7 @@ import '../../widgets/prayer_check_card.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/shimmer_list.dart';
 import '../../widgets/streak_badge.dart';
+import '../shared/incoming_transfers.dart';
 import '../shared/role_shell.dart';
 
 /// The Pocket In-Charge's cockpit.
@@ -151,6 +152,18 @@ class PocketDashboard extends ConsumerWidget {
                     ),
                   ),
                 ),
+
+                // ⚠️ ABOVE EVERYTHING ELSE, AND ON THE DASHBOARD RATHER THAN
+                // IN A SCREEN OF ITS OWN. Pockets have no join requests — rule
+                // 18, no self-join — so there is no requests screen for this
+                // to live on the way the circle's does. The owner's call was a
+                // card here, and that is right for a second reason: another
+                // In-Charge is waiting on this answer, and a pocket In-Charge
+                // has no habit of opening a screen that is empty every other
+                // day of the year.
+                //
+                // Draws nothing at all when nobody is being sent.
+                const IncomingTransfers(withHeader: false),
 
                 // 2. Cockpit Grid (2x2)
                 // The same day asks the same of everyone. Holding a responsibility

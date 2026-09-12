@@ -13,7 +13,9 @@ import '../../providers/nazim_provider.dart';
 import '../../providers/pockets_provider.dart';
 import '../../providers/programs_provider.dart';
 import '../shared/program_period_screen.dart';
+import '../shared/transfer_member.dart';
 import '../../widgets/app_card.dart';
+import '../../widgets/confirm.dart';
 import '../../widgets/avatar.dart';
 import '../../widgets/app_header.dart';
 import '../../widgets/icon_medallion.dart';
@@ -204,9 +206,16 @@ class CircleDetailScreen extends ConsumerWidget {
                       profileId: p.id,
                       size: MedallionSize.small,
                     ),
-                    trailing: FilledButton.tonal(
-                      onPressed: () => _promote(context, ref, p),
-                      child: const Text('Make Rufqa'),
+                    // ⚠️ THE BUTTON BECAME A MENU, on the owner's instruction.
+                    // One row now carries everything the Nazim does about a
+                    // person — promote, move, deactivate — instead of one
+                    // action having a button and the other two living
+                    // nowhere. Three-line icon, never three dots: his
+                    // standing preference.
+                    trailing: _MemberMenu(
+                      person: p,
+                      circleId: circleId,
+                      onPromote: () => _promote(context, ref, p),
                     ),
                   ),
 
@@ -507,5 +516,98 @@ class _AccountlessNote extends ConsumerWidget {
         style: AppTextStyles.labelSmall.copyWith(color: context.textSecondary),
       ),
     );
+  }
+}
+
+/// Everything the Nazim does about one member of a circle, in one place.
+///
+/// ── ⚠️ COLOUR IS THE INDICATOR, AND EVERY ITEM ASKS ───────────────────────
+/// The owner's instruction. Deactivating is red because it removes somebody's
+/// access; promoting and moving are not, because they change where a person
+/// stands rather than taking something away. Colour is never the only carrier
+/// — each item says what it does in words, and each opens a confirmation that
+/// names the person — but a destructive row that looks identical to the two
+/// benign ones above it is a trap.
+///
+/// ⚠️ THREE LINES, NOT THREE DOTS. The owner's standing preference, and the
+/// dead three-dot icon on the Rufqa list was deleted for promising an action
+/// it did not have. This one has three.
+class _MemberMenu extends ConsumerWidget {
+  final Profile person;
+  final String circleId;
+  final VoidCallback onPromote;
+
+  const _MemberMenu({
+    required this.person,
+    required this.circleId,
+    required this.onPromote,
+  });
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return PopupMenuButton<int>(
+      icon: const Icon(Icons.menu_rounded, color: colorTextSecondary),
+      tooltip: 'Actions',
+      onSelected: (v) async {
+        switch (v) {
+          case 0:
+            onPromote();
+          case 1:
+            // ⚠️ THE NAZIM MOVES, HE DOES NOT ASK. `asNazim` picks
+            // `move_member` over `request_member_transfer`, and the wording in
+            // the sheet follows it — "moves straight away" rather than "will
+            // be asked". A screen that said one and did the other would be
+            // lying about which just happened.
+            await sendMemberElsewhere(
+              context,
+              ref,
+              profileId: person.id,
+              personName: person.fullName,
+              isPocket: false,
+              currentScopeId: circleId,
+              asNazim: true,
+            );
+          case 2:
+            await _deactivate(context, ref);
+        }
+      },
+      itemBuilder: (_) => [
+        const PopupMenuItem(value: 0, child: Text('Make Rufqa')),
+        const PopupMenuItem(value: 1, child: Text('Move to another circle')),
+        const PopupMenuItem(
+          value: 2,
+          child: Text('Deactivate account', style: TextStyle(color: colorRed)),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _deactivate(BuildContext context, WidgetRef ref) async {
+    if (!await confirm(
+      context,
+      title: 'Deactivate ${person.fullName}?',
+      body: 'They keep their login but lose every permission immediately. '
+          'Nothing is deleted, and you can bring them back.',
+      verb: 'Deactivate',
+      danger: true,
+    )) {
+      return;
+    }
+    if (!context.mounted) return;
+
+    try {
+      await ref.read(profileAdminProvider.notifier).setActive(person.id, false);
+      ref.invalidate(circleProfilesProvider(circleId));
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('${person.fullName} is deactivated.')),
+      );
+    } catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(transferError(e)),
+        backgroundColor: colorRed,
+      ));
+    }
   }
 }

@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../app/theme.dart';
 import '../../widgets/app_header.dart';
 import '../../widgets/confirm.dart';
+import 'transfer_member.dart';
 import '../../models/org_member.dart';
 import '../../core/app_feedback.dart';
 import '../../providers/auth_provider.dart';
@@ -46,9 +47,70 @@ class MemberDetailScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => Scaffold(
-        appBar: AppHeader(title: member.fullName),
+        appBar: AppHeader(
+          title: member.fullName,
+          actions: [_MemberActions(member: member)],
+        ),
         body: MemberDetailBody(member: member),
       );
+}
+
+/// What the In-Charge holding this person can do about them.
+///
+/// ── ⚠️ IT APPEARS ONLY FOR THE IN-CHARGE WHO ACTUALLY HOLDS THEM ──────────
+/// The same rule `request_member_transfer` enforces: not "is an In-Charge",
+/// but the In-Charge OF THE CIRCLE OR POCKET THIS PERSON IS IN. Rendering it
+/// for anybody else would be a button the database answers with 42501 — the
+/// dead-affordance defect this project keeps finding, and the owner has
+/// already had one useless menu icon deleted for exactly that.
+///
+/// ⚠️ AND NOT FOR SOMEBODY WITHOUT AN ACCOUNT. `OrgMember.profileId` is null
+/// for a pocket member typed in by hand, and a transfer moves a PROFILE — so
+/// there is nothing for the function to move. They keep the screen; they do
+/// not get an action that cannot work.
+class _MemberActions extends ConsumerWidget {
+  final OrgMember member;
+
+  const _MemberActions({required this.member});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final me = ref.watch(currentProfileProvider).valueOrNull;
+    if (me == null || member.profileId == null) return const SizedBox.shrink();
+
+    final isPocket = member.isPocketMember;
+    final mayMove = isPocket
+        ? (me.isPocketIncharge && me.pocketId != null &&
+            me.pocketId == member.pocketId)
+        : (me.isCircleIncharge && me.circleId != null &&
+            me.circleId == member.circleId);
+    if (!mayMove) return const SizedBox.shrink();
+
+    return PopupMenuButton<int>(
+      // Three lines, never three dots — the owner's standing preference.
+      icon: const Icon(Icons.menu_rounded),
+      tooltip: 'Actions',
+      onSelected: (_) => sendMemberElsewhere(
+        context,
+        ref,
+        profileId: member.profileId!,
+        personName: member.fullName,
+        isPocket: isPocket,
+        currentScopeId: isPocket ? member.pocketId : member.circleId,
+        // ⚠️ FALSE, SO THIS PROPOSES RATHER THAN MOVES. The In-Charge asks and
+        // the receiving one agrees; only the Nazim moves somebody outright.
+        asNazim: false,
+      ),
+      itemBuilder: (_) => [
+        PopupMenuItem(
+          value: 0,
+          child: Text(isPocket
+              ? 'Send to another pocket'
+              : 'Send to another circle'),
+        ),
+      ],
+    );
+  }
 }
 
 /// The body of [MemberDetailScreen], without its Scaffold.

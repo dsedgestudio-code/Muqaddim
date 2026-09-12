@@ -5,6 +5,9 @@ import '../../app/theme.dart';
 import '../../widgets/app_header.dart';
 import '../../widgets/icon_medallion.dart';
 import '../../providers/circle_ic_provider.dart';
+import '../../providers/auth_provider.dart';
+import '../../providers/transfers_provider.dart';
+import '../shared/incoming_transfers.dart';
 import '../../widgets/app_card.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/error_state.dart';
@@ -36,7 +39,16 @@ class CircleJoinRequestsScreen extends ConsumerWidget {
           final pending = all.where((r) => r.isPending).toList();
           final decided = all.where((r) => !r.isPending).toList();
 
-          if (all.isEmpty) {
+          // ⚠️ NOT EMPTY IF A TRANSFER IS WAITING. The early return was
+          // written when join requests were the only thing on this screen; it
+          // would now hide an incoming member behind "No requests".
+          final transfers = ref.watch(pendingTransfersProvider).valueOrNull;
+          final me = ref.watch(currentProfileProvider).valueOrNull;
+          final myScope = me?.isPocketIncharge == true ? me?.pocketId : me?.circleId;
+          final hasIncoming =
+              (transfers ?? const []).any((t) => t.incomingTo(myScope));
+
+          if (all.isEmpty && !hasIncoming) {
             return const EmptyState(
               illustration: EmptyStateArt.members,
               title: 'No requests',
@@ -48,6 +60,11 @@ class CircleJoinRequestsScreen extends ConsumerWidget {
           return ListView(
             padding: const EdgeInsets.only(bottom: spaceXL),
             children: [
+              // Above the join requests on purpose: a transfer has another
+              // In-Charge waiting on the answer, where a join request has a
+              // stranger who has already waited and can wait a little longer.
+              // Draws nothing at all when there are none.
+              const IncomingTransfers(),
               SectionHeader(
                 title: 'Pending  ·  ${pending.length}',
                 isAlert: pending.isNotEmpty,
