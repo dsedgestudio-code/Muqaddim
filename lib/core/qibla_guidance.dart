@@ -12,6 +12,8 @@
 /// Wrapping to -180..180 before any decision is what makes both correct.
 library;
 
+import 'dart:math' as math;
+
 /// Any angle as the shortest turn from it: -180 (hard left) to 180 (hard right).
 ///
 /// Positive means clockwise — Makkah is to the right of where the phone points.
@@ -51,3 +53,49 @@ bool isFacingQibla(double rawOffset) =>
     },
   );
 }
+
+/// The bearing from a position to the Kaaba, in degrees clockwise from north.
+///
+/// ── ⚠️ WHY THIS IS OURS AND NOT THE PLUGIN'S ──────────────────────────────
+/// `flutter_qiblah` computes the same number, but only inside a stream that
+/// also waits on `Geolocator.getPositionStream()` — and `combineLatest` emits
+/// nothing until BOTH sides have produced a value. Indoors, where a phone
+/// rarely gets a GPS fix, the position side never fires, so the Qibla screen
+/// span forever on a phone whose compass was working perfectly. Two devices
+/// with every permission granted, and the screen never rendered once.
+///
+/// Separating the arithmetic from the sensor is what lets the screen take its
+/// position from somewhere that always has an answer — the last known fix, or
+/// the organisation's own configured location — instead of waiting on a
+/// satellite. A qibla bearing moves by well under a degree across a city, so a
+/// coarse position is not a compromise here; it is the correct input.
+///
+/// Great-circle initial bearing. `atan2` covers all four quadrants on its own,
+/// which is why this is six lines and the plugin's version needs four blocks of
+/// quadrant patching underneath it.
+double qiblaOffsetFromNorth(double latitude, double longitude) {
+  const kaabaLat = 21.4225;
+  const kaabaLng = 39.8262;
+  const d = math.pi / 180;
+
+  final phi1 = latitude * d;
+  const phi2 = kaabaLat * d;
+  final dLambda = (kaabaLng - longitude) * d;
+
+  final y = math.sin(dLambda) * math.cos(phi2);
+  final x = math.cos(phi1) * math.sin(phi2) -
+      math.sin(phi1) * math.cos(phi2) * math.cos(dLambda);
+
+  return (math.atan2(y, x) / d + 360) % 360;
+}
+
+/// How far the phone is off the Qibla, in the 0..360 form the rest of this
+/// file expects.
+///
+/// ⚠️ THE PLUGIN'S CONVENTION, DELIBERATELY UNCHANGED. `_Dial` and `_Guidance`
+/// were written and verified against `heading + (360 - offset)`, so the sign is
+/// reproduced exactly rather than re-derived. Only where the POSITION comes
+/// from has changed; the arithmetic the screen reads is identical, which is why
+/// a compass that pointed correctly before still does.
+double qiblaOffAngle({required double heading, required double offsetFromNorth})
+    => (heading + (360 - offsetFromNorth)) % 360;

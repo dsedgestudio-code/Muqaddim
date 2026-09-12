@@ -2,11 +2,13 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:flutter_compass_v2/flutter_compass_v2.dart';
 import 'package:flutter_qiblah/flutter_qiblah.dart';
 import 'package:geolocator/geolocator.dart';
 
 import '../../app/theme.dart';
 import '../../core/app_feedback.dart';
+import '../../core/prayer_location.dart';
 import '../../core/qibla_guidance.dart';
 import '../../widgets/app_header.dart';
 import '../../widgets/geometric_pattern_overlay.dart';
@@ -174,43 +176,86 @@ class _Compass extends StatefulWidget {
 class _CompassState extends State<_Compass> {
   bool _wasAligned = false;
 
+  /// The bearing to the Kaaba from here.
+  ///
+  /// ── ⚠️ WHY THIS IS NOT `FlutterQiblah.qiblahStream` ANY MORE ────────────
+  ///
+  /// That stream is `combineLatest(FlutterCompass.events, getPositionStream())`
+  /// — and `combineLatest` emits NOTHING until both sides have spoken. The
+  /// compass ticks immediately; a GPS fix indoors often never arrives at all.
+  /// So the screen sat in `ConnectionState.waiting` forever and rendered a
+  /// spinner, on two real phones with every permission granted. It was never a
+  /// missing sensor and never a denied permission — it was a wait with no end.
+  ///
+  /// A position is still needed, but not a LIVE one: the qibla bearing moves by
+  /// well under a degree across a whole city, so the organisation's configured
+  /// location is a correct input rather than a degraded one. It is available
+  /// synchronously, so the compass draws on the first frame.
+  ///
+  /// [_sharpen] then quietly improves it from the last known fix if the phone
+  /// happens to have one. That call cannot block anything: if it never returns,
+  /// the screen is already working.
+  double _offset =
+      qiblaOffsetFromNorth(OrgLocation.latitude, OrgLocation.longitude);
+
+  @override
+  void initState() {
+    super.initState();
+    _sharpen();
+  }
+
+  Future<void> _sharpen() async {
+    try {
+      // ⚠️ LAST KNOWN, NOT A FRESH FIX. `getCurrentPosition` is the call that
+      // hangs indoors; this one returns whatever the OS already had, or null,
+      // and returns it now.
+      final last = await Geolocator.getLastKnownPosition();
+      if (last == null || !mounted) return;
+      setState(() =>
+          _offset = qiblaOffsetFromNorth(last.latitude, last.longitude));
+    } catch (_) {
+      // The organisation's location stands. Nothing to report: the screen is
+      // already pointing the right way.
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    return StreamBuilder<QiblahDirection>(
-      stream: FlutterQiblah.qiblahStream,
+    final events = FlutterCompass.events;
+    if (events == null) return const _NoCompass();
+
+    return StreamBuilder<CompassEvent>(
+      stream: events,
       builder: (context, snap) {
         if (snap.connectionState == ConnectionState.waiting) {
           return const Center(child: CircularProgressIndicator());
         }
 
-        // ⚠️ THIS IS THE ONLY PLACE THAT MAY DECLARE A DEVICE COMPASS-LESS.
-        // The stream was opened, and it produced nothing. That is a real
-        // answer, unlike the pre-check this screen used to trust.
-        if (snap.hasError || !snap.hasData) {
-          return const _Blocked(
-            icon: Icons.explore_off_rounded,
-            title: 'This phone has no compass',
-            body: 'Muqaddim asked the phone for a compass reading and it has '
-                'none to give — the magnetometer this needs is one some '
-                'handsets are built without.\n\n'
-                'Nothing else is affected: prayer times, the Islamic date and '
-                'the rest of the app work exactly as before.',
-          );
-        }
-
-        final d = snap.data!;
+        // ⚠️ THE ONLY PLACE THAT MAY DECLARE A DEVICE COMPASS-LESS, and now it
+        // asks a question that can actually be answered. A `CompassEvent` with
+        // a null heading is the platform saying it has no magnetometer — which
+        // is a real answer, unlike waiting on a satellite and calling the
+        // silence a missing sensor.
+        final heading = snap.data?.heading;
+        if (snap.hasError || heading == null) return const _NoCompass();
 
         // ⚠️ NORMALISED TO -180..180 BEFORE ANY DECISION IS MADE ON IT.
         //
-        // `qiblah` is how far the phone is off, and it arrives in 0..360 — so
-        // being 2° off to the left reads as 358, which is neither "close to
-        // zero" nor "turn a little". Wrapping it first is what makes both the
-        // aligned test and the direction of the turn correct at the seam.
+        // `off` is how far the phone is from the Qibla, in 0..360 — so being 2°
+        // off to the left reads as 358, which is neither "close to zero" nor
+        // "turn a little". Wrapping it first is what makes both the aligned
+        // test and the direction of the turn correct at the seam.
         //
         // Positive means Makkah is CLOCKWISE from where the phone points, so
         // the person turns right.
-        final turn = shortestTurn(d.qiblah);
-        final isAligned = isFacingQibla(d.qiblah);
+        //
+        // ⚠️ `qiblaOffAngle` REPRODUCES THE PLUGIN'S SIGN EXACTLY. `_Dial` and
+        // `_Guidance` were built and verified against it; only where the
+        // POSITION comes from has changed. A compass that pointed correctly
+        // before still does.
+        final off = qiblaOffAngle(heading: heading, offsetFromNorth: _offset);
+        final turn = shortestTurn(off);
+        final isAligned = isFacingQibla(off);
 
         if (isAligned && !_wasAligned) {
           _wasAligned = true;
@@ -239,8 +284,8 @@ class _CompassState extends State<_Compass> {
                       // The whole rose turns under a fixed marker, which is how
                       // a real compass reads: the world moves, the needle does
                       // not.
-                      heading: -d.direction,
-                      qiblahFromNorth: d.offset,
+                      heading: -heading,
+                      qiblahFromNorth: _offset,
                       isAligned: isAligned,
                     ),
                   ),
@@ -586,4 +631,25 @@ class _Blocked extends StatelessWidget {
       ),
     );
   }
+}
+
+/// What a phone without a magnetometer is told.
+///
+/// ⚠️ EXTRACTED SO IT IS SAID ONCE. Two paths reach it — the platform offering
+/// no compass stream at all, and a stream whose readings have no heading — and
+/// they are the same answer to the person holding the phone. Two copies of this
+/// text is how one of them ends up saying something slightly different.
+class _NoCompass extends StatelessWidget {
+  const _NoCompass();
+
+  @override
+  Widget build(BuildContext context) => const _Blocked(
+        icon: Icons.explore_off_rounded,
+        title: 'This phone has no compass',
+        body: 'Muqaddim asked the phone for a compass reading and it has '
+            'none to give — the magnetometer this needs is one some '
+            'handsets are built without.\n\n'
+            'Nothing else is affected: prayer times, the Islamic date and '
+            'the rest of the app work exactly as before.',
+      );
 }
