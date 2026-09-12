@@ -6,14 +6,14 @@ part of 'auth_provider.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$authStateHash() => r'c87c573c504ce0eda5c71878fe4869f0c1cef441';
+String _$authStateHash() => r'2d2eb6b83ca7360c88ddb3fe6197768d5b57ca55';
 
 /// Supabase auth events — sign in, sign out, token refresh.
 /// The router watches this so a session change re-evaluates every guard.
 ///
 /// Copied from [authState].
 @ProviderFor(authState)
-final authStateProvider = AutoDisposeStreamProvider<AuthState>.internal(
+final authStateProvider = StreamProvider<AuthState>.internal(
   authState,
   name: r'authStateProvider',
   debugGetCreateSourceHash:
@@ -22,7 +22,7 @@ final authStateProvider = AutoDisposeStreamProvider<AuthState>.internal(
   allTransitiveDependencies: null,
 );
 
-typedef AuthStateRef = AutoDisposeStreamProviderRef<AuthState>;
+typedef AuthStateRef = StreamProviderRef<AuthState>;
 String _$requireProfileHash() => r'457f2e67b2d2c4ec3785dcfbeec1d4f2053563c1';
 
 /// The profile, or throw. Only use inside routes that are already guarded as
@@ -85,6 +85,24 @@ String _$currentProfileHash() => r'666b506f62f97f37f523ce4cd2ce94f0b25f061a';
 ///
 /// Returns null when signed out, or when the auth account has no profile row
 /// (possible if the profile was removed but the account was not).
+///
+/// ── ⚠️ IT DOES NOT NOTICE A ROLE SOMEBODY ELSE CHANGED ────────────────────
+/// This is fetched once and then held. The only things that re-fetch it are
+/// an `authStateProvider` emission and the handful of `invalidate` calls the
+/// person makes about THEMSELVES — picking a halqa, editing their own name,
+/// a guest becoming a member.
+///
+/// Nothing here reacts to the Nazim appointing you. `profiles` is not in the
+/// `supabase_realtime` publication, so there is no push either. The result,
+/// observed in production: the Nazim makes somebody a Circle In-Charge, that
+/// person opens the app, and it still shows them as a plain member until the
+/// next Supabase token refresh fires an auth event — which is the fifteen to
+/// twenty minutes the owner reported, not a disposal race.
+///
+/// [refreshOnResume] in `app.dart` is the fix that needs no schema change:
+/// coming back to the app re-asks. The complete fix is to publish `profiles`
+/// to realtime so the change arrives in under a second; that is a database
+/// patch and is not done here.
 ///
 /// Copied from [CurrentProfile].
 @ProviderFor(CurrentProfile)

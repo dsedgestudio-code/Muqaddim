@@ -364,15 +364,40 @@ GoRouter router(RouterRef ref) {
         return loc0 == Routes.splash ? null : Routes.splash;
       }
       // Played already: nobody has any business sitting on it.
+      //
+      // ⚠️ AND IT WAITS FOR THE PROFILE, WHICH IT USED NOT TO. This branch read
+      // `valueOrNull` directly. A LOADING profile has `valueOrNull == null`,
+      // exactly like a signed-out one — so a signed-in person whose profile had
+      // not come back by the time the splash animation finished was sent
+      // straight to /login. On a cold start over a slow connection that is
+      // every launch, and it is the "randomly kicked to the login screen"
+      // report.
+      //
+      // The `isLoading` guard further down already protects every other route;
+      // this branch sits ABOVE it and had its own copy of the bug. Holding on
+      // the splash is the right answer — it is a waiting screen, and
+      // `_ProfileRefresh` re-runs this redirect the moment the profile lands.
       if (loc0 == Routes.splash) {
-        final p = ref.read(currentProfileProvider).valueOrNull;
+        final splashAsync = ref.read(currentProfileProvider);
+        if (splashAsync.isLoading) return null;
+        final p = splashAsync.valueOrNull;
         return p == null ? Routes.login : dashboardFor(p);
       }
 
       final async = ref.read(currentProfileProvider);
 
-      // Say nothing until the profile resolves, or the first frame bounces
-      // through /login before landing on the dashboard.
+      // ⚠️ HOLD POSITION WHILE IT LOADS. Returning null means "no redirect" —
+      // the user stays exactly where they are — and that is the only safe
+      // answer here, because a loading `AsyncValue` has `valueOrNull == null`
+      // and is indistinguishable from signed-out by the check below. Without
+      // this line the first frame bounces through /login on the way to the
+      // dashboard, and every later refresh — the resume refetch in `app.dart`
+      // included — would throw a signed-in person out to /login for as long as
+      // the fetch took.
+      //
+      // ⚠️ IT MUST STAY ABOVE THE `profile == null` BRANCH. The order is the
+      // guarantee; swapping them reintroduces the bounce with the line still
+      // present and looking correct.
       if (async.isLoading) return null;
 
       final profile = async.valueOrNull;

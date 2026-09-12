@@ -5,6 +5,7 @@ import '../providers/adhan_settings_provider.dart';
 import '../providers/auth_provider.dart';
 import '../providers/settings_provider.dart';
 import '../core/notification_route.dart';
+import '../core/supabase_service.dart';
 import '../features/shared/office_orientation.dart';
 import '../providers/office_overview_provider.dart';
 import 'router.dart';
@@ -33,10 +34,11 @@ class App extends ConsumerStatefulWidget {
   ConsumerState<App> createState() => _AppState();
 }
 
-class _AppState extends ConsumerState<App> {
+class _AppState extends ConsumerState<App> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
 
     // ⚠️ AFTER THE FIRST FRAME, NOT DURING IT. Reading a provider's notifier
     // inside `initState` runs while the widget tree is still building, and
@@ -62,6 +64,66 @@ class _AppState extends ConsumerState<App> {
       // inside `main()`, long before there is a router.
       PushService.attachTapHandler(_openNotification);
     });
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  /// Coming back to the app re-asks who you are.
+  ///
+  /// ── ⚠️ THE BUG THIS EXISTS FOR, STATED PLAINLY ────────────────────────────
+  /// The Nazim appoints somebody Circle In-Charge. That person opens the app
+  /// and is shown as a plain member — for fifteen to twenty minutes, in
+  /// production, reported by the owner.
+  ///
+  /// It is NOT a provider-disposal race. Disposal and re-subscription cost one
+  /// frame; this lasted twenty minutes. `currentProfileProvider` is fetched
+  /// once and then held, `profiles` is not in the realtime publication, and no
+  /// `invalidate` anywhere fires when SOMEBODY ELSE changes your row — so the
+  /// stale role survives until `authStateProvider` happens to emit, and the
+  /// thing that eventually makes it emit is Supabase's own token refresh.
+  /// Twenty minutes is that interval, not a race.
+  ///
+  /// So the app asks again at the one moment it reliably can: when the person
+  /// picks the phone back up, which is exactly when they were told to go and
+  /// look.
+  ///
+  /// ⚠️ THE EXPIRED-SESSION CHECK COMES FIRST, and it is not tidiness. Asking
+  /// with a dead token is how a row gets written with `auth.uid()` NULL — and
+  /// `halqa_id` on forty-one tables defaults to `my_halqa_id()`, which is NULL
+  /// for a session-less caller, producing rows the restrictive seal then hides
+  /// from everybody forever. Patch 179 exists because eighteen roster rows went
+  /// that way.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) return;
+
+    final session = supabase.auth.currentSession;
+    if (session == null) return; // Signed out; the router already knows.
+
+    if (session.isExpired) {
+      // ⚠️ REFRESH, NOT SIGN OUT. The refresh token long outlives the access
+      // token, so an expired access token is the NORMAL state after a few
+      // hours in the background — signing out here would log the whole
+      // organisation out every morning. Only a refresh that actually fails
+      // means the session is gone, and `signOut` then emits `signedOut`,
+      // which walks the chain in `auth_provider.dart` down to `/login`.
+      supabase.auth.refreshSession().then(
+        (_) => _refetchProfile(),
+        onError: (_) => supabase.auth.signOut(),
+      );
+      return;
+    }
+
+    _refetchProfile();
+  }
+
+  void _refetchProfile() {
+    if (!mounted) return;
+    ref.invalidate(currentProfileProvider);
   }
 
   /// Where a tapped notification lands.
