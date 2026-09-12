@@ -176,8 +176,31 @@ void main() {
       if (account != null) {
         await tester.runAsync(() async {
           final auth = Supabase.instance.client.auth;
-          await auth.signInWithPassword(
-              email: account.email, password: account.password);
+          try {
+            await auth.signInWithPassword(
+                email: account.email, password: account.password);
+          } on AuthException catch (e) {
+            // ⚠️ A DEAD ACCOUNT MUST NOT FAIL THIS SUITE, because the session
+            // is not what it is testing. The profile the router reads comes
+            // from `real_profiles.json` and `currentProfileProvider` is
+            // overridden with it, so every assertion below — each role lands
+            // on its own dashboard, each tab opens, exactly one nav bar — runs
+            // identically with no session at all. Signing in only fills the
+            // frames with the organisation's real figures.
+            //
+            // The header has always promised this ("without an account the
+            // walk still runs"), and the promise was false for one reason: an
+            // account NAMED in `.env.local` but deleted from the database
+            // throws here instead of being absent. All seven test accounts
+            // went that way when the database was rebuilt, and took the whole
+            // suite — including its routing coverage — down with them.
+            //
+            // ⚠️ `AuthException` ONLY. A network failure or a wrong URL is a
+            // real problem with the run and should still stop it.
+            // ignore: avoid_print
+            print('walkthrough: no session for ${role.key} (${e.message}); '
+                'rendering loading/error states instead of real figures.');
+          }
         });
       }
 

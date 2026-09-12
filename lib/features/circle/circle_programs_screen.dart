@@ -100,8 +100,7 @@ class _CircleProgramsScreenState extends ConsumerState<CircleProgramsScreen> {
               CsvExportButton(
                 hasData: (programsAsync.valueOrNull ?? const []).isNotEmpty,
                 isLoading: _exporting,
-                onExport: () =>
-                    _export(programsAsync.valueOrNull ?? const []),
+                onExport: () => _export(programsAsync.valueOrNull ?? const []),
               ),
             ],
           ),
@@ -244,6 +243,13 @@ class _ProgramDraft {
   });
 }
 
+/// Test seam — the form on its own, so a test can mount it without standing up
+/// the whole screen and its providers. See
+/// test/widgets/program_form_reachable_test.dart, which asks whether Save is
+/// reachable with the keyboard up.
+@visibleForTesting
+const Widget debugProgramForm = _ProgramForm();
+
 class _ProgramForm extends StatefulWidget {
   const _ProgramForm();
 
@@ -267,74 +273,90 @@ class _ProgramFormState extends State<_ProgramForm> {
 
   @override
   Widget build(BuildContext context) {
+    // ⚠️ IT SCROLLS, AND THE SAVE BUTTON IS WHY.
+    //
+    // The name field autofocuses, so the keyboard is up from the moment this
+    // sheet opens. Laid out as a plain Column the content overflowed by 40px
+    // on a stock 390x844 phone and Save was the part below the fold — with
+    // nothing to scroll, it could not be reached at all. Reported from
+    // production as "Log program mein save ka option nhi arha": the save
+    // option is not appearing. It was always built; it was never reachable.
+    //
+    // ⚠️ THE KEYBOARD INSET SITS OUTSIDE THE SCROLL VIEW, NOT INSIDE IT.
+    // Padding within the scrollable just scrolls away with the content. Only
+    // padding around it actually shortens the viewport, which is what lets the
+    // last field clear the keyboard instead of hiding behind it.
     return Padding(
-      padding: EdgeInsets.only(
-        left: spaceScreen,
-        right: spaceScreen,
-        top: spaceLarge,
-        bottom: MediaQuery.viewInsetsOf(context).bottom + spaceLarge,
-      ),
-      child: Form(
-        key: _formKey,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text('Log a program', style: AppTextStyles.headlineLarge),
-            const SizedBox(height: spaceLarge),
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: SingleChildScrollView(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+              spaceScreen, spaceLarge, spaceScreen, spaceLarge),
+          child: Form(
+            key: _formKey,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('Log a program', style: AppTextStyles.headlineLarge),
+                const SizedBox(height: spaceLarge),
 
-            TextFormField(
-              controller: _name,
-              autofocus: true,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(labelText: 'Program name'),
-              validator: (v) =>
-                  (v?.trim().isEmpty ?? true) ? 'Give it a name' : null,
-            ),
-            const SizedBox(height: spaceStandard),
-
-            InkWell(
-              onTap: _pickDate,
-              child: InputDecorator(
-                decoration: const InputDecoration(
-                  labelText: 'Date held',
-                  prefixIcon: Icon(Icons.calendar_today, size: 18),
+                TextFormField(
+                  controller: _name,
+                  autofocus: true,
+                  textCapitalization: TextCapitalization.sentences,
+                  decoration: const InputDecoration(labelText: 'Program name'),
+                  validator: (v) =>
+                      (v?.trim().isEmpty ?? true) ? 'Give it a name' : null,
                 ),
-                child: Text('${_date.day}/${_date.month}/${_date.year}'),
-              ),
-            ),
-            const SizedBox(height: spaceStandard),
+                const SizedBox(height: spaceStandard),
 
-            // ⚠️ THE TYPED "Attendance" FIELD IS GONE ON PURPOSE. It wrote
-            // `programs.attendance` directly, so a circle's headline figure
-            // owed nothing to the attendance records underneath it — there
-            // were none, because this scope had no marking screen at all. The
-            // number is now derived (99v §2) and is set by ticking names on
-            // the attendance screen, which every logged programme opens into.
-            SwitchListTile.adaptive(
-              value: _announce,
-              onChanged: (v) => setState(() => _announce = v),
-              contentPadding: EdgeInsets.zero,
-              title: const Text('Announce it on the wall'),
-              subtitle: Text(
-                'Everyone is notified and can answer "I\'ll be there". Their '
-                'answers arrive pre-ticked when you mark attendance.',
-                style: AppTextStyles.labelSmall.copyWith(color: context.textSecondary),
-              ),
-            ),
-            const SizedBox(height: spaceStandard),
+                InkWell(
+                  onTap: _pickDate,
+                  child: InputDecorator(
+                    decoration: const InputDecoration(
+                      labelText: 'Date held',
+                      prefixIcon: Icon(Icons.calendar_today, size: 18),
+                    ),
+                    child: Text('${_date.day}/${_date.month}/${_date.year}'),
+                  ),
+                ),
+                const SizedBox(height: spaceStandard),
 
-            TextFormField(
-              controller: _notes,
-              maxLines: 2,
-              // AUDIT FIX [PASS 7]: unbounded free text into an unbounded TEXT column.
-              maxLength: 500,
-              decoration: const InputDecoration(labelText: 'Notes (optional)'),
-            ),
-            const SizedBox(height: spaceLarge),
+                // ⚠️ THE TYPED "Attendance" FIELD IS GONE ON PURPOSE. It wrote
+                // `programs.attendance` directly, so a circle's headline figure
+                // owed nothing to the attendance records underneath it — there
+                // were none, because this scope had no marking screen at all. The
+                // number is now derived (99v §2) and is set by ticking names on
+                // the attendance screen, which every logged programme opens into.
+                SwitchListTile.adaptive(
+                  value: _announce,
+                  onChanged: (v) => setState(() => _announce = v),
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Announce it on the wall'),
+                  subtitle: Text(
+                    'Everyone is notified and can answer "I\'ll be there". Their '
+                    'answers arrive pre-ticked when you mark attendance.',
+                    style: AppTextStyles.labelSmall
+                        .copyWith(color: context.textSecondary),
+                  ),
+                ),
+                const SizedBox(height: spaceStandard),
 
-            PrimaryButton(label: 'Save', onPressed: _submit),
-          ],
+                TextFormField(
+                  controller: _notes,
+                  maxLines: 2,
+                  // AUDIT FIX [PASS 7]: unbounded free text into an unbounded TEXT column.
+                  maxLength: 500,
+                  decoration:
+                      const InputDecoration(labelText: 'Notes (optional)'),
+                ),
+                const SizedBox(height: spaceLarge),
+
+                PrimaryButton(label: 'Save', onPressed: _submit),
+              ],
+            ),
+          ),
         ),
       ),
     );
