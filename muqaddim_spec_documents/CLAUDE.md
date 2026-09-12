@@ -65,7 +65,7 @@ Each BUILD file is self-contained. Complete one fully before starting the next.
 15. **Session cached always** — never force re-login unless session genuinely expired (12 days).
 
 ### Access Control Rules (memorise these)
-16. **Nazim never sees join requests.** Never. RLS blocks it. Router blocks it. UI has no section for it.
+16. **Nazim never sees join requests — with ONE door, opened 2026-09-12.** He still cannot read `circle_join_requests`: RLS refuses him the table (`cjr_select_circle_ic` and `cjr_select_own` are its only SELECT policies) and no screen lists it. The single exception is the **Waiting screen** (`/nazim/waiting`, patch 188): `waiting_members()` hands him one request id per waiting person **in his own halqa**, so he can **ACCEPT** somebody into the circle they asked for. **He may never decline** — turning somebody away stays the In-Charge's. This exists to break a real deadlock: on a new halqa nobody can be placed without an In-Charge, and no In-Charge can be appointed without somebody placed. Do not surface this list anywhere else, and do not add a decline button to it.
 17. **Circle In-Charge has ZERO authority over pockets.** Read-only view of pocket names/member count. Cannot add, edit, delete pocket members, programs, or expenses.
 18. **Bazm In-Charge manages ALL pockets.** No pocket self-join — Bazm IC or Pocket IC adds members manually.
 19. **Finance only sees pocket expenses where `submitted_to_finance = TRUE`.** Never raw pocket expenses.

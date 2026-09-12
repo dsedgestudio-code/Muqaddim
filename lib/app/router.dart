@@ -40,6 +40,7 @@ import '../features/nazim/nazim_finance_screen.dart';
 import '../features/nazim/nazim_library_screen.dart';
 import '../features/nazim/nazim_bazm_screen.dart';
 import '../features/nazim/nazim_bazms_screen.dart';
+import '../features/nazim/waiting_screen.dart';
 import '../features/nazim/nazim_circles_screen.dart';
 import '../features/nazim/nazim_dashboard.dart';
 import '../features/nazim/nazim_members_screen.dart';
@@ -662,6 +663,13 @@ GoRouter router(RouterRef ref) {
           GoRoute(
             path: 'bazms',
             builder: (_, __) => const NazimBazmsScreen(),
+          ),
+          // Who has registered and is in no circle yet. The one screen that
+          // can unstick a halqa with no In-Charge in it — see waiting_screen.
+          GoRoute(
+            path: 'waiting',
+            parentNavigatorKey: _rootKey,
+            builder: (_, __) => const WaitingScreen(),
           ),
           GoRoute(
             path: 'circle-walls',

@@ -5,7 +5,10 @@ import 'package:go_router/go_router.dart';
 import '../../app/router.dart';
 import '../../providers/budget_provider.dart';
 import '../../providers/halqa_provider.dart';
+import '../../app/theme.dart';
+import '../../providers/nazim_provider.dart';
 import '../../providers/problem_report_provider.dart';
+import '../../widgets/status_badge.dart';
 import '../../widgets/more_tile.dart';
 import '../shared/more_scaffold.dart';
 
@@ -39,10 +42,12 @@ class NazimMoreScreen extends ConsumerWidget {
     return MoreScaffold(
       sections: [
         MoreSection('Oversight', [
-          // Owner instruction, 2026-09-04: the org-wide pocket list lost its
-          // bottom-nav tab (that slot is now Leaderboard), so this is its new
-          // home — same screen, same "Add Pocket" action, reached by push
-          // instead of by tab.
+          // ⚠️ FIRST IN THE SECTION, AND THAT IS THE POINT. This is the screen
+          // that unsticks a halqa with no In-Charge in it: nobody can be placed
+          // without one, and one cannot be appointed without somebody placed.
+          // A tile buried below six others is a door nobody finds when they
+          // need it most — on the first day, with nothing else working.
+          _WaitingTile(),
           // ⚠️ BACK, BECAUSE THE NAZIM FORM IS NOT SURVEYED YET. The tool was
           // retired on 2026-09-04 once the circle and pocket forms had been
           // measured. The Nazim report then arrived with 185 fields placed by
@@ -75,6 +80,10 @@ class NazimMoreScreen extends ConsumerWidget {
             subtitle: 'Create a Bazm and choose the pockets it runs.',
             onTap: () => context.push('${Routes.nazim}/bazms'),
           ),
+          // Owner instruction, 2026-09-04: the org-wide pocket list lost its
+          // bottom-nav tab (that slot is now Leaderboard), so this is its new
+          // home — same screen, same "Add Pocket" action, reached by push
+          // instead of by tab.
           MoreTile(
             icon: Icons.account_tree_rounded,
             label: 'Pockets',
@@ -216,6 +225,48 @@ class NazimMoreScreen extends ConsumerWidget {
           onTap: () => context.push('${Routes.nazim}/audit'),
         ),
       ],
+    );
+  }
+}
+
+/// The Waiting tile, carrying how many people are standing outside.
+///
+/// ⚠️ THE COUNT IS THE WHOLE REASON THIS IS NOT A PLAIN `MoreTile`. On a
+/// healthy halqa this screen is empty every day, so a Nazim who has to open it
+/// to find that out will stop opening it — and then miss the one week somebody
+/// is waiting. The number on the tile is what makes it worth not opening.
+///
+/// ⚠️ AND THE CHEVRON STAYS. `MoreTile.trailing` REPLACES it, so a badge alone
+/// would quietly strip the one affordance that says the row goes somewhere.
+/// Both, or the tile stops looking tappable.
+///
+/// Costs one RPC each time the More screen is opened. `waitingMembers` is
+/// `cacheFor`-wrapped, so tabbing away and back inside the window is free.
+class _WaitingTile extends ConsumerWidget {
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    // ⚠️ `valueOrNull`, NOT `when`. While it loads, and if it fails, the tile
+    // still renders and still navigates — it simply shows no number. A tile
+    // that vanishes on a bad connection is a door that comes and goes.
+    final n = ref.watch(waitingMembersProvider).valueOrNull?.length ?? 0;
+
+    return MoreTile(
+      icon: Icons.hourglass_empty_rounded,
+      label: 'Waiting',
+      subtitle: 'Who has registered and is not in a circle yet. Take them in, '
+          'or make one of them a Rufqa.',
+      onTap: () => context.push('${Routes.nazim}/waiting'),
+      trailing: n == 0
+          ? null
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                StatusBadge(
+                    status: BadgeStatus.pending, customLabel: n.toString()),
+                const SizedBox(width: spaceSmall),
+                const Icon(Icons.chevron_right, color: colorTextSecondary),
+              ],
+            ),
     );
   }
 }

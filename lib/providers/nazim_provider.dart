@@ -2,6 +2,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../core/supabase_service.dart';
 import '../models/profile.dart';
 import '../models/rudad_report.dart';
+import '../models/waiting_member.dart';
 import '../core/provider_cache.dart';
 
 part 'nazim_provider.g.dart';
@@ -174,6 +175,33 @@ class ProfileAdmin extends _$ProfileAdmin {
       'p_profile_id': profileId,
       'p_active': isActive,
     });
+    _refresh();
+  }
+
+  /// Take a waiting person into the circle they asked for.
+  ///
+  /// ── ⚠️ THE OWNER'S ONE DOOR, 2026-09-12 ─────────────────────────────────
+  /// Accepting somebody into a circle is the In-Charge's job and stays so.
+  /// This exists for the case where there is no In-Charge to do it — a new
+  /// halqa, where nobody can be placed because placing needs an In-Charge and
+  /// appointing one needs somebody placed.
+  ///
+  /// ⚠️ IT LIVES HERE, NOT ON `CircleIcActions`. That notifier's `approve`
+  /// takes a whole `JoinRequest` — a row out of a table the Nazim cannot read
+  /// — and refreshes the In-Charge's own screens. This takes the single id
+  /// `waiting_members()` hands back and refreshes his.
+  ///
+  /// ⚠️ AND THERE IS NO `reject` BESIDE IT, DELIBERATELY. Turning somebody
+  /// away is a judgement about a person and belongs to the In-Charge who knows
+  /// them. Adding one here would undo a decision rather than extend one.
+  ///
+  /// Authorisation is `approve_join_request`'s, unchanged: it has always
+  /// admitted `is_nazim_of(...)` as well as the circle's In-Charge, so nothing
+  /// is widened by calling it.
+  Future<void> acceptWaitingMember(String requestId) async {
+    await supabase
+        .rpc('approve_join_request', params: {'p_request_id': requestId});
+    ref.invalidate(waitingMembersProvider);
     _refresh();
   }
 
@@ -395,4 +423,32 @@ class RoleAssignment extends _$RoleAssignment {
     ref.invalidate(allProfilesProvider);
     ref.invalidate(nazimSummaryProvider);
   }
+}
+
+/// The people standing outside: registered, in this halqa, in nothing yet.
+///
+/// ── ⚠️ THIS EXISTS TO BREAK A DEADLOCK, NOT TO LIST PEOPLE ────────────────
+/// [roofkaList] is `profiles WHERE role = 'roofka'`, and it is the only list of
+/// people the Nazim has. Somebody who registered this morning is `member`, so
+/// he appears in nothing — and a Circle In-Charge can only be appointed from
+/// somebody the Nazim can find. On a brand-new halqa with no In-Charge alive
+/// that is a closed loop: nobody can be placed, because placing requires an
+/// In-Charge, and appointing one requires somebody placed.
+///
+/// The database was never the obstacle — `choose_halqa`, `set_member_rank` and
+/// `assign_role` all work on an unplaced person, rehearsed end to end in patch
+/// 187. The obstacle was that no screen showed them.
+///
+/// ⚠️ AND IT IS NOT A JOIN-REQUEST QUEUE. `waiting_members()` returns no
+/// request id, so there is nothing here to accept anybody with; the Nazim still
+/// cannot read `circle_join_requests` at all. Accepting into a circle remains
+/// the In-Charge's, which is CLAUDE.md's rule and is enforced by RLS rather
+/// than by this provider's good manners.
+@riverpod
+Future<List<WaitingMember>> waitingMembers(WaitingMembersRef ref) async {
+  cacheFor(ref);
+  final rows = await supabase.rpc('waiting_members');
+  return ((rows as List?) ?? const [])
+      .map((e) => WaitingMember.fromJson(Map<String, dynamic>.from(e as Map)))
+      .toList();
 }

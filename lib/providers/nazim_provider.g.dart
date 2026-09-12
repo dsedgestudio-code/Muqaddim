@@ -487,6 +487,42 @@ final nazimSummaryProvider = AutoDisposeFutureProvider<NazimSummary>.internal(
 );
 
 typedef NazimSummaryRef = AutoDisposeFutureProviderRef<NazimSummary>;
+String _$waitingMembersHash() => r'95a50ae5d993737dfc60f3fed01059a040a5e925';
+
+/// The people standing outside: registered, in this halqa, in nothing yet.
+///
+/// ── ⚠️ THIS EXISTS TO BREAK A DEADLOCK, NOT TO LIST PEOPLE ────────────────
+/// [roofkaList] is `profiles WHERE role = 'roofka'`, and it is the only list of
+/// people the Nazim has. Somebody who registered this morning is `member`, so
+/// he appears in nothing — and a Circle In-Charge can only be appointed from
+/// somebody the Nazim can find. On a brand-new halqa with no In-Charge alive
+/// that is a closed loop: nobody can be placed, because placing requires an
+/// In-Charge, and appointing one requires somebody placed.
+///
+/// The database was never the obstacle — `choose_halqa`, `set_member_rank` and
+/// `assign_role` all work on an unplaced person, rehearsed end to end in patch
+/// 187. The obstacle was that no screen showed them.
+///
+/// ⚠️ AND IT IS NOT A JOIN-REQUEST QUEUE. `waiting_members()` returns no
+/// request id, so there is nothing here to accept anybody with; the Nazim still
+/// cannot read `circle_join_requests` at all. Accepting into a circle remains
+/// the In-Charge's, which is CLAUDE.md's rule and is enforced by RLS rather
+/// than by this provider's good manners.
+///
+/// Copied from [waitingMembers].
+@ProviderFor(waitingMembers)
+final waitingMembersProvider =
+    AutoDisposeFutureProvider<List<WaitingMember>>.internal(
+  waitingMembers,
+  name: r'waitingMembersProvider',
+  debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
+      ? null
+      : _$waitingMembersHash,
+  dependencies: null,
+  allTransitiveDependencies: null,
+);
+
+typedef WaitingMembersRef = AutoDisposeFutureProviderRef<List<WaitingMember>>;
 String _$profileAdminHash() => r'2ea77f805abeb421cfdd65b32f6c46f13beb4126';
 
 /// Nazim CRUD over Rufqa profiles.

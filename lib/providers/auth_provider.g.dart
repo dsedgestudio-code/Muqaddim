@@ -75,7 +75,7 @@ final isAwaitingProfileProvider = AutoDisposeProvider<bool>.internal(
 );
 
 typedef IsAwaitingProfileRef = AutoDisposeProviderRef<bool>;
-String _$currentProfileHash() => r'666b506f62f97f37f523ce4cd2ce94f0b25f061a';
+String _$currentProfileHash() => r'ffca8c88d1f5bed3b7333704c9d43421913d9e5c';
 
 /// The signed-in user's profile — the most important provider in the app.
 ///
@@ -92,17 +92,20 @@ String _$currentProfileHash() => r'666b506f62f97f37f523ce4cd2ce94f0b25f061a';
 /// person makes about THEMSELVES — picking a halqa, editing their own name,
 /// a guest becoming a member.
 ///
-/// Nothing here reacts to the Nazim appointing you. `profiles` is not in the
-/// `supabase_realtime` publication, so there is no push either. The result,
-/// observed in production: the Nazim makes somebody a Circle In-Charge, that
-/// person opens the app, and it still shows them as a plain member until the
-/// next Supabase token refresh fires an auth event — which is the fifteen to
-/// twenty minutes the owner reported, not a disposal race.
+/// None of that reacts to the Nazim appointing you, and `profiles` carried no
+/// realtime subscription either. The result, observed in production: the Nazim
+/// makes somebody a Circle In-Charge, that person opens the app, and it still
+/// shows them as a plain member until the next Supabase token refresh happens
+/// to fire an auth event — the fifteen to twenty minutes the owner reported,
+/// not a disposal race.
 ///
-/// [refreshOnResume] in `app.dart` is the fix that needs no schema change:
-/// coming back to the app re-asks. The complete fix is to publish `profiles`
-/// to realtime so the change arrives in under a second; that is a database
-/// patch and is not done here.
+/// Two things close it, and both are needed:
+///   · `refreshOnChange` below, with patch 182 publishing the table — a change
+///     made while the person is looking at the screen arrives in under a
+///     second;
+///   · `didChangeAppLifecycleState` in `app.dart` — the app re-asks on resume,
+///     which covers a dropped socket and the case where they were told to go
+///     and look.
 ///
 /// Copied from [CurrentProfile].
 @ProviderFor(CurrentProfile)
