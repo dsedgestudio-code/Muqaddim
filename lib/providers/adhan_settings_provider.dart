@@ -81,8 +81,31 @@ class AdhanSettings extends _$AdhanSettings {
     await _apply();
   }
 
-  Future<void> _apply() =>
-      AdhanAlarm.reschedule(enabled: state.enabled, sound: state.sound);
+  /// What the last arming actually managed. Null until one has run.
+  ///
+  /// ⚠️ THE SCREEN NEEDS THIS BECAUSE THE ADHAN FAILED SILENTLY ON A REAL
+  /// PHONE. Switches on, preview ringing, and no adhan ever — with nothing
+  /// anywhere able to say so, because the failures went to a `debugPrint` a
+  /// release build does not print.
+  AdhanArming? lastArming;
+
+  /// ⚠️ NOT WHILE NOBODY IS SIGNED IN. Preferences are keyed per user
+  /// (`adhan.<uid>.<prayer>`), so with no uid [_read] returns every prayer OFF
+  /// — which is indistinguishable from somebody having turned them all off.
+  /// Arming on that would cancel a real week of alarms because the session had
+  /// not come back yet. Not knowing what is on is not the same as knowing
+  /// nothing is.
+  ///
+  /// `app.dart` calls `refresh()` again when the profile arrives, so the
+  /// alarms are armed a moment later with the right person's settings.
+  Future<void> _apply() async {
+    if (currentUserId == null) return;
+    lastArming =
+        await AdhanAlarm.reschedule(enabled: state.enabled, sound: state.sound);
+    // Rebuild whoever is watching, so a failure reaches the screen rather than
+    // sitting in a field nobody reads.
+    state = _read();
+  }
 }
 
 /// One person's adhan preferences.

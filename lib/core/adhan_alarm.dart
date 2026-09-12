@@ -268,22 +268,72 @@ class AdhanAlarm {
     }
   }
 
-  static Future<void> reschedule({
+  /// Arm the week, and say what actually happened.
+  ///
+  /// ── ⚠️ IT USED TO RETURN NOTHING, AND THAT WAS THE BUG ──────────────────
+  /// Reported from production: switches on, "hear it now" rings, and no adhan
+  /// ever sounds. Nothing in the app could say why, because every failure went
+  /// to a `debugPrint` — stripped from a release build — so five prayers could
+  /// fail to arm and the screen looked exactly as it does when they are armed.
+  ///
+  /// The instants were checked first and are correct: Fajr 05:01, Maghrib
+  /// 18:38, Isha 19:55 on the Karachi clock, proven by
+  /// `test/core/adhan_schedule_instants_test.dart`. So the arithmetic was
+  /// never it, and the honest answer to "why did it fail" was that the app
+  /// threw the answer away. This returns it instead.
+  static Future<AdhanArming> reschedule({
     required Map<String, bool> enabled,
     required AdhanSound sound,
     int days = 7,
   }) async {
-    if (!isSupported) return;
+    if (!isSupported) return const AdhanArming(armed: 0, wanted: 0);
     await init();
     // The org may have moved since `init()` ran in `main()`.
     _applyZone();
+
+    // ⚠️ THE BAIL COMES BEFORE THE CANCEL NOW. It used to cancel the whole
+    // week and THEN discover there was nothing to arm — so any call that
+    // arrived with every switch reading false wiped the alarms and replaced
+    // them with nothing. `AdhanSettings` keys its preferences per user, and
+    // returns all-false when nobody is signed in, which made "launch the app
+    // before the session has come back" a way to silently disarm somebody's
+    // week. Turning everything off still cancels; not knowing what is on no
+    // longer does.
+    if (!enabled.values.any((on) => on)) {
+      await cancelAll();
+      return const AdhanArming(armed: 0, wanted: 0);
+    }
+
     await cancelAll();
 
-    if (!enabled.values.any((on) => on)) return;
+    // ⚠️ EXACT ALARMS ARE A PERMISSION, AND IT CAN BE REVOKED AT ANY TIME.
+    // On Android 12 it must be granted in system settings, and
+    // `exactAllowWhileIdle` THROWS without it — which is the most likely
+    // reading of the report. Asking first, and falling back to an inexact
+    // alarm rather than throwing, means the adhan rings a few minutes late
+    // instead of never. Late beats silent.
+    var exact = true;
+    try {
+      final android = _plugin.resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin>();
+      if (android != null) {
+        exact = await android.canScheduleExactNotifications() ?? true;
+        if (!exact) {
+          await android.requestExactAlarmsPermission();
+          exact = await android.canScheduleExactNotifications() ?? false;
+        }
+      }
+    } catch (_) {
+      // Older Android, or a plugin that cannot answer. Assume it can and let
+      // the scheduling call be the judge — it is caught either way.
+    }
 
     final details = _detailsFor(sound);
     final now = tz.TZDateTime.now(tz.local);
     var id = _idBase;
+    var armed = 0;
+    var wanted = 0;
+    String? failure;
 
     for (var d = 0; d < days; d++) {
       final date = now.add(Duration(days: d));
@@ -298,6 +348,7 @@ class AdhanAlarm {
         // Today's earlier prayers are in the past by definition.
         if (!at.isAfter(now)) continue;
 
+        wanted++;
         try {
           await _plugin.zonedSchedule(
             id++,
@@ -305,20 +356,33 @@ class AdhanAlarm {
             'It is time for ${slot.name}.',
             at,
             details,
-            androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+            androidScheduleMode: exact
+                ? AndroidScheduleMode.exactAllowWhileIdle
+                // Without the permission this is the difference between an
+                // adhan a few minutes late and no adhan at all.
+                : AndroidScheduleMode.inexactAllowWhileIdle,
             // Absolute wall-clock time in the zone set above, not a wall-clock
             // time reinterpreted in the device's zone.
             uiLocalNotificationDateInterpretation:
                 UILocalNotificationDateInterpretation.absoluteTime,
           );
+          armed++;
         } catch (e) {
-          // Exact-alarm permission can be revoked from settings at any time,
-          // and the throw names the alarm rather than the permission. One
-          // prayer failing must not abandon the rest of the week.
+          // ⚠️ KEPT, NOT SWALLOWED. One prayer failing must still not abandon
+          // the rest of the week — but the reason now leaves this method, so
+          // the screen can say something other than nothing.
+          failure ??= e.toString();
           debugPrint('adhan: could not schedule ${slot.name} at $at — $e');
         }
       }
     }
+
+    return AdhanArming(
+      armed: armed,
+      wanted: wanted,
+      exact: exact,
+      failure: failure,
+    );
   }
 
   /// Remove every alarm this class owns.
@@ -415,4 +479,47 @@ class AdhanAlarm {
   /// [cancelAll] can clear the adhan without touching the rest.
   static const _idBase = 900000;
   static const _idRange = 100;
+}
+
+/// What one call to [AdhanAlarm.reschedule] actually managed to do.
+///
+/// ── ⚠️ THE WHOLE POINT IS THAT SOMEBODY CAN BE TOLD ───────────────────────
+/// The adhan failed on a real phone with every switch on, and nothing in the
+/// app could say why: each failure went to a `debugPrint` that a release build
+/// does not print. A screen cannot report what a method does not return, so it
+/// returns this.
+///
+/// [armed] below [wanted] means the phone refused some of them. [exact] false
+/// means the alarms are armed but inexact — the adhan will ring within a
+/// window rather than on the second, because the exact-alarm permission is not
+/// granted. Both are worth saying out loud; neither used to leave this file.
+class AdhanArming {
+  /// Alarms the phone accepted.
+  final int armed;
+
+  /// Alarms we tried to set. Zero means nothing was switched on.
+  final int wanted;
+
+  /// False when the alarms are inexact — permitted, but not to the second.
+  final bool exact;
+
+  /// The first refusal, verbatim, for a screen that wants to show one.
+  final String? failure;
+
+  const AdhanArming({
+    required this.armed,
+    required this.wanted,
+    this.exact = true,
+    this.failure,
+  });
+
+  /// Somebody asked for the adhan and the phone armed nothing at all.
+  ///
+  /// ⚠️ NOT THE SAME AS `armed == 0`. Nothing armed because nothing was asked
+  /// for is the ordinary state of a person who has not turned any on, and
+  /// telling them the adhan is broken would be a lie.
+  bool get failedCompletely => wanted > 0 && armed == 0;
+
+  /// Asked for more than it got, but not none.
+  bool get partial => wanted > 0 && armed > 0 && armed < wanted;
 }

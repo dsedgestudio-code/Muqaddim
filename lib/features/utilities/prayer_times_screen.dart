@@ -162,6 +162,16 @@ class _PrayerTimesScreenState extends ConsumerState<PrayerTimesScreen> {
               onChanged: (v) => _setReminder(s.name, v),
             ),
 
+          // ⚠️ THE SCREEN SAYS WHETHER IT WORKED. Reported from production:
+          // every switch on, "hear it now" ringing, and the adhan never
+          // sounding — with nothing anywhere able to explain it, because each
+          // scheduling failure went to a `debugPrint` that a release build
+          // does not print. Switches that promise and never deliver are worse
+          // than no switches.
+          _ArmingReport(
+            arming: ref.watch(adhanSettingsProvider.notifier).lastArming,
+          ),
+
           if (AdhanAlarm.isSupported) ...[
             const SizedBox(height: spaceLarge),
             const _SectionLabel(label: 'Sound'),
@@ -439,4 +449,77 @@ class _SectionLabel extends StatelessWidget {
           ],
         ),
       );
+}
+
+/// Whether the alarms are actually set, in words.
+///
+/// ── ⚠️ THIS EXISTS BECAUSE SILENCE MEANT TWO DIFFERENT THINGS ─────────────
+/// A screen showing five switches and nothing else looks identical whether the
+/// phone armed five alarms or refused all five. The owner had them on, heard
+/// the preview ring, and never heard an adhan — and there was no way, from
+/// inside the app, to tell which had happened.
+///
+/// ⚠️ IT SAYS NOTHING WHEN THINGS ARE FINE. A green "5 of 5 armed" on every
+/// visit is noise that trains people to ignore the one time it turns red. It
+/// speaks only when the phone did less than was asked.
+class _ArmingReport extends StatelessWidget {
+  final AdhanArming? arming;
+
+  const _ArmingReport({required this.arming});
+
+  @override
+  Widget build(BuildContext context) {
+    final a = arming;
+    // Null means nothing has been armed yet this session — not a failure.
+    if (a == null || (!a.failedCompletely && !a.partial && a.exact)) {
+      return const SizedBox.shrink();
+    }
+
+    final (text, bad) = switch (a) {
+      _ when a.failedCompletely => (
+          'This phone refused to set the adhan. It is usually the '
+              '"alarms & reminders" permission — open Settings → Apps → '
+              'Muqaddim → Alarms & reminders and allow it, then come back and '
+              'toggle one prayer off and on.',
+          true,
+        ),
+      _ when a.partial => (
+          'Only ${a.armed} of ${a.wanted} adhan alarms could be set. The rest '
+              'were refused by the phone.',
+          true,
+        ),
+      // Armed, but the phone would not grant exact alarms — so they ring
+      // within a window rather than on the second. Worth saying, not worth
+      // alarming about: late is not silent.
+      _ => (
+          'The adhan is set, but this phone will not allow exact alarms — it '
+              'may call a few minutes late. Allowing "alarms & reminders" in '
+              'Settings fixes that.',
+          false,
+        ),
+    };
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+          spaceScreen, spaceSmall, spaceScreen, 0),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(
+            bad ? Icons.error_outline_rounded : Icons.info_outline_rounded,
+            size: 16,
+            color: bad ? colorRed : context.textSecondary,
+          ),
+          const SizedBox(width: spaceSmall),
+          Expanded(
+            child: Text(
+              text,
+              style: AppTextStyles.labelSmall
+                  .copyWith(color: bad ? colorRed : context.textSecondary),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
