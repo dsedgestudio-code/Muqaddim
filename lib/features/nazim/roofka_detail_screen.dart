@@ -82,7 +82,7 @@ class RoofkaDetailScreen extends ConsumerWidget {
         subtitle: '$scopeLabel  ·  $dutyLabel',
         actions: [
           IconButton(
-            icon: const Icon(Icons.more_vert),
+            icon: const Icon(Icons.menu_rounded),
             tooltip: 'Actions',
             onPressed: onActions,
           ),

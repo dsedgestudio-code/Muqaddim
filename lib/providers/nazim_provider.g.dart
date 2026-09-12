@@ -523,7 +523,7 @@ final waitingMembersProvider =
 );
 
 typedef WaitingMembersRef = AutoDisposeFutureProviderRef<List<WaitingMember>>;
-String _$profileAdminHash() => r'2ea77f805abeb421cfdd65b32f6c46f13beb4126';
+String _$profileAdminHash() => r'584970e53d169a9b34d85f0100810c916d624f8a';
 
 /// Nazim CRUD over Rufqa profiles.
 ///

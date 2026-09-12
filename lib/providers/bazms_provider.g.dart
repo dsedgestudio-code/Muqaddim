@@ -187,7 +187,7 @@ final bazmCountProvider = AutoDisposeFutureProvider<int>.internal(
 );
 
 typedef BazmCountRef = AutoDisposeFutureProviderRef<int>;
-String _$bazmsNotifierHash() => r'd9a2fc0177cf68fcfe2e4a61303200e37a441226';
+String _$bazmsNotifierHash() => r'c8127a80e35156340589d75ed3a7cfefa78a5f30';
 
 /// The Bazms, active only.
 ///

@@ -244,7 +244,15 @@ class _RoofkaRow extends ConsumerWidget {
               : entry.isUnassigned
                   ? const StatusBadge(
                       status: BadgeStatus.pending, customLabel: 'Unassigned')
-                  : const Icon(Icons.more_vert, color: colorTextSecondary),
+                  // ⚠️ NOTHING, AND THAT IS THE FIX. This slot held a menu
+                  // icon that was not a menu: it did nothing when tapped, the
+                  // row opened the detail screen underneath it, and the actual
+                  // actions live in a menu ON that screen. Reported by the
+                  // owner — "when I click it, it does nothing, it's just there
+                  // for design" — and he is right that the answer is to delete
+                  // it rather than restyle it. An affordance that promises an
+                  // action it does not have is worse than an empty corner.
+                  : null,
       // ⚠️ THE ROW OPENS THE PERSON, NOT A MENU.
       //
       // It used to open the actions sheet directly, which meant the Nazim

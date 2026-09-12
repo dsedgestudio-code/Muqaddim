@@ -152,7 +152,7 @@ class WallPostCard extends StatelessWidget {
                   ),
                   if (hasActions)
                     PopupMenuButton<String>(
-                      icon: Icon(Icons.more_horiz_rounded,
+                      icon: Icon(Icons.menu_rounded,
                           size: 20, color: context.textSecondary),
                       tooltip: 'Post options',
                       onSelected: (v) =>

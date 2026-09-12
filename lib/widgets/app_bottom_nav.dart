@@ -7,7 +7,25 @@ import '../models/profile.dart';
 class TabConfig {
   final IconData icon;
   final String label;
-  const TabConfig({required this.icon, required this.label});
+
+  /// Draw a thin circle around the icon.
+  ///
+  /// ⚠️ ONE TAB USES THIS, AND IT IS THE OWNER'S CALL. "More" is three loose
+  /// dots, which on its own reads as an unfinished glyph beside five drawn
+  /// icons — his words were that it looked shitty rather than bespoke. A ring
+  /// turns the dots into a mark: it gives them an edge to sit inside, so they
+  /// scan as one deliberate symbol rather than as punctuation.
+  ///
+  /// ⚠️ A FLAG, NOT A CHECK ON THE ICON CONSTANT. Keying this off
+  /// `icon == Icons.more_horiz_rounded` would silently ring anything that ever
+  /// reused that glyph, and silently stop the day the glyph changed.
+  final bool ringed;
+
+  const TabConfig({
+    required this.icon,
+    required this.label,
+    this.ringed = false,
+  });
 }
 
 /// Modern floating capsule bottom navigation bar.
@@ -51,7 +69,7 @@ class AppBottomNav extends StatelessWidget {
     // "Pockets" tile, which now owns that route.
     TabConfig(icon: Icons.leaderboard_rounded, label: 'Leaderboard'),
     TabConfig(icon: Icons.people_alt_rounded, label: 'Members'),
-    TabConfig(icon: Icons.more_horiz_rounded, label: 'More'),
+    TabConfig(icon: Icons.more_horiz_rounded, label: 'More', ringed: true),
   ];
 
   static const _circleIcTabs = [
@@ -59,7 +77,7 @@ class AppBottomNav extends StatelessWidget {
     TabConfig(icon: Icons.people_alt_rounded, label: 'Members'),
     TabConfig(icon: Icons.event_note_rounded, label: 'Programs'),
     TabConfig(icon: Icons.description_rounded, label: 'Rudad'),
-    TabConfig(icon: Icons.more_horiz_rounded, label: 'More'),
+    TabConfig(icon: Icons.more_horiz_rounded, label: 'More', ringed: true),
   ];
 
   static const _bazmIcTabs = [
@@ -67,7 +85,7 @@ class AppBottomNav extends StatelessWidget {
     TabConfig(icon: Icons.account_tree_rounded, label: 'Pockets'),
     TabConfig(icon: Icons.receipt_long_rounded, label: 'Expenses'),
     TabConfig(icon: Icons.description_rounded, label: 'Rudad'),
-    TabConfig(icon: Icons.more_horiz_rounded, label: 'More'),
+    TabConfig(icon: Icons.more_horiz_rounded, label: 'More', ringed: true),
   ];
 
   static const _pocketIcTabs = [
@@ -75,21 +93,21 @@ class AppBottomNav extends StatelessWidget {
     TabConfig(icon: Icons.people_alt_rounded, label: 'Members'),
     TabConfig(icon: Icons.event_note_rounded, label: 'Programs'),
     TabConfig(icon: Icons.description_rounded, label: 'Rudad'),
-    TabConfig(icon: Icons.more_horiz_rounded, label: 'More'),
+    TabConfig(icon: Icons.more_horiz_rounded, label: 'More', ringed: true),
   ];
 
   static const _financeTabs = [
     TabConfig(icon: Icons.dashboard_rounded, label: 'Dashboard'),
     TabConfig(icon: Icons.volunteer_activism_rounded, label: 'Collection'),
     TabConfig(icon: Icons.receipt_rounded, label: 'Expenses'),
-    TabConfig(icon: Icons.more_horiz_rounded, label: 'More'),
+    TabConfig(icon: Icons.more_horiz_rounded, label: 'More', ringed: true),
   ];
 
   static const _libraryTabs = [
     TabConfig(icon: Icons.dashboard_rounded, label: 'Home'),
     TabConfig(icon: Icons.menu_book_rounded, label: 'Books'),
     TabConfig(icon: Icons.swap_horiz_rounded, label: 'Loans'),
-    TabConfig(icon: Icons.more_horiz_rounded, label: 'More'),
+    TabConfig(icon: Icons.more_horiz_rounded, label: 'More', ringed: true),
   ];
 
   static const _memberTabs = [
@@ -100,7 +118,7 @@ class AppBottomNav extends StatelessWidget {
     // `SharedMoreTiles`, so nothing that worked before became unreachable.
     TabConfig(icon: Icons.leaderboard_rounded, label: 'Leaderboard'),
     TabConfig(icon: Icons.forum_rounded, label: 'Wall'),
-    TabConfig(icon: Icons.more_horiz_rounded, label: 'More'),
+    TabConfig(icon: Icons.more_horiz_rounded, label: 'More', ringed: true),
   ];
 
   @override
@@ -261,11 +279,38 @@ class _NavItem extends StatelessWidget {
   Widget _icon(Color active, Color inactive, bool isDark) => Stack(
         clipBehavior: Clip.none,
         children: [
-          Icon(
-            config.icon,
-            color: isSelected ? active : inactive,
-            size: 22,
-          ),
+          // ⚠️ THE RING TAKES THE ICON'S OWN COLOUR, at a fraction of it. A
+          // fixed grey would go muddy on the selected tab's tinted pill and
+          // near-invisible on the dark ground; derived from the colour already
+          // chosen above, it follows both for free.
+          if (config.ringed)
+            Container(
+              width: 26,
+              height: 26,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: (isSelected ? active : inactive)
+                      .withValues(alpha: isSelected ? 0.55 : 0.40),
+                  width: 1.2,
+                ),
+              ),
+              // Smaller inside the ring than the bare icons are, so the RING
+              // is what matches their 22pt weight rather than the ring plus
+              // dots coming out bigger than every tab beside it.
+              child: Icon(
+                config.icon,
+                color: isSelected ? active : inactive,
+                size: 15,
+              ),
+            )
+          else
+            Icon(
+              config.icon,
+              color: isSelected ? active : inactive,
+              size: 22,
+            ),
           if (badgeCount > 0)
             Positioned(
               top: -4,
