@@ -118,6 +118,65 @@ class Illumination {
       ).createShader(r);
 }
 
+/// ⚠️ THREE GOLDS, NOT ONE, AND THIS IS THE CORRECTION THE WHOLE PASS TURNS ON
+///
+/// Owner's direction, 2026-09-13: *"Because so many elements are the same gold,
+/// the design loses depth… The premium feeling comes from restraint, not from
+/// adding more metallic effects."*
+///
+/// Every ornament on these cards was drawn at the same weight and the same
+/// brightness, so nothing led and nothing receded — the eye had nowhere to go
+/// first. These three levels are now the only way metal is allowed on the
+/// page, and the rule is that most of it is NOT primary.
+enum Gold {
+  /// The one architectural gesture per card: the arch, the frame's main rule.
+  primary(1.0, 1.5),
+
+  /// Borders, dividers, the second profile of a moulding, small accents.
+  secondary(0.74, 1.1),
+
+  /// Background ornament — the corner mandalas, the skyline, the damask.
+  /// Present, never competing.
+  ///
+  /// ⚠️ 0.44, NOT 0.26, AND THE REASON IS THE GROUND RATHER THAN THE GOLD.
+  /// The first cut of this hierarchy set muted low enough that the corner
+  /// mandalas alpha-blended into the teal and came out OLIVE — a dirty green
+  /// that belongs to neither palette. Gold over a saturated ground loses its
+  /// hue before it loses its brightness, so the step down has to stop while
+  /// the metal still reads as metal. Recession here is a smaller difference
+  /// than it looks like on paper, and it is still plainly a step.
+  muted(0.44, 0.9);
+
+  const Gold(this.alpha, this.weight);
+
+  /// How bright, against the full ramp.
+  final double alpha;
+
+  /// How heavy, in logical pixels of stroke.
+  final double weight;
+
+  /// A filled paint at this level.
+  ///
+  /// ⚠️ THE ORNAMENT STAYS SOLID — ASKED AND ANSWERED, 2026-09-13. The owner's
+  /// ornament bundle is thin line art, and the obvious reading was to convert
+  /// everything to outline. He was asked directly and chose "keep solid gold,
+  /// just quieter": the two CARD references are solid, and the bundle is a
+  /// vocabulary of objects rather than a drawing style to impose. So depth
+  /// here is bought with BRIGHTNESS, not by hollowing the shapes out.
+  Paint fill(Shader ramp) => Paint()
+    ..shader = ramp
+    ..color = const Color(0xFFFFFFFF).withValues(alpha: alpha);
+
+  /// A stroked paint at this level, for the parts that are genuinely lines —
+  /// a frame rule, a chain, the second profile of a moulding.
+  Paint stroke(Shader ramp, [double scale = 1.0]) => Paint()
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = weight * scale
+    ..strokeJoin = StrokeJoin.round
+    ..shader = ramp
+    ..color = const Color(0xFFFFFFFF).withValues(alpha: alpha);
+}
+
 /// The card the greeting is set on.
 class SeasonScene extends StatefulWidget {
   final IslamicSeason season;
@@ -285,7 +344,24 @@ class GroundPainter extends CustomPainter {
   }
 
   /// The all-over scroll: paired S-curls off a four-petal rosette, on a brick
-  /// lattice. At 5% it is texture rather than pattern.
+  /// lattice.
+  ///
+  /// ── ⚠️ IT FADES WHERE THE WORDS ARE, AND THAT IS THE WHOLE CORRECTION ────
+  ///
+  /// Owner's direction: *"the floral pattern repeats at almost the same visual
+  /// strength everywhere — that makes it feel slightly like wallpaper… the
+  /// center should be calmer."* And separately, on the translation:
+  /// *"Nastaliq already has a complicated silhouette, so the pattern behind it
+  /// creates unnecessary visual interference."*
+  ///
+  /// Both are the same fix. The sprig's alpha now falls off toward the middle
+  /// of the card, so the pattern is a textile at the edges and almost nothing
+  /// in the column where the verse and its translation sit. A tonal field
+  /// behind the text without drawing a box behind the text — which is what he
+  /// asked for, and a visible panel would have been the cheap version.
+  ///
+  /// ⚠️ AND IT IS NOT REMOVED. He was explicit: *"Do not remove the pattern.
+  /// It's part of the identity."*
   void _damask(Canvas canvas, Size size) {
     final p = ((progress - 0.04) / 0.34).clamp(0.0, 1.0);
     if (p <= 0) return;
@@ -293,16 +369,35 @@ class GroundPainter extends CustomPainter {
     const cols = 6;
     final step = size.width / cols;
     final rows = (size.height / step).ceil() + 1;
-
-    final paint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.0
-      ..color = ill.goldLight.withValues(alpha: 0.05 * p);
+    final c = size.center(Offset.zero);
+    // Normalised so the falloff is judged on the SHORT axis. Measured on the
+    // diagonal, a 9:19.5 phone leaves the whole middle third of the column
+    // reading as "centre", which flattens the effect to nothing.
+    final reach = size.width * 0.72;
 
     for (var row = 0; row < rows; row++) {
       for (var col = 0; col <= cols; col++) {
-        final cx = col * step + (row.isEven ? 0 : step / 2);
-        _sprig(canvas, Offset(cx, row * step), step * 0.46, paint);
+        final at = Offset(
+          col * step + (row.isEven ? 0 : step / 2),
+          row * step,
+        );
+
+        // Distance from the card's spine, not from its centre point: the quiet
+        // zone is a COLUMN, because that is the shape the text occupies.
+        final d = ((at - c).distance / reach).clamp(0.0, 1.0);
+        final quiet = Curves.easeInQuad.transform(d);
+        final a = (0.012 + 0.052 * quiet) * p;
+        if (a < 0.004) continue;
+
+        _sprig(
+          canvas,
+          at,
+          step * 0.46,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.0
+            ..color = ill.goldLight.withValues(alpha: a),
+        );
       }
     }
   }
@@ -360,11 +455,31 @@ void drawMandalaQuarter(Canvas canvas, double r, double p, Shader shader) {
 
   double ring(int i) => ((p - i * 0.09) / 0.48).clamp(0.0, 1.0);
 
-  final fill = Paint()..shader = shader;
-  final hair = Paint()
-    ..style = PaintingStyle.stroke
-    ..strokeWidth = 1.1
-    ..shader = shader;
+  // ⚠️ MUTED, BECAUSE A CORNER ORNAMENT IS NOT THE SUBJECT. Owner, on the
+  // Ramadan card: *"the corner ornament is beautiful, but it is visually very
+  // strong — it would benefit from feeling like it is EMERGING from the
+  // corner, rather than occupying the corner as a major illustration."*
+  //
+  // It was drawn at full brightness, which is what made it read as the thing
+  // the card was about. Dropping the solid rings to muted and the linework to
+  // secondary keeps every petal exactly where it was and takes the ornament
+  // out of the competition for the eye. Nothing is removed — the note was
+  // explicit that the corner composition is one of this card's best assets.
+  // ⚠️ THE FILLS ARE SECONDARY, NOT MUTED, AND THE CROP DOES THE RECEDING.
+  //
+  // Dropping these to muted was the obvious way to quieten the corner and it
+  // produced OLIVE: a large filled area of gold at low alpha over saturated
+  // teal loses its hue long before it loses its brightness, and an olive-green
+  // ornament is a colour from neither palette. A thin line survives the same
+  // alpha because there is barely any area to blend.
+  //
+  // So the corner recedes by AREA instead — see the outward offset at the call
+  // site. That is also the truer reading of the owner's note: he asked for the
+  // ornament to feel like it is "EMERGING from the corner rather than
+  // OCCUPYING the corner", which is a statement about how much of it you can
+  // see, not about how bright it is.
+  final fill = Gold.secondary.fill(shader);
+  final hair = Gold.muted.stroke(shader);
 
   // 1 · A scalloped hub.
   if (ring(0) > 0) {
@@ -472,11 +587,11 @@ void drawMandalaQuarter(Canvas canvas, double r, double p, Shader shader) {
 /// between a pictogram and a thing is how many parts it has.
 void drawLantern(Canvas canvas, double len, double w, Shader shader,
     {bool onion = true}) {
-  final fill = Paint()..shader = shader;
-  final hair = Paint()
-    ..style = PaintingStyle.stroke
-    ..strokeWidth = 1.0
-    ..shader = shader;
+  // Secondary: a hanging lamp is an accent in the frame, not the subject of
+  // the card. Its chain drops to muted so a long run of links never out-draws
+  // the lamp on the end of it.
+  final fill = Gold.secondary.fill(shader);
+  final hair = Gold.muted.stroke(shader);
 
   // The line it hangs from, and a small ring at the ceiling.
   canvas
@@ -579,6 +694,15 @@ class RamadanCardPainter extends CustomPainter {
 
     final r = size.width * 0.52;
 
+    // ⚠️ ITS CENTRE SITS OUTSIDE THE CARD. Pushed a fifth of its radius out
+    // along the diagonal, the hub and the first two rings fall off the corner
+    // entirely and what remains on the page is the outer half of a much bigger
+    // figure. That is what "emerging from the corner" looks like: the eye
+    // completes the mandala off-screen and reads the visible part as a border,
+    // where a whole one cropped at the edge reads as an illustration someone
+    // placed there.
+    final out = r * 0.20;
+
     for (final (ux, uy, turn) in const [
       (1.0, 0.0, math.pi / 2),
       (0.0, 1.0, -math.pi / 2),
@@ -587,7 +711,8 @@ class RamadanCardPainter extends CustomPainter {
         ..save()
         ..translate(ux * size.width, uy * size.height)
         ..rotate(turn)
-        ..clipRect(Rect.fromLTWH(-2, -2, r + 4, r + 4));
+        ..clipRect(Rect.fromLTWH(-2, -2, r + 4, r + 4))
+        ..translate(-out, -out);
       drawMandalaQuarter(canvas, r, p, shader);
       canvas.restore();
     }
@@ -608,10 +733,10 @@ class RamadanCardPainter extends CustomPainter {
       Radius.circular(size.width * 0.075),
     );
 
-    final hair = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.6
-      ..shader = shader;
+    // Primary. On this card the frame is the architecture — it is the one
+    // thing entitled to full brightness, and everything else steps back from
+    // it.
+    final hair = Gold.primary.stroke(shader, 1.05);
 
     // Drawn from the top centre outward, both ways at once, closing at the
     // foot — the two halves meeting is the beat the entry is built around.
@@ -633,7 +758,7 @@ class RamadanCardPainter extends CustomPainter {
     final k = ((progress - 0.40) / 0.30).clamp(0.0, 1.0);
     if (k <= 0) return;
 
-    final fill = Paint()..shader = shader;
+    final fill = Gold.secondary.fill(shader);
     final s = size.width * 0.021;
 
     // Sprigs, three down each rail, sitting ON the rail.
@@ -741,13 +866,27 @@ class EidCardPainter extends CustomPainter {
     final p = ((progress - 0.06) / 0.36).clamp(0.0, 1.0);
     if (p <= 0) return;
 
-    // ⚠️ WIDER AND SHORTER THAN THE FIRST CUT. At 10.5% inset and a 0.90 foot
-    // the arch was a tall narrow slot with a quarter of the card empty beneath
-    // it — the reference's arch is broad, nearly fills the width, and its feet
-    // land ON the skyline rather than floating above it.
+    // ⚠️ IT RUNS OFF THE BOTTOM OF THE CARD, AND THAT IS THE HEAVINESS FIX.
+    //
+    // Owner, and this was his most important correction for this screen:
+    //
+    //   *"The enormous gold arch has so much weight that it becomes almost the
+    //   subject of the composition. The content feels INSIDE A GOLD FRAME
+    //   rather than PRESENTED BY an architectural frame… Treat the arch like
+    //   Islamic architecture, not a decorative border. It should extend
+    //   naturally beyond/into the composition and frame the content without
+    //   enclosing every element too aggressively. Think mosque entrance /
+    //   mihrab, rather than ornamental picture frame."*
+    //
+    // A closed rectangle with a point on top is a picture frame — the eye
+    // reads the whole outline as one object and the content as its contents.
+    // A real mihrab has no bottom edge: its jambs run down past your feet and
+    // out of view. So the foot is now BELOW the card and the jambs simply
+    // leave the frame, which is the entire difference between standing in a
+    // doorway and looking at a poster of one.
     final inset = size.width * 0.075;
     final top = size.height * 0.052;
-    final bottom = size.height * 0.878;
+    final bottom = size.height * 1.06;
     final rise = size.width * 0.40;
 
     canvas
@@ -758,25 +897,24 @@ class EidCardPainter extends CustomPainter {
         Path.combine(
           PathOperation.difference,
           _ogee(Rect.fromLTRB(inset, top, size.width - inset, bottom), rise),
+          // Thinner than it was: 11px of moulding read as a structural beam,
+          // 7 reads as an arch. His words were "thinner secondary detailing".
           _ogee(
-              Rect.fromLTRB(inset + 11, top + 11, size.width - inset - 11,
-                  bottom - 11),
-              rise - 11),
+              Rect.fromLTRB(inset + 7, top + 7, size.width - inset - 7,
+                  bottom - 7),
+              rise - 7),
         ),
-        Paint()..shader = shader,
+        Gold.secondary.fill(shader),
       )
       // A second, thinner profile inside it, set off by a gap — what makes a
       // moulding read as a frame rather than as a stripe.
       ..drawPath(
         _ogee(
           Rect.fromLTRB(
-              inset + 20, top + 20, size.width - inset - 20, bottom - 20),
-          rise - 20,
+              inset + 17, top + 17, size.width - inset - 17, bottom - 17),
+          rise - 17,
         ),
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.4
-          ..shader = shader,
+        Gold.muted.stroke(shader),
       )
       ..restore();
   }
@@ -839,7 +977,7 @@ class EidCardPainter extends CustomPainter {
     if (p <= 0) return;
 
     final r = size.width * 0.055 * p;
-    final fill = Paint()..shader = shader;
+    final fill = Gold.secondary.fill(shader);
 
     for (final (x, y, flip) in [
       (0.125, 0.085, 1.0),
@@ -887,9 +1025,17 @@ class EidCardPainter extends CustomPainter {
     final p = ((progress - 0.58) / 0.34).clamp(0.0, 1.0);
     if (p <= 0) return;
 
-    final fill = Paint()..shader = shader;
-    final base = size.height * 0.995;
-    final u = size.width * 0.085;
+    // Muted. Owner: the foot "reads very clearly, but it feels slightly like
+    // an illustration appended to the design". At muted it is a silhouette on
+    // the horizon rather than a picture of a mosque.
+    final fill = Gold.muted.fill(shader);
+    // ⚠️ THE HORIZON IS BELOW THE CARD. Its feet at 0.995 put the domes right
+    // where the action sits, and a control standing on a minaret is the one
+    // collision this card cannot have. Dropped past the edge and scaled down,
+    // only the tops break the bottom margin — which is also the "sit partially
+    // outside the viewport" the owner asked for.
+    final base = size.height * 1.035;
+    final u = size.width * 0.072;
 
     canvas
       ..save()
@@ -914,35 +1060,41 @@ class EidCardPainter extends CustomPainter {
       );
     }
 
-    // A minaret each side of centre, and the dome between them.
-    for (final (x, h) in const [(0.30, 1.45), (0.70, 1.45)]) {
-      _minaret(canvas, Offset(size.width * x, base), u * 0.36, u * h, fill);
+    // ⚠️ ABSTRACTED AND CROPPED, PER THE OWNER'S NOTE. He called this foot
+    // *"too literal — it feels slightly like an illustration appended to the
+    // design"*, and asked for it to *"sit partially outside the viewport and
+    // use only enough detail to establish the architectural silhouette."*
+    //
+    // So the minarets lost their balconies and their finial beads, the dome
+    // lost its drum banding, and the whole band is dropped far enough that its
+    // feet are off the card. What is left is a horizon, which is what a
+    // silhouette is for.
+    for (final x in const [0.285, 0.715]) {
+      _minaret(canvas, Offset(size.width * x, base), u * 0.30, u * 1.30, fill);
     }
-    _dome(canvas, Offset(size.width * 0.5, base), u * 0.78, fill);
+    _dome(canvas, Offset(size.width * 0.5, base), u * 0.72, fill);
 
     canvas.restore();
   }
 
+  /// A shaft and a cap. Nothing else — the balcony and the finial bead were
+  /// the detail that made this read as a drawing of a minaret rather than as
+  /// the shape of one.
   void _minaret(
       Canvas canvas, Offset foot, double w, double h, Paint fill) {
     canvas
-      ..drawRect(Rect.fromLTRB(foot.dx - w / 2, foot.dy - h, foot.dx + w / 2,
-          foot.dy), fill)
-      // The balcony.
       ..drawRect(
-          Rect.fromLTRB(foot.dx - w * 0.78, foot.dy - h * 0.64,
-              foot.dx + w * 0.78, foot.dy - h * 0.56),
+          Rect.fromLTRB(
+              foot.dx - w / 2, foot.dy - h, foot.dx + w / 2, foot.dy),
           fill)
-      // The cap and its finial.
       ..drawPath(
         Path()
-          ..moveTo(foot.dx - w * 0.62, foot.dy - h)
+          ..moveTo(foot.dx - w * 0.60, foot.dy - h)
           ..quadraticBezierTo(
-              foot.dx, foot.dy - h - w * 1.15, foot.dx + w * 0.62, foot.dy - h)
+              foot.dx, foot.dy - h - w * 1.25, foot.dx + w * 0.60, foot.dy - h)
           ..close(),
         fill,
-      )
-      ..drawCircle(Offset(foot.dx, foot.dy - h - w * 1.30), w * 0.18, fill);
+      );
   }
 
   void _dome(Canvas canvas, Offset foot, double w, Paint fill) {
@@ -962,7 +1114,7 @@ class EidCardPainter extends CustomPainter {
           ..close(),
         fill,
       )
-      ..drawCircle(Offset(foot.dx, foot.dy - h * 1.62), w * 0.10, fill);
+      ;
   }
 
   @override

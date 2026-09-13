@@ -106,6 +106,41 @@ String? get currentUserIdOrNull {
 ///
 /// So the type is branched, not themed. Copying a layout means copying the
 /// layout.
+/// ⚠️ ONE SPACING LADDER FOR BOTH CARDS, AND IT REPLACED PER-ELEMENT NUDGES.
+///
+/// Owner's direction: *"The sections currently feel positioned individually
+/// rather than governed by a consistent spacing system… Every gap should feel
+/// intentional."* He ranked this the biggest practical improvement available
+/// without touching the artwork, and he is right — every previous pass here
+/// fixed a collision by moving one thing a few percent, which is how a layout
+/// ends up with eleven unrelated magic numbers and no rhythm.
+///
+/// Four steps, each roughly 1.8× the one below it, all measured against the
+/// VIEWPORT HEIGHT rather than in points — these are ceremonial screens whose
+/// proportions have to hold from a 320dp phone to a tablet, and a fixed gap
+/// that reads as generous at 640dp reads as cramped at 900.
+///
+/// Nothing on these cards is allowed a gap that is not one of these.
+class Rhythm {
+  final double h;
+  const Rhythm(this.h);
+
+  factory Rhythm.of(BuildContext context) =>
+      Rhythm(MediaQuery.sizeOf(context).height);
+
+  /// Inside one idea — a citation under its translation.
+  double get tight => h * 0.018;
+
+  /// Between related things — the verse and its marker.
+  double get related => h * 0.032;
+
+  /// Between sections — the greeting and the scripture.
+  double get section => h * 0.058;
+
+  /// Between movements, and the quiet zone around the verse.
+  double get movement => h * 0.105;
+}
+
 class SeasonGreetingScreen extends ConsumerWidget {
   final IslamicSeason season;
 
@@ -158,35 +193,47 @@ class _RamadanCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = SeasonSceneTiming.of(context);
-    final h = MediaQuery.sizeOf(context).height;
+    final r = Rhythm.of(context);
 
+    // ⚠️ THE ORDER IS THE OWNER'S, AND SO IS THE PRIORITY.
+    //
+    // He ranked this card's fixes explicitly: typography first, spacing
+    // second, ornament scale third. Everything below is that order — the
+    // relationship between the script, the scripture and the translation is
+    // set by SCALE and by the ladder, and no gap here is a number invented for
+    // one collision.
+    //
+    // ⚠️ AND THE VERSE GETS A MOVEMENT ON EITHER SIDE OF IT. His note: *"the
+    // Qur'anic text is squeezed between major decorative elements — it
+    // deserves to feel like the most important content on the page. Give the
+    // verse its own quiet zone. The empty space around the verse is part of
+    // the design. Don't try to fill it."*
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SizedBox(height: h * 0.175),
+        SizedBox(height: r.movement * 1.35),
 
-        // ⚠️ SCRIPT, RANGED LEFT, TWO LINES — straight off the reference, and
-        // the correction that matters most. Four versions set this as
-        // letterspaced serif caps dead centre, which is the safe treatment and
-        // is not what the reference does. A formal script ranged left is the
-        // whole personality of that card.
+        // ⚠️ SCRIPT, RANGED LEFT, TWO LINES — straight off the reference. Four
+        // versions set this as letterspaced serif caps dead centre, which is
+        // the safe treatment and is not what the reference does. A formal
+        // script ranged left is the whole personality of this card.
         _ScriptGreeting(ill: t.ill),
 
-        SizedBox(height: h * 0.055),
+        SizedBox(height: r.movement),
 
         Align(
           alignment: Alignment.center,
           child: _Verse(season: season, ill: t.ill, gild: t.gild),
         ),
 
-        SizedBox(height: h * 0.03),
+        SizedBox(height: r.movement),
 
         Align(
           alignment: Alignment.center,
           child: _Dismiss(season: season, ill: t.ill),
         ),
 
-        SizedBox(height: h * 0.05),
+        SizedBox(height: r.section),
       ],
     );
   }
@@ -255,32 +302,49 @@ class _EidCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = SeasonSceneTiming.of(context);
-    final h = MediaQuery.sizeOf(context).height;
+    final r = Rhythm.of(context);
 
+    // ⚠️ THE HIERARCHY THE OWNER ASKED FOR, IN ORDER:
+    //
+    //   عيد مبارك  →  EID MUBARAK  →  Qur'an  →  Urdu  →  AMEEN
+    //
+    // *"The Arabic greeting should feel like the CULTURAL SIGNATURE, while the
+    // English typography becomes the architectural centrepiece."* So the
+    // roundel sits apart at the head with a whole movement beneath it, rather
+    // than stacking tight against the English the way it did.
     return Column(
       children: [
-        SizedBox(height: h * 0.095),
+        SizedBox(height: r.movement),
 
-        // The calligraphic roundel the reference puts at the head of the arch.
+        // The cultural signature.
         _Roundel(ill: t.ill),
 
-        SizedBox(height: h * 0.03),
+        // ⚠️ A FULL MOVEMENT, NOT A GAP. Owner: *"significantly more space
+        // between the Arabic greeting and the English greeting."* Pressed
+        // together they read as one four-line heading; apart they read as a
+        // signature above a title, which is the relationship he described.
+        SizedBox(height: r.movement),
 
         // ⚠️ WHITE SERIF CAPS, NOT GOLD. On the Eid reference the gold is the
         // architecture and the type is white — that contrast is what keeps the
-        // greeting legible against a frame made entirely of metal. Making the
-        // words gold too would merge them into the arch.
+        // greeting legible against a frame made of metal. Gold words would
+        // merge into the arch.
         _SerifGreeting(ill: t.ill),
 
-        SizedBox(height: h * 0.028),
+        // The verse's quiet zone: a movement above and a movement below, and
+        // nothing put in either of them.
+        SizedBox(height: r.movement),
 
         _Verse(season: season, ill: t.ill, gild: t.gild),
 
-        SizedBox(height: h * 0.025),
+        SizedBox(height: r.movement),
 
         _Dismiss(season: season, ill: t.ill),
 
-        SizedBox(height: h * 0.055),
+        // ⚠️ A MOVEMENT, BECAUSE THE SKYLINE IS DOWN THERE. The action sat on
+        // top of the domes at a section's gap — a control overlapping the
+        // architecture is the one collision this card cannot have.
+        SizedBox(height: r.movement * 1.15),
       ],
     );
   }
@@ -326,23 +390,30 @@ class _SerifGreeting extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const style = TextStyle(
-      fontFamily: 'PlayfairDisplay',
-      fontWeight: FontWeight.w700,
-      fontSize: 46,
-      height: 1.12,
-      letterSpacing: 1.5,
-    );
+    // ⚠️ TWO SIZES, SMALL OVER LARGE — the owner's own test, and it is right.
+    // Set at one size the two words are a poster headline shouting in two
+    // rows. "EID" at two-thirds, tracked wider and sitting close above a full
+    // "MUBARAK", turns the pair into one typographic object: the short word
+    // reads as the approach and the long one as the arrival.
+    TextStyle style(double size, double tracking) => TextStyle(
+          fontFamily: 'PlayfairDisplay',
+          fontWeight: FontWeight.w700,
+          fontSize: size,
+          height: 1.0,
+          letterSpacing: tracking,
+          color: ill.ink,
+        );
 
     return Column(
       children: [
         FittedBox(
           fit: BoxFit.scaleDown,
-          child: Text('EID', style: style.copyWith(color: ill.ink)),
+          child: Text('EID', style: style(30, 7)),
         ).animate().fadeIn(delay: 1450.ms, duration: 750.ms),
+        const SizedBox(height: spaceSmall),
         FittedBox(
           fit: BoxFit.scaleDown,
-          child: Text('MUBARAK', style: style.copyWith(color: ill.ink)),
+          child: Text('MUBARAK', style: style(50, 1.2)),
         ).animate().fadeIn(delay: 1600.ms, duration: 750.ms),
       ],
     );
@@ -486,23 +557,95 @@ class _Dismiss extends StatelessWidget {
     // app the person was already using.
     final label = season == IslamicSeason.ramadan ? 'Begin' : 'Ameen';
 
-    final button = TextButton(
-      onPressed: () {
-        AppFeedback.tap();
-        Navigator.of(context).maybePop();
-      },
-      style: TextButton.styleFrom(
-        foregroundColor: ill.goldLight,
-        padding: const EdgeInsets.symmetric(horizontal: spaceXL, vertical: 13),
-        side: BorderSide(color: ill.goldLight.withValues(alpha: 0.6)),
-        shape: const StadiumBorder(),
-        textStyle: AppTextStyles.labelLarge.copyWith(letterSpacing: 1.2),
-      ),
-      child: Text(label),
-    );
+    // ⚠️ NOT A PILL, AND THE OWNER NAMED EXACTLY WHY.
+    //
+    //   *"'Ameen' inside an outlined pill is visually disconnected from the
+    //   sophisticated architecture. It feels like standard UI dropped onto an
+    //   otherwise editorial composition… The button should feel like it
+    //   BELONGS TO THE ARCH."*
+    //
+    // A stadium border is the Material default and it is the one shape on
+    // these cards that belongs to no part of their vocabulary — every other
+    // edge here is a rule, an ogee or a scallop. So the control is now what
+    // the rest of the page is made of: small letterspaced caps between two
+    // gold rules, with a hairline box that shares the frame's corner radius
+    // rather than a capsule's.
+    //
+    // His four specifics are all here — thinner stroke, less rounded, more
+    // generous internal spacing, smaller typography — plus the press: the
+    // rules close in slightly on a tap, which is the arch acknowledging you
+    // rather than a ripple.
+    //
+    // ⚠️ AND THE FACE IS THE UI SANS, DELIBERATELY. His typography note gives
+    // every family one job — expressive Arabic, classical serif English,
+    // Nastaliq Urdu, "restrained geometric sans for metadata/UI" — and warns
+    // against introducing a decorative face for buttons. Inter it is.
+    final button = _ArchAction(label: label, ill: ill);
 
     // Last in, well after the reader has had the verse — a way out offered too
     // early is an invitation to skip.
     return button.animate().fadeIn(delay: 2750.ms, duration: 700.ms);
+  }
+}
+
+/// The one control on a ceremonial card, built out of the card's own parts.
+class _ArchAction extends StatefulWidget {
+  final String label;
+  final Illumination ill;
+
+  const _ArchAction({required this.label, required this.ill});
+
+  @override
+  State<_ArchAction> createState() => _ArchActionState();
+}
+
+class _ArchActionState extends State<_ArchAction> {
+  bool _down = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final gold = widget.ill.goldLight;
+
+    return Semantics(
+      button: true,
+      child: GestureDetector(
+        onTapDown: (_) => setState(() => _down = true),
+        onTapCancel: () => setState(() => _down = false),
+        onTap: () {
+          setState(() => _down = false);
+          AppFeedback.tap();
+          Navigator.of(context).maybePop();
+        },
+        behavior: HitTestBehavior.opaque,
+        child: AnimatedContainer(
+          duration: motionFast,
+          curve: curveEmphasized,
+          // Generous inside, tight outside — the proportion of an engraved
+          // plate rather than of a tappable chip. The 44dp minimum is met by
+          // the padding, not by a background.
+          padding: EdgeInsets.symmetric(
+            horizontal: _down ? spaceLarge + 4 : spaceXL,
+            vertical: 14,
+          ),
+          decoration: BoxDecoration(
+            border: Border.all(
+              color: gold.withValues(alpha: _down ? 0.85 : 0.5),
+              width: 1,
+            ),
+            // The frame's own radius, a third down — a capsule belongs to
+            // Material, a small square-ish corner belongs to this card.
+            borderRadius: BorderRadius.circular(4),
+          ),
+          child: Text(
+            widget.label.toUpperCase(),
+            style: AppTextStyles.labelSmall.copyWith(
+              color: gold,
+              letterSpacing: 3.4,
+              fontSize: 11.5,
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
