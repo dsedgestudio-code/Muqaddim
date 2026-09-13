@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 
 import '../app/theme.dart';
-import 'celebration_overlay.dart';
 import '../core/app_feedback.dart';
+import '../core/prayer_location.dart';
+import '../core/prayer_schedule.dart';
 import '../providers/prayer_log_provider.dart';
+import 'celebration_overlay.dart';
 import 'icon_medallion.dart';
 
 /// Today's five, and the streak they build.
@@ -46,9 +49,20 @@ class PrayerCheckCard extends ConsumerStatefulWidget {
   /// asking to be acted on before the thing that can be.
   final Widget? footer;
 
+  /// The instant the five chips are locked against. Null means the real clock,
+  /// which is what the app always passes.
+  ///
+  /// ⚠️ EXISTS SO THE LOCK CAN BE TESTED AT A CHOSEN HOUR. Every chip's state
+  /// now depends on the time of day, so a test that read `DateTime.now()`
+  /// would assert something different depending on when it ran — green all
+  /// morning and red after Isha. `DashboardHeader` carries the same parameter
+  /// for the same reason.
+  final DateTime? now;
+
   const PrayerCheckCard({
     this.showDisclosure = true,
     this.footer,
+    this.now,
     super.key,
   });
 
@@ -78,11 +92,57 @@ class _PrayerCheckCardState extends ConsumerState<PrayerCheckCard> {
     CelebrationOverlay.warm('assets/lottie/prayer_success.json');
   }
 
+  /// When each of today's five opens, keyed by the app's own [Prayer].
+  ///
+  /// ── ⚠️ TWO `Prayer` ENUMS, JOINED ON THE LABEL ────────────────────────────
+  /// `prayer_log_provider` has one (it carries the string stored in the
+  /// database) and the `adhan` package has another (it carries the times).
+  /// They are not interchangeable and neither can be cast to the other. The
+  /// label — 'Fajr', 'Dhuhr' … — is identical in both and is the only join
+  /// key that will not silently misalign if either list is ever reordered.
+  ///
+  /// ── ⚠️ THE DATE IS KARACHI'S, THE COMPARISON IS THE RAW INSTANT ───────────
+  ///
+  /// Two different uses of the clock, and getting either backwards is a real
+  /// defect. The guard test caught this one on a machine at UTC−7:
+  ///
+  ///   · WHICH DAY to ask for must be the day in KARACHI, because these are
+  ///     Karachi's prayer times. Passing `at` straight in asks for the
+  ///     DEVICE's calendar day, and the two are not the same day for most of
+  ///     the clock outside PKT — for 13 September, Fajr's instant lands on 12
+  ///     September on a UTC−7 phone. Keyed off the device's day, the card
+  ///     fetched the wrong day's times, and at dawn in Karachi it would have
+  ///     had Isha already open. That is precisely the hole this feature was
+  ///     built to close.
+  ///
+  ///   · The COMPARISON below then uses the raw instants, untouched.
+  ///     `prayer_schedule.dart` says why: `atPrayerZone` is for PRINTING a
+  ///     time, and the instants were never wrong. Adjusting them before
+  ///     comparing would shift every lock by five hours.
+  ///
+  /// So `atPrayerZone` appears here to read a DATE off the wall clock, and
+  /// again at the message to print a TIME — and nowhere near the comparison.
+  Map<Prayer, DateTime> _opensAt(DateTime at) {
+    final karachi = atPrayerZone(at);
+    final slots = slotsOf(prayerTimesFor(
+      OrgLocation.latitude,
+      OrgLocation.longitude,
+      date: DateTime(karachi.year, karachi.month, karachi.day),
+    ));
+    return {
+      for (final p in Prayer.values)
+        p: slots.firstWhere((s) => s.name == p.label).time,
+    };
+  }
+
   @override
   Widget build(BuildContext context) {
     final logged = ref.watch(todaysPrayersProvider).valueOrNull;
     final streak = ref.watch(prayerStreakProvider).valueOrNull ?? 0;
     final done = logged?.length ?? 0;
+
+    final at = widget.now ?? DateTime.now();
+    final opensAt = _opensAt(at);
 
     return Padding(
       padding:
@@ -143,6 +203,13 @@ class _PrayerCheckCardState extends ConsumerState<PrayerCheckCard> {
                     done: logged?.contains(p.value) ?? false,
                     enabled: logged != null,
 
+                    // A prayer already ticked is never locked. Its time has
+                    // obviously come — and unticking is how somebody corrects
+                    // a mistake, which must not be taken away from them.
+                    locked:
+                        !(logged?.contains(p.value) ?? false) &&
+                            at.isBefore(opensAt[p]!),
+
                     // ⚠️ WITHOUT THIS, BLUE AND RED ARE UNREACHABLE. A tick
                     // stores `mode = 'individual'` by default, so the grid
                     // would be a wall of yellow and the two states the owner
@@ -151,8 +218,29 @@ class _PrayerCheckCardState extends ConsumerState<PrayerCheckCard> {
                     onLongPress: () => _askMode(context, ref, p),
 
                     onTap: () async {
-                      AppFeedback.tap();
                       final was = logged!.contains(p.value);
+
+                      // ⚠️ THE REFUSAL, AND THE WHOLE POINT OF THE FEATURE.
+                      // Reported from production: "I can lie and mark all the
+                      // prayers." A prayer whose time has not come cannot be
+                      // ticked — and the chip says WHEN rather than simply
+                      // declining, because a person who is early has done
+                      // nothing wrong and should not be told off for it.
+                      //
+                      // `atPrayerZone` HERE, because this one PRINTS a time.
+                      // The comparison above used the raw instant; showing
+                      // that instant on a device outside PKT would name an
+                      // hour that is correct and unrecognisable.
+                      if (!was && at.isBefore(opensAt[p]!)) {
+                        AppFeedback.showInfo(
+                          context,
+                          message: '${p.label} opens at '
+                              '${DateFormat.jm().format(atPrayerZone(opensAt[p]!))}.',
+                        );
+                        return;
+                      }
+
+                      AppFeedback.tap();
                       try {
                         await ref
                             .read(prayerActionsProvider.notifier)
@@ -273,6 +361,13 @@ class _PrayerChip extends StatelessWidget {
   /// tap keeps its meaning and its speed.
   final VoidCallback onLongPress;
 
+  /// True while this prayer's time has not come. See [PrayerCheckCard]'s own
+  /// doc for why it cannot be ticked yet.
+  ///
+  /// ⚠️ STILL TAPPABLE. A control that does nothing when pressed teaches the
+  /// reader that the app is broken, not that they are early — so the chip
+  /// keeps its tap and spends it saying when it opens.
+  final bool locked;
 
   const _PrayerChip({
     required this.prayer,
@@ -280,6 +375,7 @@ class _PrayerChip extends StatelessWidget {
     required this.enabled,
     required this.onTap,
     required this.onLongPress,
+    this.locked = false,
   });
 
   // ⚠️ THE FLOURISH IS NO LONGER HERE. It used to be a 48px Lottie stacked
@@ -291,18 +387,35 @@ class _PrayerChip extends StatelessWidget {
 
   Widget _chip(BuildContext context) {
     return GestureDetector(
-      onLongPress: enabled ? onLongPress : null,
+      // No mode sheet on a prayer that cannot be ticked — there is no record
+      // yet for "in congregation" or "qaza" to describe.
+      onLongPress: enabled && !locked ? onLongPress : null,
       child: ChoiceChip(
       selected: done,
+      // ⚠️ `onSelected` STAYS WIRED WHILE LOCKED, and the refusal happens in
+      // the card. Passing null here would grey the chip out the way a disabled
+      // control does and then swallow the touch, which is the treatment that
+      // makes a reader tap twice and conclude nothing works.
       onSelected: enabled ? (_) => onTap() : null,
       // A tick when logged; nothing at all when not. An empty circle in each
       // slot would draw the eye to the four things undone.
+      //
+      // A clock while locked: the one glyph that says "not yet" rather than
+      // "not allowed", which is the whole distinction this feature rests on.
       avatar: done
           ? const Icon(Icons.check_rounded, size: 16, color: colorWhite)
-          : null,
+          : locked
+              ? Icon(Icons.schedule_rounded,
+                  size: 14, color: context.textMuted)
+              : null,
       label: Text(prayer.label),
-      labelStyle: AppTextStyles.labelSmall
-          .copyWith(color: done ? colorWhite : context.textPrimary),
+      labelStyle: AppTextStyles.labelSmall.copyWith(
+        color: done
+            ? colorWhite
+            : locked
+                ? context.textMuted
+                : context.textPrimary,
+      ),
       selectedColor: context.accent,
       backgroundColor: context.insetSurface,
       showCheckmark: false,

@@ -405,12 +405,22 @@ void main() {
       // member dashboard, and the one most likely to overflow a narrow phone
       // at accessibility text sizes. Wrapped in a ProviderScope so it renders
       // its unresolved state, which is the first frame every launch shows.
+      //
+      // ⚠️ `now` IS PINNED, AND AT THE WIDEST HOUR OF THE DAY. A prayer whose
+      // time has not come wears a clock glyph, so a locked chip is WIDER than
+      // an open one — which made this test's answer depend on when it ran, and
+      // let it pass all afternoon while overflowing at dawn. This instant is
+      // 03:00 in Karachi, before Fajr, so all five carry the glyph: the most
+      // this card is ever asked to fit. UTC, so it means the same hour in
+      // Karachi on every machine that runs it.
       testWidgets('PrayerCheckCard $at', (tester) async {
         await layout(
           tester,
           width: width,
           textScale: scale,
-          child: const ProviderScope(child: PrayerCheckCard()),
+          child: ProviderScope(
+            child: PrayerCheckCard(now: DateTime.utc(2026, 9, 12, 22)),
+          ),
         );
       });
 
