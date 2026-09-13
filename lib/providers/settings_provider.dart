@@ -202,6 +202,14 @@ SeasonDeclarations seasonDeclarations(Ref ref) {
 IslamicSeason currentSeason(Ref ref) =>
     seasonFor(DateTime.now(), ref.watch(seasonDeclarationsProvider));
 
+/// The Ramadan [currentSeason] is inside, as a pair of dates — or null.
+///
+/// The sehri alarm arms a week ahead and has to stop at the last night rather
+/// than ringing on Eid morning, so it needs the window and not just the season.
+@Riverpod(keepAlive: true)
+(DateTime, DateTime)? ramadanWindow(Ref ref) =>
+    ramadanWindowFor(DateTime.now(), ref.watch(seasonDeclarationsProvider));
+
 /// The season the APP should WEAR right now.
 ///
 /// ⚠️ DIFFERENT FROM [currentSeason] IN TWO WAYS, AND BOTH ARE DELIBERATE. A

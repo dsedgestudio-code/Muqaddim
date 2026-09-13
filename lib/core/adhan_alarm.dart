@@ -479,6 +479,158 @@ class AdhanAlarm {
   /// [cancelAll] can clear the adhan without touching the rest.
   static const _idBase = 900000;
   static const _idRange = 100;
+
+  // ⚠️ A RANGE OF ITS OWN, ABOVE THE ADHAN'S. The two are armed and cancelled
+  // independently — somebody can want a sehri alarm and no adhan, or the
+  // reverse — and sharing ids would mean re-arming one silently wiped the
+  // other. 100 ids covers a week of three reminders with room to spare.
+  static const _ramadanIdBase = 901000;
+  static const _ramadanIdRange = 100;
+
+  /// The Ramadan reminders, armed a week at a time like the adhan.
+  ///
+  /// ── ⚠️ NOT THE ADHAN, AND DELIBERATELY QUIETER ────────────────────────
+  ///
+  /// These use the SILENT channel: a notification and a vibration, no
+  /// three-minute call to prayer. Sehri wakes somebody to EAT, which is not a
+  /// prayer; and at Maghrib everybody within earshot of a mosque already
+  /// knows — the adhan for Maghrib is the thing that tells them, and playing a
+  /// second one from a phone a few seconds out of step is worse than useless.
+  ///
+  /// ── WHAT IS ARMED ─────────────────────────────────────────────────────
+  ///
+  ///   · sehri, [sehriLead] before Fajr — the owner's ask: wake up to eat.
+  ///   · iftar, at Maghrib.
+  ///   · the last ten nights, once, on the night of the 21st.
+  ///
+  /// Returns the same [AdhanArming] the adhan does, for the same reason: a
+  /// screen cannot report what a method does not return.
+  static Future<AdhanArming> rescheduleRamadan({
+    required bool sehri,
+    required bool iftar,
+    required bool lastTen,
+    required DateTime? ramadanStart,
+    required DateTime? ramadanEnd,
+    Duration sehriLead = const Duration(minutes: 30),
+    int days = 7,
+  }) async {
+    if (!isSupported) {
+      return const AdhanArming(armed: 0, wanted: 0, failure: 'not supported');
+    }
+    await init();
+
+    // Bail BEFORE cancelling, exactly as the adhan does — see the note there.
+    // Arming nothing must never be a way to silently wipe what is armed.
+    if (!sehri && !iftar && !lastTen) {
+      await cancelRamadan();
+      return const AdhanArming(armed: 0, wanted: 0);
+    }
+    if (ramadanStart == null || ramadanEnd == null) {
+      await cancelRamadan();
+      return const AdhanArming(armed: 0, wanted: 0);
+    }
+
+    await cancelRamadan();
+
+    var exact = true;
+    try {
+      final android = _plugin.resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin>();
+      if (android != null) {
+        exact = await android.canScheduleExactNotifications() ?? true;
+      }
+    } catch (_) {
+      // Older Android, or a plugin that cannot answer. Let the scheduling call
+      // be the judge; it is caught either way.
+    }
+
+    // Silent, so these never carry the adhan audio.
+    final details = _detailsFor(AdhanSound.silent);
+    final now = tz.TZDateTime.now(tz.local);
+    var id = _ramadanIdBase;
+    var armed = 0;
+    var wanted = 0;
+    String? failure;
+
+    Future<void> arm(tz.TZDateTime at, String title, String body) async {
+      if (!at.isAfter(now)) return;
+      wanted++;
+      try {
+        await _plugin.zonedSchedule(
+          id++,
+          title,
+          body,
+          at,
+          details,
+          androidScheduleMode: exact
+              ? AndroidScheduleMode.exactAllowWhileIdle
+              : AndroidScheduleMode.inexactAllowWhileIdle,
+          uiLocalNotificationDateInterpretation:
+              UILocalNotificationDateInterpretation.absoluteTime,
+        );
+        armed++;
+      } catch (e) {
+        failure ??= e.toString();
+        debugPrint('ramadan: could not schedule "$title" at $at — $e');
+      }
+    }
+
+    for (var d = 0; d < days; d++) {
+      final date = now.add(Duration(days: d));
+      final day = DateTime(date.year, date.month, date.day);
+
+      // Only inside the month. The window is half-open: the day Ramadan ends
+      // is Eid, and there is no sehri for it.
+      if (day.isBefore(ramadanStart) || !day.isBefore(ramadanEnd)) continue;
+
+      final times = prayerTimesFor(
+          OrgLocation.latitude, OrgLocation.longitude, date: date);
+      final slots = slotsOf(times);
+      DateTime timeOf(String name) =>
+          slots.firstWhere((s) => s.name == name).time;
+
+      if (sehri) {
+        // ⚠️ THE LEAD IS SUBTRACTED FROM THE RAW INSTANT, NOT FROM A PRINTED
+        // TIME. `atPrayerZone` is for showing a time; the instants were never
+        // wrong. Subtracting from an adjusted one would wake somebody five
+        // hours out.
+        final at = tz.TZDateTime.from(timeOf('Fajr'), tz.local)
+            .subtract(sehriLead);
+        await arm(at, 'Sehri',
+            'Sehri ends soon. Fajr is in ${sehriLead.inMinutes} minutes.');
+      }
+
+      if (iftar) {
+        await arm(tz.TZDateTime.from(timeOf('Maghrib'), tz.local), 'Iftar',
+            'Maghrib. Time to break your fast.');
+      }
+    }
+
+    // ⚠️ ONCE, NOT NIGHTLY. One message a year, on the evening the last ten
+    // begin — which is the only moment it means anything. Ten nightly
+    // reminders would make it a thing to dismiss.
+    if (lastTen) {
+      final twentyFirst = ramadanStart.add(const Duration(days: 20));
+      final at = tz.TZDateTime(tz.local, twentyFirst.year, twentyFirst.month,
+          twentyFirst.day, 20, 0);
+      await arm(at, 'The last ten nights',
+          'They begin tonight. Laylat al-Qadr is sought among the odd ones.');
+    }
+
+    return AdhanArming(
+      armed: armed, wanted: wanted, exact: exact, failure: failure);
+  }
+
+  /// Remove only the Ramadan reminders, leaving the adhan alone.
+  static Future<void> cancelRamadan() async {
+    if (!isSupported) return;
+    await init();
+    for (var i = _ramadanIdBase;
+        i < _ramadanIdBase + _ramadanIdRange;
+        i++) {
+      await _plugin.cancel(i);
+    }
+  }
 }
 
 /// What one call to [AdhanAlarm.reschedule] actually managed to do.

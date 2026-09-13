@@ -51,7 +51,10 @@ class _AppState extends ConsumerState<App> with WidgetsBindingObserver {
     // A week of alarms is armed at a time, so this is not merely a nicety: the
     // adhan would work for seven days and then stop, with nothing to notice.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) ref.read(adhanSettingsProvider.notifier).refresh();
+      if (mounted) {
+        ref.read(adhanSettingsProvider.notifier).refresh();
+        ref.read(ramadanAlarmSettingsProvider.notifier).refresh();
+      }
       // Re-registered on every launch, not only on sign-in: a token can be
       // reissued by a restore, a cleared storage or an OS upgrade, and the
       // device would otherwise go quiet with nothing to say why.
@@ -163,6 +166,18 @@ class _AppState extends ConsumerState<App> with WidgetsBindingObserver {
     // the month they use the app latest at night.
     final season = ref.watch(activeSeasonProvider);
 
+    // ⚠️ AND THE SEASON CHANGES WHETHER THERE ARE ANY. The Nazim's
+    // declaration arrives over realtime, so a phone sitting on a dashboard on
+    // the night of sighting learns it is Ramadan without being touched — and
+    // the sehri alarm for the morning has to be armed at that moment, not at
+    // the next launch. Re-arming when the season LEAVES matters just as much:
+    // otherwise a week of sehri alarms outlives Ramadan and wakes somebody at
+    // 4am on Eid.
+    ref.listen(currentSeasonProvider, (previous, next) {
+      if (previous == next) return;
+      ref.read(ramadanAlarmSettingsProvider.notifier).refresh();
+    });
+
     // Signing in or out changes WHOSE alarms these are — the preferences are
     // per account since BUILD_18 item 31, because device-wide keys gave one
     // person's choices to everybody on a shared phone. `listen` rather than
@@ -170,6 +185,7 @@ class _AppState extends ConsumerState<App> with WidgetsBindingObserver {
     ref.listen(currentProfileProvider, (previous, next) {
       if (previous?.valueOrNull?.id == next.valueOrNull?.id) return;
       ref.read(adhanSettingsProvider.notifier).refresh();
+      ref.read(ramadanAlarmSettingsProvider.notifier).refresh();
       // The push token is per ACCOUNT, not per device — FCM hands the app one
       // token per install, so a second person signing in on the same phone
       // must take it over or they would keep receiving the first person's

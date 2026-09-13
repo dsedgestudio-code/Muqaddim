@@ -41,5 +41,32 @@ final adhanSettingsProvider =
 );
 
 typedef _$AdhanSettings = Notifier<AdhanPrefs>;
+String _$ramadanAlarmSettingsHash() =>
+    r'd9cf27881f2851956b76e79aa524a38ee855d6b7';
+
+/// The three Ramadan reminders, and whether this person wants them.
+///
+/// ⚠️ PER ACCOUNT, LIKE THE ADHAN'S, AND FOR THE SAME REASON. Every device in
+/// this organisation is shared; a device-wide key would hand one person's
+/// 4am sehri alarm to whoever else uses the phone. See [AdhanSettings].
+///
+/// ⚠️ AND SEPARATE FROM THE ADHAN, NOT FOLDED INTO IT. Somebody can want a
+/// sehri alarm and no adhan, or five adhans and no iftar notification. Sharing
+/// the switch would make one of those impossible and the other surprising.
+///
+/// Copied from [RamadanAlarmSettings].
+@ProviderFor(RamadanAlarmSettings)
+final ramadanAlarmSettingsProvider =
+    NotifierProvider<RamadanAlarmSettings, RamadanAlarmPrefs>.internal(
+  RamadanAlarmSettings.new,
+  name: r'ramadanAlarmSettingsProvider',
+  debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
+      ? null
+      : _$ramadanAlarmSettingsHash,
+  dependencies: null,
+  allTransitiveDependencies: null,
+);
+
+typedef _$RamadanAlarmSettings = Notifier<RamadanAlarmPrefs>;
 // ignore_for_file: type=lint
 // ignore_for_file: subtype_of_sealed_class, invalid_use_of_internal_member, invalid_use_of_visible_for_testing_member

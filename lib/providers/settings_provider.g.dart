@@ -113,6 +113,26 @@ final currentSeasonProvider = Provider<IslamicSeason>.internal(
 );
 
 typedef CurrentSeasonRef = ProviderRef<IslamicSeason>;
+String _$ramadanWindowHash() => r'155989afdf2542e8df5d82e88f16163f0295b022';
+
+/// The Ramadan [currentSeason] is inside, as a pair of dates — or null.
+///
+/// The sehri alarm arms a week ahead and has to stop at the last night rather
+/// than ringing on Eid morning, so it needs the window and not just the season.
+///
+/// Copied from [ramadanWindow].
+@ProviderFor(ramadanWindow)
+final ramadanWindowProvider = Provider<(DateTime, DateTime)?>.internal(
+  ramadanWindow,
+  name: r'ramadanWindowProvider',
+  debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
+      ? null
+      : _$ramadanWindowHash,
+  dependencies: null,
+  allTransitiveDependencies: null,
+);
+
+typedef RamadanWindowRef = ProviderRef<(DateTime, DateTime)?>;
 String _$activeSeasonHash() => r'e04b379531c0f5fbb3d61ab2f5706ace1ea31160';
 
 /// The season the APP should WEAR right now.

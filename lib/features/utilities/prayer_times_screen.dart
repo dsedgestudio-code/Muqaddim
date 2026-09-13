@@ -12,6 +12,7 @@ import '../../core/islamic_calendar.dart';
 import '../../core/prayer_location.dart';
 import '../../core/prayer_schedule.dart';
 import '../../providers/adhan_settings_provider.dart';
+import '../../providers/settings_provider.dart';
 import '../../widgets/app_header.dart';
 import '../../widgets/geometric_pattern_overlay.dart';
 
@@ -107,6 +108,7 @@ class _PrayerTimesScreenState extends ConsumerState<PrayerTimesScreen> {
     final current = currentPrayer(today, _now);
     final slots = slotsOf(today);
     final prefs = ref.watch(adhanSettingsProvider);
+    final ramadan = ref.watch(ramadanAlarmSettingsProvider);
 
     return Scaffold(
       backgroundColor: context.pageSurface,
@@ -171,6 +173,46 @@ class _PrayerTimesScreenState extends ConsumerState<PrayerTimesScreen> {
           _ArmingReport(
             arming: ref.watch(adhanSettingsProvider.notifier).lastArming,
           ),
+
+          // ⚠️ RAMADAN ONLY, AND BELOW THE ADHAN RATHER THAN MIXED INTO IT.
+          // These are not prayers: sehri wakes somebody to EAT, and iftar is a
+          // notification rather than a call to prayer — at Maghrib the mosque
+          // is already saying it, and a phone a few seconds out of step is
+          // worse than useless. They are silent for that reason, and separate
+          // switches because somebody can want a sehri alarm and no adhan.
+          if (AdhanAlarm.isSupported &&
+              ref.watch(currentSeasonProvider) == IslamicSeason.ramadan) ...[
+            const SizedBox(height: spaceLarge),
+            const _SectionLabel(label: 'Ramadan'),
+            _RamadanRow(
+              title: 'Sehri',
+              subtitle:
+                  '${ramadan.sehriLeadMinutes} minutes before Fajr. Wakes you '
+                  'to eat, not to pray — no adhan.',
+              on: ramadan.sehri,
+              onChanged: (v) =>
+                  ref.read(ramadanAlarmSettingsProvider.notifier).set('sehri', v),
+            ),
+            _RamadanRow(
+              title: 'Iftar',
+              subtitle: 'A quiet notification at Maghrib.',
+              on: ramadan.iftar,
+              onChanged: (v) =>
+                  ref.read(ramadanAlarmSettingsProvider.notifier).set('iftar', v),
+            ),
+            _RamadanRow(
+              title: 'The last ten nights',
+              subtitle: 'Once, on the evening the last ten begin.',
+              on: ramadan.lastTen,
+              onChanged: (v) => ref
+                  .read(ramadanAlarmSettingsProvider.notifier)
+                  .set('lastten', v),
+            ),
+            _ArmingReport(
+              arming:
+                  ref.watch(ramadanAlarmSettingsProvider.notifier).lastArming,
+            ),
+          ],
 
           if (AdhanAlarm.isSupported) ...[
             const SizedBox(height: spaceLarge),
@@ -423,6 +465,36 @@ class _ReminderRow extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A Ramadan reminder switch. Same shape as [_ReminderRow], but its subtitle
+/// explains rather than showing a time — these are not prayers and the times
+/// they derive from are already on this screen.
+class _RamadanRow extends StatelessWidget {
+  final String title;
+  final String subtitle;
+  final bool on;
+  final ValueChanged<bool> onChanged;
+
+  const _RamadanRow({
+    required this.title,
+    required this.subtitle,
+    required this.on,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) => SwitchListTile.adaptive(
+        value: on,
+        onChanged: onChanged,
+        contentPadding: const EdgeInsets.symmetric(horizontal: spaceScreen),
+        title: Text(title,
+            style:
+                AppTextStyles.bodyLarge.copyWith(color: context.textPrimary)),
+        subtitle: Text(subtitle,
+            style: AppTextStyles.labelSmall
+                .copyWith(color: context.textSecondary)),
+      );
 }
 
 class _SectionLabel extends StatelessWidget {

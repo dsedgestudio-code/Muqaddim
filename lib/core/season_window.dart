@@ -62,6 +62,43 @@ DateTime? _declaredFor(DateTime? declared, DateTime predicted) {
   return gap <= _declarationReach ? _day(declared) : null;
 }
 
+/// The Ramadan that [now] falls in — start and end — or null if it is not
+/// Ramadan.
+///
+/// ⚠️ THE SAME ARITHMETIC AS [seasonFor], NOT A SECOND COPY OF IT. The sehri
+/// alarm needs the window itself, not merely "is it Ramadan", because it arms a
+/// week ahead and must stop at the last night rather than ringing on Eid
+/// morning. Both call [_ramadanWindow] so there is one place where a Ramadan
+/// begins and ends.
+(DateTime start, DateTime end)? ramadanWindowFor(
+  DateTime now,
+  SeasonDeclarations decl,
+) {
+  final today = _day(now);
+  final thisYear = HijriCalendar.fromDate(today).hYear;
+
+  for (final y in [thisYear - 1, thisYear, thisYear + 1]) {
+    final (start, end) = _ramadanWindow(y, decl);
+    if (!today.isBefore(start) && today.isBefore(end)) return (start, end);
+  }
+  return null;
+}
+
+/// Where one Hijri year's Ramadan starts and ends, the Nazim's word first.
+(DateTime start, DateTime end) _ramadanWindow(int y, SeasonDeclarations decl) {
+  final predictedStart = _day(_tabular(y, 9, 1).add(_sightingLag));
+  final start =
+      _declaredFor(decl.ramadanStart, predictedStart) ?? predictedStart;
+
+  final predictedFitr = _day(_tabular(y, 10, 1).add(_sightingLag));
+  // Eid ul-Fitr IS the end of Ramadan, derived from the start — see the note
+  // in [seasonFor] about the two overlapping when they were resolved apart.
+  final end = _declaredFor(decl.eidUlFitr, predictedFitr) ??
+      _day(start.add(Duration(days: HijriCalendar().getDaysInMonth(y, 9))));
+
+  return (start, end);
+}
+
 /// What season [now] falls in, given what the Nazim has declared.
 ///
 /// ── ⚠️ THE EIDS ARE TESTED FIRST, AND THE ORDER MATTERS ───────────────────
@@ -91,13 +128,7 @@ IslamicSeason seasonFor(DateTime now, SeasonDeclarations decl) {
     //
     // Eid ul-Fitr IS the end of Ramadan. It is computed from the start, and
     // only a declaration of its own can move it independently.
-    final predictedStart = _day(_tabular(y, 9, 1).add(_sightingLag));
-    final start =
-        _declaredFor(decl.ramadanStart, predictedStart) ?? predictedStart;
-
-    final predictedFitr = _day(_tabular(y, 10, 1).add(_sightingLag));
-    final fitr = _declaredFor(decl.eidUlFitr, predictedFitr) ??
-        _day(start.add(Duration(days: HijriCalendar().getDaysInMonth(y, 9))));
+    final (start, fitr) = _ramadanWindow(y, decl);
 
     // The Eid is tested BEFORE Ramadan, and the order matters: 1 Shawwal ends
     // Ramadan and begins Eid, so asking "is it Ramadan" first is right on the
