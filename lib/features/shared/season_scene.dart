@@ -645,10 +645,17 @@ class EidCardPainter extends CustomPainter {
     final bottom = size.height * 1.06;
     final rise = size.width * 0.40;
 
+    // The arch climbs its jambs and closes at the point. easeOutQuart runs
+    // fast up the straight jambs and crawls through the curve into the apex,
+    // which is how a mason loses speed as an arch closes — at a linear rate it
+    // read as a progress bar wiping upward. The apex landing is the beat the
+    // rest of the entry is timed against.
+    final climb = Curves.easeOutQuart.transform(p);
+
     canvas
       ..save()
       ..clipRect(Rect.fromLTRB(
-          0, bottom - (bottom - top) * p, size.width, size.height))
+          0, bottom - (bottom - top) * climb, size.width, size.height))
       ..drawPath(
         Path.combine(
           PathOperation.difference,
@@ -974,12 +981,27 @@ class HangingMotif extends StatelessWidget {
     if (progress <= 0) return const SizedBox.shrink();
 
     final size = MediaQuery.sizeOf(context);
-    final chain = size.height * drop * progress;
 
-    // A pendulum: sine, not a spring. The one thing everybody knows about a
-    // hanging lamp is that it eases at the ends and is quickest through the
-    // middle.
-    final angle = 0.045 * math.sin(2 * math.pi * (sway + phase)) * progress;
+    // ⚠️ IT OVERSHOOTS AND SETTLES, BECAUSE A DROPPED WEIGHT DOES.
+    //
+    // The chain used to pay out linearly to its rest length, which is a lamp
+    // being LOWERED by somebody. A lamp that is released falls past its rest
+    // point, is caught by the chain and swings back, and that overshoot is the
+    // whole difference between a hanging object and a pictured one. The
+    // amplitude is kept small: overdone, it reads as bouncing on elastic.
+    final fall = Curves.easeOutBack.transform(progress);
+    final chain = size.height * drop * fall;
+
+    // Then the pendulum: sine, not a spring — a hanging lamp eases at the ends
+    // and is quickest through the middle.
+    //
+    // ⚠️ AND THE SWING IS DAMPED INTO THE DROP. The extra amplitude decays as
+    // the lamp arrives, so it swings widest on landing and settles toward its
+    // idle travel, instead of snapping to a steady oscillation the instant it
+    // appears.
+    final settle = 1 + 1.6 * (1 - progress);
+    final angle =
+        0.045 * settle * math.sin(2 * math.pi * (sway + phase)) * progress;
 
     return Positioned(
       left: size.width * x - size.width * widthFactor / 2,
@@ -1153,7 +1175,10 @@ class EidMotifs extends StatelessWidget {
     final size = MediaQuery.sizeOf(context);
     final lamps = ((progress - 0.40) / 0.38).clamp(0.0, 1.0);
     final moon = ((progress - 0.52) / 0.32).clamp(0.0, 1.0);
-    final foot = ((progress - 0.58) / 0.34).clamp(0.0, 1.0);
+    // Last of all: the horizon settles the card once everything standing on
+    // it has arrived. A foot that lands first is a foot you watch instead of
+    // the greeting.
+    final foot = ((progress - 0.74) / 0.26).clamp(0.0, 1.0);
     final adha = season == IslamicSeason.eidUlAdha;
 
     return Stack(
@@ -1208,7 +1233,7 @@ class EidMotifs extends StatelessWidget {
         // The goat is cropped at 0.86 to leave its "eid al adha" lettering off
         // the card, per the owner's instruction.
         Positioned(
-          bottom: -size.height * (adha ? 0.015 : 0.008),
+          bottom: -size.height * (adha ? 0.015 : 0.062),
           left: 0,
           right: 0,
           child: Center(

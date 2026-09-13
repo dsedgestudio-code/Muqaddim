@@ -123,22 +123,37 @@ String? get currentUserIdOrNull {
 /// Nothing on these cards is allowed a gap that is not one of these.
 class Rhythm {
   final double h;
-  const Rhythm(this.h);
 
-  factory Rhythm.of(BuildContext context) =>
-      Rhythm(MediaQuery.sizeOf(context).height);
+  /// ⚠️ THE LADDER COMPRESSES WHEN THE CONTENT IS LONG, AND THIS FIXED A CARD
+  /// THAT SHIPPED WITH NO WAY OFF IT.
+  ///
+  /// Al-Hajj 22:37 — the Eid ul-Adha verse — is roughly twice the length of
+  /// the other two. At the same four gaps that suit a short verse, the Adha
+  /// card ran past the bottom of the viewport and its AMEEN went below the
+  /// fold: a ceremonial screen whose only action you had to know to scroll for.
+  ///
+  /// The alternative was shrinking the scripture, which this file refused once
+  /// already and refuses again. So the RHYTHM yields instead of the text: one
+  /// scale, applied to every step at once, so the proportions between them
+  /// survive even as the whole ladder tightens.
+  final double scale;
+
+  const Rhythm(this.h, {this.scale = 1});
+
+  factory Rhythm.of(BuildContext context, {double scale = 1}) =>
+      Rhythm(MediaQuery.sizeOf(context).height, scale: scale);
 
   /// Inside one idea — a citation under its translation.
-  double get tight => h * 0.018;
+  double get tight => h * 0.018 * scale;
 
   /// Between related things — the verse and its marker.
-  double get related => h * 0.032;
+  double get related => h * 0.032 * scale;
 
   /// Between sections — the greeting and the scripture.
-  double get section => h * 0.058;
+  double get section => h * 0.058 * scale;
 
   /// Between movements, and the quiet zone around the verse.
-  double get movement => h * 0.105;
+  double get movement => h * 0.105 * scale;
 }
 
 class SeasonGreetingScreen extends ConsumerWidget {
@@ -167,9 +182,24 @@ class SeasonGreetingScreen extends ConsumerWidget {
             // ⚠️ INSIDE THE FRAME, NOT INSIDE THE SCREEN. At a flat 32pt the
             // verse ran under the rails and into the sprigs on them. The frame
             // is not a border round the page, it is a room the text sits in.
+            // ⚠️ THE EID MEASURE WAS TOO NARROW, AND THAT WAS THE LAYOUT BUG.
+            //
+            // At 18.5% a side the text column was 50pt narrower than the
+            // Ramadan card's, so the same verse broke into more lines, the
+            // block grew taller, and the action was pushed toward the fold —
+            // on Adha, past it. The cure looked like a spacing problem and was
+            // a MEASURE problem.
+            //
+            // The arch's jamb stands at 7.5% plus its moulding, so 13.5%
+            // clears the architecture with room to spare and gives both cards
+            // a column of the same generosity.
+            // ⚠️ ONE MEASURE FOR BOTH CARDS. The Eid column was set narrower
+            // than Ramadan's, then wider, then narrower again, each time to
+            // fix a symptom. The owner's instruction settles it: follow the
+            // Ramadan card. Same column, same generosity; the arch's jamb
+            // stands well inside it.
             padding: EdgeInsets.symmetric(
-              horizontal: MediaQuery.sizeOf(context).width *
-                  (season == IslamicSeason.ramadan ? 0.16 : 0.185),
+              horizontal: MediaQuery.sizeOf(context).width * 0.16,
             ),
             child: season == IslamicSeason.ramadan
                 ? _RamadanCard(season: season)
@@ -302,7 +332,11 @@ class _EidCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = SeasonSceneTiming.of(context);
-    final r = Rhythm.of(context);
+
+    // Adha carries the long verse, so its ladder tightens. Fitr keeps the
+    // generous one — the quiet zone is the point, where there is room for it.
+    final r = Rhythm.of(context,
+        scale: season == IslamicSeason.eidUlAdha ? 0.62 : 1.0);
 
     // ⚠️ THE HIERARCHY THE OWNER ASKED FOR, IN ORDER:
     //
@@ -314,16 +348,41 @@ class _EidCard extends StatelessWidget {
     // than stacking tight against the English the way it did.
     return Column(
       children: [
+        // ⚠️ THE LADDER IS THE RAMADAN CARD'S, ADJUSTED FOR ONE EXTRA BLOCK.
+        //
+        // Eid carries a signature AND a title where Ramadan carries only a
+        // script, so running the identical gaps overflowed the page. The steps
+        // keep their proportions to one another — which is what makes a rhythm
+        // a rhythm — and the two that bracket the extra block come down a
+        // notch, rather than every gap being renegotiated one at a time.
+        // ⚠️ THIS IS THE RAMADAN CARD'S LADDER, NOT A NEW ONE.
+        //
+        // Owner: *"follow the composition in the Ramadan greeting card, that's
+        // all you need to do."* So the steps are that card's, in its order —
+        // an opening movement, the greeting, a movement of void, the verse, a
+        // movement of void, the action. The only addition is one step between
+        // the signature and the title, because Eid carries two blocks of
+        // greeting where Ramadan carries one.
+        //
+        // ⚠️ AND THE GREETING STAYS CENTRED. Asked directly: proportions only,
+        // not the left ranging. An arch is symmetrical about its own axis, and
+        // ranging type left inside one fights the architecture holding it.
         SizedBox(height: r.movement),
 
         // The cultural signature.
         _Roundel(ill: t.ill, season: season),
 
-        // ⚠️ A FULL MOVEMENT, NOT A GAP. Owner: *"significantly more space
-        // between the Arabic greeting and the English greeting."* Pressed
-        // together they read as one four-line heading; apart they read as a
-        // signature above a title, which is the relationship he described.
-        SizedBox(height: r.movement),
+        // ⚠️ A SECTION, WHICH IS THE COMPROMISE BETWEEN TWO OF HIS NOTES.
+        //
+        // He asked for "significantly more space between the Arabic greeting
+        // and the English greeting" — pressed together they read as one
+        // four-line heading. He then asked for Ramadan's composition, where
+        // the two lines of script are ONE block with a single void beneath.
+        //
+        // A section is more than the gap inside a block and less than the void
+        // that follows it: the signature and the title read as two things, and
+        // the pair still reads as one movement against the silence below.
+        SizedBox(height: r.section),
 
         // ⚠️ WHITE SERIF CAPS, NOT GOLD. On the Eid reference the gold is the
         // architecture and the type is white — that contrast is what keeps the
@@ -331,8 +390,8 @@ class _EidCard extends StatelessWidget {
         // merge into the arch.
         _SerifGreeting(ill: t.ill),
 
-        // The verse's quiet zone: a movement above and a movement below, and
-        // nothing put in either of them.
+        // The verse's quiet zone: the same step above and below, and nothing
+        // put in either of them.
         SizedBox(height: r.movement),
 
         _Verse(season: season, ill: t.ill, gild: t.gild),
@@ -341,10 +400,9 @@ class _EidCard extends StatelessWidget {
 
         _Dismiss(season: season, ill: t.ill),
 
-        // ⚠️ A MOVEMENT, BECAUSE THE SKYLINE IS DOWN THERE. The action sat on
-        // top of the domes at a section's gap — a control overlapping the
+        // Clear of the horizon at the foot — a control overlapping the
         // architecture is the one collision this card cannot have.
-        SizedBox(height: r.movement * 1.15),
+        SizedBox(height: r.section * 1.4),
       ],
     );
   }
@@ -372,16 +430,46 @@ class _Roundel extends StatelessWidget {
   const _Roundel({required this.ill, required this.season});
 
   @override
-  Widget build(BuildContext context) => MotifArt(
-        motif: Motif.calligraphyFor(season),
-        progress: 1,
-        ill: ill,
-        level: Gold.primary,
-        widthFactor: 0.33,
-      )
-          .animate()
-          .fadeIn(delay: 1150.ms, duration: 900.ms)
-          .scaleXY(begin: 0.90, end: 1, curve: curveEmphasized);
+  Widget build(BuildContext context) {
+    final art = MotifArt(
+      motif: Motif.calligraphyFor(season),
+      progress: 1,
+      ill: ill,
+      level: Gold.primary,
+      widthFactor: 0.27,
+    );
+
+    // ⚠️ IT IS WRITTEN, NOT FADED IN, AND THE DIRECTION MATTERS.
+    //
+    // A fade is what every other element on this page does, and on a piece of
+    // CALLIGRAPHY it throws away the one thing separating calligraphy from a
+    // logo: somebody drew it, in an order, with a pen. A right-to-left wipe is
+    // that order — the reader watches the words appear the way the
+    // calligrapher laid them down.
+    //
+    // Alignment.centerRight is the whole of it: the clip opens from the RIGHT
+    // edge, which is where Arabic starts. Opening from the left would run the
+    // hand backwards, and anybody who reads Arabic would see it immediately.
+    if (context.reducedMotion) {
+      return art.animate().fadeIn(delay: 1150.ms, duration: 600.ms);
+    }
+
+    return art
+        .animate()
+        .custom(
+          delay: 1150.ms,
+          duration: 1100.ms,
+          curve: Curves.easeInOutCubic,
+          builder: (context, value, child) => ClipRect(
+            child: Align(
+              alignment: Alignment.centerRight,
+              widthFactor: value.clamp(0.001, 1.0),
+              child: child,
+            ),
+          ),
+        )
+        .fadeIn(delay: 1150.ms, duration: 300.ms);
+  }
 }
 /// EID / MUBARAK, in white serif caps over two lines.
 class _SerifGreeting extends StatelessWidget {
@@ -396,6 +484,17 @@ class _SerifGreeting extends StatelessWidget {
     // rows. "EID" at two-thirds, tracked wider and sitting close above a full
     // "MUBARAK", turns the pair into one typographic object: the short word
     // reads as the approach and the long one as the arrival.
+    // ⚠️ SMALLER, TO RAMADAN'S WEIGHT RATHER THAN TO A POSTER'S.
+    //
+    // At 30/50 these two words spanned nearly the full column and carried more
+    // ink than anything else on the card — which is what made the screen read
+    // as a promotional poster rather than as a page. The Ramadan script at
+    // 56pt has a small x-height and occupies about a tenth of the card's
+    // height; 24/40 puts this block at the same mass.
+    //
+    // The scale STEP between the two words is kept: short word small and
+    // tracked wide, long word large and tight, so the pair still reads as one
+    // typographic object rather than as two rows.
     TextStyle style(double size, double tracking) => TextStyle(
           fontFamily: 'PlayfairDisplay',
           fontWeight: FontWeight.w700,
@@ -405,17 +504,52 @@ class _SerifGreeting extends StatelessWidget {
           color: ill.ink,
         );
 
+    // ⚠️ EACH WORD RISES OUT FROM BEHIND ITS OWN TOP EDGE.
+    //
+    // Wrapped in a ClipRect and slid up from below, a word appears to come
+    // THROUGH the architecture rather than to materialise in front of it —
+    // the one thing a card built out of an arch can do that a poster cannot.
+    // A plain fade puts the type on a layer above the building; this puts it
+    // inside.
+    //
+    // ⚠️ AND THE CLIP IS WHY A SLIDE ALONE IS NOT ENOUGH. Without it the word
+    // travels up out of empty space, which reads as a list item animating in.
+    // The mask is the effect; the travel is only how it gets there.
+    Widget rise(Widget child, int delay) {
+      if (context.reducedMotion) {
+        return child.animate().fadeIn(delay: delay.ms, duration: 600.ms);
+      }
+      return ClipRect(
+        child: child
+            .animate()
+            .slideY(
+              delay: delay.ms,
+              begin: 1.0,
+              end: 0,
+              duration: 900.ms,
+              curve: curveEmphasized,
+            )
+            .fadeIn(delay: delay.ms, duration: 420.ms),
+      );
+    }
+
     return Column(
       children: [
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Text('EID', style: style(30, 7)),
-        ).animate().fadeIn(delay: 1450.ms, duration: 750.ms),
+        rise(
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text('EID', style: style(24, 6)),
+          ),
+          1750,
+        ),
         const SizedBox(height: spaceSmall),
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Text('MUBARAK', style: style(50, 1.2)),
-        ).animate().fadeIn(delay: 1600.ms, duration: 750.ms),
+        rise(
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text('MUBARAK', style: style(40, 1.0)),
+          ),
+          1900,
+        ),
       ],
     );
   }
@@ -499,7 +633,7 @@ class _Verse extends StatelessWidget {
           ),
         )
             .animate()
-            .fadeIn(delay: 1950.ms, duration: 800.ms)
+            .fadeIn(delay: 2350.ms, duration: 800.ms)
             .moveY(begin: rise, end: 0, curve: curveEmphasized),
 
         const SizedBox(height: spaceMedium),
@@ -526,7 +660,7 @@ class _Verse extends StatelessWidget {
           ),
         )
             .animate()
-            .fadeIn(delay: 2200.ms, duration: 800.ms)
+            .fadeIn(delay: 2600.ms, duration: 800.ms)
             .moveY(begin: rise, end: 0, curve: curveEmphasized),
 
         const SizedBox(height: spaceStandard),
@@ -539,7 +673,7 @@ class _Verse extends StatelessWidget {
             color: ill.goldLight.withValues(alpha: 0.85),
             letterSpacing: 2.4,
           ),
-        ).animate().fadeIn(delay: 2450.ms, duration: 700.ms),
+        ).animate().fadeIn(delay: 2850.ms, duration: 700.ms),
       ],
     );
   }
@@ -553,10 +687,20 @@ class _Dismiss extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Plain words, not "Get Started". A reference's button belongs to an
-    // onboarding flow; this is a greeting, and the only thing after it is the
-    // app the person was already using.
-    final label = season == IslamicSeason.ramadan ? 'Begin' : 'Ameen';
+    // ⚠️ ONE WORD, BOTH CARDS, AND IT IS THE PLAIN ONE.
+    //
+    // This said "Begin" on Ramadan and "Ameen" at Eid — each chosen to sound
+    // like the occasion. The owner's correction: it is a CONTINUE button and
+    // it should say so. He is right, and the reason is that neither word names
+    // the action. "Ameen" is an assent to a prayer, so a control labelled with
+    // it asks the reader to affirm the verse in order to leave the screen —
+    // which is a thing this app has no business asking. "Begin" implies
+    // something starts here; nothing does. What is on the other side of this
+    // tap is the app they were already in.
+    //
+    // A ceremonial screen earns its ceremony from the page, not from dressing
+    // up its only control.
+    const label = 'Continue';
 
     // ⚠️ NOT A PILL, AND THE OWNER NAMED EXACTLY WHY.
     //
@@ -585,7 +729,7 @@ class _Dismiss extends StatelessWidget {
 
     // Last in, well after the reader has had the verse — a way out offered too
     // early is an invitation to skip.
-    return button.animate().fadeIn(delay: 2750.ms, duration: 700.ms);
+    return button.animate().fadeIn(delay: 3100.ms, duration: 700.ms);
   }
 }
 
