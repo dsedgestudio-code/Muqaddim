@@ -170,6 +170,27 @@ flutter:
         - asset: assets/fonts/NotoNaskhArabic-Regular.ttf
         - asset: assets/fonts/NotoNaskhArabic-Bold.ttf
           weight: 700
+    # Nastaliq — the hanging, sloped style Urdu is actually written in, and the
+    # owner's call on 2026-09-13 for the greeting cards. Naskh renders Urdu
+    # correctly and legibly but reads as Arabic-style Urdu; Nastaliq is what a
+    # Pakistani reader expects to see. One variable cut (wght 400-700).
+    #
+    # ⚠️ THE GREETING CARDS ONLY. Nastaliq's descenders cascade down and to the
+    # left, so a line needs roughly twice the leading of Naskh — fine on a
+    # ceremonial page with air around it, wrong in a dense list row. Everything
+    # else in the app stays on NotoNaskhArabic.
+    #
+    # ⚠️ STATIC CUTS, NOT THE VARIABLE FILE, AND THAT COST A RENDER TO FIND.
+    # Google ships this family as one `NotoNastaliqUrdu[wght].ttf` with an
+    # `fvar` axis. Bundled, it parses — cmap, glyf and a 267KB GSUB all
+    # present — and every glyph still came out as tofu. The two static
+    # instances off `fonts.gstatic.com` render correctly. If this is ever
+    # swapped back to the variable file, check a render before believing it.
+    - family: NotoNastaliqUrdu
+      fonts:
+        - asset: assets/fonts/NotoNastaliqUrdu-Regular.ttf
+        - asset: assets/fonts/NotoNastaliqUrdu-Bold.ttf
+          weight: 700
     # Leaderboard podium names only (BUILD_23 redesign) — a high-contrast
     # display serif, the counterpart to Poppins/Inter's humanist sans, for the
     # one screen whose reference explicitly called for one. A single Bold cut

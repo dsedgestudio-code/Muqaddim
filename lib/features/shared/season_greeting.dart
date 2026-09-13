@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
@@ -83,30 +84,44 @@ String? get currentUserIdOrNull {
   }
 }
 
-/// The greeting.
+/// The greeting: an illuminated folio.
 ///
 /// ── ⚠️ ONE RAMADAN CARD, ONE EID CARD ─────────────────────────────────────
 ///
 /// The owner's instruction: a single Ramadan card and a single Eid card, and
 /// the ONLY thing that changes between Eid ul-Fitr and Eid ul-Adha is the
-/// verse. That is why there is one screen here and a lookup in [_Ayah], rather
-/// than three screens that would drift apart the first time one was touched.
+/// verse. That is why there is one screen here and a lookup in [_Verse],
+/// rather than three screens that would drift apart the first time one was
+/// touched.
 ///
-/// ── ⚠️ THE MOTION IS THE FEATURE, AND ITS KIND CHANGED ────────────────────
+/// ── ⚠️ THE MOTION IS THE FEATURE, AND THIS IS ITS THIRD KIND ──────────────
 ///
 /// The brief has not moved: "every single thing should be really animated to
 /// the point it feels like everything is in a movie" — fluid, elegant,
 /// graceful, with a wow to it, and "minimal" defined by him as UNCLUTTERED
 /// rather than held back.
 ///
-/// What changed is how that is spent. The first version bought it with
-/// atmosphere — glow, bloom, particles, a gradient sky — which is four of the
-/// triggers `TASTE/Visual-Language.md` names. This one buys it with ASSEMBLY:
-/// the band wipes down, the hairline draws itself around the mihrab, the
-/// crescent strokes on, lanterns drop and then swing, the corner rosettes
-/// unfurl, the type arrives, a gold rule opens from the centre. A page being
-/// made rather than a mood being set — which is also what "deliberate rather
-/// than decorated" means.
+/// v1 bought that with atmosphere — glow, bloom, particles, a gradient sky —
+/// which is four of the triggers `TASTE/Visual-Language.md` names outright.
+/// v2 bought it with assembly: a band wiping down, lanterns dropping, corner
+/// rosettes unfurling. Both were rejected, and the second time the artwork was
+/// genuinely good, which is what finally located the fault: a greeting-card
+/// poster is a generic object, and craft does not rescue a generic object.
+///
+/// This buys it with GILDING. The page is ruled, the medallion's rays ignite
+/// in one sweep of the compass, the crescent is cut out of finished metal, the
+/// cartouche closes around two words. One authored moment, in the order an
+/// illuminator actually works, and then stillness — bar a raking light that
+/// crosses the gold every nine seconds the way gold leaf does on a tilted
+/// page.
+///
+/// ── LAYOUT: A FOLIO, NOT A SCREEN ─────────────────────────────────────────
+///
+/// From the 14th century a manuscript's opening was enclosed in a ruled frame,
+/// and the text block on that opening is deliberately SMALLER than on ordinary
+/// leaves — the margin is the ceremony. That is the whole justification for
+/// how much air is on this page, and it is why the measure is narrower here
+/// than anywhere else in the app.
 class SeasonGreetingScreen extends ConsumerWidget {
   final IslamicSeason season;
 
@@ -114,17 +129,8 @@ class SeasonGreetingScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final still = context.reducedMotion;
-
-    // ⚠️ ONE WORLD, IN BOTH THEMES — AND IT IS A LIGHT ONE NOW.
-    //
-    // The night-sky version argued this screen must always be dark because "a
-    // light-mode night sky is not a thing". True, and no longer relevant: the
-    // references are illuminated pages, not skies. It is the Ramadan DAY
-    // palette whatever the reader's theme says, which is a deliberate
-    // single-world decision rather than an oversight.
     return Scaffold(
-      backgroundColor: context.pageSurface,
+      backgroundColor: Illumination.of(season).fieldDark,
       body: SeasonScene(
         season: season,
         child: SafeArea(
@@ -138,43 +144,17 @@ class SeasonGreetingScreen extends ConsumerWidget {
           // at all. Truncating scripture to fit a layout is not a rounding
           // error.
           //
-          // One scroll view around everything, no Flexible, no inner scroll:
-          // a long verse makes the page taller and the reader scrolls. Every
-          // word is always reachable.
+          // One scroll view around everything, no Flexible, no inner scroll.
           child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: spaceScreen),
-            child: Column(
-              children: [
-                // ⚠️ THE TYPE SITS INSIDE THE ARCH, NOT UNDER IT — WHICH IS
-                // WHAT THE REFERENCE DOES. Placed below the band the opening
-                // became a large empty panel with a small moon at the top of
-                // it, and the greeting read as a caption to the ornament
-                // rather than as the thing the arch frames. At 0.31 the first
-                // line lands in the lower half of the opening, on paper,
-                // comfortably inside the jambs.
-                //
-                // ⚠️ AND THE TWO CARDS ANCHOR DIFFERENTLY, BECAUSE THEY ARE
-                // BUILT DIFFERENTLY. Ramadan has an arch to sit inside, so it
-                // takes a measured offset. Eid has only corners and a footer,
-                // and the same fixed offset left its shorter text stranded in
-                // the upper half with a dead third beneath it — so it centres.
-                SizedBox(
-                  height: MediaQuery.sizeOf(context).height *
-                      (season == IslamicSeason.ramadan ? 0.31 : 0.20),
-                ),
-                _Titles(season: season, still: still),
-                const SizedBox(height: spaceLarge),
-                _Ayah(season: season, still: still),
-                const SizedBox(height: spaceXL),
-                _Dismiss(season: season, still: still),
-                // Clears the Eid footer's arch; on Ramadan the corners sit
-                // low enough that the ordinary gap is enough.
-                SizedBox(
-                  height: MediaQuery.sizeOf(context).height *
-                      (season == IslamicSeason.ramadan ? 0.04 : 0.20),
-                ),
-              ],
+            // ⚠️ INSIDE THE ARCH, NOT INSIDE THE SCREEN. At a flat 32pt the
+            // verse ran under the jambs and into the finials on them — the
+            // frame is not a border round the page, it is a room the text sits
+            // in. The arch's moulding stands at 7.5% of the width plus its own
+            // band and inner rule, so the measure clears all of it.
+            padding: EdgeInsets.symmetric(
+              horizontal: MediaQuery.sizeOf(context).width * 0.155,
             ),
+            child: _Folio(season: season),
           ),
         ),
       ),
@@ -182,18 +162,87 @@ class SeasonGreetingScreen extends ConsumerWidget {
   }
 }
 
-class _Titles extends StatelessWidget {
+/// Everything inside the ruled frame, in the order an illuminator lays it.
+class _Folio extends StatelessWidget {
   final IslamicSeason season;
-  final bool still;
 
-  const _Titles({required this.season, required this.still});
+  const _Folio({required this.season});
 
-  /// ⚠️ TWO WORDS ON TWO LINES, AT TWO SIZES — THE REFERENCES' OWN TREATMENT.
-  /// Both set the first word large and letterspaced with the second smaller and
-  /// wider-tracked beneath it. That scale contrast IS the typography here:
-  /// there is no third weight and no italic, because the page already carries
-  /// ornament and `TASTE/Typography.md` asks the type to do the work rather
-  /// than be decorated.
+  @override
+  Widget build(BuildContext context) {
+    final t = SeasonSceneTiming.of(context);
+    final h = MediaQuery.sizeOf(context).height;
+    final w = MediaQuery.sizeOf(context).width;
+
+    // The medallion is the head of the page, so it is sized off the page —
+    // capped, because on a tablet a shamsa scaled to the full width stops
+    // being an illumination and becomes a wallpaper.
+    final radius = math.min(w * 0.255, 100.0);
+
+    // ⚠️ THE RHYTHM IS TUNED SO THE ACTION IS VISIBLE AT REST.
+    //
+    // The first cut ran the medallion at 0.33w with 5% gaps, and on a 390×844
+    // phone that pushed "Begin" under the fold — the reader's first frame was
+    // a beautiful page with no way off it, and the button only existed if you
+    // thought to scroll. Everything here lost roughly a third of its air.
+    //
+    // Eid ul-Adha still scrolls, and that is correct rather than a miss: its
+    // verse is twice the length of the other two, and a page that shrinks
+    // scripture to fit a button is the trade this file already refused once.
+    final gap = h * 0.028;
+
+    return Column(
+      children: [
+        SizedBox(height: h * 0.055),
+
+        Shamsa(
+          progress: t.gild,
+          ill: t.ill,
+          season: season,
+          radius: radius,
+        ),
+
+        SizedBox(height: gap),
+
+        _Cartouche(season: season, ill: t.ill),
+
+        SizedBox(height: gap),
+
+        _Verse(season: season, ill: t.ill, gild: t.gild),
+
+        const SizedBox(height: spaceLarge),
+
+        _Dismiss(season: season, ill: t.ill),
+
+        SizedBox(height: h * 0.085),
+      ],
+    );
+  }
+}
+
+/// The title panel: two words between two rules.
+///
+/// ── ⚠️ A CARTOUCHE, WHICH IS A PANEL, NOT A HEADING WITH A LINE UNDER IT ──
+///
+/// In a manuscript the title sits in its own ruled compartment — closed above
+/// and below — and the ruling is what tells the eye this block is not body
+/// text. Two rules and no box: a filled panel here would make the one bold
+/// object on the page compete with the medallion above it.
+///
+/// The rules OPEN from the centre outward as the words arrive, which is the
+/// same gesture as the jadwal ruling itself, one scale down. Nothing on this
+/// page slides in from off-screen; everything grows from its own centre, the
+/// way ink spreads from where the pen touched.
+class _Cartouche extends StatelessWidget {
+  final IslamicSeason season;
+  final Illumination ill;
+
+  const _Cartouche({required this.season, required this.ill});
+
+  /// ⚠️ TWO WORDS AT TWO SIZES, WHICH IS THE WHOLE TYPOGRAPHY. There is no
+  /// third weight and no italic: the page already carries ornament, and
+  /// `TASTE/Typography.md` asks the type to do the work rather than be
+  /// decorated. The scale jump between the two lines IS the hierarchy.
   (String, String) get _words => switch (season) {
         IslamicSeason.ramadan => ('RAMADAN', 'MUBARAK'),
         _ => ('EID', 'MUBARAK'),
@@ -201,63 +250,104 @@ class _Titles extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Reduced motion keeps the sequence and drops the travel: things still
-    // arrive in order, they simply fade rather than rise.
-    final rise = still ? 0.0 : 16.0;
-    final (big, small) = _words;
+    final (first, second) = _words;
 
     return Column(
       children: [
-        Text(
-          big,
-          textAlign: TextAlign.center,
-          style: AppTextStyles.displayLarge.copyWith(
-            fontFamily: 'PlayfairDisplay',
-            color: context.textPrimary,
-            fontSize: 40,
-            height: 1.0,
-            letterSpacing: 3,
+        _Rule(ill: ill, delay: 1450),
+        const SizedBox(height: spaceLarge),
+
+        // ⚠️ THE WORD IS STRUCK, NOT COLOURED — and this is the same fix that
+        // rescued the ornament. `color:` paints every letter one flat gold,
+        // which is the tell of vector clipart at any size and unmissable at
+        // 42pt. `foreground` takes a Paint, so the greeting is filled from the
+        // page's own gilding ramp: deep at the R, bright through the middle,
+        // deep again at the N. One light, falling across the word and the arch
+        // and the mandalas alike.
+        //
+        // `FittedBox` rather than a smaller size — the word is the same size
+        // on every phone that can hold it, and shrinks only where it must.
+        LayoutBuilder(
+          builder: (context, box) => FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              first,
+              style: TextStyle(
+                fontFamily: 'PlayfairDisplay',
+                fontWeight: FontWeight.w700,
+                fontSize: 42,
+                height: 1.0,
+                letterSpacing: 4.5,
+                foreground: Paint()
+                  ..shader = ill.gild(
+                    Rect.fromLTWH(0, 0, box.maxWidth, 52),
+                  ),
+              ),
+            ),
           ),
         )
             .animate()
-            .fadeIn(delay: 1500.ms, duration: 700.ms)
-            .moveY(begin: rise, end: 0, curve: Curves.easeOutCubic),
+            .fadeIn(delay: 1600.ms, duration: 700.ms, curve: curveEmphasized)
+            .scaleXY(begin: 0.94, end: 1, curve: curveEmphasized),
 
-        const SizedBox(height: 8),
+        const SizedBox(height: spaceSmall),
 
+        // The second word is ink, not metal. Two golds stacked would read as
+        // one block of gold; the tonal change is what separates the lines
+        // without a third size.
         Text(
-          small,
-          textAlign: TextAlign.center,
-          style: AppTextStyles.headlineMedium.copyWith(
-            color: context.accent,
-            fontSize: 19,
+          second,
+          style: AppTextStyles.labelLarge.copyWith(
+            color: ill.ink,
             letterSpacing: 9,
+            fontSize: 13,
           ),
-        )
-            .animate()
-            .fadeIn(delay: 1700.ms, duration: 700.ms)
-            .moveY(begin: rise * 0.7, end: 0, curve: Curves.easeOutCubic),
+        ).animate().fadeIn(delay: 1800.ms, duration: 700.ms),
+
+        const SizedBox(height: spaceLarge),
+        _Rule(ill: ill, delay: 1500),
       ],
     );
   }
 }
 
-/// The verse, in Arabic and Urdu, with its citation.
-///
-/// ── ⚠️ HARDCODED, AND THAT IS THE OWNER'S INSTRUCTION ─────────────────────
-/// "You can hard code these into the cards themselves because they are timed
-/// events. They come and go, so we don't really have to worry about it."
-///
-/// ── ⚠️ THE TEXT IS THE OWNER'S, NOT MINE ──────────────────────────────────
-/// Every verse, translation and citation below was supplied by him verbatim.
-/// Scripture is not copy to be written, paraphrased, or lifted from another
-/// app's greeting card. If one of these ever needs to change it changes
-/// because he says so — never because somebody was tidying.
-class _Ayah extends StatelessWidget {
-  final IslamicSeason season;
-  final bool still;
+/// One rule of the cartouche, opening from its centre.
+class _Rule extends StatelessWidget {
+  final Illumination ill;
+  final int delay;
 
-  const _Ayah({required this.season, required this.still});
+  const _Rule({required this.ill, required this.delay});
+
+  @override
+  Widget build(BuildContext context) {
+    final rule = Container(
+      height: 1,
+      width: 210,
+      color: ill.goldLight.withValues(alpha: 0.55),
+    );
+
+    if (context.reducedMotion) {
+      return rule.animate().fadeIn(delay: delay.ms, duration: 500.ms);
+    }
+
+    return rule
+        .animate()
+        .fadeIn(delay: delay.ms, duration: 300.ms)
+        .scaleX(begin: 0, end: 1, duration: 850.ms, curve: curveEmphasized);
+  }
+}
+
+/// The verse, its translation, and where it is from.
+class _Verse extends StatelessWidget {
+  final IslamicSeason season;
+  final Illumination ill;
+  final double gild;
+
+  const _Verse({
+    required this.season,
+    required this.ill,
+    required this.gild,
+  });
 
   static const _verses = <IslamicSeason, (String ar, String ur, String cite)>{
     IslamicSeason.ramadan: (
@@ -292,107 +382,100 @@ class _Ayah extends StatelessWidget {
     final verse = _verses[season];
     if (verse == null) return const SizedBox.shrink();
     final (arabic, urdu, cite) = verse;
-    final rise = still ? 0.0 : 12.0;
+    final rise = context.reducedMotion ? 0.0 : 10.0;
 
     return Column(
-        children: [
-          // ⚠️ NotoNaskhArabic FOR BOTH SCRIPTS, AND IT IS NOT OPTIONAL.
-          // Poppins and Inter carry no Arabic glyphs at all — set in either,
-          // every line here renders as a row of missing-glyph boxes. Noto Naskh
-          // covers the full Arabic block including the Urdu-specific letters
-          // (ٹ ڈ ڑ ں ے ھ), which is why it was bundled for the finance PDFs.
-          //
-          // ⚠️ URDU IS CONVENTIONALLY SET IN NASTALIQ, NOT NASKH. This renders
-          // correctly and legibly but reads as Arabic-style Urdu. Shipping Noto
-          // Nastaliq Urdu would be idiomatic; that is an asset decision, and it
-          // is flagged for the owner rather than taken.
-          Text(
-            arabic,
-            textAlign: TextAlign.center,
-            textDirection: TextDirection.rtl,
-            style: TextStyle(
-              fontFamily: 'NotoNaskhArabic',
-              // ⚠️ A FALLBACK, BECAUSE THE URDU RENDERED TOFU. Noto Naskh
-              // Arabic carries no ASCII parentheses, and the owner's Eid
-              // ul-Fitr and Eid ul-Adha translations both use them — they came
-              // out as missing-glyph boxes mid-sentence. The text is his and
-              // is not edited to suit a font; the font gets a fallback that
-              // has the characters instead.
-              fontFamilyFallback: const ['Inter'],
-              fontSize: 18,
-              height: 2.0,
-              color: context.textPrimary,
-            ),
-          )
-              .animate()
-              .fadeIn(delay: 2000.ms, duration: 800.ms)
-              .moveY(begin: rise, end: 0, curve: Curves.easeOutCubic),
+      children: [
+        // ⚠️ NotoNaskhArabic FOR BOTH SCRIPTS, AND IT IS NOT OPTIONAL.
+        // Poppins and Inter carry no Arabic glyphs at all — set in either,
+        // every line here renders as a row of missing-glyph boxes. Noto Naskh
+        // covers the full Arabic block including the Urdu-specific letters
+        // (ٹ ڈ ڑ ں ے ھ), which is why it was bundled for the finance PDFs.
+        //
+        // ⚠️ URDU IS CONVENTIONALLY SET IN NASTALIQ, NOT NASKH. This renders
+        // correctly and legibly but reads as Arabic-style Urdu. Shipping Noto
+        // Nastaliq Urdu would be idiomatic; that is an asset decision, and it
+        // is flagged for the owner rather than taken.
+        Text(
+          arabic,
+          textAlign: TextAlign.center,
+          textDirection: TextDirection.rtl,
+          style: TextStyle(
+            fontFamily: 'NotoNastaliqUrdu',
+            // ⚠️ A FALLBACK, BECAUSE THE URDU RENDERED TOFU. Noto Naskh
+            // Arabic carries no ASCII parentheses, and the owner's Eid
+            // ul-Fitr and Eid ul-Adha translations both use them — they came
+            // out as missing-glyph boxes mid-sentence. The text is his and is
+            // not edited to suit a font; the font gets a fallback that has the
+            // characters instead.
+            fontFamilyFallback: const ['NotoNaskhArabic', 'Inter'],
+            fontSize: 16,
+            // Generous, because a mushaf is. Tight leading on vocalised
+            // Arabic collides the harakat above one line with the letters
+            // below it.
+            height: 2.15,
+            color: ill.ink,
+          ),
+        )
+            .animate()
+            .fadeIn(delay: 2050.ms, duration: 800.ms)
+            .moveY(begin: rise, end: 0, curve: curveEmphasized),
 
-          const SizedBox(height: spaceStandard),
-          _GoldRule(still: still),
-          const SizedBox(height: spaceStandard),
+        const SizedBox(height: spaceLarge),
 
-          Text(
-            urdu,
-            textAlign: TextAlign.center,
-            textDirection: TextDirection.rtl,
-            style: TextStyle(
-              fontFamily: 'NotoNaskhArabic',
-              fontFamilyFallback: const ['Inter'],
-              fontSize: 13,
-              height: 1.95,
-              color: context.textSecondary,
-            ),
-          )
-              .animate()
-              .fadeIn(delay: 2300.ms, duration: 800.ms)
-              .moveY(begin: rise, end: 0, curve: Curves.easeOutCubic),
+        // The mark that ends a verse in a real mushaf, driven off the gilding
+        // rather than a delay of its own — it is the last piece of metal laid
+        // on the page, so it lands with the medallion's final rays.
+        VerseMarker(
+          progress: ((gild - 0.90) / 0.10).clamp(0.0, 1.0),
+          ill: ill,
+        ),
 
-          const SizedBox(height: spaceMedium),
+        const SizedBox(height: spaceLarge),
 
-          Text(
-            cite,
-            textAlign: TextAlign.center,
-            style: AppTextStyles.labelSmall.copyWith(
-              color: context.textMuted,
-              letterSpacing: 2.2,
-            ),
-          ).animate().fadeIn(delay: 2600.ms, duration: 700.ms),
-        ],
+        Text(
+          urdu,
+          textAlign: TextAlign.center,
+          textDirection: TextDirection.rtl,
+          style: TextStyle(
+            fontFamily: 'NotoNastaliqUrdu',
+            fontFamilyFallback: const ['NotoNaskhArabic', 'Inter'],
+            fontSize: 12,
+            height: 2.1,
+            color: ill.inkSoft,
+          ),
+        )
+            .animate()
+            .fadeIn(delay: 2350.ms, duration: 800.ms)
+            .moveY(begin: rise, end: 0, curve: curveEmphasized),
+
+        const SizedBox(height: spaceLarge),
+
+        // The colophon. Gold rather than a grey label: on this ground the
+        // muted step does not clear AA, and a citation set in the page's own
+        // metal reads as part of the illumination instead of as metadata.
+        Text(
+          cite,
+          textAlign: TextAlign.center,
+          style: AppTextStyles.labelSmall.copyWith(
+            color: ill.goldLight.withValues(alpha: 0.8),
+            letterSpacing: 2.6,
+          ),
+        ).animate().fadeIn(delay: 2600.ms, duration: 700.ms),
+      ],
     );
-  }
-}
-
-/// A hairline that draws itself outward from the centre — the one piece of
-/// pure ornament in the type block, and it earns its place by separating the
-/// Arabic from the Urdu without a word of label.
-class _GoldRule extends StatelessWidget {
-  final bool still;
-  const _GoldRule({required this.still});
-
-  @override
-  Widget build(BuildContext context) {
-    final rule =
-        Container(height: 1, width: 110, color: context.accentSoft);
-
-    if (still) return rule.animate().fadeIn(delay: 2150.ms, duration: 500.ms);
-
-    return rule
-        .animate()
-        .fadeIn(delay: 2150.ms, duration: 400.ms)
-        .scaleX(begin: 0, end: 1, duration: 800.ms, curve: Curves.easeOutCubic);
   }
 }
 
 class _Dismiss extends StatelessWidget {
   final IslamicSeason season;
-  final bool still;
+  final Illumination ill;
 
-  const _Dismiss({required this.season, required this.still});
+  const _Dismiss({required this.season, required this.ill});
 
   @override
   Widget build(BuildContext context) {
-    // Plain words, not "Get Started". The reference's button belongs to an
+    // Plain words, not "Get Started". A reference's button belongs to an
     // onboarding flow; this is a greeting, and the only thing after it is the
     // app the person was already using.
     final label = season == IslamicSeason.ramadan ? 'Begin' : 'Ameen';
@@ -403,17 +486,17 @@ class _Dismiss extends StatelessWidget {
         Navigator.of(context).maybePop();
       },
       style: TextButton.styleFrom(
-        foregroundColor: context.textPrimary,
-        padding: const EdgeInsets.symmetric(horizontal: spaceXL, vertical: 13),
-        side: BorderSide(color: context.accentSoft),
+        foregroundColor: ill.goldLight,
+        padding: const EdgeInsets.symmetric(horizontal: spaceXL, vertical: 14),
+        side: BorderSide(color: ill.goldLight.withValues(alpha: 0.55)),
         shape: const StadiumBorder(),
-        textStyle: AppTextStyles.labelLarge,
+        textStyle: AppTextStyles.labelLarge.copyWith(letterSpacing: 1.2),
       ),
       child: Text(label),
     );
 
-    // Last in, well after the reader has had the verse — a way out offered too
-    // early is an invitation to skip.
+    // Last in, well after the reader has had the verse — a way out offered
+    // too early is an invitation to skip.
     return button.animate().fadeIn(delay: 2900.ms, duration: 700.ms);
   }
 }

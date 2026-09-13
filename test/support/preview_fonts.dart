@@ -19,17 +19,32 @@ import 'package:flutter_test/flutter_test.dart';
 Future<void> loadPreviewFonts() async {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  for (final family in [
-    'Poppins',
-    'Inter',
-    'NotoNaskhArabic',
-    'PlayfairDisplay',
-  ]) {
+  // ⚠️ READ OFF THE DIRECTORY, NEVER A LIST WRITTEN OUT HERE.
+  //
+  // This loop used to name its four families literally, and the comment above
+  // records what that cost twice. It cost a third time on 2026-09-13: Noto
+  // Nastaliq Urdu was bundled for the greeting cards, registered in
+  // `pubspec.yaml`, and rendered as tofu in every golden — because the font
+  // was real, the pubspec was right, and this list simply had not been
+  // updated. Two renders and a font-width probe went into finding a missing
+  // string.
+  //
+  // `assets/fonts` is named `Family-Weight.ttf` throughout, which is also the
+  // family name every `pubspec.yaml` entry uses, so the directory already
+  // knows the answer. A font added to the app is now loaded here by existing
+  // rather than by being remembered.
+  final families = Directory('assets/fonts')
+      .listSync()
+      .whereType<File>()
+      .map((f) => f.uri.pathSegments.last.split('-').first)
+      .toSet();
+
+  for (final family in families) {
     final loader = FontLoader(family);
     for (final file in Directory('assets/fonts')
         .listSync()
         .whereType<File>()
-        .where((f) => f.path.contains(family))) {
+        .where((f) => f.uri.pathSegments.last.startsWith('$family-'))) {
       loader.addFont(file.readAsBytes().then((b) => ByteData.view(b.buffer)));
     }
     await loader.load();
