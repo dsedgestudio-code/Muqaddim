@@ -70,7 +70,7 @@ class LibraryDashboard extends ConsumerWidget {
                     value: s.titles,
                     icon: Icons.menu_book_rounded,
                     statusBadge: plural(s.totalCopies, 'copy', 'copies'),
-                    statusColor: colorPrimary,
+                    statusColor: context.accent,
                     onTap: () => context.go('${Routes.library}/books'),
                   ),
                   CockpitCardData(

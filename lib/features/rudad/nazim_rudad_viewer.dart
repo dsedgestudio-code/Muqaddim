@@ -68,7 +68,7 @@ class _NazimRudadViewerState extends ConsumerState<NazimRudadViewer> {
           if (_annotation != null) _Annotation(text: _annotation!),
           Expanded(
             child: ColoredBox(
-              color: colorSurface,
+              color: context.pageSurface,
               child: Center(
                 child: RudadCanvas(
                   template: _template,
@@ -224,13 +224,13 @@ class _Annotation extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         width: double.infinity,
-        color: colorSkyLight,
+        color: context.pillTint,
         padding: const EdgeInsets.symmetric(
             horizontal: spaceScreen, vertical: spaceMedium),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Icon(Icons.lock_outline, size: 16, color: colorPrimary),
+            Icon(Icons.lock_outline, size: 16, color: context.accent),
             const SizedBox(width: spaceMedium),
             Expanded(
               child: Column(

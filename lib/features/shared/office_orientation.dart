@@ -207,7 +207,7 @@ class _OfficeOrientationScreenState
       },
       child: Scaffold(
         // The product's own canvas, exactly as the Year in Review stands on it.
-        backgroundColor: colorSurface,
+        backgroundColor: context.pageSurface,
         body: async.when(
           loading: () => const ShimmerList(),
           error: (_, __) => _Message(
@@ -637,6 +637,7 @@ class _Ladder extends StatelessWidget {
                   x: m.railX,
                   stops: [for (var i = 0; i < chapters.length; i++) m.y(i - t)],
                   active: t,
+                  pal: context.palette,
                 ),
 
               ),
@@ -672,10 +673,16 @@ class _RailPainter extends CustomPainter {
   final List<double> stops;
   final double active;
 
+  /// ⚠️ HANDED IN, NOT LOOKED UP. A CustomPainter has no BuildContext, so the
+  /// season cannot be read inside one — and constants baked in here are what
+  /// kept this screen ocean-navy while the rest of the app wore teal.
+  final SeasonPalette pal;
+
   const _RailPainter({
     required this.x,
     required this.stops,
     required this.active,
+    required this.pal,
   });
 
   @override
@@ -695,7 +702,7 @@ class _RailPainter extends CustomPainter {
       Offset(x, math.min(stops.last, size.height)),
       Paint()
         ..strokeWidth = 1
-        ..color = colorBorder,
+        ..color = pal.hairline,
     );
 
     for (var i = 0; i < stops.length; i++) {
@@ -705,17 +712,23 @@ class _RailPainter extends CustomPainter {
         live ? 4.5 : 3,
         Paint()
           ..color = live
-              ? colorPrimary
+              ? pal.accent
               // Pale, but never invisible: these are the sequence's own
               // punctuation and a reader counts them.
-              : colorTextSecondary.withValues(alpha: 0.28),
+              : pal.textSecondary.withValues(alpha: 0.28),
       );
     }
   }
 
   @override
   bool shouldRepaint(_RailPainter old) =>
-      old.active != active || old.x != x || old.stops.last != stops.last;
+      old.active != active ||
+      old.x != x ||
+      old.stops.last != stops.last ||
+      // The Nazim can declare the month while this screen is open, and a
+      // painter that only watches its geometry would keep drawing last
+      // month's accent under the new one.
+      old.pal.accent != pal.accent;
 }
 
 /// A chapter the reader is not on: its name, small and pale, beside its dot.
@@ -764,7 +777,7 @@ class _Ghost extends StatelessWidget {
         child: GestureDetector(
           onTap: onTap,
           behavior: HitTestBehavior.opaque,
-          child: Text(label, style: _ghostStyle, maxLines: 1,
+          child: Text(label, style: _ghostStyle(context), maxLines: 1,
               overflow: TextOverflow.ellipsis),
         ),
       ),
@@ -812,7 +825,7 @@ class _Block extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(c.label, style: _labelStyle),
+            Text(c.label, style: _labelStyle(context)),
             if (c.figure != null) ...[
               const SizedBox(height: spaceSmall),
               SizedBox(
@@ -835,7 +848,7 @@ class _Block extends StatelessWidget {
                       fontSize: m.mark,
                       height: 1.05,
                       letterSpacing: -m.mark * 0.045,
-                      color: colorNavy,
+                      color: context.deep,
                       fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
@@ -843,7 +856,7 @@ class _Block extends StatelessWidget {
               ),
             ],
             const SizedBox(height: spaceSmall),
-            Text(c.body, style: _bodyStyle),
+            Text(c.body, style: _bodyStyle(context)),
             if (i == chapters.length - 1) ...[
               const SizedBox(height: spaceLarge),
               TextButton(
@@ -854,7 +867,7 @@ class _Block extends StatelessWidget {
                   alignment: Alignment.centerLeft,
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
-                child: const Text('Get to work', style: _finishStyle),
+                child: Text('Get to work', style: _finishStyle(context)),
               ),
             ],
           ],
@@ -886,12 +899,12 @@ class _TopBar extends StatelessWidget {
           // ARE goes here; what you now HAVE is the first chapter's mark.
           Expanded(
             child: Text(office.toUpperCase(),
-                style: _mastheadStyle,
+                style: _mastheadStyle(context),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis),
           ),
           IconButton(
-            icon: const Icon(Icons.close_rounded, color: colorTextPrimary),
+            icon: Icon(Icons.close_rounded, color: context.textPrimary),
             tooltip: 'Close',
             onPressed: onClose,
           ),
@@ -919,14 +932,14 @@ class _Footer extends StatelessWidget {
           Text(
               '${(index + 1).toString().padLeft(2, '0')}'
               ' / ${count.toString().padLeft(2, '0')}',
-              style: _footerStyle),
+              style: _footerStyle(context)),
           const SizedBox(width: spaceMedium),
-          const Expanded(child: Divider(height: 1, color: colorBorder)),
+          Expanded(child: Divider(height: 1, color: context.hairline)),
           const SizedBox(width: spaceMedium),
           // ⚠️ IT DOES NOT SAY "SWIPE" ON THE LAST CHAPTER. Naming an action
           // the screen cannot perform is the cheapest way to make a reader
           // doubt everything else the screen tells them.
-          Text(_atEnd ? 'The end' : 'Swipe', style: _footerStyle),
+          Text(_atEnd ? 'The end' : 'Swipe', style: _footerStyle(context)),
         ],
       ),
     );
@@ -954,14 +967,14 @@ class _Message extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Text(title, style: _labelStyle),
+            Text(title, style: _labelStyle(context)),
             const SizedBox(height: spaceSmall),
-            Text(body, style: _bodyStyle),
+            Text(body, style: _bodyStyle(context)),
             const SizedBox(height: spaceLarge),
             TextButton(
               onPressed: onClose,
               style: TextButton.styleFrom(padding: EdgeInsets.zero),
-              child: const Text('Close', style: _labelStyle),
+              child: Text('Close', style: _labelStyle(context)),
             ),
           ],
         ),
@@ -975,48 +988,48 @@ class _Message extends StatelessWidget {
 // `theme.dart`; nothing is mixed, tinted or "chosen" here.
 // ═══════════════════════════════════════════════════════════════════════════
 
-const TextStyle _mastheadStyle = TextStyle(
+TextStyle _mastheadStyle(BuildContext context) => TextStyle(
   fontFamily: 'Inter',
   fontWeight: FontWeight.w600,
   fontSize: 13,
   letterSpacing: 3.4,
-  color: colorTextPrimary,
+  color: context.textPrimary,
 );
 
-const TextStyle _labelStyle = TextStyle(
+TextStyle _labelStyle(BuildContext context) => TextStyle(
   fontFamily: 'Poppins',
   fontWeight: FontWeight.w600,
   fontSize: 17,
   height: 1.3,
-  color: colorTextPrimary,
+  color: context.textPrimary,
 );
 
-const TextStyle _ghostStyle = TextStyle(
+TextStyle _ghostStyle(BuildContext context) => TextStyle(
   fontFamily: 'Poppins',
   fontWeight: FontWeight.w600,
   fontSize: 15,
   height: 1.3,
-  color: colorTextSecondary,
+  color: context.textSecondary,
 );
 
-const TextStyle _bodyStyle = TextStyle(
+TextStyle _bodyStyle(BuildContext context) => TextStyle(
   fontFamily: 'Poppins',
   fontSize: 15,
   height: 1.55,
-  color: colorTextSecondary,
+  color: context.textSecondary,
 );
 
-const TextStyle _footerStyle = TextStyle(
+TextStyle _footerStyle(BuildContext context) => TextStyle(
   fontFamily: 'Inter',
   fontSize: 11,
   letterSpacing: 1.6,
-  color: colorTextSecondary,
+  color: context.textSecondary,
 );
 
 /// The one action on the screen, and the only thing on it in the live accent.
-const TextStyle _finishStyle = TextStyle(
+TextStyle _finishStyle(BuildContext context) => TextStyle(
   fontFamily: 'Poppins',
   fontWeight: FontWeight.w600,
   fontSize: 15,
-  color: colorPrimary,
+  color: context.accent,
 );

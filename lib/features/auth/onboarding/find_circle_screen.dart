@@ -73,7 +73,7 @@ class _FindCircleScreenState extends ConsumerState<FindCircleScreen> {
           content: Text(already
               ? 'You have already requested to join ${circle.name}.'
               : 'Could not send your request. Check your connection.'),
-          backgroundColor: already ? colorPrimary : colorRed,
+          backgroundColor: already ? context.accent : colorRed,
         ));
       if (already && mounted) context.go('/onboarding/done');
     } finally {
@@ -187,8 +187,8 @@ class _FindCircleScreenState extends ConsumerState<FindCircleScreen> {
                     return AppCard(
                       title: c.name,
                       subtitle: c.description,
-                      trailing: const Icon(Icons.chevron_right,
-                          color: colorTextSecondary),
+                      trailing: Icon(Icons.chevron_right,
+                          color: context.textSecondary),
                       onTap: _busy ? null : () => _requestJoin(c),
                     );
                   },

@@ -136,7 +136,7 @@ class PocketDetailScreen extends ConsumerWidget {
                   title: incharge.fullName,
                   subtitle: _duty(incharge),
                   leading:
-                      const Icon(Icons.shield_outlined, color: colorPrimary),
+                      Icon(Icons.shield_outlined, color: context.accent),
                 ),
 
               BudgetSection(

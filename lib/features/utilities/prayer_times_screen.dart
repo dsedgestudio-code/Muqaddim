@@ -292,7 +292,7 @@ class _Banner extends StatelessWidget {
         gradient: context.headerGradient,
         borderRadius:
             const BorderRadius.vertical(bottom: Radius.circular(spaceXL)),
-        boxShadow: shadowFloat,
+        boxShadow: context.shadowFloat,
       ),
       child: Stack(
         children: [
@@ -309,13 +309,13 @@ class _Banner extends StatelessWidget {
                 '${hijri.hDay} ${hijriMonthArabic[hijri.hMonth] ?? ''} '
                 '${hijri.hYear} AH',
                 textAlign: TextAlign.center,
-                style: AppTextStyles.headlineLarge.copyWith(color: colorWhite),
+                style: AppTextStyles.headlineLarge.copyWith(color: context.onHeader),
               ),
               const SizedBox(height: 2),
               Text(
                 DateFormat('EEEE, d MMMM y').format(now),
                 style: AppTextStyles.labelSmall
-                    .copyWith(color: colorWhite.withValues(alpha: 0.75)),
+                    .copyWith(color: context.onHeader.withValues(alpha: 0.75)),
               ),
 
               if (season != IslamicSeason.none) ...[
@@ -324,12 +324,12 @@ class _Banner extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(
                       horizontal: spaceMedium, vertical: spaceMicro),
                   decoration: BoxDecoration(
-                    color: colorWhite.withValues(alpha: 0.16),
+                    color: context.onHeader.withValues(alpha: 0.16),
                     borderRadius: BorderRadius.circular(radiusPill),
                   ),
                   child: Text(season.greeting,
                       style:
-                          AppTextStyles.labelSmall.copyWith(color: colorWhite)),
+                          AppTextStyles.labelSmall.copyWith(color: context.onHeader)),
                 ),
               ],
 
@@ -339,7 +339,7 @@ class _Banner extends StatelessWidget {
                     ? 'Tomorrow — ${next.slot.name}'
                     : 'Until ${next.slot.name}',
                 style: AppTextStyles.labelSmall
-                    .copyWith(color: colorWhite.withValues(alpha: 0.75)),
+                    .copyWith(color: context.onHeader.withValues(alpha: 0.75)),
               ),
               const SizedBox(height: spaceMicro),
               // The largest thing on the page, because it is the one figure
@@ -347,7 +347,7 @@ class _Banner extends StatelessWidget {
               Text(
                 formatCountdown(next.until),
                 style: AppTextStyles.numberLarge.copyWith(
-                  color: colorWhite,
+                  color: context.onHeader,
                   // Tabular, or every tick shifts the digits sideways.
                   fontFeatures: const [FontFeature.tabularFigures()],
                 ),
@@ -355,7 +355,7 @@ class _Banner extends StatelessWidget {
               Text(
                 DateFormat.jm().format(atPrayerZone(next.slot.time)),
                 style:
-                    AppTextStyles.bodyLarge.copyWith(color: colorAccentLight),
+                    AppTextStyles.bodyLarge.copyWith(color: context.accentSoft),
               ),
             ],
           ),

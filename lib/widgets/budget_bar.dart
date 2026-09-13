@@ -75,7 +75,7 @@ class BudgetBar extends StatelessWidget {
                   ? colorRed.withValues(alpha: 0.4)
                   : context.hairline,
             ),
-            boxShadow: shadowCard,
+            boxShadow: context.shadowCard,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,

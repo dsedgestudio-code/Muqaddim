@@ -218,8 +218,8 @@ class _WallComposerState extends State<_WallComposer> {
                           color: colorScrim,
                           shape: const CircleBorder(),
                           child: IconButton(
-                            icon: const Icon(Icons.close_rounded,
-                                size: 18, color: colorWhite),
+                            icon: Icon(Icons.close_rounded,
+                                size: 18, color: context.onHeader),
                             tooltip: 'Remove image',
                             onPressed: _clearImage,
                           ),

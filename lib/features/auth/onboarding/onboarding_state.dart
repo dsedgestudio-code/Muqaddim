@@ -109,7 +109,7 @@ class OnboardingScaffold extends StatelessWidget {
               borderRadius: const BorderRadius.vertical(
                 bottom: Radius.circular(spaceLarge),
               ),
-              boxShadow: shadowFloat,
+              boxShadow: context.shadowFloat,
             ),
             child: ClipRRect(
               borderRadius: const BorderRadius.vertical(
@@ -134,8 +134,8 @@ class OnboardingScaffold extends StatelessWidget {
                               IconButton(
                                 onPressed: () =>
                                     Navigator.of(context).maybePop(),
-                                icon: const Icon(Icons.arrow_back_rounded,
-                                    color: colorWhite),
+                                icon: Icon(Icons.arrow_back_rounded,
+                                    color: context.onHeader),
                                 tooltip: MaterialLocalizations.of(context)
                                     .backButtonTooltip,
                               )
@@ -145,7 +145,7 @@ class OnboardingScaffold extends StatelessWidget {
                               Text(
                                 'Step $step of $totalSteps',
                                 style: AppTextStyles.labelSmall
-                                    .copyWith(color: colorSkyLight),
+                                    .copyWith(color: context.onHeaderSoft),
                               ),
                           ],
                         ),
@@ -161,9 +161,9 @@ class OnboardingScaffold extends StatelessWidget {
                               minHeight: 5,
                               // Cyan on a frosted track, not the theme's
                               // ocean-on-inset: both of those vanish on navy.
-                              color: colorAccent,
+                              color: context.highlight,
                               backgroundColor:
-                                  colorWhite.withValues(alpha: 0.20),
+                                  context.onHeader.withValues(alpha: 0.20),
                             ),
                           ),
                         ),

@@ -310,10 +310,10 @@ class _Box extends StatelessWidget {
     // being a pixel out matters far less than a typed one, and the surveyor
     // should be able to skip them at a glance.
     final tint = selected
-        ? colorAccent
+        ? context.highlight
         : field.isEditable
-            ? colorPrimary
-            : colorTextMuted;
+            ? context.accent
+            : context.textMuted;
 
     return GestureDetector(
       onTap: onTap,

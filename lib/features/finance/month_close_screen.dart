@@ -93,7 +93,7 @@ class _MonthCloseScreenState extends ConsumerState<MonthCloseScreen>
                       size: 72,
                       controller: _lock,
                       fallbackIcon: Icons.lock_open_rounded,
-                      fallbackColor: colorPrimary,
+                      fallbackColor: context.accent,
                     ),
                   ),
                 ),
@@ -255,8 +255,8 @@ class _CheckRow extends StatelessWidget {
     // A failed blocking check is red; a failed warning is amber-ish grey. The
     // difference has to be visible before the button is pressed.
     final colour = check.passed
-        ? colorAccent
-        : (check.blocking ? colorRed : colorTextSecondary);
+        ? context.highlight
+        : (check.blocking ? colorRed : context.textSecondary);
 
     return Padding(
       padding: const EdgeInsets.symmetric(
@@ -334,7 +334,7 @@ class _SummaryBlock extends StatelessWidget {
                 ),
                 Text(pkr(closing),
                     style: AppTextStyles.numberMedium.copyWith(
-                      color: closing >= 0 ? colorAccent : colorRed,
+                      color: closing >= 0 ? context.highlight : colorRed,
                     )),
               ],
             ),

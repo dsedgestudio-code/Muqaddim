@@ -219,11 +219,11 @@ class RsvpBar extends StatelessWidget {
                     avatar: Icon(a.icon,
                         size: 16,
                         color: mine == a.value
-                            ? colorWhite
+                            ? context.onHeader
                             : context.textSecondary),
                     label: Text(a.label),
                     labelStyle: AppTextStyles.labelSmall.copyWith(
-                      color: mine == a.value ? colorWhite : context.textPrimary,
+                      color: mine == a.value ? context.onHeader : context.textPrimary,
                     ),
                     // "Please call me" is a request, not an attendance answer,
                     // so it carries the warning tone the rest of the app uses

@@ -135,7 +135,7 @@ class _CircleProgramsScreenState extends ConsumerState<CircleProgramsScreen> {
                     heroTag: null,
                     onPressed: _logTaraweeh,
                     backgroundColor: context.accent,
-                    foregroundColor: colorWhite,
+                    foregroundColor: context.onHeader,
                     icon: const Icon(Icons.nightlight_round, size: 20),
                     label: const Text("Tonight's Taraweeh"),
                   ),

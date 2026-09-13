@@ -24,12 +24,12 @@ class CsvExportButton extends StatelessWidget {
     final enabled = hasData && !isLoading;
     return IconButton(
       icon: isLoading
-          ? const SizedBox(
+          ? SizedBox(
               width: 20,
               height: 20,
               child: CircularProgressIndicator(
                 strokeWidth: 2,
-                color: colorPrimary,
+                color: context.accent,
               ),
             )
           : const Icon(Icons.download_outlined),

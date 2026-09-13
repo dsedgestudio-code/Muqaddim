@@ -84,8 +84,8 @@ class EntityAvatarPicker extends StatelessWidget {
                   // seated on the tile whatever is behind it.
                   border: Border.all(color: context.pageSurface, width: 2),
                 ),
-                child: const Icon(Icons.photo_camera_rounded,
-                    size: 13, color: colorWhite),
+                child: Icon(Icons.photo_camera_rounded,
+                    size: 13, color: context.onHeader),
               ),
             ),
           ],

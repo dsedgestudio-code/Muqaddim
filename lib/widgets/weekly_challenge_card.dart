@@ -39,7 +39,7 @@ class WeeklyChallengeCard extends ConsumerWidget {
           color: context.cardSurface,
           borderRadius: BorderRadius.circular(radiusCard),
           border: Border.all(color: context.hairline),
-          boxShadow: shadowCard,
+          boxShadow: context.shadowCard,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

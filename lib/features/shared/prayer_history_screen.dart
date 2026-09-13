@@ -153,7 +153,7 @@ class _PrayerHistoryScreenState extends ConsumerState<PrayerHistoryScreen> {
         final logged = days[date] ?? const {};
 
         return Container(
-          color: i.isEven ? colorSurfaceElev.withValues(alpha: 0.5) : null,
+          color: i.isEven ? context.insetSurface.withValues(alpha: 0.5) : null,
           padding: const EdgeInsets.symmetric(
               horizontal: spaceScreen, vertical: spaceSmall),
           child: Row(
@@ -192,13 +192,13 @@ class _Cell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (bg, fg) = switch (mode) {
-      PrayerMode.congregation => (colorPrimary, colorWhite),
-      PrayerMode.individual => (colorWarning, colorTextPrimary),
-      PrayerMode.qaza => (colorRed, colorWhite),
+      PrayerMode.congregation => (context.accent, context.onHeader),
+      PrayerMode.individual => (colorWarning, context.textPrimary),
+      PrayerMode.qaza => (colorRed, context.onHeader),
       // Grey, and paler still for a day that has not arrived.
       null => (
-          future ? colorDivider.withValues(alpha: 0.4) : colorDivider,
-          colorTextMuted
+          future ? context.divider.withValues(alpha: 0.4) : context.divider,
+          context.textMuted
         ),
     };
 
@@ -249,10 +249,10 @@ class _Legend extends StatelessWidget {
         spacing: spaceStandard,
         runSpacing: spaceMicro,
         children: [
-          dot(colorPrimary, 'In congregation'),
+          dot(context.accent, 'In congregation'),
           dot(colorWarning, 'Alone'),
           dot(colorRed, 'Qaza'),
-          dot(colorDivider, 'Not prayed'),
+          dot(context.divider, 'Not prayed'),
         ],
       ),
     );

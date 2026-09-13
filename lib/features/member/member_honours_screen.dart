@@ -534,7 +534,7 @@ class _StandingPlaque extends StatelessWidget {
           // the app's own identity because that is what it is.
           gradient: context.headerGradient,
           borderRadius: BorderRadius.circular(radiusCard),
-          boxShadow: shadowFloat,
+          boxShadow: context.shadowFloat,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -551,10 +551,10 @@ class _StandingPlaque extends StatelessWidget {
                       asset: e.laurel!,
                       size: 34,
                       fallbackIcon: Icons.emoji_events_rounded,
-                      fallbackColor: colorAccentLight,
+                      fallbackColor: context.accentSoft,
                     )
                   else
-                    Icon(e.icon, size: 22, color: colorAccentLight),
+                    Icon(e.icon, size: 22, color: context.accentSoft),
                   const SizedBox(width: spaceMedium),
                   Expanded(
                     child: Column(
@@ -566,12 +566,12 @@ class _StandingPlaque extends StatelessWidget {
                           // rather than token-derived — this surface is the
                           // same in both themes.
                           style: AppTextStyles.headlineMedium
-                              .copyWith(color: colorWhite),
+                              .copyWith(color: context.onHeader),
                         ),
                         Text(
                           e.detail,
                           style: AppTextStyles.labelSmall
-                              .copyWith(color: colorAccentLight),
+                              .copyWith(color: context.accentSoft),
                         ),
                       ],
                     ),
@@ -744,7 +744,7 @@ class _YearInReviewCard extends ConsumerWidget {
           decoration: BoxDecoration(
             gradient: context.headerGradient,
             borderRadius: BorderRadius.circular(radiusCard),
-            boxShadow: shadowFloat,
+            boxShadow: context.shadowFloat,
           ),
           child: Row(
             children: [
@@ -755,17 +755,17 @@ class _YearInReviewCard extends ConsumerWidget {
                   children: [
                     Text('Your $year',
                         style: AppTextStyles.headlineMedium
-                            .copyWith(color: colorWhite)),
+                            .copyWith(color: context.onHeader)),
                     const SizedBox(height: spaceMicro),
                     Text(
                       'A year of it. Take a look back.',
                       style: AppTextStyles.labelSmall
-                          .copyWith(color: colorSkyLight),
+                          .copyWith(color: context.onHeaderSoft),
                     ),
                   ],
                 ),
               ),
-              const Icon(Icons.chevron_right, color: colorSkyLight),
+              Icon(Icons.chevron_right, color: context.onHeaderSoft),
             ],
           ),
         ),

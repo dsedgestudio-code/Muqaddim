@@ -41,7 +41,7 @@ class ProgramActions extends StatelessWidget {
               icon: const Icon(Icons.edit_rounded, size: 20),
               tooltip: 'Edit programme',
               visualDensity: VisualDensity.compact,
-              color: colorTextSecondary,
+              color: context.textSecondary,
             ),
             IconButton(
               onPressed: onDelete,

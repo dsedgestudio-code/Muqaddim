@@ -118,7 +118,7 @@ class _FundTabState extends ConsumerState<FundTab>
                         alignment: Alignment.centerRight,
                         color: colorRed,
                         padding: const EdgeInsets.only(right: spaceScreen),
-                        child: const Icon(Icons.delete, color: colorWhite),
+                        child: Icon(Icons.delete, color: context.onHeader),
                       ),
                       confirmDismiss: (_) => _confirmDelete(e),
                       onDismissed: (_) => _delete(e),

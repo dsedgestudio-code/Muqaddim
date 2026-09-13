@@ -176,11 +176,11 @@ class _PendingCardState extends ConsumerState<_PendingCard> {
                   child: FilledButton(
                     onPressed: _busy ? null : () => _decide(reject: false),
                     child: _busy
-                        ? const SizedBox(
+                        ? SizedBox(
                             width: 16,
                             height: 16,
                             child: CircularProgressIndicator(
-                                strokeWidth: 2, color: colorWhite),
+                                strokeWidth: 2, color: context.onHeader),
                           )
                         : const Text('Approve'),
                   ),

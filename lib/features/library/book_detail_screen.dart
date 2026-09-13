@@ -88,7 +88,7 @@ class _BookDetailScreenState extends ConsumerState<BookDetailScreen> {
                       ? 'Delete book'
                       : 'Delete — ${open.length} still out',
                   style: TextStyle(
-                      color: open.isEmpty ? colorRed : colorTextSecondary),
+                      color: open.isEmpty ? colorRed : context.textSecondary),
                 ),
               ),
             ],
@@ -123,8 +123,8 @@ class _BookDetailScreenState extends ConsumerState<BookDetailScreen> {
                           color: book.isFullyLoaned
                               ? colorRed
                               : (book.isPdfWithoutFile
-                                  ? colorTextSecondary
-                                  : colorAccent),
+                                  ? context.textSecondary
+                                  : context.highlight),
                         ),
                       ),
                       if (book.copiesOnLoan > 0)
@@ -214,7 +214,7 @@ class _BookDetailScreenState extends ConsumerState<BookDetailScreen> {
           for (final l in loans.where((l) => l.isReturned).take(20))
             ListTile(
               dense: true,
-              leading: const Icon(Icons.history, color: colorTextSecondary),
+              leading: Icon(Icons.history, color: context.textSecondary),
               title: Text(l.borrowerName),
               subtitle: Text(
                 'Returned ${l.returnedAt?.day}/${l.returnedAt?.month}/'

@@ -129,7 +129,7 @@ class CircleDetailScreen extends ConsumerWidget {
                     title: ic.fullName,
                     subtitle: 'Circle In-Charge',
                     leading:
-                        const Icon(Icons.shield_outlined, color: colorPrimary),
+                        Icon(Icons.shield_outlined, color: context.accent),
                   ),
 
               // ── Rufqa from this circle ────────────────────────────────
@@ -235,8 +235,8 @@ class CircleDetailScreen extends ConsumerWidget {
                   title: pk.name,
                   subtitle:
                       '${pk.memberCount} member${pk.memberCount == 1 ? '' : 's'}',
-                  trailing: const Icon(Icons.chevron_right,
-                      color: colorTextSecondary),
+                  trailing: Icon(Icons.chevron_right,
+                      color: context.textSecondary),
                   // Circle is now the only org-structure tab in the bottom
                   // nav (owner instruction, 2026-09-04) — this is how a
                   // pocket grouped under this circle is reached at all,
@@ -546,7 +546,7 @@ class _MemberMenu extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return PopupMenuButton<int>(
-      icon: const Icon(Icons.menu_rounded, color: colorTextSecondary),
+      icon: Icon(Icons.menu_rounded, color: context.textSecondary),
       tooltip: 'Actions',
       onSelected: (v) async {
         switch (v) {

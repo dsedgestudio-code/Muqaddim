@@ -123,8 +123,6 @@ class AppBottomNav extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
     final tabs = itemsFor(profile);
     final selectedIdx = currentIndex.clamp(0, tabs.length - 1);
 
@@ -143,11 +141,11 @@ class AppBottomNav extends StatelessWidget {
             const EdgeInsets.fromLTRB(spaceMedium, 0, spaceMedium, spaceMedium),
         padding: const EdgeInsets.symmetric(horizontal: spaceSmall - 2),
         decoration: BoxDecoration(
-          color: isDark ? colorDarkCard : colorWhite,
+          color: context.cardSurface,
           borderRadius: BorderRadius.circular(radiusPill),
-          boxShadow: shadowFloat,
+          boxShadow: context.shadowFloat,
           border: Border.all(
-            color: isDark ? colorDarkCardElev : colorBorder,
+            color: context.hairline,
           ),
         ),
         child: Row(
@@ -186,7 +184,7 @@ class _NavItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = context.isDark;
     final active = context.accent;
-    final inactive = isDark ? colorDarkTextSec : colorTextMuted;
+    final inactive = context.textMuted;
 
     // ⚠️ THIS IS WHERE THE NAV USED TO OVERFLOW — by 52 to 117 pixels, on
     // every tab, at every phone width, always. `test/widgets/bottom_nav_test`
@@ -214,7 +212,7 @@ class _NavItem extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           borderRadius: BorderRadius.circular(radiusPill),
-          child: Center(child: _icon(active, inactive, isDark)),
+          child: Center(child: _icon(context, active, inactive, isDark)),
         ),
       );
     }
@@ -235,7 +233,7 @@ class _NavItem extends StatelessWidget {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              _icon(active, inactive, isDark),
+              _icon(context, active, inactive, isDark),
               // Flexible + ellipsis is the guarantee: this text can never push
               // the row wider than the space it was given, whatever the label
               // says or how narrow the phone is.
@@ -276,7 +274,8 @@ class _NavItem extends StatelessWidget {
       MediaQuery.textScalerOf(context).scale(13) <= 13 * 1.35;
 
   /// The icon, with its unread badge.
-  Widget _icon(Color active, Color inactive, bool isDark) => Stack(
+  Widget _icon(BuildContext context, Color active, Color inactive, bool isDark) =>
+      Stack(
         clipBehavior: Clip.none,
         children: [
           // ⚠️ THE RING TAKES THE ICON'S OWN COLOUR, at a fraction of it. A
@@ -321,7 +320,7 @@ class _NavItem extends StatelessWidget {
                   color: colorRed,
                   shape: BoxShape.circle,
                   border: Border.all(
-                    color: isDark ? colorDarkCard : colorWhite,
+                    color: context.cardSurface,
                     width: 1.5,
                   ),
                 ),
@@ -332,7 +331,7 @@ class _NavItem extends StatelessWidget {
                     style: AppTextStyles.labelSmall.copyWith(
                       fontSize: 9,
                       fontWeight: FontWeight.w600,
-                      color: colorWhite,
+                      color: context.onHeader,
                       letterSpacing: 0,
                     ),
                   ),

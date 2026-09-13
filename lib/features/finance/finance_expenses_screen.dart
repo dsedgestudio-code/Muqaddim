@@ -175,7 +175,7 @@ class _FinanceExpensesScreenState
                         alignment: Alignment.centerRight,
                         color: colorRed,
                         padding: const EdgeInsets.only(right: spaceScreen),
-                        child: const Icon(Icons.delete, color: colorWhite),
+                        child: Icon(Icons.delete, color: context.onHeader),
                       ),
                       confirmDismiss: (_) => _confirmDelete(e),
                       onDismissed: (_) => _delete(e),
@@ -501,11 +501,11 @@ class _ExpenseCard extends StatelessWidget {
                         runSpacing: spaceMicro,
                         crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
-                          _Pill(text: e.sourceLabel, color: colorPrimary),
+                          _Pill(text: e.sourceLabel, color: context.accent),
                           if (e.category?.isNotEmpty == true)
-                            _Pill(text: e.category!, color: colorAccent),
+                            _Pill(text: e.category!, color: context.highlight),
                           if (e.isSplit)
-                            const _Pill(text: 'Split', color: colorTextSecondary),
+                            _Pill(text: 'Split', color: context.textSecondary),
                           Text(
                             '${e.expenseDate.day}/${e.expenseDate.month}/'
                             '${e.expenseDate.year}',
@@ -545,7 +545,7 @@ class _ExpenseCard extends StatelessWidget {
                       icon: Icon(
                         e.flaggedForNazim ? Icons.flag : Icons.outlined_flag,
                         size: 18,
-                        color: e.flaggedForNazim ? colorRed : colorTextSecondary,
+                        color: e.flaggedForNazim ? colorRed : context.textSecondary,
                       ),
                       tooltip: e.flaggedForNazim
                           ? 'Clear flag'

@@ -273,9 +273,9 @@ class _CurrentRole extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(spaceStandard),
       decoration: BoxDecoration(
-        color: colorSkyLight,
+        color: context.pillTint,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: colorAccentLight),
+        border: Border.all(color: context.accentSoft),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

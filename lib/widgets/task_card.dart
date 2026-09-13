@@ -67,7 +67,7 @@ class TaskCard extends StatelessWidget {
                       Text(
                         task.title,
                         style: AppTextStyles.bodyLarge.copyWith(
-                          color: task.isCompleted ? colorTextSecondary : onSurface,
+                          color: task.isCompleted ? context.textSecondary : onSurface,
                           decoration: task.isCompleted
                               ? TextDecoration.lineThrough
                               : null,
@@ -85,7 +85,7 @@ class TaskCard extends StatelessWidget {
                                 style: AppTextStyles.labelSmall.copyWith(
                                   color: task.isOverdue && !task.isCompleted
                                       ? colorRed
-                                      : colorTextSecondary,
+                                      : context.textSecondary,
                                 ),
                               ),
                             if (dueLabel != null && task.assignedToName != null)

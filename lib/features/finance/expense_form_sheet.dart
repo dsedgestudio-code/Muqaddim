@@ -300,8 +300,8 @@ class _ExpenseFormSheetState extends ConsumerState<ExpenseFormSheet> {
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Icon(Icons.info_outline_rounded,
-                          size: 16, color: colorPrimary),
+                      Icon(Icons.info_outline_rounded,
+                          size: 16, color: context.accent),
                       const SizedBox(width: spaceSmall),
                       Expanded(
                         child: Text(
@@ -658,7 +658,7 @@ class _SplitTally extends StatelessWidget {
                     ? '${pkr(diff)} unallocated'
                     : '${pkr(-diff)} over'),
             style: AppTextStyles.labelSmall.copyWith(
-              color: balanced ? colorAccent : colorRed,
+              color: balanced ? context.highlight : colorRed,
             ),
           ),
         ],

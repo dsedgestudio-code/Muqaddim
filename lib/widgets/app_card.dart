@@ -126,7 +126,7 @@ class _AppCardState extends State<AppCard> {
           // is invisible, and faking one with a lighter colour produces the
           // grey halo that gives away a dark theme built by tinting a light one.
           // Separation there comes from the surface step and the border.
-          boxShadow: isDark ? null : (_pressed ? shadowPressed : shadowCard),
+          boxShadow: isDark ? null : (_pressed ? context.shadowPressed : context.shadowCard),
         ),
         // The clip exists ONLY to keep the category wash inside the rounded
         // corners. A row without a tint has nothing overflowing, and an

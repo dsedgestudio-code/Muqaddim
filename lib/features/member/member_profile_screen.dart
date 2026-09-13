@@ -347,7 +347,7 @@ class ProfileGroupCard extends StatelessWidget {
         color: context.cardSurface,
         borderRadius: BorderRadius.circular(radiusCard),
         border: Border.all(color: context.hairline),
-        boxShadow: context.isDark ? null : shadowSoft,
+        boxShadow: context.isDark ? null : context.shadowSoft,
       ),
       // Clipped so the last row cannot paint over the rounded corner when
       // it is tapped and the ink spreads.
@@ -463,7 +463,7 @@ class ProfileStatTile extends StatelessWidget {
         color: context.cardSurface,
         borderRadius: BorderRadius.circular(radiusCard),
         border: Border.all(color: context.hairline),
-        boxShadow: context.isDark ? null : shadowSoft,
+        boxShadow: context.isDark ? null : context.shadowSoft,
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -623,16 +623,16 @@ class _AvatarPicker extends StatelessWidget {
                 border: Border.all(color: context.cardSurface, width: 2),
               ),
               child: busy
-                  ? const SizedBox(
+                  ? SizedBox(
                       width: 14,
                       height: 14,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
-                        valueColor: AlwaysStoppedAnimation(colorWhite),
+                        valueColor: AlwaysStoppedAnimation(context.onHeader),
                       ),
                     )
-                  : const Icon(Icons.photo_camera_rounded,
-                      size: 14, color: colorWhite),
+                  : Icon(Icons.photo_camera_rounded,
+                      size: 14, color: context.onHeader),
             ),
           ],
         ),

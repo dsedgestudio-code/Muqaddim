@@ -106,8 +106,8 @@ class _PrimaryButtonState extends State<PrimaryButton> {
                   borderRadius: BorderRadius.circular(radiusSmall + 4),
                   splashFactory: NoSplash.splashFactory,
                   highlightColor: Colors.transparent,
-                  hoverColor: colorWhite.withValues(alpha: 0.08),
-                  focusColor: colorWhite.withValues(alpha: 0.16),
+                  hoverColor: context.onHeader.withValues(alpha: 0.08),
+                  focusColor: context.onHeader.withValues(alpha: 0.16),
                   child: Center(
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
@@ -121,15 +121,15 @@ class _PrimaryButtonState extends State<PrimaryButton> {
                           child: AnimatedSwitcher(
                             duration: motionBase,
                             child: widget.isLoading
-                                ? const Padding(
-                                    key: ValueKey('spin'),
+                                ? Padding(
+                                    key: const ValueKey('spin'),
                                     padding:
-                                        EdgeInsets.only(right: spaceMedium),
+                                        const EdgeInsets.only(right: spaceMedium),
                                     child: SizedBox(
                                       width: 16,
                                       height: 16,
                                       child: CircularProgressIndicator(
-                                        color: colorWhite,
+                                        color: context.onHeader,
                                         strokeWidth: 2,
                                         strokeCap: StrokeCap.round,
                                       ),
@@ -141,7 +141,7 @@ class _PrimaryButtonState extends State<PrimaryButton> {
                                         padding: const EdgeInsets.only(
                                             right: spaceSmall),
                                         child: Icon(widget.icon,
-                                            size: 18, color: colorWhite),
+                                            size: 18, color: context.onHeader),
                                       )
                                     : const SizedBox.shrink(
                                         key: ValueKey('none')),
@@ -153,7 +153,7 @@ class _PrimaryButtonState extends State<PrimaryButton> {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: AppTextStyles.labelLarge.copyWith(
-                              color: colorWhite,
+                              color: context.onHeader,
                               fontSize: 14,
                             ),
                           ),

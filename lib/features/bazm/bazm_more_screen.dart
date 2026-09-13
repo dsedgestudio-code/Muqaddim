@@ -70,8 +70,8 @@ class BazmMoreScreen extends ConsumerWidget {
               AppCard(
                 title: r.memberName,
                 subtitle: '${r.fromPocketName}  →  ${r.toCircleName}',
-                trailing: const Icon(Icons.hourglass_empty,
-                    size: 18, color: colorTextSecondary),
+                trailing: Icon(Icons.hourglass_empty,
+                    size: 18, color: context.textSecondary),
               ),
         ]),
         MoreSection('Daily', [

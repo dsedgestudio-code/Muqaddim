@@ -115,7 +115,7 @@ class _StatementRow extends ConsumerWidget {
       isAlert: filed && seenAt == null,
       leading: Icon(
         filed ? Icons.picture_as_pdf_outlined : Icons.description_outlined,
-        color: filed ? colorPrimary : context.textSecondary,
+        color: filed ? context.accent : context.textSecondary,
       ),
       // A month nobody has read yet is the only thing on this screen that
       // wants attention. Once read it goes quiet rather than growing a second

@@ -23,8 +23,8 @@ class StreakBadge extends StatelessWidget {
     // Warm accent for a live streak; the milestone tiers get stronger colour.
     final color = switch (streak) {
       >= 100 => colorRed,
-      >= 30 => colorPrimary,
-      _ => colorAccent,
+      >= 30 => context.accent,
+      _ => context.highlight,
     };
 
     return Semantics(

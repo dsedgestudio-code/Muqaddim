@@ -133,7 +133,7 @@ class _RudadCanvasScreenState extends ConsumerState<RudadCanvasScreen> {
                 child: LinearProgressIndicator(
                   value: completeness / 100,
                   minHeight: 4,
-                  backgroundColor: colorBorder,
+                  backgroundColor: context.hairline,
                 ),
               ),
             ),
@@ -155,7 +155,7 @@ class _RudadCanvasScreenState extends ConsumerState<RudadCanvasScreen> {
                   if (submitted) const _SubmittedBanner(),
                   Expanded(
                     child: ColoredBox(
-                      color: colorSurface,
+                      color: context.pageSurface,
                       child: Center(
                         child: RudadCanvas(
                           template: _template,
@@ -415,12 +415,12 @@ class _ReviewBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         width: double.infinity,
-        color: colorSkyLight,
+        color: context.pillTint,
         padding: const EdgeInsets.symmetric(
             horizontal: spaceScreen, vertical: spaceMedium),
         child: Row(
           children: [
-            const Icon(Icons.info_outline, size: 18, color: colorPrimary),
+            Icon(Icons.info_outline, size: 18, color: context.accent),
             const SizedBox(width: spaceMedium),
             Expanded(
               child: Text(
@@ -440,12 +440,12 @@ class _SubmittedBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         width: double.infinity,
-        color: colorSurface,
+        color: context.pageSurface,
         padding: const EdgeInsets.symmetric(
             horizontal: spaceScreen, vertical: spaceMedium),
         child: Row(
           children: [
-            const Icon(Icons.lock_outline, size: 18, color: colorTextSecondary),
+            Icon(Icons.lock_outline, size: 18, color: context.textSecondary),
             const SizedBox(width: spaceMedium),
             Expanded(
               child: Text('Submitted. This Rudad is now the record for the '
@@ -525,7 +525,7 @@ class _EntrySheetState extends State<_EntrySheet> {
                   _choice == option
                       ? Icons.radio_button_checked
                       : Icons.radio_button_unchecked,
-                  color: _choice == option ? colorPrimary : colorTextSecondary,
+                  color: _choice == option ? context.accent : context.textSecondary,
                 ),
               )
           else

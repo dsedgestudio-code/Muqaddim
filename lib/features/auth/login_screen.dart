@@ -150,7 +150,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 borderRadius: const BorderRadius.vertical(
                   bottom: Radius.circular(spaceXL),
                 ),
-                boxShadow: shadowFloat,
+                boxShadow: context.shadowFloat,
               ),
               child: const ClipRRect(
                 borderRadius: BorderRadius.vertical(
@@ -189,22 +189,22 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     height: 112,
                     child: Image.asset(
                       'assets/images/logov2.png',
-                      errorBuilder: (_, __, ___) => const Icon(
+                      errorBuilder: (_, __, ___) => Icon(
                         Icons.account_balance_rounded,
                         size: 44,
-                        color: colorWhite,
+                        color: context.onHeader,
                       ),
                     ),
                   ),
 
                   const SizedBox(height: spaceStandard),
-                  const Text(
+                  Text(
                     'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ',
                     style: TextStyle(
                       fontFamily: 'NotoNaskhArabic',
                       fontSize: 17,
                       fontWeight: FontWeight.w600,
-                      color: colorSkyLight,
+                      color: context.onHeaderSoft,
                       height: 1.6,
                     ),
                     textAlign: TextAlign.center,
@@ -218,7 +218,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   Text(
                     'Islami Jamiat Talaba Pakistan',
                     style:
-                        AppTextStyles.labelSmall.copyWith(color: colorSkyLight),
+                        AppTextStyles.labelSmall.copyWith(color: context.onHeaderSoft),
                   ),
 
                   const SizedBox(height: spaceXL),
@@ -233,7 +233,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         color: context.cardSurface,
                         borderRadius: BorderRadius.circular(radiusSheet - 4),
                         border: Border.all(color: context.hairline),
-                        boxShadow: shadowFloat,
+                        boxShadow: context.shadowFloat,
                       ),
                       child: Form(
                         key: _formKey,

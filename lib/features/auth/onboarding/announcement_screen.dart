@@ -39,8 +39,8 @@ class OnboardingAnnouncementScreen extends ConsumerWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.mark_email_read_outlined,
-                  size: 64, color: colorAccent),
+              Icon(Icons.mark_email_read_outlined,
+                  size: 64, color: context.highlight),
               const SizedBox(height: spaceLarge),
               Text(
                 'Your request has been sent',

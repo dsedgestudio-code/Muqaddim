@@ -182,14 +182,14 @@ class _Standing extends StatelessWidget {
       decoration: BoxDecoration(
         gradient: context.headerGradient,
         borderRadius: BorderRadius.circular(radiusCard),
-        boxShadow: context.isDark ? null : shadowCard,
+        boxShadow: context.isDark ? null : context.shadowCard,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(label,
               style: AppTextStyles.headlineMedium
-                  .copyWith(color: colorWhite)),
+                  .copyWith(color: context.onHeader)),
           const SizedBox(height: 2),
           Text(detail,
               style: AppTextStyles.bodyMedium
@@ -227,7 +227,7 @@ class _SeasonRow extends StatelessWidget {
           color: context.cardSurface,
           borderRadius: BorderRadius.circular(radiusCard),
           border: Border.all(color: context.hairline),
-          boxShadow: context.isDark ? null : shadowCard,
+          boxShadow: context.isDark ? null : context.shadowCard,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

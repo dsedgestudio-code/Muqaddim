@@ -108,10 +108,10 @@ class _SuccessAnimationState extends State<SuccessAnimation>
                     // Never leave the overlay stuck on a missing asset.
                     WidgetsBinding.instance
                         .addPostFrameCallback((_) => _finish());
-                    return const Icon(
+                    return Icon(
                       Icons.check_circle_rounded,
                       size: 96,
-                      color: colorAccent,
+                      color: context.highlight,
                     );
                   },
                 ),

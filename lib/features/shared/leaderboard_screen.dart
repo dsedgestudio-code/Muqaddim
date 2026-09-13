@@ -373,7 +373,7 @@ class LeaderboardAppBar extends StatelessWidget implements PreferredSizeWidget {
             // outline holding a star — see `_HexStarMark` below, shared with
             // `LeaderboardClosingOrnament` at the bottom of the screen so the
             // one motif is built once rather than twice.
-            icon: const _HexStarMark(size: 24, color: colorAccent),
+            icon: const _HexStarMark(size: 24),
             tooltip: 'My honours',
           ),
         ],
@@ -397,20 +397,23 @@ class LeaderboardAppBar extends StatelessWidget implements PreferredSizeWidget {
 /// does not clear the bar for sourcing a dedicated SVG.
 class _HexStarMark extends StatelessWidget {
   final double size;
-  final Color color;
 
-  const _HexStarMark({required this.size, required this.color});
+  /// The colour is the season's highlight, resolved in [build] rather than
+  /// passed in: this mark is built inside an app bar getter that has no
+  /// context of its own.
+  const _HexStarMark({required this.size});
 
   @override
   Widget build(BuildContext context) {
+    final c = context.highlight;
     return SizedBox(
       width: size,
       height: size,
       child: Stack(
         alignment: Alignment.center,
         children: [
-          Icon(Icons.hexagon_outlined, size: size, color: color),
-          Icon(Icons.star_rounded, size: size * 0.46, color: color),
+          Icon(Icons.hexagon_outlined, size: size, color: c),
+          Icon(Icons.star_rounded, size: size * 0.46, color: c),
         ],
       ),
     );
@@ -645,7 +648,7 @@ class LeaderboardHeaderCard extends StatelessWidget {
         color: context.cardSurface,
         borderRadius: BorderRadius.circular(radiusCard),
         border: Border.all(color: context.hairline),
-        boxShadow: isDark ? null : shadowSoft,
+        boxShadow: isDark ? null : context.shadowSoft,
       ),
       // The gold rule is drawn by the clip, not by a `Border` — a `Border`
       // with one thick side rounds its own corners against the card's radius
@@ -943,8 +946,8 @@ class LeaderboardPodium extends StatelessWidget {
 
     final isDark = context.isDark;
     final band = isDark
-        ? colorDarkSurface.withValues(alpha: 0.9)
-        : colorSurfaceElev.withValues(alpha: 0.85);
+        ? context.insetSurface.withValues(alpha: 0.9)
+        : context.insetSurface.withValues(alpha: 0.85);
 
     // ⚠️ ALL THREE PLINTHS OPEN THE BREAKDOWN, ON A SEALED BOARD ONLY.
     // The member board is live, so a member has no snapshot row to explain and
@@ -1274,7 +1277,7 @@ class _Plinth extends StatelessWidget {
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: isDark
-              ? const [colorDarkCardElev, colorDarkCard]
+              ? [context.hairline, context.cardSurface]
               : [tier.faceTop, tier.faceBottom],
         ),
         border: Border.all(color: isDark ? tier.darkEdge : tier.edge),
@@ -1283,7 +1286,7 @@ class _Plinth extends StatelessWidget {
         // Restrained, and light mode only. A navy shadow is invisible on a
         // near-black page, and faking one lighter gives away a dark theme
         // built by tinting a light one — the rule `AppCard` already documents.
-        boxShadow: isDark ? null : shadowSoft,
+        boxShadow: isDark ? null : context.shadowSoft,
       ),
       child: Column(
         children: [
@@ -1500,9 +1503,9 @@ class _PodiumTile extends StatelessWidget {
     final isDark = context.isDark;
     final ring = isChampion ? _goldLeaf : (isDark ? tier.darkEdge : tier.edge);
     final fill =
-        isChampion ? colorNavy : (isDark ? colorDarkCardElev : tier.faceTop);
+        isChampion ? context.deep : (isDark ? context.hairline : tier.faceTop);
     final ink =
-        isChampion ? colorWhite : (isDark ? colorDarkText : colorTextPrimary);
+        isChampion ? context.onHeader : context.textPrimary;
 
     final url = standing.avatarUrl;
     final trimmed = standing.displayName.trim();
@@ -1541,7 +1544,7 @@ class _PodiumTile extends StatelessWidget {
         color: fill,
         borderRadius: BorderRadius.circular(box * 0.3),
         border: Border.all(color: ring, width: isChampion ? 2.5 : 1.5),
-        boxShadow: isDark ? null : shadowSoft,
+        boxShadow: isDark ? null : context.shadowSoft,
       ),
       child: url == null || url.isEmpty
           ? initial
@@ -1707,7 +1710,7 @@ class LeaderboardListCard extends StatelessWidget {
         color: context.cardSurface,
         borderRadius: BorderRadius.circular(radiusCard),
         border: Border.all(color: context.hairline),
-        boxShadow: isDark ? null : shadowSoft,
+        boxShadow: isDark ? null : context.shadowSoft,
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(

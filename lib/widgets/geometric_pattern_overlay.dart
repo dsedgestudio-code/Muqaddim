@@ -52,7 +52,7 @@ class GeometricPatternOverlay extends StatelessWidget {
     // alpha, so folding the opacity into the tint produces the identical
     // result with no layer at all. The asset's own white is the fallback tint,
     // which is what the hero card wants.
-    final tint = (color ?? colorWhite)
+    final tint = (color ?? context.onHeader)
         .withValues(alpha: (color?.a ?? 1.0) * opacity.clamp(0.0, 1.0));
 
     return IgnorePointer(

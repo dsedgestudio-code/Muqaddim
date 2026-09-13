@@ -160,7 +160,7 @@ class FinanceDashboard extends ConsumerWidget {
                     subtitle: pkr(s.aanat + s.fund + s.zaatiAanat),
                     icon: Icons.volunteer_activism_rounded,
                     statusBadge: _deltaLabel(inflowTrend),
-                    statusColor: _deltaColour(inflowTrend, higherIsBetter: true),
+                    statusColor: _deltaColour(context, inflowTrend, higherIsBetter: true),
                     onTap: () => context.go('${Routes.finance}/collection'),
                   ),
                   CockpitCardData(
@@ -173,7 +173,7 @@ class FinanceDashboard extends ConsumerWidget {
                     // matters most.
                     statusBadge: _deltaLabel(outflowTrend),
                     statusColor:
-                        _deltaColour(outflowTrend, higherIsBetter: false),
+                        _deltaColour(context, outflowTrend, higherIsBetter: false),
                     onTap: () => context.go('${Routes.finance}/expenses'),
                   ),
                   CockpitCardData(
@@ -256,7 +256,7 @@ class FinancePositionCard extends StatelessWidget {
           color: context.cardSurface,
           borderRadius: BorderRadius.circular(radiusCard),
           border: Border.all(color: context.hairline),
-          boxShadow: shadowCard,
+          boxShadow: context.shadowCard,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -623,11 +623,12 @@ String? _deltaLabel(({String label, bool? isUp})? t) {
 /// and the token that used to be reached for here is cyan — which reads as
 /// approval. Muted is the honest colour for "no change".
 Color? _deltaColour(
+  BuildContext context,
   ({String label, bool? isUp})? t, {
   required bool higherIsBetter,
 }) {
   if (t == null) return null;
-  if (t.isUp == null) return colorTextMuted;
+  if (t.isUp == null) return context.textMuted;
   final good = t.isUp! == higherIsBetter;
   return good ? colorSuccess : colorRed;
 }

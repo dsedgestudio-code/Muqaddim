@@ -100,7 +100,7 @@ class GuestDashboard extends ConsumerWidget {
                       : '$pdfs to read now',
                   icon: Icons.menu_book_rounded,
                   statusBadge: 'Open',
-                  statusColor: colorPrimary,
+                  statusColor: context.accent,
                   onTap: () => context.push(Routes.books),
                 ),
                 CockpitCardData(

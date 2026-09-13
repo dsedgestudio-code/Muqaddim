@@ -50,6 +50,14 @@ class ActivityRow extends StatelessWidget {
   /// place: it is identity, not decoration, and it is what lets someone find
   /// their own row in a feed without reading it. The cockpit does not get this
   /// licence, because a tile's position is not an identity.
+  /// ⚠️ AND IT DOES NOT FOLLOW THE SEASON, WHICH IS THE POINT OF THE RULE.
+  ///
+  /// The 2026-09-13 sweep put every surface and every ink on the theme so
+  /// Ramadan could dress the whole app. This list is neither. A person's tint
+  /// is their handle in a feed — if it changes when the month changes, the one
+  /// thing it exists to do stops working, and a returning member finds a
+  /// stranger where they used to find themselves. Identity colour is fixed
+  /// colour.
   static const _palette = <Color>[
     colorNavy,         // #03045E
     colorPrimary,      // #0077B6
@@ -96,7 +104,7 @@ class ActivityRow extends StatelessWidget {
               child: Text(
                 initialsOf(actor),
                 style: AppTextStyles.labelSmall.copyWith(
-                  color: context.isDark ? colorWhite : disc,
+                  color: context.isDark ? context.onHeader : disc,
                   fontWeight: FontWeight.w700,
                   fontSize: 12,
                 ),

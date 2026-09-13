@@ -153,7 +153,7 @@ class _CircleExpenseFormState extends ConsumerState<CircleExpenseForm> {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Icon(Icons.info_outline, color: colorPrimary, size: 20),
+                    Icon(Icons.info_outline, color: context.accent, size: 20),
                     const SizedBox(width: spaceMedium),
                     Expanded(
                       child: Text(

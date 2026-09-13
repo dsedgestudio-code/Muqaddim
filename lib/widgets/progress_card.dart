@@ -77,7 +77,7 @@ class ProgressCard extends StatelessWidget {
               color: context.cardSurface,
               borderRadius: BorderRadius.circular(radiusCard),
               border: Border.all(color: context.hairline),
-              boxShadow: shadowCard,
+              boxShadow: context.shadowCard,
             ),
             child: Row(
               children: [

@@ -356,7 +356,7 @@ class _AddNazimScreenState extends ConsumerState<AddNazimScreen> {
         decoration: BoxDecoration(
           color: Theme.of(context).cardColor,
           borderRadius: BorderRadius.circular(spaceMedium),
-          border: Border.all(color: colorBorder),
+          border: Border.all(color: context.hairline),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

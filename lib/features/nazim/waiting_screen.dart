@@ -328,11 +328,11 @@ class _Actions extends StatelessWidget {
     final accept = FilledButton(
       onPressed: busy ? null : onAccept,
       child: busy
-          ? const SizedBox(
+          ? SizedBox(
               width: 16,
               height: 16,
               child:
-                  CircularProgressIndicator(strokeWidth: 2, color: colorWhite),
+                  CircularProgressIndicator(strokeWidth: 2, color: context.onHeader),
             )
           : const Text('Take them in'),
     );

@@ -43,9 +43,9 @@ class MoreTile extends StatelessWidget {
   Widget build(BuildContext context) => AppCard(
         title: label,
         subtitle: subtitle,
-        leading: Icon(icon, color: alert ? colorRed : colorPrimary),
+        leading: Icon(icon, color: alert ? colorRed : context.accent),
         trailing: trailing ??
-            const Icon(Icons.chevron_right, color: colorTextSecondary),
+            Icon(Icons.chevron_right, color: context.textSecondary),
         onTap: onTap,
       );
 }

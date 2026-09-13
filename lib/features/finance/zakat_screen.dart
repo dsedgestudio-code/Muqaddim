@@ -235,15 +235,15 @@ class _BalanceCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _row(context, 'Zakat received', pkr(balance.received),
-                settled ? onSurface : colorWhite),
+                settled ? onSurface : context.onHeader),
             _row(context, 'Zakat submitted', pkr(balance.submitted),
-                settled ? onSurface : colorWhite),
+                settled ? onSurface : context.onHeader),
             const Divider(height: spaceLarge),
             _row(
               context,
               'Outstanding',
               settled ? '${pkr(0)}  ✓' : pkr(balance.outstanding),
-              settled ? colorAccent : colorWhite,
+              settled ? context.highlight : context.onHeader,
               bold: true,
             ),
             if (!settled) ...[
@@ -252,7 +252,7 @@ class _BalanceCard extends StatelessWidget {
                 '${pkr(balance.outstanding)} of Zakat has been received and not '
                 'yet sent to Markaz. This is money held for others — it is not '
                 'part of the branch balance.',
-                style: AppTextStyles.bodyMedium.copyWith(color: colorWhite),
+                style: AppTextStyles.bodyMedium.copyWith(color: context.onHeader),
               ),
             ],
             if (balance.isOverSubmitted) ...[
@@ -278,7 +278,7 @@ class _BalanceCard extends StatelessWidget {
             Expanded(
               child: Text(label,
                   style: AppTextStyles.bodyMedium.copyWith(
-                      color: colour == colorWhite ? colorWhite : null)),
+                      color: colour == context.onHeader ? context.onHeader : null)),
             ),
             Text(value,
                 style: (bold
@@ -312,7 +312,7 @@ class _ZakatRow extends StatelessWidget {
         alignment: Alignment.centerRight,
         color: colorRed,
         padding: const EdgeInsets.only(right: spaceScreen),
-        child: const Icon(Icons.delete, color: colorWhite),
+        child: Icon(Icons.delete, color: context.onHeader),
       ),
       confirmDismiss: (_) async {
         onDelete();

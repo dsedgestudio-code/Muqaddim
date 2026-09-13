@@ -282,7 +282,7 @@ class _DailyHadithCardState extends State<DailyHadithCard> {
                 color: context.cardSurface,
                 borderRadius: BorderRadius.circular(radiusCard),
                 border: Border.all(color: context.hairline),
-                boxShadow: shadowCard,
+                boxShadow: context.shadowCard,
               ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,

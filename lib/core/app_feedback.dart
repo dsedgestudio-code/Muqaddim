@@ -38,7 +38,7 @@ class AppFeedback {
         margin: const EdgeInsets.symmetric(horizontal: spaceScreen, vertical: spaceMedium),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radiusSmall)),
-        backgroundColor: colorNavy,
+        backgroundColor: context.deep,
         elevation: 6,
         content: Semantics(
           // ⚠️ FLUTTER DOES NOT ANNOUNCE SNACKBAR CONTENT ON ITS OWN. Without
@@ -48,12 +48,12 @@ class AppFeedback {
           liveRegion: true,
           child: Row(
           children: [
-            const Icon(Icons.check_circle_rounded, color: colorAccent, size: 20),
+            Icon(Icons.check_circle_rounded, color: context.highlight, size: 20),
             const SizedBox(width: spaceMedium),
             Expanded(
               child: Text(
                 message,
-                style: AppTextStyles.bodyMedium.copyWith(color: colorWhite),
+                style: AppTextStyles.bodyMedium.copyWith(color: context.onHeader),
               ),
             ),
             if (actionLabel != null && onAction != null) ...[
@@ -70,7 +70,7 @@ class AppFeedback {
                 ),
                 child: Text(
                   actionLabel,
-                  style: AppTextStyles.labelLarge.copyWith(fontWeight: FontWeight.w700, color: colorAccent),
+                  style: AppTextStyles.labelLarge.copyWith(fontWeight: FontWeight.w700, color: context.highlight),
                 ),
               ),
             ],
@@ -94,7 +94,7 @@ class AppFeedback {
         margin: const EdgeInsets.symmetric(horizontal: spaceScreen, vertical: spaceMedium),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radiusSmall)),
-        backgroundColor: colorPrimary,
+        backgroundColor: context.accent,
         elevation: 6,
         content: Semantics(
           // ⚠️ FLUTTER DOES NOT ANNOUNCE SNACKBAR CONTENT ON ITS OWN. Without
@@ -104,12 +104,12 @@ class AppFeedback {
           liveRegion: true,
           child: Row(
           children: [
-            const Icon(Icons.info_outline_rounded, color: colorSkyLight, size: 20),
+            Icon(Icons.info_outline_rounded, color: context.onHeaderSoft, size: 20),
             const SizedBox(width: spaceMedium),
             Expanded(
               child: Text(
                 message,
-                style: AppTextStyles.bodyMedium.copyWith(color: colorWhite),
+                style: AppTextStyles.bodyMedium.copyWith(color: context.onHeader),
               ),
             ),
           ],
@@ -151,12 +151,12 @@ class AppFeedback {
           liveRegion: true,
           child: Row(
           children: [
-            const Icon(Icons.error_outline_rounded, color: colorWhite, size: 20),
+            Icon(Icons.error_outline_rounded, color: context.onHeader, size: 20),
             const SizedBox(width: spaceMedium),
             Expanded(
               child: Text(
                 message,
-                style: AppTextStyles.bodyMedium.copyWith(color: colorWhite),
+                style: AppTextStyles.bodyMedium.copyWith(color: context.onHeader),
               ),
             ),
             if (retryLabel != null && onRetry != null) ...[
@@ -173,7 +173,7 @@ class AppFeedback {
                 ),
                 child: Text(
                   retryLabel,
-                  style: AppTextStyles.labelLarge.copyWith(fontWeight: FontWeight.w700, color: colorWhite),
+                  style: AppTextStyles.labelLarge.copyWith(fontWeight: FontWeight.w700, color: context.onHeader),
                 ),
               ),
             ],

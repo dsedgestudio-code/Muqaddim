@@ -120,7 +120,7 @@ class _NoRosterRow extends StatelessWidget {
               ? profile.phone!
               : 'No phone on file',
           subtitle: profile.phone?.isNotEmpty == true ? 'Phone' : null,
-          leading: const Icon(Icons.phone_outlined, color: colorPrimary),
+          leading: Icon(Icons.phone_outlined, color: context.accent),
         ),
         const SectionHeader(title: 'Attendance'),
         Padding(

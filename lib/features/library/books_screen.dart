@@ -223,14 +223,14 @@ class _BookRow extends StatelessWidget {
                       color: book.isFullyLoaned
                           ? colorRed
                           : (book.isPdfWithoutFile
-                              ? colorTextSecondary
-                              : colorAccent),
+                              ? context.textSecondary
+                              : context.highlight),
                     ),
                   ),
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right, color: colorTextSecondary),
+            Icon(Icons.chevron_right, color: context.textSecondary),
           ],
         ),
       ),
@@ -261,12 +261,12 @@ class BookCover extends StatelessWidget {
       width: width,
       height: height,
       decoration: BoxDecoration(
-        color: colorSurface,
+        color: context.pageSurface,
         borderRadius: BorderRadius.circular(4),
-        border: Border.all(color: colorBorder),
+        border: Border.all(color: context.hairline),
       ),
       child:
-          Icon(Icons.menu_book, size: width * 0.5, color: colorTextSecondary),
+          Icon(Icons.menu_book, size: width * 0.5, color: context.textSecondary),
     );
 
     if (url == null || url!.isEmpty) return placeholder;
@@ -649,14 +649,14 @@ class _PdfField extends StatelessWidget {
       padding: const EdgeInsets.all(spaceStandard),
       margin: const EdgeInsets.only(bottom: spaceStandard),
       decoration: BoxDecoration(
-        color: has ? colorSkyLight : colorSurface,
+        color: has ? context.pillTint : context.pageSurface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: has ? colorAccent : colorBorder),
+        border: Border.all(color: has ? context.highlight : context.hairline),
       ),
       child: Row(
         children: [
           Icon(Icons.picture_as_pdf,
-              color: has ? colorPrimary : colorTextSecondary),
+              color: has ? context.accent : context.textSecondary),
           const SizedBox(width: spaceMedium),
           Expanded(
             child: Column(
@@ -670,7 +670,7 @@ class _PdfField extends StatelessWidget {
                       ? picked!.name
                       : (existingUrl != null ? 'File uploaded' : 'No file yet'),
                   style: AppTextStyles.bodyMedium.copyWith(
-                    color: has ? colorNavy : colorTextSecondary,
+                    color: has ? context.deep : context.textSecondary,
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,

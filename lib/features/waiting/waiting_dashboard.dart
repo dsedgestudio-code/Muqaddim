@@ -136,7 +136,7 @@ class WaitingDashboard extends ConsumerWidget {
                   subtitle: 'Read while you wait',
                   icon: Icons.menu_book_rounded,
                   statusBadge: 'Open',
-                  statusColor: colorPrimary,
+                  statusColor: context.accent,
                   onTap: () => context.push(Routes.books),
                 ),
                 CockpitCardData(
@@ -242,7 +242,7 @@ class _JoinProgress extends StatelessWidget {
           color: context.cardSurface,
           borderRadius: BorderRadius.circular(radiusCard),
           border: Border.all(color: context.hairline),
-          boxShadow: context.isDark ? null : shadowCard,
+          boxShadow: context.isDark ? null : context.shadowCard,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

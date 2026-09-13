@@ -30,10 +30,10 @@ class RolePlaceholderScreen extends ConsumerWidget {
       appBar: AppHeader(title: roleLabel),
       body: Stack(
         children: [
-          const Positioned.fill(
+          Positioned.fill(
             child: GeometricPatternOverlay(
               opacity: 0.06,
-              color: colorPrimary,
+              color: context.accent,
             ),
           ),
           Center(
@@ -42,8 +42,8 @@ class RolePlaceholderScreen extends ConsumerWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.construction_rounded,
-                      size: 48, color: colorTextSecondary),
+                  Icon(Icons.construction_rounded,
+                      size: 48, color: context.textSecondary),
                   const SizedBox(height: spaceLarge),
                   Text(
                     roleLabel,

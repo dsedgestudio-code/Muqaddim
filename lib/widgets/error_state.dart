@@ -41,8 +41,13 @@ class ErrorState extends StatelessWidget {
   /// says exactly what went wrong is a wasted line.
   final String? title;
 
-  /// The medallion tint. Red for faults, ocean for conditions.
-  final Color tone;
+  /// The medallion tint. Red for faults, the theme's own accent otherwise.
+  ///
+  /// ⚠️ NULL MEANS "THE SEASON'S ACCENT", AND IT HAS TO BE NULLABLE FOR THAT.
+  /// The default was `colorPrimary` written into a const constructor, which is
+  /// a compile-time value and so can never be Ramadan's. A default that cannot
+  /// move is a default that pins the widget to one season.
+  final Color? tone;
 
   /// False where retrying genuinely cannot help.
   final bool canRetry;
@@ -59,7 +64,7 @@ class ErrorState extends StatelessWidget {
     required this.onRetry,
     this.icon = Icons.cloud_off_rounded,
     this.title,
-    this.tone = colorPrimary,
+    this.tone,
     this.canRetry = true,
     this.detail,
     super.key,
@@ -80,7 +85,6 @@ class ErrorState extends StatelessWidget {
             'in-charge to check it.',
         onRetry: onRetry,
         icon: Icons.lock_outline_rounded,
-        tone: colorPrimary,
         canRetry: false,
       );
     }
@@ -95,7 +99,6 @@ class ErrorState extends StatelessWidget {
             'online.',
         onRetry: onRetry,
         icon: Icons.cloud_off_rounded,
-        tone: colorPrimary,
       );
     }
 
@@ -125,7 +128,7 @@ class ErrorState extends StatelessWidget {
     final content = Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        _Medallion(icon: icon, tone: tone),
+        _Medallion(icon: icon, tone: tone ?? context.accent),
         const SizedBox(height: spaceLarge),
         Text(
           title ?? 'Something went wrong',

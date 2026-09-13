@@ -210,7 +210,7 @@ class _DestinationSheet extends ConsumerWidget {
                       isPocket
                           ? Icons.account_tree_outlined
                           : Icons.circle_outlined,
-                      color: colorPrimary,
+                      color: context.accent,
                     ),
                     title: Text(options[i].name),
                     onTap: () => Navigator.of(context).pop(options[i]),

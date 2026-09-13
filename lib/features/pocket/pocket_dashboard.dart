@@ -133,15 +133,15 @@ class PocketDashboard extends ConsumerWidget {
                     padding:
                         const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                     decoration: BoxDecoration(
-                      color: colorSkyLight.withValues(alpha: 0.4),
+                      color: context.pillTint.withValues(alpha: 0.4),
                       borderRadius: BorderRadius.circular(radiusPill),
-                      border: Border.all(color: colorBorder),
+                      border: Border.all(color: context.hairline),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.location_on_rounded,
-                            size: 14, color: colorPrimary),
+                        Icon(Icons.location_on_rounded,
+                            size: 14, color: context.accent),
                         const SizedBox(width: 6),
                         Text(
                           '${pocket.name}  ·  ${pocket.circleName}',
@@ -182,7 +182,7 @@ class PocketDashboard extends ConsumerWidget {
                       subtitle: 'Record gathering',
                       icon: Icons.add_circle_rounded,
                       statusBadge: 'Log now',
-                      statusColor: colorPrimary,
+                      statusColor: context.accent,
                       onTap: () => context.go('${Routes.pocket}/programs'),
                     ),
                     CockpitCardData(
@@ -234,7 +234,7 @@ class PocketDashboard extends ConsumerWidget {
                       // counted, not the turnout.
                       trailingText:
                           '${p.attendance}/${plural(s.memberCount, 'member')}',
-                      accentStripeColor: colorPrimary,
+                      accentStripeColor: context.accent,
                       onTap: () =>
                           context.push('${Routes.pocket}/attendance/${p.id}'),
                     ),

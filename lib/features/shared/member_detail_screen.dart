@@ -246,16 +246,16 @@ class MemberDetailBody extends ConsumerWidget {
                       padding: const EdgeInsets.symmetric(
                           horizontal: spaceMedium, vertical: spaceSmall),
                       decoration: BoxDecoration(
-                        color: colorAccent.withValues(
+                        color: context.highlight.withValues(
                             alpha: context.isDark ? 0.22 : 0.12),
                         borderRadius: BorderRadius.circular(radiusPill),
                         border: Border.all(
-                            color: colorAccent.withValues(alpha: 0.3)),
+                            color: context.highlight.withValues(alpha: 0.3)),
                       ),
                       child: Text(
                         t.name,
                         style: AppTextStyles.labelSmall.copyWith(
-                          color: context.isDark ? colorWhite : colorPrimary,
+                          color: context.isDark ? context.onHeader : context.accent,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
@@ -305,7 +305,7 @@ class _Header extends StatelessWidget {
         color: context.cardSurface,
         borderRadius: BorderRadius.circular(radiusCard),
         border: Border.all(color: context.hairline),
-        boxShadow: shadowCard,
+        boxShadow: context.shadowCard,
       ),
       child: Row(
         children: [
@@ -321,7 +321,7 @@ class _Header extends StatelessWidget {
             child: Text(
               ActivityRow.initialsOf(member.fullName),
               style: AppTextStyles.headlineLarge.copyWith(
-                color: context.isDark ? colorWhite : disc,
+                color: context.isDark ? context.onHeader : disc,
                 fontWeight: FontWeight.w700,
               ),
             ),

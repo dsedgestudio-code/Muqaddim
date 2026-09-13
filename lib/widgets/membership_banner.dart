@@ -43,7 +43,7 @@ class MembershipBanner extends ConsumerWidget {
     final (icon, tone, title, body, cta) = switch (status) {
       'pending' => (
           Icons.hourglass_top_rounded,
-          colorPrimary,
+          context.accent,
           'Waiting on your circle',
           'Your request has been sent. The circle In-Charge will approve it — '
               'there is nothing more you need to do.',
@@ -59,7 +59,7 @@ class MembershipBanner extends ConsumerWidget {
         ),
       _ => (
           Icons.groups_rounded,
-          colorPrimary,
+          context.accent,
           'Join a circle',
           'Programmes, attendance and your streak start once you belong to a '
               'circle. Everything else here works right now.',
@@ -76,7 +76,7 @@ class MembershipBanner extends ConsumerWidget {
           color: context.cardSurface,
           borderRadius: BorderRadius.circular(radiusCard),
           border: Border.all(color: tone.withValues(alpha: 0.35)),
-          boxShadow: context.isDark ? null : shadowCard,
+          boxShadow: context.isDark ? null : context.shadowCard,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

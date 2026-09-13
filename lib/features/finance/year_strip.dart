@@ -176,7 +176,7 @@ class _MonthSlot extends StatelessWidget {
                 // table of month names.
                 MonthChips.nameOf(flow.month).substring(0, 1),
                 style: AppTextStyles.labelSmall.copyWith(
-                  color: selected ? colorWhite : context.textMuted,
+                  color: selected ? context.onHeader : context.textMuted,
                   fontWeight: selected ? FontWeight.w600 : null,
                 ),
               ),

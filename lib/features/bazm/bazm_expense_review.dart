@@ -146,11 +146,11 @@ class _ReviewCardState extends ConsumerState<_ReviewCard> {
               child: FilledButton.icon(
                 onPressed: _busy ? null : _approve,
                 icon: _busy
-                    ? const SizedBox(
+                    ? SizedBox(
                         width: 16,
                         height: 16,
                         child: CircularProgressIndicator(
-                            strokeWidth: 2, color: colorWhite),
+                            strokeWidth: 2, color: context.onHeader),
                       )
                     : const Icon(Icons.send_outlined, size: 18),
                 label: const Text('Review and send to Finance'),

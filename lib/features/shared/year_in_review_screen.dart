@@ -100,7 +100,7 @@ class _YearInReviewScreenState extends ConsumerState<YearInReviewScreen>
     return Scaffold(
       // The product's own canvas. Not a chosen neutral, not a warm off-white —
       // `colorSurface`, the value every other light screen in this app stands on.
-      backgroundColor: colorSurface,
+      backgroundColor: context.pageSurface,
       body: async.when(
         loading: () => const ShimmerList(),
         error: (_, __) => _Message(
@@ -396,6 +396,7 @@ class _Sequence extends StatelessWidget {
                     for (var i = 0; i < chapters.length; i++) m.at(i - t),
                   ],
                   activeIndex: t,
+                  pal: context.palette,
                 ),
               ),
             ),
@@ -433,11 +434,16 @@ class _ArcPainter extends CustomPainter {
   final List<Offset> stops;
   final double activeIndex;
 
+  /// ⚠️ HANDED IN, NOT LOOKED UP. A CustomPainter has no BuildContext, so the
+  /// season cannot be read inside one.
+  final SeasonPalette pal;
+
   const _ArcPainter({
     required this.centre,
     required this.radius,
     required this.stops,
     required this.activeIndex,
+    required this.pal,
   });
 
   @override
@@ -451,7 +457,7 @@ class _ArcPainter extends CustomPainter {
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1
-        ..color = colorBorder,
+        ..color = pal.hairline,
     );
 
     for (var i = 0; i < stops.length; i++) {
@@ -462,17 +468,19 @@ class _ArcPainter extends CustomPainter {
         live ? 4.5 : 3,
         Paint()
           ..color = live
-              ? colorPrimary
+              ? pal.accent
               // Pale, but never invisible: these are the sequence's own
               // punctuation and a reader counts them.
-              : colorTextSecondary.withValues(alpha: 0.28),
+              : pal.textSecondary.withValues(alpha: 0.28),
       );
     }
   }
 
   @override
   bool shouldRepaint(_ArcPainter old) =>
-      old.activeIndex != activeIndex || old.centre != centre;
+      old.activeIndex != activeIndex ||
+      old.centre != centre ||
+      old.pal.accent != pal.accent;
 }
 
 /// One oversized numeral, sitting on the arc and leaning with it.
@@ -508,7 +516,7 @@ class _Numeral extends StatelessWidget {
     // The active numeral is the subject; the rest are the sequence around it.
     final pt = size * (1 - (d * 0.20).clamp(0.0, 0.42));
     final t = (1 - d).clamp(0.0, 1.0);
-    final colour = Color.lerp(colorBorder, colorNavy, t * t)!;
+    final colour = Color.lerp(context.hairline, context.deep, t * t)!;
 
     // Leaning with the curve is what makes this an arc and not a list. The
     // tangent at this stop is the arc's own angle.
@@ -584,9 +592,9 @@ class _Words extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(c.label, style: _labelStyle),
+            Text(c.label, style: _labelStyle(context)),
             const SizedBox(height: spaceSmall),
-            Text(c.body, style: _bodyStyle),
+            Text(c.body, style: _bodyStyle(context)),
           ],
         ),
       ),
@@ -613,10 +621,10 @@ class _TopBar extends StatelessWidget {
         children: [
           // The year is the masthead, set the way the reference sets its brand:
           // small, tracked out, unmistakably a label rather than a headline.
-          Text('$year', style: _mastheadStyle),
+          Text('$year', style: _mastheadStyle(context)),
           const Spacer(),
           IconButton(
-            icon: const Icon(Icons.close_rounded, color: colorTextPrimary),
+            icon: Icon(Icons.close_rounded, color: context.textPrimary),
             tooltip: 'Close',
             onPressed: onClose,
           ),
@@ -642,11 +650,11 @@ class _Footer extends StatelessWidget {
         children: [
           Text('${(index + 1).toString().padLeft(2, '0')}'
               ' / ${count.toString().padLeft(2, '0')}',
-              style: _footerStyle),
+              style: _footerStyle(context)),
           const SizedBox(width: spaceMedium),
-          const Expanded(child: Divider(height: 1, color: colorBorder)),
+          Expanded(child: Divider(height: 1, color: context.hairline)),
           const SizedBox(width: spaceMedium),
-          const Text('Swipe', style: _footerStyle),
+          Text('Swipe', style: _footerStyle(context)),
         ],
       ),
     );
@@ -674,14 +682,14 @@ class _Message extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Text(title, style: _labelStyle),
+            Text(title, style: _labelStyle(context)),
             const SizedBox(height: spaceSmall),
-            Text(body, style: _bodyStyle),
+            Text(body, style: _bodyStyle(context)),
             const SizedBox(height: spaceLarge),
             TextButton(
               onPressed: onClose,
               style: TextButton.styleFrom(padding: EdgeInsets.zero),
-              child: const Text('Close', style: _labelStyle),
+              child: Text('Close', style: _labelStyle(context)),
             ),
           ],
         ),
@@ -698,32 +706,32 @@ class _Message extends StatelessWidget {
 // final design and a reference supplies structure, never colour.
 // ═══════════════════════════════════════════════════════════════════════════
 
-const TextStyle _mastheadStyle = TextStyle(
+TextStyle _mastheadStyle(BuildContext context) => TextStyle(
   fontFamily: 'Inter',
   fontWeight: FontWeight.w600,
   fontSize: 13,
   letterSpacing: 3.4,
-  color: colorTextPrimary,
+  color: context.textPrimary,
 );
 
-const TextStyle _labelStyle = TextStyle(
+TextStyle _labelStyle(BuildContext context) => TextStyle(
   fontFamily: 'Poppins',
   fontWeight: FontWeight.w600,
   fontSize: 17,
   height: 1.3,
-  color: colorTextPrimary,
+  color: context.textPrimary,
 );
 
-const TextStyle _bodyStyle = TextStyle(
+TextStyle _bodyStyle(BuildContext context) => TextStyle(
   fontFamily: 'Poppins',
   fontSize: 15,
   height: 1.55,
-  color: colorTextSecondary,
+  color: context.textSecondary,
 );
 
-const TextStyle _footerStyle = TextStyle(
+TextStyle _footerStyle(BuildContext context) => TextStyle(
   fontFamily: 'Inter',
   fontSize: 11,
   letterSpacing: 1.6,
-  color: colorTextSecondary,
+  color: context.textSecondary,
 );

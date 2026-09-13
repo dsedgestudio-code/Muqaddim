@@ -75,18 +75,18 @@ class _AchievementBannerState extends State<AchievementBanner> {
         vertical: spaceSmall,
       ),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(colors: [colorNavy, colorPrimary]),
+        gradient: LinearGradient(colors: [context.deep, context.accent]),
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-            color: colorNavy.withValues(alpha: 0.3),
+            color: context.deep.withValues(alpha: 0.3),
             blurRadius: 8,
           ),
         ],
       ),
       child: Row(
         children: [
-          const Icon(Icons.emoji_events, color: colorAccentLight, size: 24),
+          Icon(Icons.emoji_events, color: context.accentSoft, size: 24),
           const SizedBox(width: spaceSmall),
           Expanded(
             child: Column(
@@ -96,11 +96,11 @@ class _AchievementBannerState extends State<AchievementBanner> {
                 Text(
                   'Achievement Unlocked!',
                   style: AppTextStyles.labelSmall
-                      .copyWith(color: colorAccentLight),
+                      .copyWith(color: context.accentSoft),
                 ),
                 Text(
                   widget.achievement.name,
-                  style: AppTextStyles.labelLarge.copyWith(color: colorWhite),
+                  style: AppTextStyles.labelLarge.copyWith(color: context.onHeader),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),

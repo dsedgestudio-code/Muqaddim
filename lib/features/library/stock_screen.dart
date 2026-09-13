@@ -75,8 +75,8 @@ class StockScreen extends ConsumerWidget {
                   AppCard(
                     title: b.title,
                     subtitle: b.author ?? 'Unknown author',
-                    leading: const Icon(Icons.menu_book_outlined,
-                        color: colorPrimary),
+                    leading: Icon(Icons.menu_book_outlined,
+                        color: context.accent),
                     trailingText:
                         '${b.copiesAvailable} of ${b.totalCopies}',
                     // Red only when every copy is out — a book with one of
@@ -94,8 +94,8 @@ class StockScreen extends ConsumerWidget {
                   AppCard(
                     title: b.title,
                     subtitle: b.author ?? 'Unknown author',
-                    leading: const Icon(Icons.picture_as_pdf_outlined,
-                        color: colorPrimary),
+                    leading: Icon(Icons.picture_as_pdf_outlined,
+                        color: context.accent),
                     // A PDF with no file is the one stock problem invisible
                     // from a count: it is catalogued, it reads as available,
                     // and nobody can open it.
@@ -133,7 +133,7 @@ class _Totals extends StatelessWidget {
         decoration: BoxDecoration(
           gradient: context.headerGradient,
           borderRadius: BorderRadius.circular(16),
-          boxShadow: shadowCard,
+          boxShadow: context.shadowCard,
         ),
         child: Row(
           children: [
@@ -162,10 +162,10 @@ class _Figure extends StatelessWidget {
             // band is painted in.
             Text(value,
                 style: AppTextStyles.headlineLarge
-                    .copyWith(color: colorWhite)),
+                    .copyWith(color: context.onHeader)),
             Text(label,
                 style: AppTextStyles.labelSmall
-                    .copyWith(color: colorAccentLight)),
+                    .copyWith(color: context.accentSoft)),
           ],
         ),
       );

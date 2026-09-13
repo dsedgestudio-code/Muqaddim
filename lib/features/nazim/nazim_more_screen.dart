@@ -283,7 +283,7 @@ class _WaitingTile extends ConsumerWidget {
                 StatusBadge(
                     status: BadgeStatus.pending, customLabel: n.toString()),
                 const SizedBox(width: spaceSmall),
-                const Icon(Icons.chevron_right, color: colorTextSecondary),
+                Icon(Icons.chevron_right, color: context.textSecondary),
               ],
             ),
     );

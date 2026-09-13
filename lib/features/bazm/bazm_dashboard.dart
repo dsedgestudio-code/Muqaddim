@@ -72,7 +72,7 @@ class BazmDashboard extends ConsumerWidget {
                     value: s.totalPockets,
                     icon: Icons.account_tree_rounded,
                     statusBadge: 'Manage',
-                    statusColor: colorPrimary,
+                    statusColor: context.accent,
                     onTap: () => context.go('${Routes.bazm}/pockets'),
                   ),
                   CockpitCardData(
@@ -145,8 +145,8 @@ class BazmDashboard extends ConsumerWidget {
                   AppCard(
                     title: p.name,
                     subtitle: '${p.memberCount} member${p.memberCount == 1 ? '' : 's'}',
-                    trailing: const Icon(Icons.chevron_right_rounded, color: colorTextSecondary),
-                    accentStripeColor: colorPrimary,
+                    trailing: Icon(Icons.chevron_right_rounded, color: context.textSecondary),
+                    accentStripeColor: context.accent,
                     onTap: () => context.push('${Routes.bazm}/pockets/${p.id}'),
                   ),
               ],

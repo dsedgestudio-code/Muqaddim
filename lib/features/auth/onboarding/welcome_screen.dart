@@ -30,7 +30,7 @@ class WelcomeScreen extends StatelessWidget {
                 'assets/images/logov2.png',
                 height: 72,
                 errorBuilder: (_, __, ___) =>
-                    const Icon(Icons.account_balance, size: 72, color: colorNavy),
+                    Icon(Icons.account_balance, size: 72, color: context.deep),
               ),
               const SizedBox(height: spaceXL),
               Text(

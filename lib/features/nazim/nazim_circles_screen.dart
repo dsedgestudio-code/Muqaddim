@@ -99,8 +99,8 @@ class _NazimCirclesScreenState extends ConsumerState<NazimCirclesScreen> {
                   subtitle: c.description?.isNotEmpty == true
                       ? c.description
                       : _pocketLine(pockets, c.id),
-                  trailing: const Icon(Icons.chevron_right,
-                      color: colorTextSecondary),
+                  trailing: Icon(Icons.chevron_right,
+                      color: context.textSecondary),
                   onTap: () => context.push('${Routes.nazim}/circles/${c.id}'),
                 ),
 
@@ -123,8 +123,8 @@ class _NazimCirclesScreenState extends ConsumerState<NazimCirclesScreen> {
                   AppCard(
                     title: c.name,
                     subtitle: 'Retired',
-                    trailing: const Icon(Icons.unarchive_outlined,
-                        color: colorTextSecondary),
+                    trailing: Icon(Icons.unarchive_outlined,
+                        color: context.textSecondary),
                     onTap: () => context.push('${Routes.nazim}/circles/${c.id}'),
                   ),
               ],

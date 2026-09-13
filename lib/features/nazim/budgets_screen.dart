@@ -274,7 +274,7 @@ class _ExtensionCard extends StatelessWidget {
           color: context.cardSurface,
           borderRadius: BorderRadius.circular(radiusCard),
           border: Border.all(color: colorWarning.withValues(alpha: 0.4)),
-          boxShadow: shadowCard,
+          boxShadow: context.shadowCard,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -413,7 +413,7 @@ class _DecisionDialogState extends State<_DecisionDialog> {
           },
           child: Text(
             widget.approve ? 'Approve' : 'Decline',
-            style: TextStyle(color: widget.approve ? colorPrimary : colorRed),
+            style: TextStyle(color: widget.approve ? context.accent : colorRed),
           ),
         ),
       ],

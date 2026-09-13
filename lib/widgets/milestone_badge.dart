@@ -23,6 +23,11 @@ import '../app/theme.dart';
 ///
 /// These tiers now mirror the achievement thresholds exactly, so the client
 /// ladder and the server ladder are the same ladder shown twice.
+///
+/// ⚠️ THESE FOUR COLOURS DO NOT FOLLOW THE SEASON. A tier is a rank, and a
+/// rank is read by its colour at a glance across the whole ladder — cyan below
+/// blue below violet below red. Re-tinting the ladder in Ramadan would leave
+/// four steps that no longer sort, for three weeks a year.
 enum Milestone {
   three(3, 'Three in a Row', Icons.local_fire_department_rounded, colorAccent),
   ten(10, 'Ten Strong', Icons.whatshot_rounded, colorPrimary),
@@ -74,7 +79,7 @@ class MilestoneBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = locked ? colorTextSecondary : milestone.color;
+    final color = locked ? context.textSecondary : milestone.color;
 
     return Semantics(
       label: locked

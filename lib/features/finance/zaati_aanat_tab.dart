@@ -278,7 +278,7 @@ class _Section extends StatelessWidget {
                         amountOnly(monthTotals.values
                             .fold<double>(0, (t, v) => t + v)),
                         style: AppTextStyles.labelSmall
-                            .copyWith(color: colorAccent),
+                            .copyWith(color: context.highlight),
                       ),
                     ),
                   ),
@@ -339,7 +339,7 @@ class _MemberRow extends StatelessWidget {
                     (months[m] ?? 0) == 0 ? '—' : amountOnly(months[m]),
                     style: AppTextStyles.bodyMedium.copyWith(
                       color: (months[m] ?? 0) == 0
-                          ? colorTextSecondary
+                          ? context.textSecondary
                           : onSurface,
                     ),
                   ),
@@ -353,7 +353,7 @@ class _MemberRow extends StatelessWidget {
             child: Text(
               total == 0 ? '—' : amountOnly(total),
               style: AppTextStyles.bodyMedium.copyWith(
-                color: total == 0 ? colorTextSecondary : colorAccent,
+                color: total == 0 ? context.textSecondary : context.highlight,
               ),
             ),
           ),

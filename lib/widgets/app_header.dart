@@ -116,7 +116,7 @@ class AppHeader extends StatelessWidget implements PreferredSizeWidget {
         borderRadius: const BorderRadius.vertical(
           bottom: Radius.circular(spaceLarge),
         ),
-        boxShadow: shadowFloat,
+        boxShadow: context.shadowFloat,
       ),
       child: ClipRRect(
         borderRadius: const BorderRadius.vertical(
@@ -138,13 +138,13 @@ class AppHeader extends StatelessWidget implements PreferredSizeWidget {
             // an `IconButton`, and the plain `IconTheme` catches bare `Icon`s
             // a caller passes as an action.
             IconTheme(
-              data: const IconThemeData(color: colorWhite, size: 22),
+              data: IconThemeData(color: context.onHeader, size: 22),
               child: IconButtonTheme(
                 data: IconButtonThemeData(
                   style: ButtonStyle(
-                    foregroundColor: const WidgetStatePropertyAll(colorWhite),
+                    foregroundColor: WidgetStatePropertyAll(context.onHeader),
                     overlayColor: WidgetStatePropertyAll(
-                        colorWhite.withValues(alpha: 0.14)),
+                        context.onHeader.withValues(alpha: 0.14)),
                     minimumSize: const WidgetStatePropertyAll(Size(44, 44)),
                     shape: const WidgetStatePropertyAll(CircleBorder()),
                   ),
@@ -172,7 +172,7 @@ class AppHeader extends StatelessWidget implements PreferredSizeWidget {
                               Text(
                                 title,
                                 style: AppTextStyles.headlineLarge.copyWith(
-                                  color: colorWhite,
+                                  color: context.onHeader,
                                   fontSize: 19,
                                 ),
                                 maxLines: 1,
@@ -189,7 +189,7 @@ class AppHeader extends StatelessWidget implements PreferredSizeWidget {
                                   // subtitle would read cooler on one side than
                                   // the other.
                                   style: AppTextStyles.labelSmall
-                                      .copyWith(color: colorSkyLight),
+                                      .copyWith(color: context.onHeaderSoft),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                 ),
@@ -224,26 +224,26 @@ class AppHeader extends StatelessWidget implements PreferredSizeWidget {
                             // remembering to.
                             child: TabBarTheme(
                               data: TabBarThemeData(
-                                labelColor: colorWhite,
-                                unselectedLabelColor: colorSkyLight,
+                                labelColor: context.onHeader,
+                                unselectedLabelColor: context.onHeaderSoft,
                                 labelStyle: AppTextStyles.labelLarge
-                                    .copyWith(color: colorWhite),
+                                    .copyWith(color: context.onHeader),
                                 unselectedLabelStyle: AppTextStyles.labelLarge
                                     .copyWith(
-                                        color: colorSkyLight,
+                                        color: context.onHeaderSoft,
                                         fontWeight: FontWeight.w500),
                                 indicator: UnderlineTabIndicator(
                                   borderRadius:
                                       BorderRadius.circular(radiusPill),
-                                  borderSide: const BorderSide(
-                                      color: colorAccent, width: 3),
+                                  borderSide: BorderSide(
+                                      color: context.highlight, width: 3),
                                   insets: const EdgeInsets.symmetric(
                                       horizontal: spaceMedium),
                                 ),
                                 indicatorSize: TabBarIndicatorSize.tab,
                                 dividerColor: Colors.transparent,
                                 overlayColor: WidgetStatePropertyAll(
-                                    colorWhite.withValues(alpha: 0.08)),
+                                    context.onHeader.withValues(alpha: 0.08)),
                                 splashFactory: NoSplash.splashFactory,
                               ),
                               child: bottom!,
@@ -278,7 +278,7 @@ class _BackButton extends StatelessWidget {
     }
     return IconButton(
       onPressed: () => Navigator.of(context).maybePop(),
-      icon: const Icon(Icons.arrow_back_rounded, color: colorWhite),
+      icon: Icon(Icons.arrow_back_rounded, color: context.onHeader),
       // The default tooltip is "Back" from Material's own localisations, which
       // is right — naming it here only to keep the screen-reader label stable
       // if the app ever ships a second locale.
@@ -325,15 +325,15 @@ class HeaderSearchField extends StatelessWidget {
       onChanged: onChanged,
       autofocus: autofocus,
       textInputAction: TextInputAction.search,
-      style: AppTextStyles.bodyLarge.copyWith(color: colorWhite),
-      cursorColor: colorWhite,
+      style: AppTextStyles.bodyLarge.copyWith(color: context.onHeader),
+      cursorColor: context.onHeader,
       decoration: InputDecoration(
         hintText: hint,
         suffixIcon: onClear == null
             ? null
             : IconButton(
-                icon: const Icon(Icons.close_rounded,
-                    color: colorSkyLight, size: 18),
+                icon: Icon(Icons.close_rounded,
+                    color: context.onHeaderSoft, size: 18),
                 onPressed: onClear,
                 tooltip: 'Clear',
               ),
@@ -341,22 +341,22 @@ class HeaderSearchField extends StatelessWidget {
             const BoxConstraints(minWidth: 40, minHeight: 40),
         // Sky, not white-at-40%: keeps the placeholder above 4.5:1 on every
         // part of the gradient, which a translucent white does not.
-        hintStyle: AppTextStyles.bodyMedium.copyWith(color: colorSkyLight),
+        hintStyle: AppTextStyles.bodyMedium.copyWith(color: context.onHeaderSoft),
         prefixIcon:
-            const Icon(Icons.search_rounded, color: colorSkyLight, size: 20),
+            Icon(Icons.search_rounded, color: context.onHeaderSoft, size: 20),
         prefixIconConstraints:
             const BoxConstraints(minWidth: 40, minHeight: 40),
         isDense: true,
         contentPadding: const EdgeInsets.symmetric(vertical: 12),
         filled: true,
-        fillColor: colorWhite.withValues(alpha: 0.14),
+        fillColor: context.onHeader.withValues(alpha: 0.14),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(radiusSmall + 4),
-          borderSide: BorderSide(color: colorWhite.withValues(alpha: 0.18)),
+          borderSide: BorderSide(color: context.onHeader.withValues(alpha: 0.18)),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(radiusSmall + 4),
-          borderSide: const BorderSide(color: colorAccent, width: 1.8),
+          borderSide: BorderSide(color: context.highlight, width: 1.8),
         ),
       ),
     );

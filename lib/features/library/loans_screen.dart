@@ -470,7 +470,7 @@ class _IssueSheetState extends ConsumerState<_IssueSheet> {
             if (_borrower != null)
               ListTile(
                 contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.person, color: colorPrimary),
+                leading: Icon(Icons.person, color: context.accent),
                 title: Text(_borrower!.name),
                 trailing: TextButton(
                   onPressed: () => setState(() {
@@ -503,8 +503,8 @@ class _IssueSheetState extends ConsumerState<_IssueSheet> {
                 ListTile(
                   dense: true,
                   contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.person_outline,
-                      color: colorTextSecondary),
+                  leading: Icon(Icons.person_outline,
+                      color: context.textSecondary),
                   title: Text(b.name),
                   onTap: () => setState(() => _borrower = b),
                 ),

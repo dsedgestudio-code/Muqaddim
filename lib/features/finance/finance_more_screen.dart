@@ -89,7 +89,7 @@ class _FinanceMoreScreenState extends ConsumerState<FinanceMoreScreen> {
                 title: '${MonthChips.nameOf(m.month)} ${m.year}',
                 subtitle: 'Closed ${m.closedAt.day}/${m.closedAt.month}/'
                     '${m.closedAt.year}  ·  ${pkr(m.closingBalance)}',
-                leading: const Icon(Icons.lock_outline, color: colorTextSecondary),
+                leading: Icon(Icons.lock_outline, color: context.textSecondary),
                 // ⚠️ THE ROW SAYS IT IS WORKING — SUGGESTIONS S6.2.
                 //
                 // Rebuilding a statement parses fonts and lays out a PDF: two
@@ -108,8 +108,8 @@ class _FinanceMoreScreenState extends ConsumerState<FinanceMoreScreen> {
                         height: 18,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : const Icon(Icons.download_outlined,
-                        color: colorTextSecondary),
+                    : Icon(Icons.download_outlined,
+                        color: context.textSecondary),
                 // Reports are regenerated on demand rather than stored — there
                 // is no Storage bucket, and the figures are frozen by the lock
                 // anyway, so a rebuild is identical to what was sent.

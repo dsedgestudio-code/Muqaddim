@@ -142,8 +142,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                         AppCard(
                           title: m.fullName,
                           subtitle: m.phone ?? 'No phone on file',
-                          leading: const Icon(Icons.person_outline,
-                              color: colorPrimary),
+                          leading: Icon(Icons.person_outline,
+                              color: context.accent),
                           // BUILD_18 item 32 — a search result you cannot open
                           // is a search engine that only confirms a spelling.
                           // `MemberDetailScreen` is pushed rather than routed
@@ -159,8 +159,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                           title: p.name,
                           subtitle: '${p.heldOn.day}/${p.heldOn.month}/'
                               '${p.heldOn.year}  ·  ${p.attendance} attended',
-                          leading: const Icon(Icons.event_note_outlined,
-                              color: colorPrimary),
+                          leading: Icon(Icons.event_note_outlined,
+                              color: context.accent),
                           // The attendance sheet lives under each role shell
                           // that owns programmes, so the row leads into the
                           // VIEWER's own copy of it. Roles without one (member,
@@ -178,8 +178,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                         AppCard(
                           title: b.title,
                           subtitle: b.author ?? 'Unknown author',
-                          leading: const Icon(Icons.menu_book_outlined,
-                              color: colorPrimary),
+                          leading: Icon(Icons.menu_book_outlined,
+                              color: context.accent),
                           // Search is a SHARED route, so this list is rendered
                           // for every role — but `/library/...` belongs to the
                           // Library Rufqa, and the router guard bounces
@@ -201,8 +201,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                           title: d.donorName,
                           subtitle: d.description ?? 'Fund donation',
                           trailingText: pkr(d.amount),
-                          leading: const Icon(Icons.volunteer_activism_outlined,
-                              color: colorPrimary),
+                          leading: Icon(Icons.volunteer_activism_outlined,
+                              color: context.accent),
                         ),
                     ],
                   ],

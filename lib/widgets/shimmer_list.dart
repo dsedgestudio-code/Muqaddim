@@ -71,7 +71,7 @@ class ShimmerList extends StatelessWidget {
             .shimmer(
               duration: 1400.ms,
               curve: curveEmphasized,
-              color: (ctx.isDark ? colorDarkAccent : colorAccentLight)
+              color: (ctx.isDark ? ctx.accent : ctx.accentSoft)
                   .withValues(alpha: 0.35),
             );
       },
@@ -96,8 +96,8 @@ class _SkeletonRow extends StatelessWidget {
     // The bones are drawn slightly darker than the card they sit on, never
     // lighter: a lighter bone on a white card reads as a hole in the page.
     final bone = isDark
-        ? colorDarkCardElev.withValues(alpha: 0.45)
-        : colorTextMuted.withValues(alpha: 0.16);
+        ? context.hairline.withValues(alpha: 0.45)
+        : context.textMuted.withValues(alpha: 0.16);
 
     // 0.72 / 0.60 / 0.84 — three widths, cycling.
     final titleFactor = const [0.72, 0.60, 0.84][seed % 3];
@@ -113,7 +113,7 @@ class _SkeletonRow extends StatelessWidget {
         color: context.cardSurface,
         borderRadius: BorderRadius.circular(radiusCard - 2),
         border: Border.all(color: context.hairline),
-        boxShadow: isDark ? null : shadowSoft,
+        boxShadow: isDark ? null : context.shadowSoft,
       ),
       child: Row(
         children: [

@@ -129,7 +129,7 @@ class CircleDashboard extends ConsumerWidget {
                     subtitle: '${s.programsThisMonth} this month',
                     icon: Icons.add_circle_rounded,
                     statusBadge: 'Log now',
-                    statusColor: colorPrimary,
+                    statusColor: context.accent,
                     onTap: () => context.go('${Routes.circle}/programs'),
                   ),
                   CockpitCardData(
@@ -211,8 +211,8 @@ class CircleDashboard extends ConsumerWidget {
                           },
                         ),
                         IconButton(
-                          icon: const Icon(Icons.check_rounded,
-                              color: colorPrimary, size: 22),
+                          icon: Icon(Icons.check_rounded,
+                              color: context.accent, size: 22),
                           tooltip: 'Approve',
                           // Not `danger`. Taking somebody in is a real
                           // decision and worth a question, but a red button
@@ -252,8 +252,8 @@ class CircleDashboard extends ConsumerWidget {
                     subtitle: 'Proposed from ${p.fromPocketName}',
                     isAlert: true,
                     accentStripeColor: colorWarning,
-                    trailing: const Icon(Icons.chevron_right_rounded,
-                        color: colorTextSecondary),
+                    trailing: Icon(Icons.chevron_right_rounded,
+                        color: context.textSecondary),
                     onTap: () => context.push('${Routes.circle}/promotions'),
                   ),
               ],
@@ -337,7 +337,7 @@ class CircleDashboard extends ConsumerWidget {
                     subtitle:
                         '${p.heldOn.day}/${p.heldOn.month}/${p.heldOn.year}  ·  Attendance',
                     trailingText: '${p.attendance} members',
-                    accentStripeColor: colorPrimary,
+                    accentStripeColor: context.accent,
                     onTap: () => context.go('${Routes.circle}/programs'),
                   ),
             ],

@@ -130,12 +130,12 @@ class _Zone extends StatelessWidget {
           //   empty      — still to fill, faintly tinted so blanks are findable
           //   done       — typed by a person, or printed on the form
           color: autofilled
-              ? colorAccentLight.withValues(alpha: 0.55)
+              ? context.accentSoft.withValues(alpha: 0.55)
               : (empty && field.isEditable && onTap != null
-                  ? colorSkyLight.withValues(alpha: 0.35)
+                  ? context.pillTint.withValues(alpha: 0.35)
                   : null),
           border: autofilled
-              ? Border.all(color: colorAccent, width: 0.8)
+              ? Border.all(color: context.highlight, width: 0.8)
               : null,
         ),
         child: value.isEmpty
@@ -154,8 +154,8 @@ class _Zone extends StatelessWidget {
                       // needs when the scan behind it is black.
                       color: field.type == RudadFieldType.readonly ||
                               field.type == RudadFieldType.computed
-                          ? colorTextSecondary
-                          : colorNavy,
+                          ? context.textSecondary
+                          : context.deep,
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
                       height: 1.1,

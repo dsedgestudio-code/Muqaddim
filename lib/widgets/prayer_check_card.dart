@@ -161,7 +161,7 @@ class _PrayerCheckCardState extends ConsumerState<PrayerCheckCard> {
           color: context.cardSurface,
           borderRadius: BorderRadius.circular(radiusCard),
           border: Border.all(color: context.hairline),
-          boxShadow: context.isDark ? null : shadowCard,
+          boxShadow: context.isDark ? null : context.shadowCard,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -500,7 +500,7 @@ Future<void> _askMode(BuildContext context, WidgetRef ref, Prayer prayer) async 
                 style: Theme.of(ctx).textTheme.titleMedium),
           ),
           ListTile(
-            leading: const Icon(Icons.groups_rounded, color: colorPrimary),
+            leading: Icon(Icons.groups_rounded, color: context.accent),
             title: const Text('In congregation'),
             onTap: () => Navigator.of(ctx).pop(PrayerMode.congregation),
           ),

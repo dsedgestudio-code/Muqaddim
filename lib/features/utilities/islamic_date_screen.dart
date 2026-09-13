@@ -106,7 +106,7 @@ class _IslamicDateScreenState extends State<IslamicDateScreen> {
                     color: context.cardSurface,
                     borderRadius: BorderRadius.circular(radiusCard),
                     border: Border.all(color: context.hairline),
-                    boxShadow: context.isDark ? null : shadowCard,
+                    boxShadow: context.isDark ? null : context.shadowCard,
                   ),
                   padding: const EdgeInsets.fromLTRB(
                       spaceSmall, spaceStandard, spaceSmall, spaceStandard),
@@ -185,7 +185,7 @@ class _TodayCard extends StatelessWidget {
         //    theme-aware and resolves correctly in both.
         gradient: context.headerGradient,
         borderRadius: BorderRadius.circular(16),
-        boxShadow: shadowCard,
+        boxShadow: context.shadowCard,
       ),
       child: Stack(
         children: [
@@ -231,7 +231,7 @@ class _TodayCard extends StatelessWidget {
                 // one because the number simply was not there.
                 Text('${today.hDay}',
                     style:
-                        AppTextStyles.displayLarge.copyWith(color: colorWhite)),
+                        AppTextStyles.displayLarge.copyWith(color: context.onHeader)),
                 Text(
                   today.getLongMonthName(),
                   // context.accentSoft, not colorAccentLight: this label sits on
@@ -247,12 +247,12 @@ class _TodayCard extends StatelessWidget {
                   // right-to-left rather than dropped into a left-to-right run.
                   textDirection: TextDirection.rtl,
                   style: AppTextStyles.headlineMedium
-                      .copyWith(color: colorWhite),
+                      .copyWith(color: context.onHeader),
                 ),
                 const SizedBox(height: spaceSmall),
                 Text('${today.hYear} AH',
                     style:
-                        AppTextStyles.bodyLarge.copyWith(color: colorWhite)),
+                        AppTextStyles.bodyLarge.copyWith(color: context.onHeader)),
 
                 // ⚠️ THE GREGORIAN DATE IS HALF OF WHAT THIS SCREEN IS FOR,
                 // AND IT WAS THE SMALLEST TEXT ON THE CARD. It sat in
@@ -266,14 +266,14 @@ class _TodayCard extends StatelessWidget {
                 // the second line of the pair rather than a footnote to it.
                 const SizedBox(height: spaceStandard),
                 Divider(
-                  color: colorWhite.withValues(alpha: 0.22),
+                  color: context.onHeader.withValues(alpha: 0.22),
                   height: 1,
                 ),
                 const SizedBox(height: spaceStandard),
                 Text(
                   DateFormat('EEEE, d MMMM y').format(gregorian),
                   style: AppTextStyles.bodyLarge.copyWith(
-                    color: colorWhite,
+                    color: context.onHeader,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -436,7 +436,7 @@ class _MonthGrid extends StatelessWidget {
                               '$day',
                               style: AppTextStyles.bodyMedium.copyWith(
                                 color: isToday
-                                    ? colorWhite
+                                    ? context.onHeader
                                     : Theme.of(context).colorScheme.onSurface,
                                 fontWeight: isToday ? FontWeight.w600 : null,
                               ),
@@ -457,7 +457,7 @@ class _MonthGrid extends StatelessWidget {
                                 decoration: BoxDecoration(
                                   shape: BoxShape.circle,
                                   color:
-                                      isToday ? colorWhite : context.accent,
+                                      isToday ? context.onHeader : context.accent,
                                 ),
                               ),
                             ),

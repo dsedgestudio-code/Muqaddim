@@ -474,7 +474,7 @@ class QiblaDial extends StatelessWidget {
             shape: BoxShape.circle,
             color: context.cardSurface,
             border: Border.all(color: ring.withValues(alpha: 0.5), width: 1.5),
-            boxShadow: shadowCard,
+            boxShadow: context.shadowCard,
           ),
           child: Icon(
             Icons.mosque_rounded,

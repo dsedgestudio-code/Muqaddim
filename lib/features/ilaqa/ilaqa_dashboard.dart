@@ -124,7 +124,7 @@ class _HalqaRow extends ConsumerWidget {
           color: Theme.of(context).cardColor,
           borderRadius: BorderRadius.circular(spaceStandard),
           border: Border.all(
-              color: standing.isVacant ? colorWarning : colorBorder),
+              color: standing.isVacant ? colorWarning : context.hairline),
         ),
         child: Row(
           children: [

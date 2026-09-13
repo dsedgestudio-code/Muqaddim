@@ -215,7 +215,7 @@ class _Badge extends StatelessWidget {
           overflow: TextOverflow.ellipsis,
           textAlign: TextAlign.center,
           style: AppTextStyles.labelSmall.copyWith(
-            color: context.isDark ? colorWhite : color,
+            color: context.isDark ? context.onHeader : color,
             fontWeight: FontWeight.w700,
             // ⚠️ THE ONE DELIBERATE OFF-SCALE SIZE — SUGGESTIONS S8.2.
             //

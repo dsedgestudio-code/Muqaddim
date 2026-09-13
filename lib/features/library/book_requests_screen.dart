@@ -54,8 +54,8 @@ class BookRequestsScreen extends ConsumerWidget {
                     subtitle: r.note == null
                         ? r.requesterName
                         : '${r.requesterName}  ·  ${r.note}',
-                    leading: const Icon(Icons.pan_tool_alt_outlined,
-                        color: colorPrimary),
+                    leading: Icon(Icons.pan_tool_alt_outlined,
+                        color: context.accent),
                     // Two answers, both explicit. There is no third state and
                     // no silent expiry: somebody asked, so somebody replies.
                     trailing: Row(

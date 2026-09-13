@@ -231,7 +231,7 @@ class _AanatTabState extends ConsumerState<AanatTab>
                         ),
                         Text(pkr(grand),
                             style: AppTextStyles.numberMedium
-                                .copyWith(color: colorAccent)),
+                                .copyWith(color: context.highlight)),
                       ],
                     ),
                   ),
@@ -398,7 +398,7 @@ class _MuaweinRow extends StatelessWidget {
             Icon(
               paid ? Icons.check_circle : Icons.remove_circle_outline,
               size: 18,
-              color: paid ? colorAccent : colorTextSecondary,
+              color: paid ? context.highlight : context.textSecondary,
             ),
             const SizedBox(width: spaceMedium),
             Expanded(
@@ -414,7 +414,7 @@ class _MuaweinRow extends StatelessWidget {
               style: AppTextStyles.bodyLarge.copyWith(
                 color: paid
                     ? Theme.of(context).colorScheme.onSurface
-                    : colorTextSecondary,
+                    : context.textSecondary,
               ),
             ),
             if (onHistory != null)
@@ -428,7 +428,7 @@ class _MuaweinRow extends StatelessWidget {
                 constraints:
                     const BoxConstraints(minWidth: 32, minHeight: 32),
                 padding: EdgeInsets.zero,
-                color: colorTextSecondary,
+                color: context.textSecondary,
                 onPressed: onHistory,
               ),
           ],
@@ -692,7 +692,7 @@ class _BulkMonthsSheetState extends State<_BulkMonthsSheet> {
             Text(
               '${plural(_selected.length, 'month')} × ${pkr(each)} = '
               '${pkr(each * _selected.length)}',
-              style: AppTextStyles.bodyLarge.copyWith(color: colorAccent),
+              style: AppTextStyles.bodyLarge.copyWith(color: context.highlight),
             ),
           ],
           if (_error != null) ...[

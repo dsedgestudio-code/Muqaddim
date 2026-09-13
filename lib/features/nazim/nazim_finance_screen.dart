@@ -66,10 +66,10 @@ class NazimFinanceScreen extends ConsumerWidget {
                 subtitle: 'Current balance  ·  '
                     'in ${pkr(carry?.inflowToDate)}  ·  '
                     'out ${pkr(carry?.outflowToDate)}',
-                leading: const Icon(Icons.account_balance_wallet_outlined,
-                    color: colorPrimary),
-                trailing: const Icon(Icons.chevron_right,
-                    color: colorTextSecondary),
+                leading: Icon(Icons.account_balance_wallet_outlined,
+                    color: context.accent),
+                trailing: Icon(Icons.chevron_right,
+                    color: context.textSecondary),
                 // ⚠️ CHARTS, NOT EXPENSES. This card states a balance and
                 // the inflow and outflow behind it, and it used to open the
                 // EXPENSES list — the outflow half of the two figures it
@@ -92,10 +92,10 @@ class NazimFinanceScreen extends ConsumerWidget {
               child: AppCard(
                 title: 'All expenses',
                 subtitle: 'Every entry, and the ones you can still correct.',
-                leading: const Icon(Icons.receipt_long_outlined,
-                    color: colorPrimary),
-                trailing: const Icon(Icons.chevron_right,
-                    color: colorTextSecondary),
+                leading: Icon(Icons.receipt_long_outlined,
+                    color: context.accent),
+                trailing: Icon(Icons.chevron_right,
+                    color: context.textSecondary),
                 onTap: () =>
                     context.push('${Routes.nazim}/finance/expenses'),
               ),

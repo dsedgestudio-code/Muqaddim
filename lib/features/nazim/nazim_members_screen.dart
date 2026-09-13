@@ -233,7 +233,7 @@ class _RoofkaRow extends ConsumerWidget {
       leading: IconMedallion.initial(
         p.fullName,
         inactive: !p.isActive,
-        color: entry.isUnassigned ? null : colorAccent,
+        color: entry.isUnassigned ? null : context.highlight,
       ),
       trailing: !p.isActive
           ? const StatusBadge(
@@ -354,11 +354,11 @@ class _RoofkaRow extends ConsumerWidget {
             ListTile(
               leading: Icon(
                 p.isActive ? Icons.block : Icons.check_circle_outline,
-                color: p.isActive ? colorRed : colorPrimary,
+                color: p.isActive ? colorRed : context.accent,
               ),
               title: Text(
                 p.isActive ? 'Deactivate account' : 'Reactivate account',
-                style: TextStyle(color: p.isActive ? colorRed : colorPrimary),
+                style: TextStyle(color: p.isActive ? colorRed : context.accent),
               ),
               subtitle: Text(p.isActive
                   ? 'Keeps the account, removes all authority'

@@ -104,7 +104,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
     return Scaffold(
       // The token, not literal black — black is harsher than this app's own
       // dark tone and would read as a different product for two seconds.
-      backgroundColor: colorNavy,
+      backgroundColor: context.deep,
       body: Stack(
         children: [
           const Positioned.fill(
@@ -183,10 +183,10 @@ class _Logo extends StatelessWidget {
         height: 132,
         child: Image.asset(
           'assets/images/logov2.png',
-          errorBuilder: (_, __, ___) => const Icon(
+          errorBuilder: (_, __, ___) => Icon(
             Icons.account_balance_rounded,
             size: 52,
-            color: colorWhite,
+            color: context.onHeader,
           ),
         ),
       );

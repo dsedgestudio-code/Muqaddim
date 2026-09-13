@@ -94,10 +94,10 @@ class _NazimRudadScreenState extends ConsumerState<NazimRudadScreen> {
                         : 'Filed by ${y.submittedByName} — awaiting your '
                             'acknowledgement',
                     isAlert: !y.nazimAcknowledged,
-                    leading: const Icon(Icons.workspace_premium_outlined,
-                        color: colorPrimary),
-                    trailing: const Icon(Icons.chevron_right,
-                        color: colorTextSecondary),
+                    leading: Icon(Icons.workspace_premium_outlined,
+                        color: context.accent),
+                    trailing: Icon(Icons.chevron_right,
+                        color: context.textSecondary),
                     onTap: () => _openReport(y),
                   ),
               ],
@@ -205,13 +205,13 @@ class _BundleRow extends StatelessWidget {
               height: 44,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: complete ? colorSkyLight : colorSurface,
+                color: complete ? context.pillTint : context.pageSurface,
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Text(
                 MonthChips.nameOf(month),
                 style: AppTextStyles.labelSmall.copyWith(
-                  color: complete ? colorNavy : colorTextSecondary,
+                  color: complete ? context.deep : context.textSecondary,
                 ),
               ),
             ),
@@ -237,16 +237,16 @@ class _BundleRow extends StatelessWidget {
                     child: LinearProgressIndicator(
                       value: expected == 0 ? 0 : (filed / expected).clamp(0.0, 1.0),
                       minHeight: 3,
-                      backgroundColor: colorBorder,
+                      backgroundColor: context.hairline,
                       valueColor: AlwaysStoppedAnimation(
-                          complete ? colorPrimary : colorRed),
+                          complete ? context.accent : colorRed),
                     ),
                   ),
                 ],
               ),
             ),
             const SizedBox(width: spaceMedium),
-            const Icon(Icons.chevron_right, color: colorTextSecondary),
+            Icon(Icons.chevron_right, color: context.textSecondary),
           ],
         ),
       ),
@@ -356,7 +356,7 @@ class _ReportRow extends ConsumerWidget {
         report.nazimAnnotation != null
             ? Icons.sticky_note_2_outlined
             : Icons.article_outlined,
-        color: report.isSubmitted ? colorPrimary : colorTextSecondary,
+        color: report.isSubmitted ? context.accent : context.textSecondary,
       ),
       trailing: StatusBadge(
         status:

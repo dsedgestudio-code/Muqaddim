@@ -106,7 +106,7 @@ class DashboardHeader extends StatelessWidget {
         borderRadius: const BorderRadius.vertical(
           bottom: Radius.circular(spaceXL),
         ),
-        boxShadow: shadowFloat,
+        boxShadow: context.shadowFloat,
       ),
       child: ClipRRect(
         borderRadius: const BorderRadius.vertical(
@@ -206,7 +206,7 @@ class DashboardHeader extends StatelessWidget {
                               Text(
                                 subtitle!,
                                 style: AppTextStyles.labelSmall
-                                    .copyWith(color: colorSkyLight),
+                                    .copyWith(color: context.onHeaderSoft),
                               ),
                             ],
                           ],
@@ -241,9 +241,9 @@ class _HijriPill extends StatelessWidget {
         padding: const EdgeInsets.symmetric(
             horizontal: spaceMedium, vertical: spaceSmall - 2),
         decoration: BoxDecoration(
-          color: colorWhite.withValues(alpha: 0.14),
+          color: context.onHeader.withValues(alpha: 0.14),
           borderRadius: BorderRadius.circular(radiusPill),
-          border: Border.all(color: colorWhite.withValues(alpha: 0.18)),
+          border: Border.all(color: context.onHeader.withValues(alpha: 0.18)),
         ),
         child: Text(
           '${hijri.hDay} ${hijri.longMonthName} ${hijri.hYear} AH',
@@ -284,13 +284,13 @@ class _PrayerStrip extends StatelessWidget {
                 horizontal: spaceStandard, vertical: spaceSmall),
             decoration: BoxDecoration(
               color: isNow
-                  ? colorAccent.withValues(alpha: 0.22)
-                  : colorWhite.withValues(alpha: 0.07),
+                  ? context.highlight.withValues(alpha: 0.22)
+                  : context.onHeader.withValues(alpha: 0.07),
               borderRadius: BorderRadius.circular(radiusSmall + 4),
               border: Border.all(
                 color: isNow
-                    ? colorAccent.withValues(alpha: 0.55)
-                    : colorWhite.withValues(alpha: 0.10),
+                    ? context.highlight.withValues(alpha: 0.55)
+                    : context.onHeader.withValues(alpha: 0.10),
               ),
             ),
             child: Column(
@@ -300,14 +300,14 @@ class _PrayerStrip extends StatelessWidget {
                 Text(
                   slot.name,
                   style: AppTextStyles.labelSmall.copyWith(
-                    color: isNow ? colorAccent : colorSkyLight,
+                    color: isNow ? context.highlight : context.onHeaderSoft,
                     fontWeight: isNow ? FontWeight.w700 : FontWeight.w500,
                   ),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   fmt.format(atPrayerZone(slot.time)),
-                  style: AppTextStyles.labelLarge.copyWith(color: colorWhite),
+                  style: AppTextStyles.labelLarge.copyWith(color: context.onHeader),
                 ),
               ],
             ),

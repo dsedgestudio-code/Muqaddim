@@ -218,7 +218,7 @@ class _SummaryStrip extends StatelessWidget {
           children: [
             Text(value,
                 style: AppTextStyles.headlineLarge
-                    .copyWith(color: colour ?? colorPrimary)),
+                    .copyWith(color: colour ?? context.accent)),
             Text(label, style: AppTextStyles.labelSmall.copyWith(color: context.textSecondary)),
           ],
         ),

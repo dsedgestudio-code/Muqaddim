@@ -160,8 +160,8 @@ Future<void> _memberActions(
             child: Text(member.fullName, style: AppTextStyles.headlineLarge),
           ),
           ListTile(
-            leading: const Icon(Icons.workspace_premium_outlined,
-                color: colorPrimary),
+            leading: Icon(Icons.workspace_premium_outlined,
+                color: context.accent),
             title: const Text('Ceremonial titles'),
             subtitle: const Text('Display only — carries no authority.'),
             onTap: () {
@@ -170,7 +170,7 @@ Future<void> _memberActions(
             },
           ),
           ListTile(
-            leading: const Icon(Icons.swap_horiz, color: colorPrimary),
+            leading: Icon(Icons.swap_horiz, color: context.accent),
             title: const Text('Move to another pocket'),
             subtitle: const Text('Takes effect immediately.'),
             onTap: () {
@@ -179,7 +179,7 @@ Future<void> _memberActions(
             },
           ),
           ListTile(
-            leading: const Icon(Icons.north_east, color: colorPrimary),
+            leading: Icon(Icons.north_east, color: context.accent),
             title: const Text('Propose a move to a circle'),
             subtitle: const Text('The Circle In-Charge accepts or declines.'),
             onTap: () {
@@ -317,7 +317,7 @@ Future<void> _reassignPocket(
           ),
           for (final p in elsewhere)
             ListTile(
-              leading: const Icon(Icons.location_city, color: colorPrimary),
+              leading: Icon(Icons.location_city, color: context.accent),
               title: Text(p.name),
               subtitle: Text(p.circleName),
               onTap: () => Navigator.of(ctx).pop(p.id),
@@ -395,7 +395,7 @@ Future<void> _proposePromotion(
           ),
           for (final c in circles)
             ListTile(
-              leading: const Icon(Icons.groups, color: colorPrimary),
+              leading: Icon(Icons.groups, color: context.accent),
               title: Text(c.name),
               onTap: () => Navigator.of(ctx).pop(c.id),
             ),

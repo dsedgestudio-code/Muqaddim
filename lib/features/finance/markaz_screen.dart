@@ -104,7 +104,7 @@ class _MarkazScreenState extends ConsumerState<MarkazScreen>
                           ),
                           Text(pkr(yearTotal),
                               style: AppTextStyles.numberMedium
-                                  .copyWith(color: colorPrimary)),
+                                  .copyWith(color: context.accent)),
                         ],
                       ),
                       const Divider(height: spaceLarge),
@@ -116,7 +116,7 @@ class _MarkazScreenState extends ConsumerState<MarkazScreen>
                           ),
                           Text(pkr(allTime),
                               style: AppTextStyles.bodyLarge
-                                  .copyWith(color: colorAccent)),
+                                  .copyWith(color: context.highlight)),
                         ],
                       ),
                     ],
@@ -134,7 +134,7 @@ class _MarkazScreenState extends ConsumerState<MarkazScreen>
                       alignment: Alignment.centerRight,
                       color: colorRed,
                       padding: const EdgeInsets.only(right: spaceScreen),
-                      child: const Icon(Icons.delete, color: colorWhite),
+                      child: Icon(Icons.delete, color: context.onHeader),
                     ),
                     confirmDismiss: (_) => _confirmDelete(e),
                     onDismissed: (_) => _delete(e),

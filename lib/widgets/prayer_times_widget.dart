@@ -44,11 +44,11 @@ class PrayerTimesWidget extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: colorNavy,
+        color: context.deep,
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
-            color: colorNavy.withValues(alpha: 0.18),
+            color: context.deep.withValues(alpha: 0.18),
             blurRadius: 16,
             offset: const Offset(0, 6),
           ),
@@ -78,19 +78,19 @@ class PrayerTimesWidget extends StatelessWidget {
                         Container(
                           padding: const EdgeInsets.all(6),
                           decoration: BoxDecoration(
-                            color: colorSkyLight.withValues(alpha: 0.15),
+                            color: context.onHeaderSoft.withValues(alpha: 0.15),
                             borderRadius: BorderRadius.circular(8),
                           ),
-                          child: const Icon(Icons.access_time_filled_rounded, color: colorAccent, size: 16),
+                          child: Icon(Icons.access_time_filled_rounded, color: context.highlight, size: 16),
                         ),
                         const SizedBox(width: 8),
-                        const Text(
+                        Text(
                           'Daily Prayer Times',
                           style: TextStyle(
                             fontFamily: 'Poppins',
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
-                            color: colorWhite,
+                            color: context.onHeader,
                           ),
                         ),
                       ],
@@ -98,17 +98,17 @@ class PrayerTimesWidget extends StatelessWidget {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3.5),
                       decoration: BoxDecoration(
-                        color: colorAccent.withValues(alpha: 0.2),
+                        color: context.highlight.withValues(alpha: 0.2),
                         borderRadius: BorderRadius.circular(radiusPill),
-                        border: Border.all(color: colorAccent.withValues(alpha: 0.4), width: 1),
+                        border: Border.all(color: context.highlight.withValues(alpha: 0.4), width: 1),
                       ),
                       child: Text(
                         'Next: ${_prayerName(next)}',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontFamily: 'Inter',
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
-                          color: colorAccent,
+                          color: context.highlight,
                         ),
                       ),
                     ),
@@ -169,16 +169,16 @@ class _PrayerRow extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: isNext ? colorAccent.withValues(alpha: 0.18) : Colors.transparent,
+        color: isNext ? context.highlight.withValues(alpha: 0.18) : Colors.transparent,
         borderRadius: BorderRadius.circular(10),
-        border: isNext ? Border.all(color: colorAccent.withValues(alpha: 0.5), width: 1) : null,
+        border: isNext ? Border.all(color: context.highlight.withValues(alpha: 0.5), width: 1) : null,
       ),
       child: Row(
         children: [
           Icon(
             icon,
             size: 16,
-            color: isNext ? colorAccent : colorSkyLight.withValues(alpha: 0.6),
+            color: isNext ? context.highlight : context.onHeaderSoft.withValues(alpha: 0.6),
           ),
           const SizedBox(width: spaceMedium),
           Expanded(
@@ -188,7 +188,7 @@ class _PrayerRow extends StatelessWidget {
                 fontFamily: 'Inter',
                 fontSize: 13,
                 fontWeight: isNext ? FontWeight.w700 : FontWeight.w500,
-                color: isNext ? colorAccent : colorWhite,
+                color: isNext ? context.highlight : context.onHeader,
               ),
             ),
           ),
@@ -198,7 +198,7 @@ class _PrayerRow extends StatelessWidget {
               fontFamily: 'Poppins',
               fontSize: 13,
               fontWeight: isNext ? FontWeight.w700 : FontWeight.w500,
-              color: isNext ? colorAccent : colorWhite.withValues(alpha: 0.9),
+              color: isNext ? context.highlight : context.onHeader.withValues(alpha: 0.9),
             ),
           ),
         ],

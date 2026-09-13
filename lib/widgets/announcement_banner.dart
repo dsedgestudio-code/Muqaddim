@@ -24,7 +24,7 @@ class AnnouncementBanner extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: spaceScreen),
       child: Material(
-        color: colorSkyLight,
+        color: context.pillTint,
         borderRadius: BorderRadius.circular(12),
         child: InkWell(
           onTap: onTap,
@@ -33,12 +33,12 @@ class AnnouncementBanner extends StatelessWidget {
             padding: const EdgeInsets.all(spaceStandard),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: colorAccentLight),
+              border: Border.all(color: context.accentSoft),
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(Icons.campaign_rounded, color: colorPrimary, size: 22),
+                Icon(Icons.campaign_rounded, color: context.accent, size: 22),
                 const SizedBox(width: spaceMedium),
                 Expanded(
                   child: Column(
@@ -51,7 +51,7 @@ class AnnouncementBanner extends StatelessWidget {
                         // theme's onSurface, since this banner keeps its own
                         // light ground in both themes.
                         style: AppTextStyles.labelLarge
-                            .copyWith(color: colorNavy),
+                            .copyWith(color: context.deep),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -59,7 +59,7 @@ class AnnouncementBanner extends StatelessWidget {
                       Text(
                         announcement.content,
                         style: AppTextStyles.bodyMedium
-                            .copyWith(color: colorTextSecondary),
+                            .copyWith(color: context.textSecondary),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -69,7 +69,7 @@ class AnnouncementBanner extends StatelessWidget {
                 if (onDismiss != null)
                   IconButton(
                     icon: const Icon(Icons.close, size: 18),
-                    color: colorTextSecondary,
+                    color: context.textSecondary,
                     tooltip: 'Dismiss',
                     onPressed: onDismiss,
                   ),

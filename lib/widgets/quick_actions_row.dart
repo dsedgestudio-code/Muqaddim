@@ -66,7 +66,7 @@ class _ActionChip extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(action.icon, color: colorPrimary, size: 22),
+              Icon(action.icon, color: context.accent, size: 22),
               const SizedBox(height: spaceSmall),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: spaceMicro),

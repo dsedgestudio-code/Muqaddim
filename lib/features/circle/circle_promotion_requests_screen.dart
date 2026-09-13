@@ -131,11 +131,11 @@ class _RequestCardState extends ConsumerState<_RequestCard> {
                   child: FilledButton(
                     onPressed: _busy ? null : () => _decide(accept: true),
                     child: _busy
-                        ? const SizedBox(
+                        ? SizedBox(
                             width: 16,
                             height: 16,
                             child: CircularProgressIndicator(
-                                strokeWidth: 2, color: colorWhite),
+                                strokeWidth: 2, color: context.onHeader),
                           )
                         : const Text('Accept'),
                   ),

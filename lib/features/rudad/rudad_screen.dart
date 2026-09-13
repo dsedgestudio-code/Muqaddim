@@ -378,8 +378,8 @@ class _YearDots extends StatelessWidget {
           final month = i + 1;
           final r = reports[month];
           final colour = r == null
-              ? colorBorder
-              : (r.isSubmitted ? colorPrimary : colorWarning);
+              ? context.hairline
+              : (r.isSubmitted ? context.accent : colorWarning);
 
           return InkWell(
             onTap: () => onTap(month),
@@ -395,7 +395,7 @@ class _YearDots extends StatelessWidget {
                     shape: BoxShape.circle,
                   ),
                   child: r != null && r.isSubmitted
-                      ? const Icon(Icons.check, size: 16, color: colorWhite)
+                      ? Icon(Icons.check, size: 16, color: context.onHeader)
                       : null,
                 ),
                 const SizedBox(height: spaceMicro),
@@ -461,9 +461,9 @@ class _MonthRow extends StatelessWidget {
                       child: LinearProgressIndicator(
                         value: (r.completenessPct / 100).clamp(0.0, 1.0),
                         minHeight: 3,
-                        backgroundColor: colorBorder,
+                        backgroundColor: context.hairline,
                         valueColor: AlwaysStoppedAnimation(
-                            r.isSubmitted ? colorPrimary : colorWarning),
+                            r.isSubmitted ? context.accent : colorWarning),
                       ),
                     ),
                   ],
@@ -472,7 +472,7 @@ class _MonthRow extends StatelessWidget {
             ),
             const SizedBox(width: spaceMedium),
             if (r == null)
-              const Icon(Icons.add_circle_outline, color: colorTextSecondary)
+              Icon(Icons.add_circle_outline, color: context.textSecondary)
             else
               StatusBadge(
                 status: r.isSubmitted
@@ -517,8 +517,8 @@ class _YearlyCard extends StatelessWidget {
       return AppCard(
         title: 'Yearly report $year',
         subtitle: 'Filed. Awaiting the Nazim\'s acknowledgement.',
-        leading: const Icon(Icons.workspace_premium_outlined,
-            color: colorPrimary),
+        leading: Icon(Icons.workspace_premium_outlined,
+            color: context.accent),
       );
     }
 
@@ -527,8 +527,8 @@ class _YearlyCard extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(spaceLarge),
         decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            colors: [colorSkyLight, colorAccentLight],
+          gradient: LinearGradient(
+            colors: [context.pillTint, context.accentSoft],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),

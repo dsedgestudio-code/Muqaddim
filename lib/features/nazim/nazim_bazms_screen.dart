@@ -323,14 +323,14 @@ class _DeleteSwipe extends StatelessWidget {
           color: colorRed,
           borderRadius: BorderRadius.circular(12),
         ),
-        child: const Row(
+        child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.delete_outline_rounded, color: colorWhite),
-            SizedBox(width: spaceSmall),
+            Icon(Icons.delete_outline_rounded, color: context.onHeader),
+            const SizedBox(width: spaceSmall),
             Text('Delete',
                 style: TextStyle(
-                    color: colorWhite, fontWeight: FontWeight.w600)),
+                    color: context.onHeader, fontWeight: FontWeight.w600)),
           ],
         ),
       );

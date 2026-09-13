@@ -471,7 +471,17 @@ const double spaceSection  = 40.0;
 // Both are tinted navy rather than black — a black shadow on a blue-white
 // canvas turns the surrounding pixels grey and visibly desaturates the page.
 
+///
+/// ── ⚠️ AND THE TINT FOLLOWS THE SEASON, FOR THE REASON ABOVE ──────────────
+///
+/// The paragraph above is right and it used to name one colour: `colorNavy`,
+/// tinted to a blue-white canvas. On Ramadan's cream page that same navy is
+/// the wrong end of the wheel, and every card and header grew a faint
+/// lavender-grey haze — the desaturation the comment warns about, arrived at
+/// from the opposite direction. The tint is the palette's own deepest tone
+/// now, so the argument holds in all six palettes instead of one.
 List<BoxShadow> _lift({
+  required Color tint,
   required double y,
   required double blur,
   required double contact,
@@ -480,37 +490,37 @@ List<BoxShadow> _lift({
     [
       // Contact: short, tight, anchors the object to the page.
       BoxShadow(
-        color: colorNavy.withValues(alpha: contact),
+        color: tint.withValues(alpha: contact),
         blurRadius: blur * 0.34,
         offset: Offset(0, y * 0.3),
       ),
       // Ambient: wide and soft, gives the object its apparent height.
       BoxShadow(
-        color: colorNavy.withValues(alpha: ambient),
+        color: tint.withValues(alpha: ambient),
         blurRadius: blur,
         offset: Offset(0, y),
       ),
     ];
 
 /// Barely there. Chips, pills, inline badges.
-List<BoxShadow> get shadowSoft =>
-    _lift(y: 2, blur: 10, contact: 0.03, ambient: 0.05);
+List<BoxShadow> shadowSoftOf(Color tint) =>
+    _lift(tint: tint, y: 2, blur: 10, contact: 0.03, ambient: 0.05);
 
 /// The standard card lift. Cockpit tiles, list cards, sheets.
-List<BoxShadow> get shadowCard =>
-    _lift(y: 6, blur: 18, contact: 0.04, ambient: 0.07);
+List<BoxShadow> shadowCardOf(Color tint) =>
+    _lift(tint: tint, y: 6, blur: 18, contact: 0.04, ambient: 0.07);
 
 /// Floating above the page: the bottom nav capsule, FABs, the hero header.
-List<BoxShadow> get shadowFloat =>
-    _lift(y: 10, blur: 28, contact: 0.07, ambient: 0.16);
+List<BoxShadow> shadowFloatOf(Color tint) =>
+    _lift(tint: tint, y: 10, blur: 28, contact: 0.07, ambient: 0.16);
 
 /// A card while it is being pressed — dropped nearly to the page.
 ///
 /// Pairing a scale-down with a shadow collapse is what sells a press as
 /// physical. Scale alone reads as the card shrinking; shadow alone reads as
 /// the light changing. Together the card moves *down*.
-List<BoxShadow> get shadowPressed =>
-    _lift(y: 1, blur: 6, contact: 0.03, ambient: 0.04);
+List<BoxShadow> shadowPressedOf(Color tint) =>
+    _lift(tint: tint, y: 1, blur: 6, contact: 0.03, ambient: 0.04);
 
 /// A coloured glow, for a surface that is genuinely emitting — an active FAB,
 /// a lit icon chip. Zero-offset by design: this is light, not weight, and it is
@@ -740,6 +750,39 @@ class SeasonPalette extends ThemeExtension<SeasonPalette> {
   /// exact half-applied look this whole design was meant to avoid.
   final Color accentSoft;
 
+  /// The deepest brand tone — a hero card, a navy statement block, the one
+  /// surface on a light page that is darker than the ink on it.
+  ///
+  /// Ordinary: `colorNavy`. It is NOT [textPrimary] even though the two share a
+  /// value in the ordinary light theme: one is ink, one is a surface, and the
+  /// seasons pull them apart.
+  final Color deep;
+
+  /// The BRIGHT sibling of [accent] — a live badge, the selected tab's
+  /// underline, the streak flame, a "next prayer" ring. [accent] acts;
+  /// [highlight] announces.
+  ///
+  /// ⚠️ NOT [accentSoft]. That one is pale enough to sit on the gradient;
+  /// this one has to survive on a white card at 16px.
+  final Color highlight;
+
+  /// A near-white TINTED well — a status chip, a count bubble, an icon
+  /// medallion. Ordinary: `colorSkyLight`.
+  final Color pillTint;
+
+  /// Ink on [headerGradient], which is the one dark ground a light theme has.
+  ///
+  /// ⚠️ THIS IS WHY THE SWEEP NEEDED NEW ROLES AT ALL. Every header in the app
+  /// wrote `colorWhite`, and white is correct there in all six palettes — but
+  /// `colorWhite` also meant "a card" in four hundred other places. One
+  /// constant, two jobs, and only one of them turns teal in Ramadan. Splitting
+  /// the job is what let the sweep be mechanical.
+  final Color onHeader;
+
+  /// The second step of ink on that gradient — an unselected tab, a subtitle,
+  /// the hint inside the header's search field.
+  final Color onHeaderSoft;
+
   final LinearGradient headerGradient;
 
   const SeasonPalette({
@@ -754,6 +797,11 @@ class SeasonPalette extends ThemeExtension<SeasonPalette> {
     required this.divider,
     required this.accent,
     required this.accentSoft,
+    required this.deep,
+    required this.highlight,
+    required this.pillTint,
+    required this.onHeader,
+    required this.onHeaderSoft,
     required this.headerGradient,
   });
 
@@ -777,6 +825,11 @@ class SeasonPalette extends ThemeExtension<SeasonPalette> {
     divider: colorDivider,
     accent: colorPrimary,
     accentSoft: colorAccentLight,
+    deep: colorNavy,
+    highlight: colorAccent,
+    pillTint: colorSkyLight,
+    onHeader: colorWhite,
+    onHeaderSoft: colorSkyLight,
     headerGradient: gradientHeader,
   );
 
@@ -792,6 +845,11 @@ class SeasonPalette extends ThemeExtension<SeasonPalette> {
     divider: colorDarkCardElev,
     accent: colorDarkAccent,
     accentSoft: colorAccentLight,
+    deep: colorNavy,
+    highlight: colorAccent,
+    pillTint: colorSkyLight,
+    onHeader: colorWhite,
+    onHeaderSoft: colorSkyLight,
     headerGradient: gradientHeaderDark,
   );
 
@@ -816,6 +874,11 @@ class SeasonPalette extends ThemeExtension<SeasonPalette> {
     divider: colorRamadanDivider,
     accent: colorRamadanAccent,
     accentSoft: colorRamadanGoldSoft,
+    deep: colorRamadanInk,
+    highlight: colorRamadanGold,
+    pillTint: colorRamadanInset,
+    onHeader: colorRamadanPage,
+    onHeaderSoft: colorRamadanGoldSoft,
     headerGradient: gradientRamadan,
   );
 
@@ -838,6 +901,11 @@ class SeasonPalette extends ThemeExtension<SeasonPalette> {
     divider: colorRamadanNightHairline,
     accent: colorRamadanGold,
     accentSoft: colorRamadanGoldSoft,
+    deep: colorRamadanNightBg,
+    highlight: colorRamadanGold,
+    pillTint: colorRamadanNightInset,
+    onHeader: colorRamadanNightText,
+    onHeaderSoft: colorRamadanGoldSoft,
     headerGradient: gradientRamadanNight,
   );
 
@@ -855,6 +923,11 @@ class SeasonPalette extends ThemeExtension<SeasonPalette> {
     divider: colorEidDivider,
     accent: colorEidAccent,
     accentSoft: colorEidAccentSoft,
+    deep: colorEidInk,
+    highlight: colorEidNightAccent,
+    pillTint: colorEidInset,
+    onHeader: colorEidPage,
+    onHeaderSoft: colorEidAccentSoft,
     headerGradient: gradientEid,
   );
 
@@ -870,6 +943,11 @@ class SeasonPalette extends ThemeExtension<SeasonPalette> {
     divider: colorEidNightHairline,
     accent: colorEidNightAccent,
     accentSoft: colorEidAccentSoft,
+    deep: colorEidNightBg,
+    highlight: colorEidNightAccent,
+    pillTint: colorEidNightInset,
+    onHeader: colorEidNightText,
+    onHeaderSoft: colorEidAccentSoft,
     headerGradient: gradientEidNight,
   );
 
@@ -902,6 +980,11 @@ class SeasonPalette extends ThemeExtension<SeasonPalette> {
     Color? divider,
     Color? accent,
     Color? accentSoft,
+    Color? deep,
+    Color? highlight,
+    Color? pillTint,
+    Color? onHeader,
+    Color? onHeaderSoft,
     LinearGradient? headerGradient,
   }) =>
       SeasonPalette(
@@ -916,6 +999,11 @@ class SeasonPalette extends ThemeExtension<SeasonPalette> {
         divider: divider ?? this.divider,
         accent: accent ?? this.accent,
         accentSoft: accentSoft ?? this.accentSoft,
+        deep: deep ?? this.deep,
+        highlight: highlight ?? this.highlight,
+        pillTint: pillTint ?? this.pillTint,
+        onHeader: onHeader ?? this.onHeader,
+        onHeaderSoft: onHeaderSoft ?? this.onHeaderSoft,
         headerGradient: headerGradient ?? this.headerGradient,
       );
 
@@ -992,7 +1080,33 @@ extension AppSurfaces on BuildContext {
   /// The pale accent — outlines, tints, and labels on the hero gradient.
   Color get accentSoft => palette.accentSoft;
 
+  /// A rule inside a card. See [SeasonPalette.divider] for why it is not
+  /// [hairline].
+  Color get divider => palette.divider;
+
+  /// The deepest brand tone — a hero card, a statement block.
+  Color get deep => palette.deep;
+
+  /// The bright sibling of [accent] — a live badge, a selected indicator.
+  Color get highlight => palette.highlight;
+
+  /// A near-white tinted well — a status chip, an icon medallion.
+  Color get pillTint => palette.pillTint;
+
+  /// Ink on [headerGradient]. Every header in the app used to write
+  /// `colorWhite` here, which is why Ramadan stopped at the header's edge.
+  Color get onHeader => palette.onHeader;
+
+  /// The second step of ink on the gradient — an unselected tab, a hint.
+  Color get onHeaderSoft => palette.onHeaderSoft;
+
   LinearGradient get headerGradient => palette.headerGradient;
+
+  /// The four elevations, tinted to this season's deepest tone. See [_lift].
+  List<BoxShadow> get shadowSoft => shadowSoftOf(palette.deep);
+  List<BoxShadow> get shadowCard => shadowCardOf(palette.deep);
+  List<BoxShadow> get shadowFloat => shadowFloatOf(palette.deep);
+  List<BoxShadow> get shadowPressed => shadowPressedOf(palette.deep);
 
   /// True when the OS asks for reduced motion.
   ///
@@ -1787,11 +1901,11 @@ ThemeData _build({
 
     tooltipTheme: TooltipThemeData(
       decoration: BoxDecoration(
-        color: isDark ? colorDarkCardElev : colorNavy,
+        color: pal.deep,
         borderRadius: BorderRadius.circular(radiusSmall),
-        boxShadow: shadowCard,
+        boxShadow: shadowCardOf(pal.deep),
       ),
-      textStyle: AppTextStyles.labelSmall.copyWith(color: colorWhite),
+      textStyle: AppTextStyles.labelSmall.copyWith(color: pal.onHeader),
       padding: const EdgeInsets.symmetric(
           horizontal: spaceMedium, vertical: spaceSmall),
       waitDuration: const Duration(milliseconds: 400),

@@ -105,7 +105,7 @@ class IconMedallion extends StatelessWidget {
     final (fill, glyph, glow) = switch (tone) {
       MedallionTone.solid => (
           accent,
-          iconColor ?? colorWhite,
+          iconColor ?? context.onHeader,
           // The glow is the point of this tone. It is one of the two places in
           // the app where a zero-offset halo is correct rather than decorative:
           // the chip is saturated and is meant to look like it is emitting.

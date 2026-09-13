@@ -263,7 +263,7 @@ class _BookRow extends StatelessWidget {
       return IconButton(
         icon: const Icon(Icons.download_rounded, size: 20),
         tooltip: 'Download',
-        color: colorPrimary,
+        color: context.accent,
         onPressed: () => _download(context),
       );
     }

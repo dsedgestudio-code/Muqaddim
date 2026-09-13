@@ -254,14 +254,14 @@ class _DayCell extends StatelessWidget {
   static Color fillFor(int count, BuildContext context) {
     if (count <= 0) return Theme.of(context).colorScheme.surface;
     final t = (count / 5).clamp(0.0, 1.0);
-    return Color.lerp(colorSkyLight, colorNavy, t)!;
+    return Color.lerp(context.pillTint, context.deep, t)!;
   }
 
   @override
   Widget build(BuildContext context) {
     final fill = fillFor(count, context);
     // Past the midpoint the fill is dark enough that navy text disappears.
-    final onFill = count >= 3 ? colorWhite : colorTextPrimary;
+    final onFill = count >= 3 ? context.onHeader : context.textPrimary;
 
     return Semantics(
       label: '$day: $count program${count == 1 ? '' : 's'}',
@@ -278,9 +278,9 @@ class _DayCell extends StatelessWidget {
               borderRadius: BorderRadius.circular(8),
               border: Border.all(
                 color: isSelected
-                    ? colorAccent
+                    ? context.highlight
                     : isToday
-                        ? colorPrimary
+                        ? context.accent
                         : Theme.of(context).dividerColor,
                 width: isSelected || isToday ? 2 : 1,
               ),
@@ -289,7 +289,7 @@ class _DayCell extends StatelessWidget {
             child: Text(
               '$day',
               style: AppTextStyles.labelSmall.copyWith(
-                color: count > 0 ? onFill : colorTextSecondary,
+                color: count > 0 ? onFill : context.textSecondary,
                 fontWeight: isToday ? FontWeight.w700 : null,
               ),
             ),

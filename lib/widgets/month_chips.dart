@@ -51,7 +51,7 @@ class MonthChips extends StatelessWidget {
             // A dot marks a month that already holds entries, so scanning for
             // "which months have I not done yet" does not mean tapping twelve.
             avatar: hasData && month != selected
-                ? const Icon(Icons.circle, size: 8, color: colorAccent)
+                ? Icon(Icons.circle, size: 8, color: context.highlight)
                 : null,
             onSelected: (_) => onSelected(month),
           );

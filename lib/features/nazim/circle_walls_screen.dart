@@ -65,7 +65,7 @@ class CircleWallsScreen extends ConsumerWidget {
                           : '${r.authorName ?? "Someone"}: ${r.content}',
                       leading: Icon(
                         r.isSilent ? Icons.forum_outlined : Icons.forum_rounded,
-                        color: r.isSilent ? context.textMuted : colorPrimary,
+                        color: r.isSilent ? context.textMuted : context.accent,
                       ),
                       // Replies are the reason this is not just a list of last
                       // posts: "posted, and nobody answered" is a different

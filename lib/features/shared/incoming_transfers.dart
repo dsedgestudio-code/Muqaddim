@@ -181,11 +181,11 @@ class _TransferCardState extends ConsumerState<_TransferCard> {
                   child: FilledButton(
                     onPressed: _busy ? null : () => _answer(accept: true),
                     child: _busy
-                        ? const SizedBox(
+                        ? SizedBox(
                             width: 16,
                             height: 16,
                             child: CircularProgressIndicator(
-                                strokeWidth: 2, color: colorWhite),
+                                strokeWidth: 2, color: context.onHeader),
                           )
                         : const Text('Accept'),
                   ),

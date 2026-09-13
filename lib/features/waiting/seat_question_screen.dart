@@ -162,14 +162,14 @@ class _SeatQuestionScreenState extends ConsumerState<SeatQuestionScreen> {
       decoration: BoxDecoration(
         color: Theme.of(context).cardColor,
         borderRadius: BorderRadius.circular(spaceStandard),
-        border: Border.all(color: colorBorder),
+        border: Border.all(color: context.hairline),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Icon(icon, color: colorPrimary),
+              Icon(icon, color: context.accent),
               const SizedBox(width: spaceMedium),
               Expanded(child: Text(title, style: text.titleMedium)),
             ],

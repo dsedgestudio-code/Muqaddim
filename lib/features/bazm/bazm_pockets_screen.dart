@@ -152,8 +152,8 @@ class _BazmPocketsScreenState extends ConsumerState<BazmPocketsScreen> {
                       title: p.name,
                       subtitle:
                           '${p.memberCount} member${p.memberCount == 1 ? '' : 's'}',
-                      trailing: const Icon(Icons.chevron_right,
-                          color: colorTextSecondary),
+                      trailing: Icon(Icons.chevron_right,
+                          color: context.textSecondary),
                       onTap: () => context.push('${Routes.bazm}/pockets/${p.id}'),
                     ));
                   }

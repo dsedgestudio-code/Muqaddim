@@ -229,15 +229,15 @@ class _AddPocketMemberScreenState extends ConsumerState<AddPocketMemberScreen> {
               Container(
                 padding: const EdgeInsets.all(spaceStandard),
                 decoration: BoxDecoration(
-                  color: colorSkyLight,
+                  color: context.pillTint,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: colorAccentLight),
+                  border: Border.all(color: context.accentSoft),
                 ),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Icon(Icons.info_outline,
-                        color: colorPrimary, size: 20),
+                    Icon(Icons.info_outline,
+                        color: context.accent, size: 20),
                     const SizedBox(width: spaceMedium),
                     Expanded(
                       child: Text(

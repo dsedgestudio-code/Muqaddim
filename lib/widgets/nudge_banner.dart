@@ -17,7 +17,7 @@ class NudgeBanner extends ConsumerWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: spaceScreen),
       child: Material(
-        color: colorNavy,
+        color: context.deep,
         borderRadius: BorderRadius.circular(12),
         child: Container(
           padding: const EdgeInsets.all(spaceStandard),
@@ -27,7 +27,7 @@ class NudgeBanner extends ConsumerWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(Icons.notifications_active, color: colorWhite, size: 22),
+              Icon(Icons.notifications_active, color: context.onHeader, size: 22),
               const SizedBox(width: spaceMedium),
               Expanded(
                 child: Column(
@@ -47,21 +47,21 @@ class NudgeBanner extends ConsumerWidget {
                     // already knows.
                     Text(
                       'From the Nazim',
-                      style: AppTextStyles.labelLarge.copyWith(color: colorWhite),
+                      style: AppTextStyles.labelLarge.copyWith(color: context.onHeader),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
                     const SizedBox(height: spaceMicro),
                     Text(
                       nudge.message,
-                      style: AppTextStyles.bodyMedium.copyWith(color: colorSkyLight),
+                      style: AppTextStyles.bodyMedium.copyWith(color: context.onHeaderSoft),
                     ),
                   ],
                 ),
               ),
               IconButton(
                 icon: const Icon(Icons.close, size: 18),
-                color: colorSkyLight,
+                color: context.onHeaderSoft,
                 tooltip: 'Dismiss',
                 onPressed: () {
                   ref.read(nudgeActionsProvider.notifier).markRead(nudge.id);

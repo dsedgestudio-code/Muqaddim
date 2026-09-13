@@ -40,23 +40,23 @@ class StatusBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final (label, color, bg) = switch (status) {
       BadgeStatus.active =>
-        ('Active', colorPrimary, colorAccentLight),
+        ('Active', context.accent, context.accentSoft),
       BadgeStatus.overdue =>
         ('Overdue', colorRed, colorRed.withValues(alpha: 0.1)),
       BadgeStatus.returned =>
-        ('Returned', colorTextSecondary, colorSurface),
+        ('Returned', context.textSecondary, context.pageSurface),
       BadgeStatus.pending =>
-        ('Pending', colorAccent, colorSkyLight),
+        ('Pending', context.highlight, context.pillTint),
       BadgeStatus.approved =>
-        ('Approved', colorPrimary, colorAccentLight),
+        ('Approved', context.accent, context.accentSoft),
       BadgeStatus.rejected =>
         ('Rejected', colorRed, colorRed.withValues(alpha: 0.1)),
       BadgeStatus.draft =>
-        ('Draft', colorTextSecondary, colorSurface),
+        ('Draft', context.textSecondary, context.pageSurface),
       BadgeStatus.submitted =>
-        ('Submitted', colorPrimary, colorAccentLight),
+        ('Submitted', context.accent, context.accentSoft),
       BadgeStatus.seen =>
-        ('Seen', colorAccent, colorSkyLight),
+        ('Seen', context.highlight, context.pillTint),
     };
 
     return Container(

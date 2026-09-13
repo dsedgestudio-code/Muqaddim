@@ -70,7 +70,7 @@ class _AchievementOverlayState extends State<AchievementOverlay>
         // Tap anywhere to dismiss — never trap someone in a celebration.
         onTap: _finish,
         child: ColoredBox(
-          color: colorNavy.withValues(alpha: 0.96),
+          color: context.deep.withValues(alpha: 0.96),
           child: Stack(
             alignment: Alignment.center,
             children: [
@@ -96,8 +96,8 @@ class _AchievementOverlayState extends State<AchievementOverlay>
                       errorBuilder: (_, __, ___) {
                         WidgetsBinding.instance
                             .addPostFrameCallback((_) => _finish());
-                        return const Icon(Icons.emoji_events,
-                            size: 120, color: colorAccentLight);
+                        return Icon(Icons.emoji_events,
+                            size: 120, color: context.accentSoft);
                       },
                     ),
                   ),
@@ -105,7 +105,7 @@ class _AchievementOverlayState extends State<AchievementOverlay>
                   Text(
                     'Achievement Unlocked',
                     style: AppTextStyles.labelLarge
-                        .copyWith(color: colorAccentLight, letterSpacing: 1.2),
+                        .copyWith(color: context.accentSoft, letterSpacing: 1.2),
                   ),
                   const SizedBox(height: spaceSmall),
                   Padding(
@@ -113,7 +113,7 @@ class _AchievementOverlayState extends State<AchievementOverlay>
                     child: Text(
                       widget.achievement.name,
                       style: AppTextStyles.displayLarge
-                          .copyWith(color: colorWhite),
+                          .copyWith(color: context.onHeader),
                       textAlign: TextAlign.center,
                     ),
                   ),
@@ -124,7 +124,7 @@ class _AchievementOverlayState extends State<AchievementOverlay>
                       child: Text(
                         widget.achievement.description!,
                         style: AppTextStyles.bodyMedium.copyWith(
-                          color: colorWhite.withValues(alpha: 0.75),
+                          color: context.onHeader.withValues(alpha: 0.75),
                         ),
                         textAlign: TextAlign.center,
                       ),
