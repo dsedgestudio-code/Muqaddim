@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:hive_flutter/hive_flutter.dart';
 import 'package:hijri/hijri_calendar.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 
@@ -29,26 +28,6 @@ class _IslamicDateScreenState extends State<IslamicDateScreen> {
   final _today = HijriCalendar.now();
   late int _year = _today.hYear;
   late int _month = _today.hMonth;
-
-  /// The Eid greeting shows once a day, so the gate is decided on first build
-  /// and not re-read — otherwise a rebuild mid-fade would re-arm it.
-  late final bool _showGreeting = _claimGreetingForToday();
-
-  /// True at most once per calendar day.
-  ///
-  /// The spec asks for the greeting on first open of the day; without a stored
-  /// marker it would replay on every visit and become something to dismiss
-  /// rather than something to enjoy.
-  bool _claimGreetingForToday() {
-    if (seasonToday().isEid == false) return false;
-
-    final box = Hive.box('settings');
-    final today = DateTime.now().toIso8601String().split('T').first;
-    if (box.get('eid_greeting_shown') == today) return false;
-
-    box.put('eid_greeting_shown', today);
-    return true;
-  }
 
   /// Tap a day to write a line against it; tap it again to change or clear it.
   ///
@@ -170,12 +149,6 @@ class _IslamicDateScreenState extends State<IslamicDateScreen> {
               _Upcoming(from: gregorianToday),
             ],
           ),
-
-          // Eid only. Ramadan lasts a month and gets the card treatment above;
-          // a full-screen overlay every day for thirty days would be an
-          // obstacle, not a greeting.
-          if (_showGreeting)
-            Positioned.fill(child: _EidGreeting(season: season)),
         ],
       ),
     );
@@ -500,72 +473,13 @@ class _MonthGrid extends StatelessWidget {
       );
 }
 
-/// Fades in, holds for two seconds, fades out. No button — the spec is
-/// explicit that it should not need dismissing.
-class _EidGreeting extends StatefulWidget {
-  final IslamicSeason season;
-
-  const _EidGreeting({required this.season});
-
-  @override
-  State<_EidGreeting> createState() => _EidGreetingState();
-}
-
-class _EidGreetingState extends State<_EidGreeting> {
-  double _opacity = 0;
-
-  @override
-  void initState() {
-    super.initState();
-    // Fade in on the frame after mount — starting at 1 would skip the fade.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) setState(() => _opacity = 1);
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) => IgnorePointer(
-        // Never blocks a tap: the greeting is decoration over a working screen,
-        // and two seconds of a dead calendar would feel like a freeze.
-        child: AnimatedOpacity(
-          opacity: _opacity,
-          duration: const Duration(milliseconds: 600),
-          onEnd: () {
-            if (!mounted || _opacity == 0) return;
-            Future.delayed(const Duration(seconds: 2), () {
-              if (mounted) setState(() => _opacity = 0);
-            });
-          },
-          child: ColoredBox(
-            color: colorNavy.withValues(alpha: 0.92),
-            child: Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Icon(Icons.celebration,
-                      size: 72, color: colorAccentLight),
-                  const SizedBox(height: spaceLarge),
-                  Text(widget.season.greeting,
-                      style: AppTextStyles.displayLarge),
-                  const SizedBox(height: spaceSmall),
-                  Text(widget.season.subtitle,
-                      style: AppTextStyles.bodyLarge
-                          .copyWith(color: colorAccentLight)),
-                ],
-              ),
-            ),
-          ),
-        ),
-      );
-}
-
-/// What the two marks in the grid mean.
+/// What the marks in the grid mean.
 ///
-/// ⚠️ THE GRID HAD THREE SIGNALS AND EXPLAINED NONE OF THEM. A filled circle
-/// is today, an outline is a Friday, a dot is a note — and at the old pattern
-/// opacity the outline was indistinguishable from the wallpaper's own stars,
-/// so the one mark that carried meaning read as decoration. The ground is
-/// fixed; this says what is left, once, quietly.
+/// ⚠️ THE GRID HAD FOUR SIGNALS AND EXPLAINED NONE OF THEM. A filled circle is
+/// today, an outline is a Friday, a soft square is an observance, a dot is a
+/// note — and at the old pattern opacity the outline was indistinguishable
+/// from the wallpaper's own stars, so the one mark that carried meaning read as
+/// decoration. The ground is fixed; this says what is left, once, quietly.
 class _GridLegend extends StatelessWidget {
   const _GridLegend();
 

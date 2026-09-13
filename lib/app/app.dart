@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import '../core/push_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:hijri/hijri_calendar.dart';
+
+import '../core/islamic_calendar.dart';
+import '../features/shared/season_greeting.dart';
 import '../providers/adhan_settings_provider.dart';
 import '../providers/auth_provider.dart';
 import '../providers/settings_provider.dart';
@@ -186,9 +190,73 @@ class _AppState extends ConsumerState<App> with WidgetsBindingObserver {
       // `routerProvider` instead. It lives here rather than on a dashboard
       // because there are seven dashboards and the orientation belongs to all
       // of them.
-      builder: (_, child) =>
-          _OfficeOrientationTrigger(child: child ?? const SizedBox.shrink()),
+      // ⚠️ THE GREETING IS OUTSIDE THE ORIENTATION, SO IT PUSHES SECOND AND
+      // LANDS ON TOP. Somebody promoted on the first morning of Ramadan gets
+      // both; Ramadan Mubarak is the one that should be in front of them, and
+      // their orientation is waiting underneath when they dismiss it.
+      builder: (_, child) => _SeasonGreetingTrigger(
+        child: _OfficeOrientationTrigger(
+          child: child ?? const SizedBox.shrink(),
+        ),
+      ),
     );
+  }
+}
+
+/// Shows Ramadan Mubarak or Eid Mubarak, once a year each.
+///
+/// ── WHY IT LIVES HERE AND NOT ON A DASHBOARD ──────────────────────────────
+/// There are seven dashboards and Ramadan belongs to all of them. Same
+/// reasoning as the orientation below, and the same mechanism: this wraps the
+/// Navigator, so it has no navigator context of its own and goes through
+/// `routerProvider`.
+///
+/// ── ⚠️ WHY IT WAITS FOR THE PROFILE ───────────────────────────────────────
+/// The claim is keyed per account — every phone in this organisation is
+/// shared — so claiming before anybody has signed in would spend the greeting
+/// under a null uid and the real person would never see it.
+class _SeasonGreetingTrigger extends ConsumerStatefulWidget {
+  final Widget child;
+
+  const _SeasonGreetingTrigger({required this.child});
+
+  @override
+  ConsumerState<_SeasonGreetingTrigger> createState() =>
+      _SeasonGreetingTriggerState();
+}
+
+class _SeasonGreetingTriggerState
+    extends ConsumerState<_SeasonGreetingTrigger> {
+  /// In-session guard. The gate already guarantees once per season across
+  /// launches; this is the narrower one, because `build` runs on every rebuild
+  /// and the season provider can deliver the same value many times.
+  bool _handled = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final profile = ref.watch(currentProfileProvider).valueOrNull;
+
+    if (profile != null && !_handled) {
+      final season = ref.watch(currentSeasonProvider);
+      final year = HijriCalendar.now().hYear;
+
+      if (season != IslamicSeason.none &&
+          SeasonGreetingGate.claim(season, year, uid: profile.id)) {
+        _handled = true;
+        // Post-frame: navigating during a build is an error in itself, and the
+        // season can change during one — the Nazim's declaration arrives over
+        // realtime and lands mid-frame like any other provider update.
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) {
+            ref
+                .read(routerProvider)
+                .push('${Routes.seasonGreeting}/${season.name}');
+          }
+        });
+      }
+    }
+
+    return widget.child;
   }
 }
 

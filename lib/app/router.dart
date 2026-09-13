@@ -92,7 +92,9 @@ import '../features/rudad/rudad_calibration_screen.dart';
 import '../features/rudad/rudad_screen.dart';
 import '../features/shared/prayer_history_screen.dart';
 import '../features/shared/report_problem_screen.dart';
+import '../core/islamic_calendar.dart';
 import '../features/shared/office_orientation.dart';
+import '../features/shared/season_greeting.dart';
 import '../features/shared/year_in_review_screen.dart';
 import '../features/shared/role_placeholder_screen.dart';
 import '../features/shared/role_shell.dart';
@@ -187,6 +189,10 @@ abstract final class Routes {
   /// reason as the year: `my_office_overview()` reads `auth.uid()`, so the
   /// route cannot open anybody's seat but the caller's own.
   static const officeOrientation = '/office-orientation';
+
+  /// The once-a-season greeting. Takes the season as a path segment so the
+  /// screen is reachable and testable without a provider behind it.
+  static const seasonGreeting = '/season-greeting';
 }
 
 /// Reachable by any signed-in user regardless of role.
@@ -229,6 +235,10 @@ const _sharedPrefixes = <String>[
   // Six of the seven offices are not the Nazim, so a guard that admitted only
   // `dashboardFor` roots would refuse this to almost everybody it is FOR.
   Routes.officeOrientation,
+  // Ramadan belongs to everybody, so this is allowed to every role for the
+  // same reason the orientation is: a guard that admitted only `dashboardFor`
+  // roots would refuse the greeting to almost everybody it is for.
+  Routes.seasonGreeting,
   Routes.prayers,
 ];
 
@@ -588,6 +598,17 @@ GoRouter router(RouterRef ref) {
       GoRoute(
         path: Routes.officeOrientation,
         builder: (_, __) => const OfficeOrientationScreen(),
+      ),
+      GoRoute(
+        // Same reasoning as the orientation above: the trigger wraps the
+        // Navigator and so has no navigator context to push into.
+        path: '${Routes.seasonGreeting}/:season',
+        builder: (_, state) => SeasonGreetingScreen(
+          season: IslamicSeason.values.firstWhere(
+            (s) => s.name == state.pathParameters['season'],
+            orElse: () => IslamicSeason.none,
+          ),
+        ),
       ),
       GoRoute(
         path: Routes.leaderboard,
