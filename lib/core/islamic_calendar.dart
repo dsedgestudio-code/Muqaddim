@@ -195,3 +195,41 @@ List<UpcomingOccasion> upcomingOccasions(DateTime from, {int limit = 4}) {
   all.sort((a, b) => a.gregorian.compareTo(b.gregorian));
   return all.take(limit).toList();
 }
+
+/// The observances falling inside one Hijri month, keyed by day.
+///
+/// ── ⚠️ QUIET ON PURPOSE — THE OWNER'S WORD WAS "LOW CONFIDENCE" ───────────
+/// These dates come from the Umm al-Qura tables. Pakistan follows local
+/// sighting, so a date here can be a day out from the one actually observed.
+/// That is why the grid marks these softly and why the strong treatments stay
+/// reserved for facts the device knows for certain — which day is today, and
+/// which day is a Friday.
+///
+/// ── ⚠️ LAYLAT AL-QADR IS A SPAN, NOT A DATE ───────────────────────────────
+/// It is sought among the odd nights of the last ten, so marking 27 Ramadan
+/// alone would be teaching something the sources do not. The owner's
+/// instruction was to mark the ten and not pick one. Every day from the 21st
+/// to the end of Ramadan carries the same label, so the grid shows a band
+/// rather than a claim.
+///
+/// Ramadan runs 29 or 30 days depending on the year, so the end comes from
+/// `getDaysInMonth` rather than an assumed 30.
+Map<int, String> hijriDayMarks(int year, int month) {
+  final marks = <int, String>{};
+
+  for (final o in islamicOccasions) {
+    if (o.month == month) marks[o.day] = o.name;
+  }
+
+  if (month == HijriMonth.ramadan) {
+    final days = HijriCalendar().getDaysInMonth(year, month);
+    for (var d = 21; d <= days; d++) {
+      // Does not overwrite a named observance; nothing in islamicOccasions
+      // falls in the last ten of Ramadan, and if one ever did, its own name
+      // is the more specific thing to show.
+      marks.putIfAbsent(d, () => 'Last ten nights');
+    }
+  }
+
+  return marks;
+}

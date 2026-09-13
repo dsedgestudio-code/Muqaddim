@@ -29,6 +29,7 @@ void main() {
   for (final (name, theme) in [
     ('light', buildAppTheme()),
     ('dark', buildDarkTheme()),
+    ('ramadan', buildAppTheme()),
   ]) {
     testWidgets('islamic date — $name', (tester) async {
       tester.view.physicalSize = const Size(1170, 2532);
@@ -40,6 +41,17 @@ void main() {
         home: const IslamicDateScreen(),
       ));
       await tester.pumpAndSettle(const Duration(seconds: 2));
+
+      // Step to Ramadan on the light pass, so the ten-night band is actually
+      // looked at rather than assumed. It is the densest state the grid has:
+      // ten washed cells, a named observance on the 1st, and Fridays crossing
+      // through it.
+      if (name == "ramadan") {
+        for (var i = 0; i < 5; i++) {
+          await tester.tap(find.byTooltip("Next month"));
+          await tester.pumpAndSettle();
+        }
+      }
 
       await expectLater(
         find.byType(MaterialApp),

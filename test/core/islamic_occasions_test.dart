@@ -88,4 +88,55 @@ void main() {
     expect(list[1].occasion.name, 'Islamic New Year',
         reason: 'the next one is in the following Hijri year');
   });
+
+  group('what the grid marks', () {
+    final y = HijriCalendar.fromDate(DateTime(2026, 9, 13)).hYear;
+
+    test('a month with an observance names it on the right day', () {
+      final marks = hijriDayMarks(y, 1); // Muharram
+      expect(marks[1], 'Islamic New Year');
+      expect(marks[10], 'Ashura');
+      expect(marks[11], isNull);
+    });
+
+    test('a month with none is empty, not half-filled', () {
+      expect(hijriDayMarks(y, 4), isEmpty); // Rabi' al-Thani
+    });
+
+    test('Ramadan marks the whole last ten, and picks no single night', () {
+      final marks = hijriDayMarks(y, 9);
+      final days = HijriCalendar().getDaysInMonth(y, 9);
+
+      expect(marks[1], 'Ramadan begins');
+      expect(marks[20], isNull, reason: 'the last ten begin on the 21st');
+
+      for (var d = 21; d <= days; d++) {
+        expect(marks[d], 'Last ten nights', reason: 'day $d');
+      }
+
+      // ⚠️ THE WHOLE POINT. Laylat al-Qadr is sought among the odd nights of
+      // the last ten; naming the 27th alone would assert something the
+      // sources do not, and the owner's instruction was to mark the ten.
+      expect(marks.values, isNot(contains('Laylat al-Qadr')));
+      expect(marks[27], 'Last ten nights');
+    });
+
+    test('the last ten follow a 29-day Ramadan rather than assuming 30', () {
+      // Scan a few years for a 29-day Ramadan; the tables contain both
+      // lengths, and a hard-coded 30 would leave a phantom mark on day 30 of
+      // a month that has no day 30.
+      for (var yy = y; yy < y + 12; yy++) {
+        final days = HijriCalendar().getDaysInMonth(yy, 9);
+        if (days != 29) continue;
+
+        final marks = hijriDayMarks(yy, 9);
+        expect(marks[29], 'Last ten nights');
+        expect(marks[30], isNull,
+            reason: 'Ramadan $yy has 29 days — there is no 30th to mark');
+        return;
+      }
+      fail('no 29-day Ramadan in twelve years — check the assumption');
+    });
+  });
 }
+

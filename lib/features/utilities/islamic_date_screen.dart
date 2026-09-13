@@ -65,6 +65,10 @@ class _IslamicDateScreenState extends State<IslamicDateScreen> {
     final result = await showDayNoteSheet(
       context: context,
       title: '$day ${cal.getLongMonthName()} $_year AH',
+      // The grid marks an observance but cannot name it — a 34px circle has
+      // no room for "Day of Arafah". Opening the day is where the name lives,
+      // which also means the mark is never a symbol somebody has to guess at.
+      occasion: hijriDayMarks(_year, _month)[day],
       initial: existing,
     );
     if (result == null) return; // cancelled — leave whatever was there
@@ -152,6 +156,7 @@ class _IslamicDateScreenState extends State<IslamicDateScreen> {
                                 ? _today.hDay
                                 : null,
                         onDayTap: _editNote,
+                        marks: hijriDayMarks(_year, _month),
                       ),
                       const SizedBox(height: spaceSmall),
                       const _GridLegend(),
@@ -362,12 +367,17 @@ class _MonthGrid extends StatelessWidget {
 
   final ValueChanged<int> onDayTap;
 
+  /// Day number to observance name, for the month on screen. See
+  /// `hijriDayMarks` for why this is drawn quietly.
+  final Map<int, String> marks;
+
   const _MonthGrid({
     required this.cells,
     required this.todayHijriDay,
     required this.year,
     required this.month,
     required this.onDayTap,
+    required this.marks,
   });
 
   /// Monday-first, matching `DateTime.weekday` and the grid offset in
@@ -413,9 +423,24 @@ class _MonthGrid extends StatelessWidget {
                   child: InkWell(
                     onTap: () => onDayTap(day),
                     customBorder: const CircleBorder(),
-                    child: SizedBox(
+                    child: Container(
                       width: 40,
                       height: 40,
+                      // ⚠️ A SOFT WASH, AND DELIBERATELY THE QUIETEST MARK ON
+                      // THE GRID — the owner's word was "low confidence".
+                      // These dates come from the Umm al-Qura tables while
+                      // Pakistan follows local sighting, so an observance can
+                      // land a day off the one actually kept. The strong
+                      // treatments stay reserved for what the device knows for
+                      // certain: which day is today, and which day is a
+                      // Friday. A square rather than a circle, so it cannot be
+                      // mistaken for either of those.
+                      decoration: marks.containsKey(day)
+                          ? BoxDecoration(
+                              color: context.accent.withValues(alpha: 0.12),
+                              borderRadius: BorderRadius.circular(10),
+                            )
+                          : null,
                       child: Stack(
                         alignment: Alignment.center,
                         children: [
@@ -553,6 +578,18 @@ class _GridLegend extends StatelessWidget {
         _key(const _Ring(filled: false), 'Friday', style),
         _key(
           Container(
+            width: 11,
+            height: 11,
+            decoration: BoxDecoration(
+              color: context.accent.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(3),
+            ),
+          ),
+          'Observance',
+          style,
+        ),
+        _key(
+          Container(
             width: 6,
             height: 6,
             decoration:
@@ -650,18 +687,28 @@ Future<String?> showDayNoteSheet({
   required BuildContext context,
   required String title,
   required String initial,
+  String? occasion,
 }) =>
     showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
-      builder: (_) => _DayNoteSheet(title: title, initial: initial),
+      builder: (_) =>
+          _DayNoteSheet(title: title, initial: initial, occasion: occasion),
     );
 
 class _DayNoteSheet extends StatefulWidget {
   final String title;
   final String initial;
 
-  const _DayNoteSheet({required this.title, required this.initial});
+  /// The observance on this day, if any. The grid can only wash the cell;
+  /// this is where it gets a name.
+  final String? occasion;
+
+  const _DayNoteSheet({
+    required this.title,
+    required this.initial,
+    this.occasion,
+  });
 
   @override
   State<_DayNoteSheet> createState() => _DayNoteSheetState();
@@ -697,6 +744,12 @@ class _DayNoteSheetState extends State<_DayNoteSheet> {
             Text(widget.title,
                 style: AppTextStyles.headlineMedium
                     .copyWith(color: context.textPrimary)),
+            if (widget.occasion != null) ...[
+              const SizedBox(height: 2),
+              Text(widget.occasion!,
+                  style:
+                      AppTextStyles.labelLarge.copyWith(color: context.accent)),
+            ],
             const SizedBox(height: spaceStandard),
             TextField(
               controller: _controller,
