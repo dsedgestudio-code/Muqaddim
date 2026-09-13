@@ -14,6 +14,17 @@ const SeasonDeclarations noDeclarations =
 
 /// Midnight on the same day — every comparison here is by DAY, never by
 /// instant. A season does not begin at the hour somebody opened the app.
+///
+/// ⚠️ EVERY `.add(Duration(days: n))` BELOW IS WRAPPED IN THIS, AND IT IS NOT
+/// TIDINESS. `Duration` is absolute elapsed time; a local `DateTime` crossing
+/// a daylight-saving boundary therefore lands an hour either side of midnight
+/// rather than on it. The comparisons here are `isBefore` against a midnight,
+/// so an hour's drift is a whole DAY's difference at the boundary — the app
+/// would keep somebody in Ramadan on Eid morning, or start it a day early.
+///
+/// Pakistan has observed no DST since 2009, but this reads the DEVICE's
+/// timezone, and the device belongs to whoever is holding it. The Ramadan seed
+/// test caught this on a machine in Pacific time.
 DateTime _day(DateTime d) => DateTime(d.year, d.month, d.day);
 
 /// The Gregorian day a Hijri date falls on, per the Umm al-Qura tables.
@@ -80,13 +91,13 @@ IslamicSeason seasonFor(DateTime now, SeasonDeclarations decl) {
     //
     // Eid ul-Fitr IS the end of Ramadan. It is computed from the start, and
     // only a declaration of its own can move it independently.
-    final predictedStart = _tabular(y, 9, 1).add(_sightingLag);
+    final predictedStart = _day(_tabular(y, 9, 1).add(_sightingLag));
     final start =
         _declaredFor(decl.ramadanStart, predictedStart) ?? predictedStart;
 
-    final predictedFitr = _tabular(y, 10, 1).add(_sightingLag);
+    final predictedFitr = _day(_tabular(y, 10, 1).add(_sightingLag));
     final fitr = _declaredFor(decl.eidUlFitr, predictedFitr) ??
-        start.add(Duration(days: HijriCalendar().getDaysInMonth(y, 9)));
+        _day(start.add(Duration(days: HijriCalendar().getDaysInMonth(y, 9))));
 
     // The Eid is tested BEFORE Ramadan, and the order matters: 1 Shawwal ends
     // Ramadan and begins Eid, so asking "is it Ramadan" first is right on the
@@ -95,16 +106,16 @@ IslamicSeason seasonFor(DateTime now, SeasonDeclarations decl) {
     // Three days, not one — the festival days, because the greeting should not
     // vanish overnight while people are still visiting.
     if (!today.isBefore(fitr) &&
-        today.isBefore(fitr.add(const Duration(days: 3)))) {
+        today.isBefore(_day(fitr.add(const Duration(days: 3))))) {
       return IslamicSeason.eidUlFitr;
     }
 
     // Independent of Ramadan: a different month, sighted separately.
     // 10–13 Dhu al-Hijjah.
-    final predictedAdha = _tabular(y, 12, 10).add(_sightingLag);
+    final predictedAdha = _day(_tabular(y, 12, 10).add(_sightingLag));
     final adha = _declaredFor(decl.eidUlAdha, predictedAdha) ?? predictedAdha;
     if (!today.isBefore(adha) &&
-        today.isBefore(adha.add(const Duration(days: 4)))) {
+        today.isBefore(_day(adha.add(const Duration(days: 4))))) {
       return IslamicSeason.eidUlAdha;
     }
 
