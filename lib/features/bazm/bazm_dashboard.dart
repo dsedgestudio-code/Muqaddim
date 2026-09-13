@@ -17,6 +17,7 @@ import '../../widgets/prayer_check_card.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/shimmer_list.dart';
 import '../shared/role_shell.dart';
+import '../../core/plural.dart';
 
 /// The Bazm In-Charge's dashboard. Complete stewardship over all Pockets.
 class BazmDashboard extends ConsumerWidget {
@@ -52,8 +53,8 @@ class BazmDashboard extends ConsumerWidget {
               DashboardHeader(
                 profileId: profile.id,
                 name: profile.fullName,
-                subtitle: 'Bazm In-Charge  ·  ${s.totalPockets} pockets  ·  '
-                      '${s.totalMembers} members',
+                subtitle: 'Bazm In-Charge  ·  ${plural(s.totalPockets, 'pocket')}'
+                      '  ·  ${plural(s.totalMembers, 'member')}',
                 ),
 
               // 2. Quick Cockpit Grid (2x2)

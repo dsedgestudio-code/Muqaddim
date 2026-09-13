@@ -11,6 +11,7 @@ import '../../widgets/error_state.dart';
 import '../../widgets/month_chips.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/shimmer_list.dart';
+import '../../core/plural.dart';
 
 /// Programmes, one month at a time, for one circle or one pocket.
 ///
@@ -186,7 +187,8 @@ class _ProgramPeriodViewState extends ConsumerState<ProgramPeriodView> {
                       if (p.attendance == 0)
                         'Nobody marked yet'
                       else if (p.guestCount > 0)
-                        '${p.markedCount} marked  ·  ${p.guestCount} others'
+                        '${p.markedCount} marked  ·  '
+                            '${plural(p.guestCount, 'other')}'
                       else
                         '${p.attendance} present',
                     ].join('  ·  '),

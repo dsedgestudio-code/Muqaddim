@@ -22,6 +22,7 @@ import '../../widgets/prayer_check_card.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/shimmer_list.dart';
 import '../shared/role_shell.dart';
+import '../../core/plural.dart';
 
 /// The Circle In-Charge's cockpit.
 ///
@@ -71,8 +72,9 @@ class CircleDashboard extends ConsumerWidget {
               DashboardHeader(
                 profileId: profile.id,
                 name: profile.fullName,
-                subtitle: 'Circle In-Charge  ·  ${s.memberCount} members  ·  '
-                    '${s.programsThisMonth} programmes this month',
+                subtitle: 'Circle In-Charge  ·  '
+                    '${plural(s.memberCount, 'member')}  ·  '
+                    '${plural(s.programsThisMonth, 'programme')} this month',
               ),
 
               // The circle's own face — and, for its In-Charge, the only place to
@@ -135,7 +137,7 @@ class CircleDashboard extends ConsumerWidget {
                     value: s.memberCount,
                     icon: Icons.people_alt_rounded,
                     statusBadge: pending.isNotEmpty
-                        ? '${pending.length} requests'
+                        ? plural(pending.length, 'request')
                         : 'Active',
                     statusColor: pending.isNotEmpty ? colorRed : colorSuccess,
                     isAlert: pending.isNotEmpty,

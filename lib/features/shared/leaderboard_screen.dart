@@ -1508,6 +1508,30 @@ class _PodiumTile extends StatelessWidget {
     final trimmed = standing.displayName.trim();
     final letter = trimmed.isEmpty ? '?' : trimmed[0].toUpperCase();
 
+    // ⚠️ THE INITIAL IS THE FALLBACK, NOT JUST THE NO-PHOTO CASE.
+    //
+    // This tile drew its photo with a bare `Image.network` while `Avatar` —
+    // the widget every other list in the app uses — carries an `errorBuilder`
+    // and a `frameBuilder` and says why: rule 14, this app works in airplane
+    // mode. So offline, mid-load, or against a URL left behind by a cleared
+    // bucket, the champion's tile rendered as an empty navy square inside a
+    // gold ring: the largest element on the screen, blank. Second and third
+    // only looked right because neither of them had uploaded a photo.
+    //
+    // Not `Avatar` itself: that draws its own medallion frame and the Nazim
+    // insignia, and this tile is a gold-ringed plinth cap, not a roster row.
+    // What it needed was the two builders, and the initial was already sitting
+    // one line above.
+    final initial = Text(
+      letter,
+      style: AppTextStyles.numberInline.copyWith(
+        color: ink,
+        fontSize: box * 0.4,
+        fontWeight: FontWeight.w700,
+        height: 1,
+      ),
+    );
+
     return Container(
       width: box,
       height: box,
@@ -1520,16 +1544,19 @@ class _PodiumTile extends StatelessWidget {
         boxShadow: isDark ? null : shadowSoft,
       ),
       child: url == null || url.isEmpty
-          ? Text(
-              letter,
-              style: AppTextStyles.numberInline.copyWith(
-                color: ink,
-                fontSize: box * 0.4,
-                fontWeight: FontWeight.w700,
-                height: 1,
-              ),
-            )
-          : Image.network(url, width: box, height: box, fit: BoxFit.cover),
+          ? initial
+          : Image.network(
+              url,
+              width: box,
+              height: box,
+              fit: BoxFit.cover,
+              errorBuilder: (_, __, ___) => initial,
+              // `frameBuilder` rather than `loadingBuilder`, for the reason
+              // `Avatar` gives: the latter never fires for an image served
+              // from cache, so a cached face would flash the initial.
+              frameBuilder: (_, child, frame, wasSyncLoaded) =>
+                  wasSyncLoaded || frame != null ? child : initial,
+            ),
     );
   }
 }

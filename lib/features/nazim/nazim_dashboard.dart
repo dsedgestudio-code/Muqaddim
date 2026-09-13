@@ -21,6 +21,7 @@ import '../../widgets/prayer_check_card.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/shimmer_list.dart';
 import '../shared/role_shell.dart';
+import '../../core/plural.dart';
 
 /// The Nazim's executive cockpit — and the pattern every other dashboard
 /// follows.
@@ -85,8 +86,10 @@ class NazimDashboard extends ConsumerWidget {
                 DashboardHeader(
                   profileId: profile.id,
                   name: profile.fullName,
+                  // "Rufqa" is already the plural of "Rafiq" and does not take
+                  // an English -s, so only the second count is inflected.
                   subtitle: 'Nazim  ·  ${s.roofkaCount} Rufqa  ·  '
-                      '${s.memberCount} members',
+                      '${plural(s.memberCount, 'member')}',
                 ),
 
                 if (announcement != null) ...[

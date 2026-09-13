@@ -23,6 +23,7 @@ import '../../widgets/shimmer_list.dart';
 import '../../widgets/streak_badge.dart';
 import '../shared/incoming_transfers.dart';
 import '../shared/role_shell.dart';
+import '../../core/plural.dart';
 
 /// The Pocket In-Charge's cockpit.
 ///
@@ -80,8 +81,9 @@ class PocketDashboard extends ConsumerWidget {
                 DashboardHeader(
                   profileId: profile.id,
                   name: profile.fullName,
-                  subtitle: 'Pocket In-Charge  ·  ${s.memberCount} members  ·  '
-                      '${s.programsThisMonth} programmes this month',
+                  subtitle: 'Pocket In-Charge  ·  '
+                      '${plural(s.memberCount, 'member')}  ·  '
+                      '${plural(s.programsThisMonth, 'programme')} this month',
                 ),
 
                 // BUILD_09's quick actions row — same widget, same reason.
@@ -227,7 +229,11 @@ class PocketDashboard extends ConsumerWidget {
                       title: p.name,
                       subtitle:
                           '${p.heldOn.day}/${p.heldOn.month}/${p.heldOn.year}  ·  Attendance',
-                      trailingText: '${p.attendance}/${s.memberCount} members',
+                      // The noun agrees with the DENOMINATOR — "0/1 member",
+                      // not "0/1 members" — because it is the roster being
+                      // counted, not the turnout.
+                      trailingText:
+                          '${p.attendance}/${plural(s.memberCount, 'member')}',
                       accentStripeColor: colorPrimary,
                       onTap: () =>
                           context.push('${Routes.pocket}/attendance/${p.id}'),

@@ -13,6 +13,7 @@ import '../../widgets/error_state.dart';
 import '../../widgets/month_chips.dart';
 import '../../widgets/primary_button.dart';
 import '../../widgets/shimmer_list.dart';
+import '../../core/plural.dart';
 
 /// Aanat for one month, as a roster grouped by circle.
 ///
@@ -327,7 +328,8 @@ class _AanatTabState extends ConsumerState<AanatTab>
             amountByMonth: result.months,
             collectedOn: result.on,
           ),
-      success: '${result.months.length} months recorded for ${m.name}.',
+      success:
+          '${plural(result.months.length, 'month')} recorded for ${m.name}.',
     );
   }
 
@@ -688,7 +690,7 @@ class _BulkMonthsSheetState extends State<_BulkMonthsSheet> {
           if (_selected.isNotEmpty && each > 0) ...[
             const SizedBox(height: spaceStandard),
             Text(
-              '${_selected.length} months × ${pkr(each)} = '
+              '${plural(_selected.length, 'month')} × ${pkr(each)} = '
               '${pkr(each * _selected.length)}',
               style: AppTextStyles.bodyLarge.copyWith(color: colorAccent),
             ),

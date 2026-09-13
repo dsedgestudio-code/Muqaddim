@@ -16,6 +16,7 @@ import '../../widgets/shimmer_list.dart';
 import '../../widgets/success_animation.dart';
 import '../shared/role_shell.dart';
 import '../shared/wall_actions.dart';
+import '../../core/plural.dart';
 
 /// Gatherings the Nazim holds for the whole Jamiat.
 ///
@@ -100,7 +101,8 @@ class _NazimProgramsScreenState extends ConsumerState<NazimProgramsScreen> {
                       if (p.attendance == 0)
                         'Nobody marked yet'
                       else if (p.guestCount > 0)
-                        '${p.markedCount} marked  ·  ${p.guestCount} others'
+                        '${p.markedCount} marked  ·  '
+                            '${plural(p.guestCount, 'other')}'
                       else
                         '${p.attendance} present',
                     ].join('  ·  '),

@@ -230,9 +230,29 @@ class _AppCardState extends State<AppCard> {
                         // unbounded trailing widget pushed this row 53px past
                         // its own edge. Now the badge gets at most 45% of the
                         // row and the title yields the rest.
+                        //
+                        // ⚠️ `flex: 0`, AND IT IS LOAD-BEARING. A bare
+                        // `Flexible` defaults to flex 1 — the same flex the
+                        // title column's `Expanded` carries — and a `Row`
+                        // divides its free space between equal flexes BEFORE
+                        // asking anyone what size they want. So a 24pt chevron
+                        // was handed half the row and used 24pt of it, and the
+                        // other half was thrown away: on a 390pt card the
+                        // title column measured 254pt bare and 135pt with a
+                        // chevron. That is what truncated "Promotions from …"
+                        // on every More screen in all six roles with a third
+                        // of the card blank, and what wrapped a programme's
+                        // date line around its own attendance figure.
+                        //
+                        // At flex 0 the trailing widget is laid out first, at
+                        // its own size, and the title takes the remainder. The
+                        // `ConstrainedBox` below is what still caps it — which
+                        // is the whole job the `Flexible` was reached for.
+                        // `app_card_trailing_width_test.dart` pins both halves.
                         if (widget.trailing != null) ...[
                           const SizedBox(width: spaceMedium),
                           Flexible(
+                            flex: 0,
                             child: ConstrainedBox(
                               constraints: BoxConstraints(
                                 maxWidth:
@@ -243,20 +263,35 @@ class _AppCardState extends State<AppCard> {
                           ),
                         ] else if (widget.trailingText != null) ...[
                           const SizedBox(width: spaceMedium),
+                          // `flex: 0` for the same reason as above — and the
+                          // cap comes WITH it. This branch had none, because
+                          // at flex 1 the 50% split was doing that job by
+                          // accident; a long figure ("12/30 members" at 1.6×)
+                          // laid out at its own width would now take the row
+                          // and leave the name an ellipsis. Same 45% as the
+                          // widget branch, so the two behave alike.
                           Flexible(
-                            child: Text(
-                              widget.trailingText!,
-                              maxLines: 1,
-                              softWrap: false,
-                              overflow: TextOverflow.ellipsis,
-                              // Poppins with tabular figures: these are amounts
-                              // and counts stacked in a column, and proportional
-                              // digits make the column edge ragged. Poppins also
-                              // actually ships a Bold, which Inter here does not.
-                              style: AppTextStyles.numberInline.copyWith(
-                                color: widget.isAlert ? colorRed : onSurface,
-                                fontWeight: FontWeight.w700,
-                                fontSize: 14,
+                            flex: 0,
+                            child: ConstrainedBox(
+                              constraints: BoxConstraints(
+                                maxWidth:
+                                    MediaQuery.sizeOf(context).width * 0.45,
+                              ),
+                              child: Text(
+                                widget.trailingText!,
+                                maxLines: 1,
+                                softWrap: false,
+                                overflow: TextOverflow.ellipsis,
+                                // Poppins with tabular figures: these are
+                                // amounts and counts stacked in a column, and
+                                // proportional digits make the column edge
+                                // ragged. Poppins also actually ships a Bold,
+                                // which Inter here does not.
+                                style: AppTextStyles.numberInline.copyWith(
+                                  color: widget.isAlert ? colorRed : onSurface,
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 14,
+                                ),
                               ),
                             ),
                           ),

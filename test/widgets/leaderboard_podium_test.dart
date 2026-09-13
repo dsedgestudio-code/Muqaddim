@@ -26,13 +26,14 @@ LeaderboardStanding _s(
   bool isMine = false,
   double consistency = 0.5,
   int streak = 0,
+  String? avatarUrl,
 }) =>
     LeaderboardStanding(
       rankPosition: rank,
       prevRankPosition: null,
       entityId: name,
       displayName: name,
-      avatarUrl: null,
+      avatarUrl: avatarUrl,
       streak: streak,
       consistency: consistency,
       isRanked: isRanked,
@@ -68,6 +69,56 @@ Future<void> _pump(
 }
 
 void main() {
+  /// ── ⚠️ THE WINNER'S FACE MUST SURVIVE THE PHOTO NOT ARRIVING ────────────
+  ///
+  /// `_PodiumTile` drew its avatar with a bare `Image.network` — no
+  /// `errorBuilder`, no `frameBuilder` — while `Avatar`, the widget every
+  /// other list in the app uses, carries both and says why: rule 14, this app
+  /// works in airplane mode.
+  ///
+  /// So offline, mid-load, or against a URL left behind by a cleared bucket,
+  /// the champion's tile rendered as a plain navy square inside a gold ring —
+  /// the largest and most prominent element on the screen, blank. Second and
+  /// third place looked fine, which is the worst part: they only looked fine
+  /// because neither of them had uploaded a photo.
+  ///
+  /// The initial was already computed one line above the image. It just was
+  /// not wired to the failure paths.
+  ///
+  /// The test binding answers every HTTP request with a 400, so mounting a
+  /// standing that HAS a URL is exactly the offline case.
+  group('LeaderboardPodium avatar fallback', () {
+    testWidgets('a photo that will not load falls back to the initial',
+        (tester) async {
+      await _pump(tester, [
+        _s('Farooq Zafar',
+            rank: 1, avatarUrl: 'https://example.invalid/face.jpg'),
+        _s('Zaid', rank: 2),
+        _s('M.Yousuf', rank: 3),
+      ]);
+
+      // 'F' appears nowhere else on the podium: the caption is the full name,
+      // the plinth carries a numeral, and the other two tiles show Z and M.
+      expect(
+        find.text('F'),
+        findsOneWidget,
+        reason: "the champion's tile rendered empty instead of falling back",
+      );
+    });
+
+    testWidgets('the other two places already fell back, and still do',
+        (tester) async {
+      await _pump(tester, [
+        _s('Farooq Zafar', rank: 1),
+        _s('Zaid', rank: 2, avatarUrl: 'https://example.invalid/z.jpg'),
+        _s('M.Yousuf', rank: 3),
+      ]);
+
+      expect(find.text('Z'), findsOneWidget);
+      expect(find.text('M'), findsOneWidget);
+    });
+  });
+
   group('LeaderboardPodium arity', () {
     testWidgets('one ranked circle renders a single plinth, not a full-width '
         'one', (tester) async {

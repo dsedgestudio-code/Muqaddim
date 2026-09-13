@@ -21,6 +21,7 @@ import '../shared/role_shell.dart';
 import '../shared/program_actions.dart';
 import '../shared/program_period_screen.dart';
 import '../shared/wall_actions.dart';
+import '../../core/plural.dart';
 
 /// Programs logged by this circle, and the form to add one.
 class CircleProgramsScreen extends ConsumerStatefulWidget {
@@ -151,7 +152,8 @@ class _CircleProgramsScreenState extends ConsumerState<CircleProgramsScreen> {
                           if (p.attendance == 0)
                             'Nobody marked yet'
                           else if (p.guestCount > 0)
-                            '${p.markedCount} marked  ·  ${p.guestCount} others'
+                            '${p.markedCount} marked  ·  '
+                                '${plural(p.guestCount, 'other')}'
                           else
                             '${p.attendance} present',
                           if (p.notes != null && p.notes!.isNotEmpty) p.notes!,

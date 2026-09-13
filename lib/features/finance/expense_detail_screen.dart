@@ -12,6 +12,7 @@ import '../../widgets/error_state.dart';
 import '../../widgets/icon_medallion.dart';
 import '../../widgets/month_chips.dart';
 import '../../widgets/shimmer_list.dart';
+import '../../core/plural.dart';
 import 'expense_form_sheet.dart';
 
 /// One expense, in full — and the chain of hands it passed through.
@@ -152,7 +153,7 @@ class _Body extends ConsumerWidget {
         // ── Splits ───────────────────────────────────────────────────────
         if (e.isSplit) ...[
           const SizedBox(height: spaceLarge),
-          Text('Split across ${splits.length} categories',
+          Text('Split across ${plural(splits.length, 'category', 'categories')}',
               style: AppTextStyles.overline.copyWith(color: context.accent)),
           const SizedBox(height: spaceSmall),
           for (final s in splits)

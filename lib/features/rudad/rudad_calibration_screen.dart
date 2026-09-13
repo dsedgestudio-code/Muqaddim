@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../../app/theme.dart';
 import '../../core/app_feedback.dart';
 import '../../widgets/app_header.dart';
+import '../../core/plural.dart';
 import 'rudad_field.dart';
 
 /// Survey where every Rudad box sits on its form scan, and export the result.
@@ -147,7 +148,7 @@ class _RudadCalibrationScreenState extends State<RudadCalibrationScreen> {
     await Clipboard.setData(ClipboardData(text: b.toString()));
     if (!mounted) return;
     AppFeedback.showSuccess(context,
-        message: '${_fields.length} fields copied. Paste them into '
+        message: '${plural(_fields.length, 'field')} copied. Paste them into '
             'rudad_field.dart, or send them over.');
   }
 
@@ -163,7 +164,7 @@ class _RudadCalibrationScreenState extends State<RudadCalibrationScreen> {
     return Scaffold(
       appBar: AppHeader(
         title: 'Rudad calibration',
-        subtitle: '${_fields.length} boxes · ${_template.key}',
+        subtitle: '${plural(_fields.length, 'box', 'boxes')} · ${_template.key}',
         actions: [
           IconButton(
             icon: const Icon(Icons.content_copy_rounded),

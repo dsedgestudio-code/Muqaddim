@@ -15,6 +15,7 @@ import '../../widgets/prayer_check_card.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/shimmer_list.dart';
 import '../shared/role_shell.dart';
+import '../../core/plural.dart';
 
 /// The Librarian's stewardship dashboard.
 class LibraryDashboard extends ConsumerWidget {
@@ -68,7 +69,7 @@ class LibraryDashboard extends ConsumerWidget {
                     label: 'Book Catalogue',
                     value: s.titles,
                     icon: Icons.menu_book_rounded,
-                    statusBadge: '${s.totalCopies} copies',
+                    statusBadge: plural(s.totalCopies, 'copy', 'copies'),
                     statusColor: colorPrimary,
                     onTap: () => context.go('${Routes.library}/books'),
                   ),
