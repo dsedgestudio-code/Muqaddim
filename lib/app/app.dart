@@ -152,6 +152,13 @@ class _AppState extends ConsumerState<App> with WidgetsBindingObserver {
     // first frame is already the right palette.
     final themeMode = ref.watch(themeModeSettingProvider);
 
+    // ⚠️ THE SEASON IS PASSED INTO BOTH THEMES, NOT SWAPPED FOR ONE OF THEM.
+    // Ramadan has a day palette and a night palette, and most of Ramadan is
+    // read after dark — taraweeh, sehri, the last ten nights. Forcing the
+    // cream look would override a setting somebody chose for their eyes, in
+    // the month they use the app latest at night.
+    final season = ref.watch(activeSeasonProvider);
+
     // Signing in or out changes WHOSE alarms these are — the preferences are
     // per account since BUILD_18 item 31, because device-wide keys gave one
     // person's choices to everybody on a shared phone. `listen` rather than
@@ -168,8 +175,8 @@ class _AppState extends ConsumerState<App> with WidgetsBindingObserver {
 
     return MaterialApp.router(
       title: 'Muqaddim',
-      theme: buildAppTheme(),
-      darkTheme: buildDarkTheme(),
+      theme: buildAppTheme(season: season),
+      darkTheme: buildDarkTheme(season: season),
       themeMode: themeMode,
       routerConfig: router,
       debugShowCheckedModeBanner: false,

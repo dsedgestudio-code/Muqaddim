@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../core/islamic_calendar.dart';
 import 'package:flutter/services.dart';
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -547,6 +549,284 @@ const LinearGradient gradientHeaderDark = LinearGradient(
   stops: [0.0, 0.55, 1.0],
 );
 
+
+// ═══════════════════════════════════════════════════════════════════════════
+// RAMADAN — the one month the app changes its clothes
+// ═══════════════════════════════════════════════════════════════════════════
+//
+// From the owner's reference: warm paper, deep navy, lantern gold and a
+// terracotta that carries the lanterns themselves. The ordinary palette is
+// ocean — clinical, cool, correct for work. This one is a room with a lamp in
+// it, which is the difference the month is supposed to feel like.
+//
+// ⚠️ THESE ARE NOT THE OCEAN COLOURS WARMED UP. Cream is a lower-contrast
+// ground than #F7FAFD, so every text tone here was picked AGAINST the cream
+// rather than adapted from the blue — `colorTextSecondary` (#5A6E85) measures
+// below AA on #F4EDE0, which is exactly the trap a "just add a filter"
+// seasonal theme falls into.
+
+/// Warm paper. The page.
+const Color colorRamadanPage      = Color(0xFFF5EFE3);
+
+/// A card on that paper — lighter than the ground, as a card must be, but
+/// still warm. Pure white here reads as a hole cut in the page.
+const Color colorRamadanCard      = Color(0xFFFDF9F2);
+
+/// A well cut into a card. Deeper than the page, so the step goes the right
+/// way — see the note in `_build` about the two being inverted once.
+const Color colorRamadanInset     = Color(0xFFEDE3D2);
+
+/// Ink. Deep navy rather than black: the reference's own text colour, and it
+/// keeps the family resemblance to the ordinary theme's navy.
+const Color colorRamadanInk       = Color(0xFF1B2A4A);
+const Color colorRamadanInkSoft   = Color(0xFF5B5341);
+const Color colorRamadanInkMuted  = Color(0xFF7A7059);
+const Color colorRamadanHairline  = Color(0xFFE0D3BC);
+
+/// A rule inside a Ramadan card — a step lighter than the card's own border,
+/// the way colorDivider is the rest of the year.
+const Color colorRamadanDivider   = Color(0xFFEDE2CF);
+
+/// The action colour. Terracotta, from the reference's lanterns — it is the
+/// one warm hue there that survives at small sizes on cream.
+const Color colorRamadanAccent    = Color(0xFFB4573A);
+
+/// Lantern gold. The night accent, and the metal for the greeting screens.
+const Color colorRamadanGold      = Color(0xFFD9A441);
+
+/// The pale gold that has to read on cream AND on the navy-to-terracotta
+/// header band — the one tone doing the job colorAccentLight does the rest of
+/// the year.
+const Color colorRamadanGoldSoft  = Color(0xFFEBC87E);
+
+/// Night. A WARM near-black, not the ordinary blue-black — gold over #02060E
+/// picks up a green cast, and most of Ramadan is read after dark.
+const Color colorRamadanNightBg         = Color(0xFF0D0A08);
+const Color colorRamadanNightCard       = Color(0xFF1A1511);
+const Color colorRamadanNightInset      = Color(0xFF12100C);
+const Color colorRamadanNightHairline   = Color(0xFF2E2721);
+const Color colorRamadanNightText       = Color(0xFFF2E9DA);
+const Color colorRamadanNightTextSec    = Color(0xFFC3B49C);
+const Color colorRamadanNightTextMuted  = Color(0xFF8E8270);
+
+/// The Ramadan header band. Navy into terracotta — dusk, which is the hour the
+/// whole month turns on.
+const LinearGradient gradientRamadan = LinearGradient(
+  begin: Alignment.topLeft,
+  end: Alignment.bottomRight,
+  colors: [Color(0xFF1B2A4A), Color(0xFF3E3355), Color(0xFFB4573A)],
+  stops: [0.0, 0.55, 1.0],
+);
+
+/// The same ramp at night: the warm ground, lifting to gold rather than to
+/// terracotta, because gold is what a lantern actually throws.
+const LinearGradient gradientRamadanNight = LinearGradient(
+  begin: Alignment.topLeft,
+  end: Alignment.bottomRight,
+  colors: [colorRamadanNightBg, Color(0xFF32251A), Color(0xFF8A6224)],
+  stops: [0.0, 0.55, 1.0],
+);
+
+
+// ═══════════════════════════════════════════════════════════════════════════
+// THE SEASONAL PALETTE
+//
+// ⚠️ THIS IS A `ThemeExtension`, AND THAT IS THE WHOLE DESIGN. There are 668
+// colour reads in this app that go through the `AppSurfaces` extension below,
+// and 429 more that name a brand constant directly. Teaching `AppSurfaces` to
+// resolve a palette off the `ThemeData` makes all 668 seasonal at once,
+// without threading a provider through a single widget — a widget asks its
+// context what a card surface is, exactly as it does today, and gets a
+// different answer in Ramadan.
+//
+// The 429 direct constants do NOT follow, and pretending otherwise is how this
+// ships half-blue. They are being converted as they are found; `theme_season_
+// test.dart` counts them so the number can only go down.
+// ═══════════════════════════════════════════════════════════════════════════
+
+/// The surfaces one season, in one brightness, resolves to.
+@immutable
+class SeasonPalette extends ThemeExtension<SeasonPalette> {
+  final IslamicSeason season;
+  final Color page;
+  final Color card;
+  final Color inset;
+  final Color textPrimary;
+  final Color textSecondary;
+  final Color textMuted;
+  final Color hairline;
+
+  /// A rule INSIDE a card. Lighter than [hairline] in light mode, and the same
+  /// tone in dark — where a divider has to be visible ON the card rather than
+  /// merely different from it.
+  ///
+  /// ⚠️ NOT THE SAME VALUE AS [hairline]. Collapsing the two moved every rule
+  /// in the app half a step darker, which two preview goldens caught and no
+  /// human would have.
+  final Color divider;
+
+  final Color accent;
+
+  /// The PALE accent — an outline, a tint, a label sitting on the hero
+  /// gradient. Not the action colour dimmed: it has to read on the page AND on
+  /// the header band, which are opposite grounds.
+  ///
+  /// ⚠️ IT EXISTS BECAUSE THE FIRST RAMADAN RENDER CAUGHT THE CALENDAR WEARING
+  /// CYAN. The Friday rings and the month name were hard-coded
+  /// colorAccentLight, so a warm cream page had ice-blue marks on it — the
+  /// exact half-applied look this whole design was meant to avoid.
+  final Color accentSoft;
+
+  final LinearGradient headerGradient;
+
+  const SeasonPalette({
+    required this.season,
+    required this.page,
+    required this.card,
+    required this.inset,
+    required this.textPrimary,
+    required this.textSecondary,
+    required this.textMuted,
+    required this.hairline,
+    required this.divider,
+    required this.accent,
+    required this.accentSoft,
+    required this.headerGradient,
+  });
+
+  bool get isRamadan => season == IslamicSeason.ramadan;
+
+  /// The app as it is the other eleven months.
+  static const ordinaryLight = SeasonPalette(
+    season: IslamicSeason.none,
+    page: colorSurface,
+    card: colorWhite,
+    inset: colorSurfaceElev,
+    textPrimary: colorTextPrimary,
+    textSecondary: colorTextSecondary,
+    textMuted: colorTextMuted,
+    hairline: colorBorder,
+    divider: colorDivider,
+    accent: colorPrimary,
+    accentSoft: colorAccentLight,
+    headerGradient: gradientHeader,
+  );
+
+  static const ordinaryDark = SeasonPalette(
+    season: IslamicSeason.none,
+    page: colorDarkBg,
+    card: colorDarkCard,
+    inset: colorDarkSurface,
+    textPrimary: colorDarkText,
+    textSecondary: colorDarkTextSec,
+    textMuted: colorDarkTextMuted,
+    hairline: colorDarkCardElev,
+    divider: colorDarkCardElev,
+    accent: colorDarkAccent,
+    accentSoft: colorAccentLight,
+    headerGradient: gradientHeaderDark,
+  );
+
+  /// Ramadan, by day. Warm paper rather than clinical white — the owner's
+  /// reference is cream, deep navy and lantern gold, and the point of a
+  /// seasonal skin is that it does not feel like the same room with a
+  /// different bulb in it.
+  ///
+  /// ⚠️ THE TEXT TONES ARE DARKER THAN THE ORDINARY ONES, NOT MERELY WARMER.
+  /// Cream is a lower-contrast ground than #F7FAFD, so reusing the ordinary
+  /// slate-blue secondary would drop below AA on it. These were picked against
+  /// the cream, not adapted from the blue.
+  static const ramadanLight = SeasonPalette(
+    season: IslamicSeason.ramadan,
+    page: colorRamadanPage,
+    card: colorRamadanCard,
+    inset: colorRamadanInset,
+    textPrimary: colorRamadanInk,
+    textSecondary: colorRamadanInkSoft,
+    textMuted: colorRamadanInkMuted,
+    hairline: colorRamadanHairline,
+    divider: colorRamadanDivider,
+    accent: colorRamadanAccent,
+    accentSoft: colorRamadanGoldSoft,
+    headerGradient: gradientRamadan,
+  );
+
+  /// Ramadan, at night — which is when Ramadan actually happens.
+  ///
+  /// ⚠️ NOT THE ORDINARY DARK THEME WITH A GOLD ACCENT. Taraweeh, sehri and
+  /// the last ten nights all land in the dark, so this is the palette most of
+  /// the month is read in. The ground is a warm near-black rather than the
+  /// ordinary blue-black, so gold sits on it without the green cast it picks
+  /// up over #02060E.
+  static const ramadanDark = SeasonPalette(
+    season: IslamicSeason.ramadan,
+    page: colorRamadanNightBg,
+    card: colorRamadanNightCard,
+    inset: colorRamadanNightInset,
+    textPrimary: colorRamadanNightText,
+    textSecondary: colorRamadanNightTextSec,
+    textMuted: colorRamadanNightTextMuted,
+    hairline: colorRamadanNightHairline,
+    divider: colorRamadanNightHairline,
+    accent: colorRamadanGold,
+    accentSoft: colorRamadanGoldSoft,
+    headerGradient: gradientRamadanNight,
+  );
+
+  /// ⚠️ EID IS NOT A PALETTE, AND THAT IS THE OWNER'S DECISION, NOT AN
+  /// OVERSIGHT. Ramadan is a month and earns a world; Eid is three days and
+  /// gets a greeting. Reskinning the whole app for a long weekend would be
+  /// noise, and it would land the instant somebody most wants the app to
+  /// behave normally.
+  static SeasonPalette resolve(IslamicSeason season, Brightness brightness) {
+    final dark = brightness == Brightness.dark;
+    return switch (season) {
+      IslamicSeason.ramadan => dark ? ramadanDark : ramadanLight,
+      _ => dark ? ordinaryDark : ordinaryLight,
+    };
+  }
+
+  @override
+  SeasonPalette copyWith({
+    IslamicSeason? season,
+    Color? page,
+    Color? card,
+    Color? inset,
+    Color? textPrimary,
+    Color? textSecondary,
+    Color? textMuted,
+    Color? hairline,
+    Color? divider,
+    Color? accent,
+    Color? accentSoft,
+    LinearGradient? headerGradient,
+  }) =>
+      SeasonPalette(
+        season: season ?? this.season,
+        page: page ?? this.page,
+        card: card ?? this.card,
+        inset: inset ?? this.inset,
+        textPrimary: textPrimary ?? this.textPrimary,
+        textSecondary: textSecondary ?? this.textSecondary,
+        textMuted: textMuted ?? this.textMuted,
+        hairline: hairline ?? this.hairline,
+        divider: divider ?? this.divider,
+        accent: accent ?? this.accent,
+        accentSoft: accentSoft ?? this.accentSoft,
+        headerGradient: headerGradient ?? this.headerGradient,
+      );
+
+  /// ⚠️ `t` IS SNAPPED, NOT EASED, AND ON PURPOSE. Flutter lerps theme
+  /// extensions across a theme change, and a cream-to-white crossfade over
+  /// every surface in the app reads as a rendering fault rather than a
+  /// transition — text tones pass through muddy intermediates that fail
+  /// contrast for the duration. The season changes once a year in each
+  /// direction; it changes cleanly.
+  @override
+  SeasonPalette lerp(ThemeExtension<SeasonPalette>? other, double t) =>
+      (other is SeasonPalette && t >= 0.5) ? other : this;
+}
+
 /// Corner radius for a cockpit tile — squarer than a card, softer than a chip.
 const double radiusTile = 22.0;
 
@@ -568,30 +848,48 @@ const double radiusSheet   = 28.0;
 extension AppSurfaces on BuildContext {
   bool get isDark => Theme.of(this).brightness == Brightness.dark;
 
+  /// The season's palette, resolved off this context's theme.
+  ///
+  /// ⚠️ THE FALLBACK IS NOT DEAD CODE. Hundreds of widget tests build a bare
+  /// `ThemeData` or `MaterialApp` with no theme at all, and dozens of them
+  /// existed before there was a season to carry. A missing extension has to
+  /// mean "the ordinary app", not a crash — otherwise adding a seasonal skin
+  /// breaks every test that never asked for one.
+  SeasonPalette get palette =>
+      Theme.of(this).extension<SeasonPalette>() ??
+      (isDark ? SeasonPalette.ordinaryDark : SeasonPalette.ordinaryLight);
+
+  /// True while the app is wearing its Ramadan clothes. For the handful of
+  /// widgets that need to do something different rather than merely look
+  /// different — see the Iftar card and the fast tick.
+  bool get isRamadan => palette.isRamadan;
+
   /// A raised card on the page background.
-  Color get cardSurface => isDark ? colorDarkCard : colorWhite;
+  Color get cardSurface => palette.card;
 
   /// A tinted well INSIDE a card — a cockpit tile, a filter row, a stat block.
-  Color get insetSurface => isDark ? colorDarkSurface : colorSurfaceElev;
+  Color get insetSurface => palette.inset;
 
   /// The page itself.
-  Color get pageSurface => isDark ? colorDarkBg : colorSurface;
+  Color get pageSurface => palette.page;
 
-  Color get textPrimary => isDark ? colorDarkText : colorTextPrimary;
-  Color get textSecondary => isDark ? colorDarkTextSec : colorTextSecondary;
+  Color get textPrimary => palette.textPrimary;
+  Color get textSecondary => palette.textSecondary;
 
   /// The third text step — timestamps, hints, disabled labels. See
   /// [colorDarkTextMuted] for why dark mode needs its own rather than dimming
   /// the cyan secondary.
-  Color get textMuted => isDark ? colorDarkTextMuted : colorTextMuted;
+  Color get textMuted => palette.textMuted;
 
-  Color get hairline => isDark ? colorDarkCardElev : colorBorder;
+  Color get hairline => palette.hairline;
 
   /// The accent that reads correctly on this theme's background.
-  Color get accent => isDark ? colorDarkAccent : colorPrimary;
+  Color get accent => palette.accent;
 
-  LinearGradient get headerGradient =>
-      isDark ? gradientHeaderDark : gradientHeader;
+  /// The pale accent — outlines, tints, and labels on the hero gradient.
+  Color get accentSoft => palette.accentSoft;
+
+  LinearGradient get headerGradient => palette.headerGradient;
 
   /// True when the OS asks for reduced motion.
   ///
@@ -726,8 +1024,21 @@ const _pageTransitions = PageTransitionsTheme(builders: {
 // all, so every chip in the app silently fell back to M3 defaults the moment
 // someone turned the lights off.
 
-ThemeData _build({required Brightness brightness}) {
+ThemeData _build({
+  required Brightness brightness,
+  IslamicSeason season = IslamicSeason.none,
+}) {
   final isDark = brightness == Brightness.dark;
+
+  // ⚠️ EVERY RESOLVED TONE BELOW NOW COMES FROM THE PALETTE, NOT FROM AN
+  // `isDark` TERNARY. Those ternaries were a second copy of the decision the
+  // `AppSurfaces` extension makes, and the note just below records what
+  // happens when two copies drift: `card` and `inset` were the wrong way round
+  // here, so a Material `Card` and a hand-built `AppCard` sat on different
+  // tones and the recessed well was LIGHTER than the card it was cut into.
+  // One source now, read by both — which is also what makes a season possible
+  // at all.
+  final pal = SeasonPalette.resolve(season, brightness);
 
   // Resolved surfaces — the single source both themes read from.
   //
@@ -741,26 +1052,31 @@ ThemeData _build({required Brightness brightness}) {
   // Nobody could see it while both were saturated navies a few percent apart.
   // The Midnight Blue steps are near-neutral and evenly spaced, which is
   // exactly what makes an inversion legible. They agree now.
-  final page      = isDark ? colorDarkBg : colorSurface;
-  final card      = isDark ? colorDarkCard : colorWhite;
-  final inset     = isDark ? colorDarkSurface : colorSurfaceElev;
-  final border    = isDark ? colorDarkCardElev : colorBorder;
+  final page      = pal.page;
+  final card      = pal.card;
+  final inset     = pal.inset;
+  final border    = pal.hairline;
   // A divider on a card has to be visible ON the card, so it takes the border
   // tone rather than the card's own.
-  final divider   = isDark ? colorDarkCardElev : colorDivider;
-  final onSurface = isDark ? colorDarkText : colorTextPrimary;
-  final secondary = isDark ? colorDarkTextSec : colorTextSecondary;
-  final muted     = isDark ? colorDarkTextMuted : colorTextMuted;
+  final divider   = pal.divider;
+  final onSurface = pal.textPrimary;
+  final secondary = pal.textSecondary;
+  final muted     = pal.textMuted;
 
   // ⚠️ NOT colorPrimary in dark. `#0077B6` on a near-black ground measures
   // 2.4:1 — too dim to carry an action and a contrast failure besides.
   // `colorDarkAccent` is the Midnight Blue accent lifted until it clears body
   // text at 4.95:1, so one token is safe as a fill AND as a label.
-  final primary = isDark ? colorDarkAccent : colorPrimary;
+  final primary = pal.accent;
 
   return ThemeData(
     useMaterial3: true,
     brightness: brightness,
+    // ⚠️ THE ONE LINE THAT MAKES 668 COLOUR READS SEASONAL. Every
+    // `context.cardSurface`, `context.accent`, `context.headerGradient` in the
+    // app resolves through this extension, so a widget asks its context the
+    // same question it always did and gets a different answer in Ramadan.
+    extensions: <ThemeExtension<dynamic>>[pal],
     scaffoldBackgroundColor: page,
     canvasColor: page,
     fontFamily: 'Inter',
@@ -1404,10 +1720,12 @@ ThemeData _build({required Brightness brightness}) {
 // LIGHT THEME (Ref 05)
 // ═══════════════════════════════════════════════════════════════════════════
 
-ThemeData buildAppTheme() => _build(brightness: Brightness.light);
+ThemeData buildAppTheme({IslamicSeason season = IslamicSeason.none}) =>
+    _build(brightness: Brightness.light, season: season);
 
 // ═══════════════════════════════════════════════════════════════════════════
 // DARK THEME (Ref 04)
 // ═══════════════════════════════════════════════════════════════════════════
 
-ThemeData buildDarkTheme() => _build(brightness: Brightness.dark);
+ThemeData buildDarkTheme({IslamicSeason season = IslamicSeason.none}) =>
+    _build(brightness: Brightness.dark, season: season);

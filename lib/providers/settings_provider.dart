@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../core/islamic_calendar.dart';
 import '../core/prayer_location.dart';
 import '../core/supabase_service.dart';
 
@@ -115,4 +116,52 @@ class ThemeModeSetting extends _$ThemeModeSetting {
     state = dark ? ThemeMode.dark : ThemeMode.light;
     await appPrefs?.setBool(_key, dark);
   }
+}
+
+/// Whether this person wants the app to change clothes in Ramadan.
+///
+/// ⚠️ ON BY DEFAULT, AND THE SWITCH EXISTS ANYWAY. The owner's call: everyone
+/// gets the season without doing anything, and the person who finds cream hard
+/// to read — or simply does not want it — has one place to turn it off. A
+/// seasonal skin lasts a month; a complaint you cannot answer for a month is
+/// worse than a switch nobody uses.
+///
+/// Device-wide, like `dark_mode` beside it, because it is an appearance
+/// preference rather than a fact about the person.
+@Riverpod(keepAlive: true)
+class SeasonalThemeSetting extends _$SeasonalThemeSetting {
+  static const _key = 'seasonal_theme';
+
+  @override
+  bool build() => appPrefs?.getBool(_key) ?? true;
+
+  Future<void> setOn(bool on) async {
+    state = on;
+    await appPrefs?.setBool(_key, on);
+  }
+}
+
+/// The season the APP should wear right now.
+///
+/// ⚠️ NOT THE SAME QUESTION AS `seasonToday()`, AND THE DIFFERENCE MATTERS.
+/// `seasonToday()` answers "what is today, religiously" and is used for the
+/// greeting, the Islamic date card and the observance marks — it must stay
+/// true regardless of anybody's appearance preference. This answers "what
+/// should the theme look like", which a person is allowed to decline.
+///
+/// It also collapses Eid to [IslamicSeason.none]: Ramadan is a month and earns
+/// a palette, Eid is three days and gets a greeting. See `SeasonPalette`.
+///
+/// ⚠️ PHASE 2 REPLACES THE SOURCE, NOT THE SHAPE. Ramadan will begin when the
+/// Nazim declares it — moon sighting is a person, not a table — falling back
+/// to the predicted date plus one day, which is what Pakistan usually keeps.
+/// That arrives as a different input to this provider; every widget downstream
+/// is already asking the right question.
+@Riverpod(keepAlive: true)
+IslamicSeason activeSeason(Ref ref) {
+  if (!ref.watch(seasonalThemeSettingProvider)) return IslamicSeason.none;
+  final today = seasonToday();
+  return today == IslamicSeason.ramadan
+      ? IslamicSeason.ramadan
+      : IslamicSeason.none;
 }

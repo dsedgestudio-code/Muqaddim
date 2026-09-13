@@ -6,6 +6,7 @@ import '../app/router.dart';
 import '../app/theme.dart';
 import '../core/app_feedback.dart';
 import '../core/offline_queue_service.dart';
+import '../core/islamic_calendar.dart';
 import '../core/session_service.dart';
 import '../providers/connectivity_provider.dart';
 import '../providers/settings_provider.dart';
@@ -91,6 +92,25 @@ class MoreAppSection extends ConsumerWidget {
                 ref.read(themeModeSettingProvider.notifier).setDark(v),
           ),
         ),
+        // Only while there is a season to decline. Eleven months of the year
+        // this is a switch that changes nothing, and a preference with no
+        // visible effect is one people flip to find out what it does.
+        if (seasonToday() == IslamicSeason.ramadan)
+          MoreTile(
+            icon: Icons.brightness_4_outlined,
+            label: 'Ramadan theme',
+            subtitle: ref.watch(seasonalThemeSettingProvider)
+                ? 'On — the app wears its Ramadan colours.'
+                : 'Off — the ordinary colours.',
+            onTap: () => ref
+                .read(seasonalThemeSettingProvider.notifier)
+                .setOn(!ref.read(seasonalThemeSettingProvider)),
+            trailing: Switch(
+              value: ref.watch(seasonalThemeSettingProvider),
+              onChanged: (v) =>
+                  ref.read(seasonalThemeSettingProvider.notifier).setOn(v),
+            ),
+          ),
         if (pending > 0)
           MoreTile(
             icon: Icons.cloud_upload_outlined,

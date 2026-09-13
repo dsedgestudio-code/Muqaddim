@@ -6,7 +6,7 @@ part of 'adhan_settings_provider.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$adhanSettingsHash() => r'c68c52e21ed02efe5cae6bd5b45b48a3e95d5a08';
+String _$adhanSettingsHash() => r'8c986a7f1ce383e80084a1145c889a544f027c7e';
 
 /// Which prayers this person wants the adhan for, and which sound.
 ///

@@ -239,13 +239,13 @@ class _TodayCard extends StatelessWidget {
                         season == IslamicSeason.ramadan
                             ? Icons.nightlight_round
                             : Icons.celebration_outlined,
-                        color: colorAccentLight,
+                        color: context.accentSoft,
                         size: 18,
                       ),
                       const SizedBox(width: spaceSmall),
                       Text(season.greeting,
                           style: AppTextStyles.labelLarge
-                              .copyWith(color: colorAccentLight)),
+                              .copyWith(color: context.accentSoft)),
                     ],
                   ),
                   const SizedBox(height: spaceMedium),
@@ -261,8 +261,12 @@ class _TodayCard extends StatelessWidget {
                         AppTextStyles.displayLarge.copyWith(color: colorWhite)),
                 Text(
                   today.getLongMonthName(),
+                  // context.accentSoft, not colorAccentLight: this label sits on
+                  // the hero gradient, which is navy-to-blue eleven months of
+                  // the year and navy-to-terracotta in Ramadan. Ice blue on
+                  // terracotta was the first thing the Ramadan render showed.
                   style: AppTextStyles.headlineLarge
-                      .copyWith(color: colorAccentLight),
+                      .copyWith(color: context.accentSoft),
                 ),
                 Text(
                   hijriMonthArabic[today.hMonth] ?? '',
@@ -448,10 +452,10 @@ class _MonthGrid extends StatelessWidget {
                             width: 34,
                             height: 34,
                             decoration: BoxDecoration(
-                              color: isToday ? colorAccent : null,
+                              color: isToday ? context.accent : null,
                               shape: BoxShape.circle,
                               border: isFriday && !isToday
-                                  ? Border.all(color: colorAccentLight)
+                                  ? Border.all(color: context.accentSoft)
                                   : null,
                             ),
                             alignment: Alignment.center,
@@ -479,7 +483,8 @@ class _MonthGrid extends StatelessWidget {
                                 height: 5,
                                 decoration: BoxDecoration(
                                   shape: BoxShape.circle,
-                                  color: isToday ? colorWhite : colorAccent,
+                                  color:
+                                      isToday ? colorWhite : context.accent,
                                 ),
                               ),
                             ),
@@ -592,8 +597,8 @@ class _GridLegend extends StatelessWidget {
           Container(
             width: 6,
             height: 6,
-            decoration:
-                const BoxDecoration(shape: BoxShape.circle, color: colorAccent),
+            decoration: BoxDecoration(
+                shape: BoxShape.circle, color: context.accent),
           ),
           'Has a note',
           style,
@@ -622,8 +627,8 @@ class _Ring extends StatelessWidget {
         height: 11,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: filled ? colorAccent : null,
-          border: filled ? null : Border.all(color: colorAccentLight),
+          color: filled ? context.accent : null,
+          border: filled ? null : Border.all(color: context.accentSoft),
         ),
       );
 }
