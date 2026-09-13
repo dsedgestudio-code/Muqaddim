@@ -53,6 +53,13 @@ class NazimMoreScreen extends ConsumerWidget {
           // measured. The Nazim report then arrived with 185 fields placed by
           // eye off the scan, and they need the same treatment those two got.
           MoreTile(
+            icon: Icons.nightlight_round,
+            label: 'The moon',
+            subtitle: 'Confirm the day Ramadan or an Eid actually began. '
+                'Everyone in the halqa follows it.',
+            onTap: () => context.push('${Routes.nazim}/declare-season'),
+          ),
+          MoreTile(
             icon: Icons.straighten_rounded,
             label: 'Rudad calibration',
             subtitle: 'Drag each box onto the real form, then export the '

@@ -102,11 +102,14 @@ class _QiblaScreenState extends State<QiblaScreen> {
       appBar: const AppHeader(title: 'Qibla'),
       body: Stack(
         children: [
-          const Positioned.fill(
+          Positioned.fill(
             child: GeometricPatternOverlay(
               opacity: 0.06,
               variant: PatternVariant.geo,
-              color: colorAccent,
+              // Seasonal: the page wash follows the theme like every other
+              // surface. At 0.06 it is the app-wide figure, not the 0.22 the
+              // Islamic date screen was using.
+              color: context.accent,
             ),
           ),
           FutureBuilder<_QiblaReadiness>(
@@ -249,7 +252,7 @@ class _CompassState extends State<_Compass> {
         // Positive means Makkah is CLOCKWISE from where the phone points, so
         // the person turns right.
         //
-        // ⚠️ `qiblaOffAngle` REPRODUCES THE PLUGIN'S SIGN EXACTLY. `_Dial` and
+        // ⚠️ `qiblaOffAngle` REPRODUCES THE PLUGIN'S SIGN EXACTLY. `QiblaDial` and
         // `_Guidance` were built and verified against it; only where the
         // POSITION comes from has changed. A compass that pointed correctly
         // before still does.
@@ -280,7 +283,7 @@ class _CompassState extends State<_Compass> {
                   SizedBox(
                     width: dial,
                     height: dial,
-                    child: _Dial(
+                    child: QiblaDial(
                       // The whole rose turns under a fixed marker, which is how
                       // a real compass reads: the world moves, the needle does
                       // not.
@@ -404,8 +407,13 @@ class _Guidance extends StatelessWidget {
   }
 }
 
-/// The rose, the cardinal letters and the Kaaba marker.
-class _Dial extends StatelessWidget {
+/// The compass rose, the Kaaba marker and the ring, at a given heading.
+///
+/// Public — not `_Dial` — so a preview golden renders THIS widget rather than
+/// a copy of it, the way `LeaderboardPodium` is. It is pure: heading in,
+/// picture out, no compass stream and no location, which is the only reason it
+/// can be rendered in a test at all.
+class QiblaDial extends StatelessWidget {
   /// Rotation of the rose, in degrees.
   final double heading;
 
@@ -414,10 +422,11 @@ class _Dial extends StatelessWidget {
 
   final bool isAligned;
 
-  const _Dial({
+  const QiblaDial({
     required this.heading,
     required this.qiblahFromNorth,
     required this.isAligned,
+    super.key,
   });
 
   @override

@@ -6,7 +6,7 @@ part of 'settings_provider.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$orgSettingsHash() => r'6823611adcd81aba600f9d9a91df991bff166b3c';
+String _$orgSettingsHash() => r'288656a80c305e9a8743e18c76fb1ff9393899e5';
 
 /// Organisation-level settings, stored in `org_settings` rather than hardcoded.
 ///
@@ -51,7 +51,8 @@ final orgNameProvider = AutoDisposeProvider<String>.internal(
 );
 
 typedef OrgNameRef = AutoDisposeProviderRef<String>;
-String _$activeSeasonHash() => r'a6e95da10f7e02d057a65f884a416bb6badcf200';
+String _$seasonDeclarationsHash() =>
+    r'dd7ca6996b67aa301a513639eda741e51558856d';
 
 /// The season the APP should wear right now.
 ///
@@ -69,6 +70,57 @@ String _$activeSeasonHash() => r'a6e95da10f7e02d057a65f884a416bb6badcf200';
 /// to the predicted date plus one day, which is what Pakistan usually keeps.
 /// That arrives as a different input to this provider; every widget downstream
 /// is already asking the right question.
+/// What the Nazim has declared, read out of `org_settings`.
+///
+/// ⚠️ NEVER AN ERROR AND NEVER A WAIT. If the settings have not arrived — first
+/// launch, no signal, a failed request — this returns "nobody declared" and the
+/// caller falls back to the Umm al-Qura prediction. Rule 14: the app works in
+/// airplane mode, and a phone with no signal in Ramadan still has to know it is
+/// Ramadan.
+///
+/// Copied from [seasonDeclarations].
+@ProviderFor(seasonDeclarations)
+final seasonDeclarationsProvider = Provider<SeasonDeclarations>.internal(
+  seasonDeclarations,
+  name: r'seasonDeclarationsProvider',
+  debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
+      ? null
+      : _$seasonDeclarationsHash,
+  dependencies: null,
+  allTransitiveDependencies: null,
+);
+
+typedef SeasonDeclarationsRef = ProviderRef<SeasonDeclarations>;
+String _$currentSeasonHash() => r'a75da66411e69ba527bb29cff4004d5a58bd40ed';
+
+/// What season it is for this organisation right now — the Nazim's word first,
+/// the prediction plus a day behind it.
+///
+/// ⚠️ NOT THE SAME QUESTION AS THE THEME BELOW. This one is the fact; it
+/// ignores anybody's appearance preference, because the greeting, the fast tick
+/// and the Iftar card are not decoration.
+///
+/// Copied from [currentSeason].
+@ProviderFor(currentSeason)
+final currentSeasonProvider = Provider<IslamicSeason>.internal(
+  currentSeason,
+  name: r'currentSeasonProvider',
+  debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
+      ? null
+      : _$currentSeasonHash,
+  dependencies: null,
+  allTransitiveDependencies: null,
+);
+
+typedef CurrentSeasonRef = ProviderRef<IslamicSeason>;
+String _$activeSeasonHash() => r'e04b379531c0f5fbb3d61ab2f5706ace1ea31160';
+
+/// The season the APP should WEAR right now.
+///
+/// ⚠️ DIFFERENT FROM [currentSeason] IN TWO WAYS, AND BOTH ARE DELIBERATE. A
+/// person may decline the seasonal palette, and Eid gets no palette at all —
+/// the owner's decision: a month earns a world, three days get a greeting. See
+/// `SeasonPalette`.
 ///
 /// Copied from [activeSeason].
 @ProviderFor(activeSeason)
@@ -154,5 +206,27 @@ final seasonalThemeSettingProvider =
 );
 
 typedef _$SeasonalThemeSetting = Notifier<bool>;
+String _$seasonDeclarationHash() => r'601b1ea09353518bb89412ef99316c4a19040e68';
+
+/// The Nazim's declaration, written.
+///
+/// `declare_season` is SECURITY INVOKER — `org_settings` already admits only
+/// `is_nazim()` to write — so this cannot widen anything. Passing null clears
+/// the override and returns the halqa to the prediction.
+///
+/// Copied from [SeasonDeclaration].
+@ProviderFor(SeasonDeclaration)
+final seasonDeclarationProvider =
+    AutoDisposeAsyncNotifierProvider<SeasonDeclaration, void>.internal(
+  SeasonDeclaration.new,
+  name: r'seasonDeclarationProvider',
+  debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
+      ? null
+      : _$seasonDeclarationHash,
+  dependencies: null,
+  allTransitiveDependencies: null,
+);
+
+typedef _$SeasonDeclaration = AutoDisposeAsyncNotifier<void>;
 // ignore_for_file: type=lint
 // ignore_for_file: subtype_of_sealed_class, invalid_use_of_internal_member, invalid_use_of_visible_for_testing_member

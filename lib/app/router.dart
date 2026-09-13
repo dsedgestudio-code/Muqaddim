@@ -39,6 +39,7 @@ import '../features/nazim/heatmap_screen.dart';
 import '../features/nazim/nazim_finance_screen.dart';
 import '../features/nazim/nazim_library_screen.dart';
 import '../features/nazim/nazim_bazm_screen.dart';
+import '../features/nazim/declare_season_screen.dart';
 import '../features/nazim/nazim_bazms_screen.dart';
 import '../features/nazim/waiting_screen.dart';
 import '../features/nazim/nazim_circles_screen.dart';
@@ -649,6 +650,15 @@ GoRouter router(RouterRef ref) {
             path: 'rudad-calibration',
             parentNavigatorKey: _rootKey,
             builder: (_, __) => const RudadCalibrationScreen(),
+          ),
+          GoRoute(
+            // Where the Nazim says the moon was sighted. Nazim-only by virtue
+            // of living under `Routes.nazim`, which `isRouteAllowed` already
+            // fences — there is no second check here because there is no
+            // second place to put one.
+            path: 'declare-season',
+            parentNavigatorKey: _rootKey,
+            builder: (_, __) => const DeclareSeasonScreen(),
           ),
           GoRoute(
             // ⚠️ NO `parentNavigatorKey` HERE, UNLIKE ITS NEIGHBOURS. This

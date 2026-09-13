@@ -27,7 +27,12 @@ void main() {
   });
   tearDown(() async => Hive.deleteFromDisk());
 
+  // ⚠️ ALL FOUR AT THE SAME SIZE, WHICH IS THE POINT. These exist to be
+  // compared, and frames of different heights make the eye read a difference
+  // in crop as a difference in design.
   for (final (name, theme) in [
+    ('ordinary_day', buildAppTheme()),
+    ('ordinary_night', buildDarkTheme()),
     ('day', buildAppTheme(season: IslamicSeason.ramadan)),
     ('night', buildDarkTheme(season: IslamicSeason.ramadan)),
   ]) {

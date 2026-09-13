@@ -5,6 +5,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/islamic_calendar.dart';
 import '../core/prayer_location.dart';
+import '../core/realtime.dart';
+import '../core/season_window.dart';
 import '../core/supabase_service.dart';
 
 part 'settings_provider.g.dart';
@@ -24,6 +26,14 @@ part 'settings_provider.g.dart';
 
 @Riverpod(keepAlive: true)
 Future<Map<String, String>> orgSettings(Ref ref) async {
+  // ⚠️ WATCHED SINCE PATCH 193. This table used to hold only the org name and
+  // the coordinates — things that change once a year — so fetch-once-and-cache
+  // was the right trade. It now also carries the Nazim's declaration that
+  // Ramadan has begun, and the whole point of that is that the halqa turns
+  // over TOGETHER, the moment he taps it. Cached for the session, it would
+  // reach nobody until they next restarted the app.
+  refreshOnChange(ref, table: 'org_settings');
+
   final data = await supabase.from('org_settings').select('key, value');
   final rows = (data as List).cast<Map<String, dynamic>>();
   final settings = {
@@ -157,11 +167,75 @@ class SeasonalThemeSetting extends _$SeasonalThemeSetting {
 /// to the predicted date plus one day, which is what Pakistan usually keeps.
 /// That arrives as a different input to this provider; every widget downstream
 /// is already asking the right question.
+/// What the Nazim has declared, read out of `org_settings`.
+///
+/// ⚠️ NEVER AN ERROR AND NEVER A WAIT. If the settings have not arrived — first
+/// launch, no signal, a failed request — this returns "nobody declared" and the
+/// caller falls back to the Umm al-Qura prediction. Rule 14: the app works in
+/// airplane mode, and a phone with no signal in Ramadan still has to know it is
+/// Ramadan.
+@Riverpod(keepAlive: true)
+SeasonDeclarations seasonDeclarations(Ref ref) {
+  final settings = ref.watch(orgSettingsProvider).valueOrNull ?? const {};
+  DateTime? read(String key) {
+    final raw = settings[key];
+    if (raw == null || raw.trim().isEmpty) return null;
+    // A malformed value is treated as absent rather than thrown: one bad row
+    // must not take the season away from everybody.
+    return DateTime.tryParse(raw.trim());
+  }
+
+  return (
+    ramadanStart: read('ramadan_start'),
+    eidUlFitr: read('eid_ul_fitr'),
+    eidUlAdha: read('eid_ul_adha'),
+  );
+}
+
+/// What season it is for this organisation right now — the Nazim's word first,
+/// the prediction plus a day behind it.
+///
+/// ⚠️ NOT THE SAME QUESTION AS THE THEME BELOW. This one is the fact; it
+/// ignores anybody's appearance preference, because the greeting, the fast tick
+/// and the Iftar card are not decoration.
+@Riverpod(keepAlive: true)
+IslamicSeason currentSeason(Ref ref) =>
+    seasonFor(DateTime.now(), ref.watch(seasonDeclarationsProvider));
+
+/// The season the APP should WEAR right now.
+///
+/// ⚠️ DIFFERENT FROM [currentSeason] IN TWO WAYS, AND BOTH ARE DELIBERATE. A
+/// person may decline the seasonal palette, and Eid gets no palette at all —
+/// the owner's decision: a month earns a world, three days get a greeting. See
+/// `SeasonPalette`.
 @Riverpod(keepAlive: true)
 IslamicSeason activeSeason(Ref ref) {
   if (!ref.watch(seasonalThemeSettingProvider)) return IslamicSeason.none;
-  final today = seasonToday();
-  return today == IslamicSeason.ramadan
+  return ref.watch(currentSeasonProvider) == IslamicSeason.ramadan
       ? IslamicSeason.ramadan
       : IslamicSeason.none;
+}
+
+/// The Nazim's declaration, written.
+///
+/// `declare_season` is SECURITY INVOKER — `org_settings` already admits only
+/// `is_nazim()` to write — so this cannot widen anything. Passing null clears
+/// the override and returns the halqa to the prediction.
+@riverpod
+class SeasonDeclaration extends _$SeasonDeclaration {
+  @override
+  FutureOr<void> build() {}
+
+  Future<void> declare(String key, DateTime? on) async {
+    state = const AsyncLoading();
+    state = await AsyncValue.guard(() async {
+      await supabase.rpc('declare_season', params: {
+        'p_key': key,
+        'p_date': on?.toIso8601String().split('T').first,
+      });
+      // The realtime event will arrive too, but not necessarily before the
+      // screen rebuilds — and the person who just tapped should see it done.
+      ref.invalidate(orgSettingsProvider);
+    });
+  }
 }
