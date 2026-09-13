@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -21,7 +22,7 @@ import '../../widgets/primary_button.dart';
 /// ⚠️ IT ASKED PERMISSION OF A PRE-CHECK AND BELIEVED THE ANSWER.
 ///
 ///     final hasSensor = await FlutterQiblah.androidDeviceSensorSupport() ?? false;
-///     if (!hasSensor) return _QiblaReadiness.noSensor;
+///     if (!hasSensor) return QiblaReadiness.noSensor;
 ///
 /// Three things wrong with those two lines:
 ///
@@ -49,11 +50,11 @@ class QiblaScreen extends StatefulWidget {
   const QiblaScreen({super.key});
 
   @override
-  State<QiblaScreen> createState() => _QiblaScreenState();
+  State<QiblaScreen> createState() => QiblaScreenState();
 }
 
-class _QiblaScreenState extends State<QiblaScreen> {
-  late Future<_QiblaReadiness> _readiness = _check();
+class QiblaScreenState extends State<QiblaScreen> {
+  late Future<QiblaReadiness> _readiness = resolveReadiness();
 
   @override
   void dispose() {
@@ -65,35 +66,76 @@ class _QiblaScreenState extends State<QiblaScreen> {
   ///
   /// Only reports what it can actually prove. A missing sensor is NOT decided
   /// here any more — see the note at the top of the file.
-  Future<_QiblaReadiness> _check() async {
+  /// How long the readiness probe is given before the screen stops waiting on
+  /// it.
+  ///
+  /// ⚠️ THIS EXISTS BECAUSE THE SCREEN HUNG ON A REAL PHONE, 2026-09-14.
+  ///
+  /// Observed on a DS CL3 Lite, Android 14: with location permission granted
+  /// and location services switched on SECONDS EARLIER, the Qibla screen sat
+  /// on a bare spinner indefinitely. `FlutterCompass` was streaming the whole
+  /// time — logcat showed an event every 20ms — so the compass was never the
+  /// problem. `FlutterQiblah.checkLocationStatus()` simply never returned:
+  /// with the radios just enabled and no satellite fix indoors, the call has
+  /// nothing to answer with and waits.
+  ///
+  /// A try/catch does not help, because a hang is not an exception. That is
+  /// what made this finding survive a rebuild: the code LOOKS defensive.
+  static const probeTimeout = Duration(seconds: 4);
+
+  /// Test seam. Production asks the plugin; a test hands in a probe that hangs,
+  /// throws, or answers, without standing up a platform channel.
+  @visibleForTesting
+  static Future<QiblaReadiness> Function()? debugProbe;
+
+  /// What stands between this device and a live reading.
+  ///
+  /// Static and visible for testing: the bug this guards is a TIMING one, and
+  /// asserting it through the widget tree does not work — the compass stream
+  /// never emits in a test either, so a spinner is on screen whatever the
+  /// probe does. The question worth asking is what this resolves to, and how
+  /// fast.
+  @visibleForTesting
+  static Future<QiblaReadiness> resolveReadiness() async {
     // A browser has no magnetometer, and the plugin has no web implementation
     // to say so with — asking it just hangs.
-    if (kIsWeb) return _QiblaReadiness.noBrowser;
+    if (kIsWeb) return QiblaReadiness.noBrowser;
 
     try {
-      final status = await FlutterQiblah.checkLocationStatus();
-      if (!status.enabled) return _QiblaReadiness.locationOff;
-      if (status.status == LocationPermission.denied) {
-        return _QiblaReadiness.needsPermission;
-      }
-      if (status.status == LocationPermission.deniedForever) {
-        return _QiblaReadiness.deniedForever;
-      }
-      return _QiblaReadiness.ready;
+      return await (debugProbe ?? _probe)().timeout(probeTimeout);
     } catch (_) {
-      // The plugin threw rather than answered. That is not the same as a device
-      // saying no, so it still gets to try the stream.
-      return _QiblaReadiness.ready;
+      // ⚠️ A TIMEOUT AND A THROW BOTH LAND HERE, AND BOTH MEAN "GO ANYWAY".
+      //
+      // Neither is the device saying no. And the compass does not need this
+      // answer: [_Compass] seeds its bearing synchronously from the
+      // organisation's own coordinates and sharpens it from the last known fix
+      // if one exists, so it draws a correct arrow on its first frame with no
+      // location call at all. The probe is there to explain a BLOCKED screen,
+      // not to gate a working one — so when it cannot answer, the screen it
+      // was guarding is simply shown.
+      return QiblaReadiness.ready;
     }
+  }
+
+  static Future<QiblaReadiness> _probe() async {
+    final status = await FlutterQiblah.checkLocationStatus();
+    if (!status.enabled) return QiblaReadiness.locationOff;
+    if (status.status == LocationPermission.denied) {
+      return QiblaReadiness.needsPermission;
+    }
+    if (status.status == LocationPermission.deniedForever) {
+      return QiblaReadiness.deniedForever;
+    }
+    return QiblaReadiness.ready;
   }
 
   Future<void> _requestPermission() async {
     await FlutterQiblah.requestPermissions();
     if (!mounted) return;
-    setState(() => _readiness = _check());
+    setState(() => _readiness = resolveReadiness());
   }
 
-  void _retry() => setState(() => _readiness = _check());
+  void _retry() => setState(() => _readiness = resolveReadiness());
 
   @override
   Widget build(BuildContext context) {
@@ -112,15 +154,15 @@ class _QiblaScreenState extends State<QiblaScreen> {
               color: context.accent,
             ),
           ),
-          FutureBuilder<_QiblaReadiness>(
+          FutureBuilder<QiblaReadiness>(
             future: _readiness,
             builder: (context, snap) {
               if (!snap.hasData) {
                 return const Center(child: CircularProgressIndicator());
               }
               return switch (snap.data!) {
-                _QiblaReadiness.ready => const _Compass(),
-                _QiblaReadiness.needsPermission => _Blocked(
+                QiblaReadiness.ready => const _Compass(),
+                QiblaReadiness.needsPermission => _Blocked(
                     icon: Icons.location_searching_rounded,
                     title: 'Location permission needed',
                     body: 'The direction is worked out on this phone from your '
@@ -128,21 +170,21 @@ class _QiblaScreenState extends State<QiblaScreen> {
                     action: 'Allow location',
                     onAction: _requestPermission,
                   ),
-                _QiblaReadiness.deniedForever => const _Blocked(
+                QiblaReadiness.deniedForever => const _Blocked(
                     icon: Icons.location_disabled_rounded,
                     title: 'Location permission is turned off',
                     body: 'Muqaddim needs location permission to work out which '
                         'way Makkah is. You can grant it in Settings, under '
                         'Apps → Muqaddim → Permissions.',
                   ),
-                _QiblaReadiness.locationOff => _Blocked(
+                QiblaReadiness.locationOff => _Blocked(
                     icon: Icons.location_off_rounded,
                     title: 'Location is switched off',
                     body: 'Turn location on and try again.',
                     action: 'Try again',
                     onAction: _retry,
                   ),
-                _QiblaReadiness.noBrowser => const _Blocked(
+                QiblaReadiness.noBrowser => const _Blocked(
                     icon: Icons.phone_android_rounded,
                     title: 'Qibla needs the phone app',
                     body: 'A live compass needs a magnetometer, which a browser '
@@ -158,7 +200,7 @@ class _QiblaScreenState extends State<QiblaScreen> {
   }
 }
 
-enum _QiblaReadiness {
+enum QiblaReadiness {
   ready,
   needsPermission,
   deniedForever,
@@ -178,6 +220,35 @@ class _Compass extends StatefulWidget {
 
 class _CompassState extends State<_Compass> {
   bool _wasAligned = false;
+
+  /// How long the compass gets to produce its FIRST reading before the screen
+  /// stops pretending it is loading.
+  ///
+  /// ⚠️ THIS IS THE REST OF DEVICE FINDING #44, AND IT IS NOT A TIMING TWEAK.
+  ///
+  /// On a DS CL3 Lite, Android 14, 2026-09-14: the Qibla screen span for ever
+  /// with location on and permission granted. `logcat` carried 1,121 lines of
+  ///
+  ///     D FlutterCompass: Compass sensor is unreliable, device calibration is
+  ///     needed.
+  ///
+  /// and NOT ONE emitted event. The plugin does not surface an uncalibrated
+  /// magnetometer as an error or as a null heading — it logs, drops the
+  /// reading, and returns. So the stream stays in `ConnectionState.waiting`
+  /// permanently and a `StreamBuilder` has nothing to react to.
+  ///
+  /// That is why this survived a full rebuild of the screen: there is no error
+  /// to catch and no bad value to test. The only observable is SILENCE, and
+  /// the only way to notice silence is to time it.
+  ///
+  /// Most phones need a figure-of-eight before their magnetometer settles, so
+  /// this is the common case rather than a broken device — which is exactly
+  /// why it must be explained rather than spun at.
+  static const firstReadingBudget = Duration(seconds: 5);
+
+  Timer? _firstReading;
+  bool _heardFromSensor = false;
+  bool _sensorIsSilent = false;
 
   /// The bearing to the Kaaba from here.
   ///
@@ -205,6 +276,7 @@ class _CompassState extends State<_Compass> {
   void initState() {
     super.initState();
     _sharpen();
+    _startListeningForSilence();
   }
 
   Future<void> _sharpen() async {
@@ -222,6 +294,29 @@ class _CompassState extends State<_Compass> {
     }
   }
 
+  void _startListeningForSilence() {
+    _firstReading?.cancel();
+    _firstReading = Timer(firstReadingBudget, () {
+      if (!_heardFromSensor && mounted) {
+        setState(() => _sensorIsSilent = true);
+      }
+    });
+  }
+
+  void _retryCalibration() {
+    setState(() {
+      _sensorIsSilent = false;
+      _heardFromSensor = false;
+    });
+    _startListeningForSilence();
+  }
+
+  @override
+  void dispose() {
+    _firstReading?.cancel();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final events = FlutterCompass.events;
@@ -230,6 +325,26 @@ class _CompassState extends State<_Compass> {
     return StreamBuilder<CompassEvent>(
       stream: events,
       builder: (context, snap) {
+        if (snap.hasData) {
+          _heardFromSensor = true;
+          _firstReading?.cancel();
+        }
+
+        // ⚠️ SILENCE IS A STATE, AND IT IS THE MOST COMMON ONE ON A COLD
+        // PHONE. Say what is wrong and what to do about it, rather than
+        // spinning at somebody who is trying to face the Kaaba.
+        if (_sensorIsSilent && !_heardFromSensor) {
+          return _Blocked(
+            icon: Icons.explore_off_rounded,
+            title: 'Your compass needs calibrating',
+            body: 'Hold the phone flat and move it in a figure of eight a few '
+                'times. The magnetometer has not settled yet, so it '
+                'is not reporting a direction.',
+            action: 'Try again',
+            onAction: _retryCalibration,
+          );
+        }
+
         if (snap.connectionState == ConnectionState.waiting) {
           return const Center(child: CircularProgressIndicator());
         }
