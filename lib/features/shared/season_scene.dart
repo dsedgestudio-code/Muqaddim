@@ -6,70 +6,55 @@ import '../../app/theme.dart';
 import '../../core/islamic_calendar.dart';
 
 // ═══════════════════════════════════════════════════════════════════════════
-// DIRECTION CONTRACT — the regal folio, 2026-09-13. Fourth direction.
+// DIRECTION CONTRACT — the owner's two references, built. 2026-09-13.
 //
-// WHAT EACH REJECTION ACTUALLY SAID, IN ORDER:
+// ⚠️ THIS IS A COPY, NOT AN INTERPRETATION, AND THAT IS THE INSTRUCTION.
 //
-//   v1  an atmospheric night sky — glow, bloom, motes, a gradient horizon.
-//       Rejected: four of the triggers TASTE names outright.
-//   v2  a flat paper-cut poster — arch, crescent, two lanterns, corner
-//       rosettes. Rejected hand-painted ("lines upon lines rather than proper
-//       design"), then rejected again rebuilt on real vector artwork.
-//   v3  an illuminated manuscript folio — a 16-fold shamsa in gold on lapis,
-//       a ruled jadwal, a verse marker. Rejected: *"it lacks the royal and
-//       regal vibe"*.
+//   "I said a rebuild not a redesign. Make it exactly like this."
 //
-// v3 IS THE USEFUL REJECTION, AND IT IS NOT ABOUT THE SUBJECT. The owner then
-// supplied two references, and they are the same world v3 was built in — deep
-// teal, gold ornament, an arch, a medallion. What separates them from v3 is
-// not WHAT is on the page. It is HOW MUCH, HOW HEAVY, and WHAT THE GOLD IS
-// MADE OF:
+// Four previous directions were rejected, and every one of them was me
+// designing. The owner has now supplied one reference per card and asked for
+// those layouts, not something informed by them. So the composition below is
+// taken off the references element by element, and where a decision was open
+// it was resolved by looking at the reference again rather than by taste.
 //
-//   · DENSITY. v3 drew one medallion and four hairline corners on an empty
-//     field. The references pack the frame: mandalas cropped into corners with
-//     five rings apiece, a damask over every square inch of ground, lanterns,
-//     finials down the edges. Restraint reads as thrift here, and thrift is
-//     the opposite of regal.
+// ── WHAT THE REFERENCES ACTUALLY ARE, PER CARD ────────────────────────────
 //
-//   · WEIGHT. v3's ornament was 0.9–1.4px strokes. The references' gold is
-//     thick, filled, structural — a frame you could lift. A hairline is a
-//     diagram of an ornament.
+// RAMADAN — a rounded-rectangle gold frame on teal, NOT an arch:
+//   · dense gold mandala cropped into the TOP-RIGHT and BOTTOM-LEFT only
+//   · a thin gold rounded-rect frame with corner flourishes
+//   · sprigs on the frame's side rails, arrowheads at its feet
+//   · ONE ornate lantern on a line, right of centre
+//   · the greeting in a flowing gold SCRIPT over two lines, not caps
+//   · the message in small gold caps, centred, low on the page
 //
-//   · MATERIAL. v3's gold was ONE FLAT COLOUR, which is the tell of vector
-//     clipart. Real gilding has a ramp: deep where a form turns away, bright
-//     where it catches. Every piece of metal here is now filled from a
-//     gradient across the palette's own two golds. That single change is most
-//     of the distance between "designed" and "regal", and it costs no new
-//     colour.
+// EID — a thick gold ogee arch on green:
+//   · lanterns on long lines from the very top edge, at four depths
+//   · a crescent-and-star outside each top corner
+//   · a calligraphic roundel, then the greeting in white serif caps
+//   · a skyline of domes and crescents closing the foot
 //
-//   · DEPTH IN THE GROUND. v3's field was flat. Both references sit on a
-//     radial vignette — lit in the middle, falling to near-black at the edges
-//     — which is what makes teal read as velvet rather than as a fill. This is
-//     a gradient, and v1 was rejected for gradients: the difference is that v1
-//     used one to fake atmosphere behind a scene, and this one IS the ground
-//     of the reference the owner chose. The brief wins over the pattern
-//     warning.
+// ── WHAT COULD NOT BE COPIED, AND IT IS NAMED HERE RATHER THAN FAKED ──────
 //
-// WHAT SURVIVES FROM v3: the geometry is still exact. Every mandala, arch,
-//   petal and ray below is computed from a radius and an integer — no freehand
-//   contour anywhere, because that is what made v2 read as doodling. Density
-//   is bought with MORE CONSTRUCTION, never with a looser hand.
+// Both references are 3D renders: bevelled metal with specular highlights,
+// volumetric clouds, fluffy sheep. Flutter's canvas draws vector paths, so
+// those objects are built here as flat gold with a value ramp across the form
+// — which reads as struck metal, not as a photograph of one. Matching the
+// render exactly needs the raster assets themselves, and the owner has been
+// asked for them. Everything that IS vector — every layout, proportion,
+// placement and ornament — is copied.
 //
-// SAME BOOK AS THE APP: the 8- and 16-fold khatam system the app prints at 8%
-//   on every hero card, the app's own bundled faces, `spaceScreen` margins,
-//   `curveEmphasized` motion. Ceremonial scale, the palette's own registers.
+// ── AND THE GOLD IS NOW SHARED ────────────────────────────────────────────
 //
-// CHOREOGRAPHY: the page is gilded, in the order a workshop works. The ground
-//   lights and its damask comes up, the arch rises from the floor and its gold
-//   fills, the corners bloom ring by ring, the lanterns drop and settle, the
-//   keystone medallion's corona ignites in one sweep of the compass, the type
-//   arrives. Then stillness, bar the sway of the lamps.
+// Owner, on Eid's metal: "sure it's just accent". Both references are gold on
+// a deep ground, so both cards take Ramadan's gold and keep their own ground —
+// teal for Ramadan, green for Eid. Two palettes, one metal.
 // ═══════════════════════════════════════════════════════════════════════════
 
 /// The metal, the ground, and the ink one season is worked in.
 @immutable
 class Illumination {
-  /// The lit centre of the ground — the season's own deep colour.
+  /// The lit centre of the ground.
   final Color fieldLit;
 
   /// The ground at the edges, where the vignette falls away.
@@ -96,23 +81,23 @@ class Illumination {
     required this.inkSoft,
   });
 
-  /// ⚠️ BOTH REGISTERS OF ONE PALETTE, WHICH IS WHY THIS IS NOT A NEW WORLD.
+  /// ⚠️ THE GROUND IS SEASONAL, THE METAL IS NOT.
   ///
-  /// The ground wants the season's *day* accent — Ramadan's #1B4D56 teal,
-  /// Eid's #3F6350 green — because that is the colour the owner's references
-  /// are built on, and the only rich mid-tone either palette owns. The metal
-  /// and the falling edges want the *night* register. Reading both and naming
-  /// the roles here is what keeps every value on this screen a token somebody
-  /// already approved.
+  /// The ground takes the season's own day accent — Ramadan's #1B4D56 teal,
+  /// Eid's #3F6350 green — which is the colour both references are built on.
+  /// The gold is Ramadan's in both, on the owner's ruling that Eid's metal was
+  /// "just accent". Every value is still a token out of `theme.dart`.
   factory Illumination.of(IslamicSeason season) {
     final day = SeasonPalette.resolve(season, Brightness.light);
     final night = SeasonPalette.resolve(season, Brightness.dark);
+    final ramadanNight =
+        SeasonPalette.resolve(IslamicSeason.ramadan, Brightness.dark);
 
     return Illumination(
       fieldLit: day.accent,
       fieldDark: night.page,
-      goldDeep: night.accent,
-      goldLight: day.accentSoft,
+      goldDeep: ramadanNight.accent,
+      goldLight: ramadanNight.accentSoft,
       ink: night.textPrimary,
       inkSoft: night.textSecondary,
     );
@@ -120,18 +105,11 @@ class Illumination {
 
   /// The gilding ramp, as a shader across whatever it fills.
   ///
-  /// ⚠️ THE SINGLE BIGGEST LEVER ON THIS SCREEN. Filled with one flat gold,
-  /// every ornament below reads as vector clipart — which is precisely what
-  /// "lacks the regal vibe" was describing. Real gold has a value ramp across
-  /// a form. Five stops on the diagonal, alternating the palette's own two
-  /// golds, and the same ornament reads as struck metal.
-  ///
   /// ⚠️ ONE SHADER FOR THE WHOLE CANVAS, NOT ONE PER SHAPE. The highlight has
-  /// to run continuously from the top-left corner mandala, through the arch,
-  /// down to the bottom-right — as if one light were falling across one
-  /// object. Giving each ornament its own ramp is the obvious way to build
-  /// this and it is wrong: it lights every piece separately, which is what
-  /// plastic looks like.
+  /// to run continuously from the top-right mandala, through the frame, down
+  /// to the bottom-left — as if one light were falling across one object.
+  /// Giving each ornament its own ramp lights every piece separately, which is
+  /// what plastic looks like.
   Shader gild(Rect r) => LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
@@ -140,11 +118,11 @@ class Illumination {
       ).createShader(r);
 }
 
-/// The folio the greeting is worked on.
+/// The card the greeting is set on.
 class SeasonScene extends StatefulWidget {
   final IslamicSeason season;
 
-  /// The greeting itself, laid inside the arch.
+  /// The greeting itself, laid inside the frame.
   final Widget child;
 
   const SeasonScene({
@@ -159,16 +137,13 @@ class SeasonScene extends StatefulWidget {
 
 class _SeasonSceneState extends State<SeasonScene>
     with TickerProviderStateMixin {
-  /// The gilding. Runs once: ground, frame, corners, lanterns, medallion.
+  /// The gilding. Runs once: ground, frame, ornament, lanterns.
   late final AnimationController _gild = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 2600),
+    duration: const Duration(milliseconds: 2400),
   );
 
   /// The lamps' sway. The only thing that never stops.
-  ///
-  /// Nine seconds is deliberately slower than anything else in the app. Motion
-  /// you can time is an effect; motion you catch by accident is a room.
   late final AnimationController _ambient = AnimationController(
     vsync: this,
     duration: const Duration(seconds: 9),
@@ -183,8 +158,7 @@ class _SeasonSceneState extends State<SeasonScene>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    // Reduced motion keeps the page and loses the loop — something that never
-    // stops moving is exactly what the setting asks us not to do.
+    // Reduced motion keeps the card and loses the loop.
     if (MediaQuery.disableAnimationsOf(context)) {
       _ambient.stop();
     } else if (!_ambient.isAnimating) {
@@ -203,6 +177,7 @@ class _SeasonSceneState extends State<SeasonScene>
   Widget build(BuildContext context) {
     final still = MediaQuery.disableAnimationsOf(context);
     final ill = Illumination.of(widget.season);
+    final ramadan = widget.season == IslamicSeason.ramadan;
 
     return ColoredBox(
       color: ill.fieldDark,
@@ -210,7 +185,7 @@ class _SeasonSceneState extends State<SeasonScene>
         child: AnimatedBuilder(
           animation: Listenable.merge([_gild, _ambient]),
           // ⚠️ PASSED THROUGH, NOT REBUILT. `AnimatedBuilder` builds `child`
-          // once; without it the whole verse would rebuild sixty times a
+          // once; without it the whole greeting would rebuild sixty times a
           // second in order to sit perfectly still.
           child: widget.child,
           builder: (context, child) {
@@ -220,20 +195,12 @@ class _SeasonSceneState extends State<SeasonScene>
             return Stack(
               fit: StackFit.expand,
               children: [
-                // 1 · The velvet ground and its damask.
                 CustomPaint(painter: GroundPainter(progress: t, ill: ill)),
-
-                // 2 · Everything made of metal: corners, lanterns, the arch.
                 CustomPaint(
-                  painter: RegaliaPainter(
-                    progress: t,
-                    sway: amb,
-                    ill: ill,
-                    season: widget.season,
-                  ),
+                  painter: ramadan
+                      ? RamadanCardPainter(progress: t, sway: amb, ill: ill)
+                      : EidCardPainter(progress: t, sway: amb, ill: ill),
                 ),
-
-                // 3 · The greeting, inside the arch.
                 SeasonSceneTiming(gild: t, ill: ill, child: child!),
               ],
             );
@@ -268,21 +235,27 @@ class SeasonSceneTiming extends InheritedWidget {
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
-// THE GROUND
+// SHARED DRAWING
 // ═══════════════════════════════════════════════════════════════════════════
+
+/// A lens petal on the ray [a], from [from] to [to], [fat] of its length wide.
+/// The one primitive nearly every ornament on these cards is built from.
+Path petalPath(double a, double from, double to, double fat) {
+  final len = to - from;
+  final w = len * fat;
+  return (Path()
+        ..moveTo(from, 0)
+        ..quadraticBezierTo(from + len * 0.5, -w, to, 0)
+        ..quadraticBezierTo(from + len * 0.5, w, from, 0)
+        ..close())
+      .transform((Matrix4.identity()..rotateZ(a)).storage);
+}
 
 /// Velvet, and the damask woven into it.
 ///
-/// ── ⚠️ A VIGNETTE, WHICH IS THE ONE GRADIENT THIS PAGE NEEDS ──────────────
-///
-/// Both of the owner's references are lit in the middle and fall to near-black
-/// at the edges. That fall-off is the whole reason their teal reads as cloth
-/// rather than as a fill, and its absence is most of what made v3 feel thin.
-///
-/// The damask over it is DRAWN, not tiled from an asset: paired S-scrolls off
-/// a four-petal rosette, on a brick lattice. At 5.5% it is texture rather than
-/// pattern — the only setting at which a ground can be busy without competing
-/// with what stands on it.
+/// Both references are lit in the middle and fall away at the edges, with an
+/// all-over floral scroll over the whole ground. That fall-off is why their
+/// teal reads as cloth rather than as a fill.
 class GroundPainter extends CustomPainter {
   final double progress;
   final Illumination ill;
@@ -293,50 +266,47 @@ class GroundPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final rect = Offset.zero & size;
 
-    // Lit from slightly above centre, where the medallion is. Dead-centre
-    // reads as a spotlight aimed at the text.
     canvas.drawRect(
       rect,
       Paint()
         ..shader = RadialGradient(
-          center: const Alignment(0, -0.38),
-          radius: 1.05,
+          center: const Alignment(0, -0.15),
+          radius: 0.95,
           colors: [
-            Color.lerp(ill.fieldDark, ill.fieldLit, 0.95 * progress)!,
-            Color.lerp(ill.fieldDark, ill.fieldLit, 0.38 * progress)!,
+            Color.lerp(ill.fieldDark, ill.fieldLit, 1.0 * progress)!,
+            Color.lerp(ill.fieldDark, ill.fieldLit, 0.44 * progress)!,
             ill.fieldDark,
           ],
-          stops: const [0.0, 0.52, 1.0],
+          stops: const [0.0, 0.58, 1.0],
         ).createShader(rect),
     );
 
     _damask(canvas, size);
   }
 
+  /// The all-over scroll: paired S-curls off a four-petal rosette, on a brick
+  /// lattice. At 5% it is texture rather than pattern.
   void _damask(Canvas canvas, Size size) {
     final p = ((progress - 0.04) / 0.34).clamp(0.0, 1.0);
     if (p <= 0) return;
 
-    const cols = 7;
+    const cols = 6;
     final step = size.width / cols;
     final rows = (size.height / step).ceil() + 1;
 
     final paint = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.0
-      ..color = ill.goldLight.withValues(alpha: 0.055 * p);
+      ..color = ill.goldLight.withValues(alpha: 0.05 * p);
 
     for (var row = 0; row < rows; row++) {
       for (var col = 0; col <= cols; col++) {
-        // Every other row offset half a step: a brick lattice, which is what
-        // stops an all-over pattern reading as a grid of stamps.
         final cx = col * step + (row.isEven ? 0 : step / 2);
         _sprig(canvas, Offset(cx, row * step), step * 0.46, paint);
       }
     }
   }
 
-  /// One unit of the damask: four S-scrolls off a rosette.
   void _sprig(Canvas canvas, Offset c, double r, Paint paint) {
     final path = Path();
 
@@ -345,8 +315,6 @@ class GroundPainter extends CustomPainter {
       final dx = math.cos(a);
       final dy = math.sin(a);
 
-      // Out along the diagonal and curling back — two cubics, the minimum
-      // that reads as a scroll rather than as a comma.
       path
         ..moveTo(c.dx + dx * r * 0.22, c.dy + dy * r * 0.22)
         ..cubicTo(
@@ -385,229 +353,435 @@ class GroundPainter extends CustomPainter {
       old.progress != progress || old.ill.fieldLit != ill.fieldLit;
 }
 
+/// A mandala quarter, cropped into a corner. Five rings, because the
+/// reference's corners have five and the density IS the look.
+void drawMandalaQuarter(Canvas canvas, double r, double p, Shader shader) {
+  const quarter = math.pi / 2;
+
+  double ring(int i) => ((p - i * 0.09) / 0.48).clamp(0.0, 1.0);
+
+  final fill = Paint()..shader = shader;
+  final hair = Paint()
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = 1.1
+    ..shader = shader;
+
+  // 1 · A scalloped hub.
+  if (ring(0) > 0) {
+    final k = ring(0);
+    final hub = Path()..moveTo(0, 0);
+    for (var i = 0; i <= 10; i++) {
+      final a = quarter * i / 10;
+      final rad = r * (i.isEven ? 0.15 : 0.19) * k;
+      hub.lineTo(rad * math.cos(a), rad * math.sin(a));
+    }
+    canvas.drawPath(hub..close(), fill);
+  }
+
+  // 2 · A ring of beads.
+  if (ring(1) > 0) {
+    final k = ring(1);
+    for (var i = 0; i <= 10; i++) {
+      final a = quarter * i / 10;
+      canvas.drawCircle(
+        Offset(r * 0.26 * math.cos(a), r * 0.26 * math.sin(a)),
+        r * 0.019 * k,
+        fill,
+      );
+    }
+  }
+
+  // 3 · A band of filled petals — the body.
+  //
+  // ⚠️ FOURTEEN, NOT SEVEN. At seven the band read as a handful of big leaves
+  // and the corner looked sparse beside the reference, whose mandala is made
+  // of many small petals rather than a few large ones. Density in this
+  // tradition comes from COUNT at a fine scale, never from size.
+  if (ring(2) > 0) {
+    final k = ring(2);
+    final petals = Path();
+    for (var i = 0; i < 14; i++) {
+      petals.addPath(
+        petalPath(quarter * (i + 0.5) / 14, r * 0.30, r * (0.30 + 0.20 * k),
+            0.34),
+        Offset.zero,
+      );
+    }
+    canvas.drawPath(petals, fill);
+  }
+
+  // 4 · A star band between two arcs.
+  if (ring(3) > 0) {
+    final k = ring(3);
+    for (final f in const [0.545, 0.578]) {
+      canvas.drawArc(Rect.fromCircle(center: Offset.zero, radius: r * f), 0,
+          quarter * k, false, hair);
+    }
+    final star = Path();
+    for (var i = 0; i <= 14; i++) {
+      final a = quarter * i / 14 * k;
+      final rad = r * (i.isEven ? 0.545 : 0.50);
+      final pt = Offset(rad * math.cos(a), rad * math.sin(a));
+      i == 0 ? star.moveTo(pt.dx, pt.dy) : star.lineTo(pt.dx, pt.dy);
+    }
+    canvas.drawPath(star, hair);
+  }
+
+  // 5 · A second filled band, finer than the first — the step that carries
+  //     the eye from the solid body out into the open fan.
+  if (ring(4) > 0) {
+    final k = ring(4);
+    final band = Path();
+    for (var i = 0; i < 18; i++) {
+      band.addPath(
+        petalPath(quarter * (i + 0.5) / 18, r * 0.585, r * (0.585 + 0.13 * k),
+            0.40),
+        Offset.zero,
+      );
+    }
+    canvas
+      ..drawPath(band, fill)
+      ..drawArc(Rect.fromCircle(center: Offset.zero, radius: r * 0.585), 0,
+          quarter, false, hair);
+  }
+
+  // 6 · The outer fan, reaching into the page.
+  if (ring(5) > 0) {
+    final k = ring(5);
+    final fan = Path();
+    for (var i = 0; i < 22; i++) {
+      fan.addPath(
+        petalPath(quarter * (i + 0.5) / 22, r * 0.72, r * (0.72 + 0.28 * k),
+            0.26),
+        Offset.zero,
+      );
+    }
+    canvas
+      ..drawPath(fan, hair)
+      ..drawArc(Rect.fromCircle(center: Offset.zero, radius: r * 0.72), 0,
+          quarter, false, hair);
+  }
+}
+
+/// One lamp on its line.
+///
+/// ⚠️ THE OBJECT THE OWNER CALLED DOODLES, BUILT PROPERLY. The old one was a
+/// triangle, a hexagon and a dot. The reference's is an onion-bodied lamp with
+/// a ribbed gold cage, lit panels between the ribs, a domed cap with a finial
+/// and a drop below. Every one of those is here, because the difference
+/// between a pictogram and a thing is how many parts it has.
+void drawLantern(Canvas canvas, double len, double w, Shader shader,
+    {bool onion = true}) {
+  final fill = Paint()..shader = shader;
+  final hair = Paint()
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = 1.0
+    ..shader = shader;
+
+  // The line it hangs from, and a small ring at the ceiling.
+  canvas
+    ..drawLine(Offset.zero, Offset(0, len), hair)
+    ..drawCircle(const Offset(0, 2.5), 2.2, hair);
+
+  canvas.translate(0, len);
+
+  // The cap: a small dome with a finial on top.
+  canvas
+    ..drawPath(
+      Path()
+        ..moveTo(-w * 0.20, w * 0.16)
+        ..quadraticBezierTo(0, -w * 0.16, w * 0.20, w * 0.16)
+        ..close(),
+      fill,
+    )
+    ..drawCircle(Offset(0, -w * 0.11), w * 0.055, fill);
+
+  // The shoulder ring.
+  canvas.drawRect(
+    Rect.fromLTWH(-w * 0.30, w * 0.16, w * 0.60, w * 0.10),
+    fill,
+  );
+
+  // The body. An onion for the Ramadan card's lamp, a straight-sided
+  // hexagonal lamp for the Eid card's — both are what the reference shows.
+  final body = onion
+      ? (Path()
+        ..moveTo(-w * 0.30, w * 0.26)
+        ..cubicTo(-w * 0.62, w * 0.62, -w * 0.58, w * 1.22, 0, w * 1.52)
+        ..cubicTo(w * 0.58, w * 1.22, w * 0.62, w * 0.62, w * 0.30, w * 0.26)
+        ..close())
+      : (Path()
+        ..moveTo(-w * 0.34, w * 0.26)
+        ..lineTo(w * 0.34, w * 0.26)
+        ..lineTo(w * 0.42, w * 0.50)
+        ..lineTo(w * 0.42, w * 1.18)
+        ..lineTo(0, w * 1.50)
+        ..lineTo(-w * 0.42, w * 1.18)
+        ..lineTo(-w * 0.42, w * 0.50)
+        ..close());
+
+  // The panels between the ribs are knocked OUT of the body, so the ground
+  // shows through them — a pierced cage, which is what a lantern is.
+  final panes = Path();
+  for (var i = -1; i <= 1; i++) {
+    panes.addPath(
+      petalPath(math.pi / 2, w * 0.52, w * 1.24, 0.30),
+      Offset(w * (onion ? 0.26 : 0.24) * i, 0),
+    );
+  }
+
+  canvas.drawPath(Path.combine(PathOperation.difference, body, panes), fill);
+
+  // The drop below.
+  canvas
+    ..drawLine(Offset(0, w * 1.52), Offset(0, w * 1.74), hair)
+    ..drawCircle(Offset(0, w * 1.80), w * 0.07, fill);
+}
+
 // ═══════════════════════════════════════════════════════════════════════════
-// THE REGALIA — everything on this page that is made of metal
+// THE RAMADAN CARD
 // ═══════════════════════════════════════════════════════════════════════════
 
-/// The corner mandalas, the lanterns on their chains, and the arch.
-class RegaliaPainter extends CustomPainter {
+/// ⚠️ A ROUNDED RECTANGLE, NOT AN ARCH — straight off the reference, and the
+/// single biggest correction from the previous version. The Ramadan card's
+/// frame is a plain gold rounded rect with flourished corners; only the EID
+/// reference has an arch. Four directions in a row put an arch on this card
+/// because an arch is the obvious Islamic frame, and the reference simply does
+/// not have one.
+class RamadanCardPainter extends CustomPainter {
   final double progress;
   final double sway;
   final Illumination ill;
-  final IslamicSeason season;
 
-  const RegaliaPainter({
+  const RamadanCardPainter({
     required this.progress,
     required this.sway,
     required this.ill,
-    required this.season,
   });
 
   @override
   void paint(Canvas canvas, Size size) {
     final shader = ill.gild(Offset.zero & size);
 
-    _corners(canvas, size, shader);
-    _lanterns(canvas, size, shader);
-    _arch(canvas, size, shader);
+    _mandalas(canvas, size, shader);
+    _frame(canvas, size, shader);
+    _lantern(canvas, size, shader);
   }
 
-  /// A lens petal on the ray [a], from [from] to [to], [fat] of its length
-  /// wide. The one primitive every ornament on this page is built from.
-  Path _petal(double a, double from, double to, double fat) {
-    final len = to - from;
-    final w = len * fat;
-    return (Path()
-          ..moveTo(from, 0)
-          ..quadraticBezierTo(from + len * 0.5, -w, to, 0)
-          ..quadraticBezierTo(from + len * 0.5, w, from, 0)
-          ..close())
-        .transform((Matrix4.identity()..rotateZ(a)).storage);
-  }
-
-  // ── The corner mandalas ──────────────────────────────────────────────────
-
-  /// Five rings apiece, cropped into all four corners.
-  ///
-  /// ⚠️ FIVE RINGS, NOT ONE. The reference's corner mandalas are dense — an
-  /// outer fan of petals, a bead ring, a star band, a petal body, a scalloped
-  /// hub — and the density is not decoration. It is the whole difference
-  /// between "ornamented" and "regal". v3 put a three-arc hairline here and
-  /// the corner read as unfinished.
-  void _corners(Canvas canvas, Size size, Shader shader) {
-    final p = ((progress - 0.16) / 0.42).clamp(0.0, 1.0);
+  /// ⚠️ TWO CORNERS, NOT FOUR. The reference crops one mandala into the
+  /// top-right and one into the bottom-left, on the diagonal, and leaves the
+  /// other two corners bare. Putting one in every corner — which the previous
+  /// version did — closes the composition in and loses the diagonal the whole
+  /// card is balanced on.
+  void _mandalas(Canvas canvas, Size size, Shader shader) {
+    final p = ((progress - 0.14) / 0.44).clamp(0.0, 1.0);
     if (p <= 0) return;
 
-    final r = size.width * 0.44;
+    final r = size.width * 0.52;
 
-    const corners = <(double, double, double)>[
-      (0, 0, 0.0),
-      (1, 0, math.pi / 2),
-      (1, 1, math.pi),
-      (0, 1, -math.pi / 2),
-    ];
-
-    for (final (ux, uy, turn) in corners) {
+    for (final (ux, uy, turn) in const [
+      (1.0, 0.0, math.pi / 2),
+      (0.0, 1.0, -math.pi / 2),
+    ]) {
       canvas
         ..save()
         ..translate(ux * size.width, uy * size.height)
         ..rotate(turn)
         ..clipRect(Rect.fromLTWH(-2, -2, r + 4, r + 4));
-
-      _mandalaQuarter(canvas, r, p, shader);
+      drawMandalaQuarter(canvas, r, p, shader);
       canvas.restore();
     }
   }
 
-  void _mandalaQuarter(Canvas canvas, double r, double p, Shader shader) {
-    const quarter = math.pi / 2;
+  /// The gold rounded-rect frame, its corner flourishes, its side sprigs and
+  /// the arrowheads at its feet.
+  void _frame(Canvas canvas, Size size, Shader shader) {
+    final p = ((progress - 0.06) / 0.36).clamp(0.0, 1.0);
+    if (p <= 0) return;
 
-    // Rings arrive outward, one after another, so the corner blooms rather
-    // than appearing.
-    double ring(int i) => ((p - i * 0.11) / 0.5).clamp(0.0, 1.0);
+    final inset = size.width * 0.085;
+    final rect = RRect.fromLTRBR(
+      inset,
+      size.height * 0.055,
+      size.width - inset,
+      size.height * 0.952,
+      Radius.circular(size.width * 0.075),
+    );
 
-    final fill = Paint()..shader = shader;
     final hair = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.1
+      ..strokeWidth = 1.6
       ..shader = shader;
 
-    // 1 · The hub — a scalloped quarter-disc.
-    if (ring(0) > 0) {
-      final k = ring(0);
-      final hub = Path()..moveTo(0, 0);
-      for (var i = 0; i <= 10; i++) {
-        final a = quarter * i / 10;
-        final rad = r * (i.isEven ? 0.15 : 0.19) * k;
-        hub.lineTo(rad * math.cos(a), rad * math.sin(a));
-      }
-      canvas.drawPath(hub..close(), fill);
-    }
-
-    // 2 · A ring of beads.
-    if (ring(1) > 0) {
-      final k = ring(1);
-      for (var i = 0; i <= 6; i++) {
-        final a = quarter * i / 6;
-        canvas.drawCircle(
-          Offset(r * 0.26 * math.cos(a), r * 0.26 * math.sin(a)),
-          r * 0.022 * k,
-          fill,
-        );
-      }
-    }
-
-    // 3 · A band of filled petals — the mandala's body.
-    if (ring(2) > 0) {
-      final k = ring(2);
-      final petals = Path();
-      for (var i = 0; i < 7; i++) {
-        petals.addPath(
-          _petal(quarter * (i + 0.5) / 7, r * 0.30, r * (0.30 + 0.22 * k), 0.30),
-          Offset.zero,
-        );
-      }
-      canvas.drawPath(petals, fill);
-    }
-
-    // 4 · A star band between two arcs.
-    if (ring(3) > 0) {
-      final k = ring(3);
-      for (final f in const [0.545, 0.578]) {
-        canvas.drawArc(
-          Rect.fromCircle(center: Offset.zero, radius: r * f),
-          0,
-          quarter * k,
-          false,
-          hair,
-        );
-      }
-      final star = Path();
-      for (var i = 0; i <= 14; i++) {
-        final a = quarter * i / 14 * k;
-        final rad = r * (i.isEven ? 0.545 : 0.50);
-        final pt = Offset(rad * math.cos(a), rad * math.sin(a));
-        i == 0 ? star.moveTo(pt.dx, pt.dy) : star.lineTo(pt.dx, pt.dy);
-      }
-      canvas.drawPath(star, hair);
-    }
-
-    // 5 · The outer fan, reaching into the page.
-    if (ring(4) > 0) {
-      final k = ring(4);
-      final fan = Path();
-      for (var i = 0; i < 9; i++) {
-        fan.addPath(
-          _petal(quarter * (i + 0.5) / 9, r * 0.60, r * (0.60 + 0.38 * k), 0.22),
-          Offset.zero,
-        );
-      }
+    // Drawn from the top centre outward, both ways at once, closing at the
+    // foot — the two halves meeting is the beat the entry is built around.
+    final path = Path()..addRRect(rect);
+    for (final m in path.computeMetrics()) {
       canvas
-        ..drawPath(fan, hair)
-        ..drawArc(
-          Rect.fromCircle(center: Offset.zero, radius: r * 0.60),
-          0,
-          quarter,
-          false,
-          hair,
-        );
+        ..drawPath(m.extractPath(0, m.length * 0.5 * p), hair)
+        ..drawPath(
+            m.extractPath(m.length * (1 - 0.5 * p), m.length), hair);
+    }
+
+    _sprigs(canvas, size, rect, shader);
+  }
+
+  /// The small marks along the rails: sprigs on the sides, arrowheads at the
+  /// corners. The reference runs these down both edges, and they are what
+  /// stops the frame reading as a border.
+  void _sprigs(Canvas canvas, Size size, RRect r, Shader shader) {
+    final k = ((progress - 0.40) / 0.30).clamp(0.0, 1.0);
+    if (k <= 0) return;
+
+    final fill = Paint()..shader = shader;
+    final s = size.width * 0.021;
+
+    // Sprigs, three down each rail, sitting ON the rail.
+    for (final x in [r.left, r.right]) {
+      for (var i = 0; i < 3; i++) {
+        final sprig = Path();
+        for (var j = 0; j < 4; j++) {
+          sprig.addPath(
+            petalPath(-math.pi / 2 + j * math.pi / 2, s * 0.22,
+                s * (j.isEven ? 1.0 : 0.62), 0.34),
+            Offset.zero,
+          );
+        }
+        canvas
+          ..save()
+          ..translate(x, size.height * (0.40 + i * 0.085))
+          ..scale(k)
+          ..drawPath(sprig, fill)
+          ..restore();
+      }
+    }
+
+    // Arrowheads pointing outward from each corner of the frame.
+    for (final (x, y, turn) in [
+      (r.left, r.top, -math.pi / 4),
+      (r.right, r.top, math.pi / 4),
+      (r.right, r.bottom, 3 * math.pi / 4),
+      (r.left, r.bottom, -3 * math.pi / 4),
+    ]) {
+      canvas
+        ..save()
+        ..translate(x, y)
+        ..rotate(turn)
+        ..scale(k)
+        ..drawPath(
+          Path()
+            ..moveTo(0, -s * 1.6)
+            ..lineTo(s * 0.5, 0)
+            ..lineTo(0, s * 0.55)
+            ..lineTo(-s * 0.5, 0)
+            ..close(),
+          fill,
+        )
+        ..restore();
     }
   }
 
-  // ── The arch ─────────────────────────────────────────────────────────────
+  /// ⚠️ ONE LAMP, RIGHT OF CENTRE, HUNG FROM THE TOP EDGE. The reference has
+  /// exactly one and it is the card's only figurative object; a pair of them
+  /// balanced across the top — which the previous version had — turns it into
+  /// bunting.
+  void _lantern(Canvas canvas, Size size, Shader shader) {
+    final p = ((progress - 0.46) / 0.36).clamp(0.0, 1.0);
+    if (p <= 0) return;
 
-  /// The mihrab: a thick ogee arch enclosing the text block.
-  ///
-  /// ⚠️ A BAND, NOT A LINE. The arch is the area between two offset ogee
-  /// profiles, FILLED from the gild ramp, so it is a moulding with a light
-  /// side and a dark side. Stroked at 2px it was a diagram of an arch; filled
-  /// at 9px it is architecture, which is why both references put one on the
-  /// page.
+    final angle = 0.045 * math.sin(2 * math.pi * sway * 2) * p;
+
+    canvas
+      ..save()
+      ..translate(size.width * 0.815, 0)
+      ..rotate(angle);
+    drawLantern(canvas, size.height * 0.145 * p, size.width * 0.115, shader);
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(RamadanCardPainter old) =>
+      old.progress != progress ||
+      old.sway != sway ||
+      old.ill.goldLight != ill.goldLight;
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// THE EID CARD
+// ═══════════════════════════════════════════════════════════════════════════
+
+/// The Eid reference: a thick gold ogee arch, lamps on long lines from the top
+/// edge, a crescent-and-star outside each top corner, and a skyline of domes
+/// closing the foot.
+class EidCardPainter extends CustomPainter {
+  final double progress;
+  final double sway;
+  final Illumination ill;
+
+  const EidCardPainter({
+    required this.progress,
+    required this.sway,
+    required this.ill,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final shader = ill.gild(Offset.zero & size);
+
+    _lanterns(canvas, size, shader);
+    _crescents(canvas, size, shader);
+    _arch(canvas, size, shader);
+    _skyline(canvas, size, shader);
+  }
+
+  /// ⚠️ A BAND, NOT A LINE. The arch is the area between two ogee profiles,
+  /// FILLED from the gild ramp, so it is a moulding with a light side and a
+  /// dark side. The reference's is a heavy 3D bevel; this is the vector of it.
   void _arch(Canvas canvas, Size size, Shader shader) {
     final p = ((progress - 0.06) / 0.36).clamp(0.0, 1.0);
     if (p <= 0) return;
 
+    // ⚠️ WIDER AND SHORTER THAN THE FIRST CUT. At 10.5% inset and a 0.90 foot
+    // the arch was a tall narrow slot with a quarter of the card empty beneath
+    // it — the reference's arch is broad, nearly fills the width, and its feet
+    // land ON the skyline rather than floating above it.
     final inset = size.width * 0.075;
-    final top = size.height * 0.05;
-    final bottom = size.height * 0.958;
-    final rise = size.width * 0.32;
-
-    final outer = _ogee(
-        Rect.fromLTRB(inset, top, size.width - inset, bottom), rise);
-    final inner = _ogee(
-        Rect.fromLTRB(inset + 9, top + 9, size.width - inset - 9, bottom - 9),
-        rise - 9);
+    final top = size.height * 0.052;
+    final bottom = size.height * 0.878;
+    final rise = size.width * 0.40;
 
     canvas
       ..save()
-      // It rises out of the floor of the page: the frame is built before
-      // anything is set inside it.
       ..clipRect(Rect.fromLTRB(
           0, bottom - (bottom - top) * p, size.width, size.height))
       ..drawPath(
-        Path.combine(PathOperation.difference, outer, inner),
+        Path.combine(
+          PathOperation.difference,
+          _ogee(Rect.fromLTRB(inset, top, size.width - inset, bottom), rise),
+          _ogee(
+              Rect.fromLTRB(inset + 11, top + 11, size.width - inset - 11,
+                  bottom - 11),
+              rise - 11),
+        ),
         Paint()..shader = shader,
       )
-      // A hairline inside it, set off by a gap — the second rule that makes a
+      // A second, thinner profile inside it, set off by a gap — what makes a
       // moulding read as a frame rather than as a stripe.
       ..drawPath(
         _ogee(
-          Rect.fromLTRB(inset + 18, top + 18, size.width - inset - 18,
-              bottom - 18),
-          rise - 18,
+          Rect.fromLTRB(
+              inset + 20, top + 20, size.width - inset - 20, bottom - 20),
+          rise - 20,
         ),
         Paint()
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.2
+          ..strokeWidth = 1.4
           ..shader = shader,
       )
       ..restore();
-
-    _finials(canvas, size, inset, bottom, shader);
   }
 
-  /// A pointed ogee arch over a rectangle: the profile of every mihrab, and
-  /// four curves plus two lines to describe exactly.
+  /// A pointed ogee arch over a rectangle: four curves and two lines.
   Path _ogee(Rect r, double rise) {
     final midX = r.center.dx;
     final shoulder = r.top + rise;
@@ -616,15 +790,13 @@ class RegaliaPainter extends CustomPainter {
     return Path()
       ..moveTo(r.left, r.bottom)
       ..lineTo(r.left, shoulder)
-      // The haunch: out from the jamb and up toward the apex.
       ..cubicTo(
         r.left, shoulder - rise * 0.66,
         midX - w * 0.66, r.top + rise * 0.26,
         midX - w * 0.15, r.top + rise * 0.10,
       )
-      // The point.
       ..quadraticBezierTo(
-          midX, r.top - rise * 0.07, midX + w * 0.15, r.top + rise * 0.10)
+          midX, r.top - rise * 0.08, midX + w * 0.15, r.top + rise * 0.10)
       ..cubicTo(
         midX + w * 0.66, r.top + rise * 0.26,
         r.right, shoulder - rise * 0.66,
@@ -634,436 +806,169 @@ class RegaliaPainter extends CustomPainter {
       ..close();
   }
 
-  /// Sprigs down the jambs and arrowheads at the foot — the small gold marks
-  /// the reference runs along its frame, and what stops a frame reading as a
-  /// border.
-  void _finials(
-      Canvas canvas, Size size, double inset, double bottom, Shader shader) {
-    final k = ((progress - 0.40) / 0.30).clamp(0.0, 1.0);
-    if (k <= 0) return;
-
-    final fill = Paint()..shader = shader;
-    final s = size.width * 0.019;
-
-    for (final side in const [-1.0, 1.0]) {
-      final x = side < 0 ? inset - s * 1.6 : size.width - inset + s * 1.6;
-
-      for (var i = 0; i < 3; i++) {
-        final sprig = Path();
-        for (var j = 0; j < 4; j++) {
-          sprig.addPath(
-            _petal(-math.pi / 2 + j * math.pi / 2, s * 0.22,
-                s * (j.isEven ? 1.0 : 0.66), 0.34),
-            Offset.zero,
-          );
-        }
-        canvas
-          ..save()
-          ..translate(x, size.height * (0.47 + i * 0.072))
-          ..scale(k)
-          ..drawPath(sprig, fill)
-          ..restore();
-      }
-    }
-
-    for (final side in const [-1.0, 1.0]) {
-      canvas
-        ..save()
-        ..translate(side < 0 ? inset + s : size.width - inset - s,
-            bottom - s * 1.5)
-        ..scale(k)
-        ..drawPath(
-          Path()
-            ..moveTo(0, -s * 1.5)
-            ..lineTo(s * 0.55, 0)
-            ..lineTo(0, s * 0.5)
-            ..lineTo(-s * 0.55, 0)
-            ..close(),
-          fill,
-        )
-        ..restore();
-    }
-  }
-
-  // ── The lanterns ─────────────────────────────────────────────────────────
-
-  /// Lamps hanging on chains from the top edge, outside the arch's shoulders.
-  ///
-  /// ⚠️ THE PART THAT WAS CALLED DOODLES, REBUILT AS AN OBJECT. The painted
-  /// lantern in v2 was a triangle, a hexagon and a dot: four strokes, and the
-  /// owner was right about what that looks like. This one is constructed — a
-  /// chain of real links, a crown, a scalloped collar, a faceted body filled
-  /// in gold with a pierced lattice knocked OUT of it, ribs, and a finial.
-  /// Density is the difference between a pictogram and a thing.
+  /// Lamps on long lines from the very top edge, at four depths — the
+  /// reference's arrangement, two outside each shoulder of the arch.
   void _lanterns(Canvas canvas, Size size, Shader shader) {
-    final base = ((progress - 0.46) / 0.36).clamp(0.0, 1.0);
+    final base = ((progress - 0.42) / 0.38).clamp(0.0, 1.0);
     if (base <= 0) return;
 
-    final lamps = season == IslamicSeason.ramadan
-        ? const [(0.115, 0.150, 0.0), (0.885, 0.205, 0.45)]
-        : const [
-            (0.085, 0.135, 0.0),
-            (0.235, 0.205, 0.30),
-            (0.765, 0.190, 0.62),
-            (0.915, 0.125, 0.18),
-          ];
-
-    for (final (x, drop, phase) in lamps) {
+    for (final (x, drop, phase) in const [
+      (0.055, 0.175, 0.0),
+      (0.185, 0.115, 0.34),
+      (0.815, 0.130, 0.62),
+      (0.945, 0.190, 0.18),
+    ]) {
       final p = (base * 1.4 - phase * 0.3).clamp(0.0, 1.0);
       if (p <= 0) continue;
 
-      // A pendulum: sine, not a spring. The one thing everybody knows about a
-      // hanging lamp is that it eases at the ends and is quickest through the
-      // middle.
-      final angle = 0.05 * math.sin(2 * math.pi * (sway * 2 + phase)) * p;
+      final angle = 0.045 * math.sin(2 * math.pi * (sway * 2 + phase)) * p;
 
       canvas
         ..save()
         ..translate(size.width * x, 0)
         ..rotate(angle);
-
-      _lantern(canvas, size.height * drop * p, size.width * 0.070, shader);
+      drawLantern(canvas, size.height * drop * p, size.width * 0.062, shader,
+          onion: false);
       canvas.restore();
     }
   }
 
-  void _lantern(Canvas canvas, double len, double w, Shader shader) {
+  /// A crescent with a star, outside each top corner of the arch.
+  void _crescents(Canvas canvas, Size size, Shader shader) {
+    final p = ((progress - 0.52) / 0.32).clamp(0.0, 1.0);
+    if (p <= 0) return;
+
+    final r = size.width * 0.055 * p;
     final fill = Paint()..shader = shader;
-    final hair = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.1
-      ..shader = shader;
 
-    // The chain: real links, not a line. Below about 9px a link stops reading
-    // as a link and the whole run reads as a thread.
-    for (var i = 0; i < (len / 9).floor(); i++) {
-      canvas.drawOval(
-        Rect.fromCenter(
-            center: Offset(0, i * 9 + 4.5), width: 4.6, height: 8.4),
-        hair,
-      );
-    }
-
-    canvas.translate(0, len);
-
-    // The crown the chain enters.
-    canvas.drawPath(
-      Path()
-        ..moveTo(-w * 0.15, 0)
-        ..lineTo(w * 0.15, 0)
-        ..lineTo(w * 0.27, w * 0.17)
-        ..lineTo(-w * 0.27, w * 0.17)
-        ..close(),
-      fill,
-    );
-
-    // A scalloped collar over the body.
-    final collar = Path()..moveTo(-w * 0.5, w * 0.44);
-    for (var i = 0; i <= 6; i++) {
-      collar.lineTo(-w * 0.5 + w * i / 6, w * (i.isEven ? 0.44 : 0.31));
-    }
-    canvas.drawPath(
-      collar
-        ..lineTo(w * 0.27, w * 0.17)
-        ..lineTo(-w * 0.27, w * 0.17)
-        ..close(),
-      fill,
-    );
-
-    // The body, filled, with the lattice knocked out so the ground shows
-    // through — pierced metal, the same reserve the medallion is built on.
-    final body = Path()
-      ..moveTo(-w * 0.5, w * 0.44)
-      ..lineTo(w * 0.5, w * 0.44)
-      ..lineTo(w * 0.40, w * 1.38)
-      ..lineTo(0, w * 1.66)
-      ..lineTo(-w * 0.40, w * 1.38)
-      ..close();
-
-    final pierce = Path();
-    for (var i = -1; i <= 1; i++) {
-      pierce.addPath(
-        _petal(math.pi / 2, w * 0.64, w * 1.28, 0.36),
-        Offset(w * 0.235 * i, 0),
-      );
-    }
-
-    canvas
-      ..drawPath(Path.combine(PathOperation.difference, body, pierce), fill)
-      ..drawLine(Offset(-w * 0.17, w * 0.44), Offset(-w * 0.14, w * 1.44), hair)
-      ..drawLine(Offset(w * 0.17, w * 0.44), Offset(w * 0.14, w * 1.44), hair)
-      ..drawLine(Offset(0, w * 1.66), Offset(0, w * 1.90), hair)
-      ..drawCircle(Offset(0, w * 1.97), w * 0.095, fill);
-  }
-
-  @override
-  bool shouldRepaint(RegaliaPainter old) =>
-      old.progress != progress ||
-      old.sway != sway ||
-      old.season != season ||
-      old.ill.goldLight != ill.goldLight;
-}
-
-// ═══════════════════════════════════════════════════════════════════════════
-// THE KEYSTONE MEDALLION
-// ═══════════════════════════════════════════════════════════════════════════
-
-/// The `shamsa` — "little sun" — set where the arch comes to its point.
-///
-/// ── WHAT IT IS, AND WHY IT SURVIVED THE REBUILD ───────────────────────────
-///
-/// A shamsa is the circular illumination that opens a manuscript: an n-fold
-/// rosette ringed by rays, painted in gold. It stays because it is the one
-/// object here that is pure compass-and-straightedge — every vertex computed —
-/// and because a medallion in the tympanum is where a real mihrab puts its
-/// ornament.
-///
-/// What changed is its weight. v3 drew it in 1.4px outline on an empty field
-/// and it read as a diagram. Here the corona and the rosette are FILLED from
-/// the gild ramp, and it sits inside an arch rather than alone on a page.
-///
-/// ── AND THE CENTRE IS A HOLE ──────────────────────────────────────────────
-///
-/// The void is cut out of every ring with `PathOperation.difference`, so what
-/// shows through is the velvet ground. In Ramadan it is a crescent; at Eid an
-/// eight-petalled rosette. Reserving a shape rather than painting one over the
-/// top is the difference between metalwork and a sticker.
-class Shamsa extends StatelessWidget {
-  /// 0 → unstruck, 1 → fully gilded.
-  final double progress;
-  final Illumination ill;
-  final IslamicSeason season;
-
-  /// Outer radius, in logical pixels.
-  final double radius;
-
-  const Shamsa({
-    required this.progress,
-    required this.ill,
-    required this.season,
-    required this.radius,
-    super.key,
-  });
-
-  @override
-  Widget build(BuildContext context) => SizedBox(
-        width: radius * 2,
-        height: radius * 2,
-        // ⚠️ ITS OWN BOUNDARY. The medallion is around eighty filled paths and
-        // never changes once struck, so isolating it keeps the lamps' sway
-        // from re-tessellating all of them every frame — which on the cheap
-        // Android phone this targets is the difference between a material and
-        // a stutter.
-        child: RepaintBoundary(
-          child: CustomPaint(
-            size: Size.square(radius * 2),
-            painter: ShamsaPainter(
-              progress: progress,
-              ill: ill,
-              season: season,
-            ),
-          ),
-        ),
-      );
-}
-
-/// Every vertex of the medallion, computed.
-class ShamsaPainter extends CustomPainter {
-  final double progress;
-  final Illumination ill;
-  final IslamicSeason season;
-
-  const ShamsaPainter({
-    required this.progress,
-    required this.ill,
-    required this.season,
-  });
-
-  /// The order of symmetry. 16 is the shamsa's own — and two doublings of the
-  /// app's 8-fold khatam, so the medallion and the lattice on every hero card
-  /// are the same system counted twice.
-  static const int n = 16;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final c = size.center(Offset.zero);
-    final r = size.shortestSide / 2;
-    final shader = ill.gild(Offset.zero & size);
-    final reserve = _reserve(c, r);
-
-    _corona(canvas, c, r, reserve, shader);
-    _band(canvas, c, r, reserve, shader);
-    _rosette(canvas, c, r, reserve, shader);
-  }
-
-  /// Rays igniting in angular order — one sweep of the compass.
-  ///
-  /// ⚠️ ANGULAR, NOT SIMULTANEOUS, AND NOT A ROTATION. Fading the whole corona
-  /// up at once is a dissolve, and rotating it is a loading spinner. Lighting
-  /// each ray in turn is the gesture of DRAWING one.
-  void _corona(
-      Canvas canvas, Offset c, double r, Path reserve, Shader shader) {
-    final sweep = ((progress - 0.56) / 0.40).clamp(0.0, 1.0);
-    if (sweep <= 0) return;
-
-    const rays = n * 2;
-    final inner = r * 0.70;
-
-    for (var i = 0; i < rays; i++) {
-      final lit = (sweep * 1.7 - i / rays).clamp(0.0, 1.0);
-      if (lit <= 0) continue;
-
-      final long = i.isEven;
-      final tip = r * (long ? 1.0 : 0.86);
-      final half = (math.pi / rays) * (long ? 0.38 : 0.70);
-      final a = -math.pi / 2 + i * 2 * math.pi / rays;
-
-      final ray = Path()
-        ..moveTo(c.dx + tip * math.cos(a), c.dy + tip * math.sin(a))
-        ..lineTo(c.dx + inner * math.cos(a - half),
-            c.dy + inner * math.sin(a - half))
-        ..lineTo(c.dx + inner * math.cos(a + half),
-            c.dy + inner * math.sin(a + half))
-        ..close();
+    for (final (x, y, flip) in [
+      (0.125, 0.085, 1.0),
+      (0.875, 0.085, -1.0),
+    ]) {
+      final c = Offset(size.width * x, size.height * y);
 
       canvas.drawPath(
-        Path.combine(PathOperation.difference, ray, reserve),
-        Paint()
-          ..shader = shader
-          ..color = const Color(0xFFFFFFFF).withValues(alpha: lit),
+        Path.combine(
+          PathOperation.difference,
+          Path()..addOval(Rect.fromCircle(center: c, radius: r)),
+          Path()
+            ..addOval(Rect.fromCircle(
+              center: c.translate(r * 0.46 * flip, -r * 0.06),
+              radius: r * 0.86,
+            )),
+        ),
+        fill,
       );
+
+      // The star in the crescent's mouth.
+      final s = Path();
+      for (var i = 0; i < 10; i++) {
+        final rad = r * (i.isEven ? 0.30 : 0.13);
+        final a = -math.pi / 2 + i * math.pi / 5;
+        final pt = Offset(
+          c.dx + r * 0.62 * flip + rad * math.cos(a),
+          c.dy - r * 0.30 + rad * math.sin(a),
+        );
+        i == 0 ? s.moveTo(pt.dx, pt.dy) : s.lineTo(pt.dx, pt.dy);
+      }
+      canvas.drawPath(s..close(), fill);
     }
   }
 
-  /// A filled annulus: an edge you can see, rather than a hairline.
-  void _band(Canvas canvas, Offset c, double r, Path reserve, Shader shader) {
-    final p = ((progress - 0.60) / 0.28).clamp(0.0, 1.0);
-    if (p <= 0) return;
-
-    final ring = Path.combine(
-      PathOperation.difference,
-      Path()..addOval(Rect.fromCircle(center: c, radius: r * 0.715)),
-      Path()..addOval(Rect.fromCircle(center: c, radius: r * 0.685)),
-    );
-    canvas.drawPath(
-      Path.combine(PathOperation.difference, ring, reserve),
-      Paint()
-        ..shader = shader
-        ..color = const Color(0xFFFFFFFF).withValues(alpha: p),
-    );
-  }
-
-  /// A 16-point star with a filled petal in every concavity.
-  void _rosette(
-      Canvas canvas, Offset c, double r, Path reserve, Shader shader) {
-    final p = ((progress - 0.64) / 0.30).clamp(0.0, 1.0);
-    if (p <= 0) return;
-
-    final tip = r * 0.66;
-    final valley = r * 0.43;
-
-    final star = Path();
-    for (var i = 0; i < n * 2; i++) {
-      final rad = i.isEven ? tip : valley;
-      final a = -math.pi / 2 + i * math.pi / n;
-      final pt = Offset(c.dx + rad * math.cos(a), c.dy + rad * math.sin(a));
-      i == 0 ? star.moveTo(pt.dx, pt.dy) : star.lineTo(pt.dx, pt.dy);
-    }
-    star.close();
-
-    canvas.drawPath(
-      Path.combine(PathOperation.difference, star, reserve),
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.0
-        ..strokeJoin = StrokeJoin.round
-        ..shader = shader
-        ..color = const Color(0xFFFFFFFF).withValues(alpha: p),
-    );
-
-    final petals = Path();
-    for (var i = 0; i < n; i++) {
-      final a = -math.pi / 2 + (2 * i + 1) * math.pi / n;
-      petals.addPath(
-        (Path()
-              ..moveTo(valley * 0.96, 0)
-              ..quadraticBezierTo(
-                  (valley + tip) * 0.5, -(tip - valley) * 0.32, tip * 0.99, 0)
-              ..quadraticBezierTo(
-                  (valley + tip) * 0.5, (tip - valley) * 0.32, valley * 0.96, 0)
-              ..close())
-            .transform((Matrix4.identity()
-                  ..translateByDouble(c.dx, c.dy, 0, 1)
-                  ..rotateZ(a))
-                .storage),
-        Offset.zero,
-      );
-    }
-    canvas.drawPath(
-      Path.combine(PathOperation.difference, petals, reserve),
-      Paint()
-        ..shader = shader
-        ..color = const Color(0xFFFFFFFF).withValues(alpha: p),
-    );
-  }
-
-  /// The shape held back from the gold, so the ground shows through it.
-  Path _reserve(Offset c, double r) {
-    final p = ((progress - 0.72) / 0.28).clamp(0.0, 1.0);
-    if (p <= 0) return Path();
-
-    return season == IslamicSeason.ramadan
-        ? _crescentVoid(c, r, p)
-        : _rosetteVoid(c, r, p);
-  }
-
-  /// Ramadan: a crescent, which is the difference of two circles.
+  /// Domes and crescents closing the foot of the card.
   ///
-  /// ⚠️ AND IT WAXES. The inner circle slides off the outer one as the void
-  /// opens, so the moon thins into a crescent instead of arriving as a
-  /// finished shape at reduced size. It is the one thing everybody knows a
-  /// moon does, and it costs one interpolated number.
-  Path _crescentVoid(Offset c, double r, double p) {
-    final rr = r * 0.35 * p;
-    return Path.combine(
-      PathOperation.difference,
-      Path()..addOval(Rect.fromCircle(center: c, radius: rr)),
-      Path()
-        ..addOval(Rect.fromCircle(
-          center: c.translate(rr * (0.08 + 0.50 * p), -rr * 0.10),
-          radius: rr * 0.82,
-        )),
-    );
-  }
+  /// ⚠️ SILHOUETTES, WHICH IS THE HONEST VERSION OF THIS. The reference's foot
+  /// is a 3D render — modelled minarets, a lit dome, volumetric sheep. What
+  /// survives translation to vector is the SKYLINE: the outline of a dome, its
+  /// drum, its finial, a minaret each side, and the two big crescents that
+  /// frame them. Drawing the render's shading in paths is how the earlier
+  /// versions ended up looking hand-made.
+  void _skyline(Canvas canvas, Size size, Shader shader) {
+    final p = ((progress - 0.58) / 0.34).clamp(0.0, 1.0);
+    if (p <= 0) return;
 
-  /// Eid: an eight-petalled rosette — the page's own motif once more at the
-  /// smallest scale.
-  Path _rosetteVoid(Offset c, double r, double p) {
-    final rr = r * 0.34 * p;
-    final petals = Path();
-    for (var i = 0; i < 8; i++) {
-      final a = -math.pi / 2 + i * math.pi / 4;
-      petals.addPath(
-        (Path()
-              ..moveTo(rr * 0.10, 0)
-              ..quadraticBezierTo(rr * 0.55, -rr * 0.26, rr, 0)
-              ..quadraticBezierTo(rr * 0.55, rr * 0.26, rr * 0.10, 0)
-              ..close())
-            .transform((Matrix4.identity()
-                  ..translateByDouble(c.dx, c.dy, 0, 1)
-                  ..rotateZ(a))
-                .storage),
-        Offset.zero,
+    final fill = Paint()..shader = shader;
+    final base = size.height * 0.995;
+    final u = size.width * 0.085;
+
+    canvas
+      ..save()
+      ..clipRect(Rect.fromLTRB(
+          0, base - size.height * 0.16 * p, size.width, size.height));
+
+    // The two big crescents that frame the foot.
+    for (final (x, flip) in const [(0.085, 1.0), (0.915, -1.0)]) {
+      final c = Offset(size.width * x, base - u * 0.55);
+      final r = u * 1.15;
+      canvas.drawPath(
+        Path.combine(
+          PathOperation.difference,
+          Path()..addOval(Rect.fromCircle(center: c, radius: r)),
+          Path()
+            ..addOval(Rect.fromCircle(
+              center: c.translate(r * 0.42 * flip, -r * 0.10),
+              radius: r * 0.88,
+            )),
+        ),
+        fill,
       );
     }
-    petals.addOval(Rect.fromCircle(center: c, radius: rr * 0.2));
-    return petals;
+
+    // A minaret each side of centre, and the dome between them.
+    for (final (x, h) in const [(0.30, 1.45), (0.70, 1.45)]) {
+      _minaret(canvas, Offset(size.width * x, base), u * 0.36, u * h, fill);
+    }
+    _dome(canvas, Offset(size.width * 0.5, base), u * 0.78, fill);
+
+    canvas.restore();
+  }
+
+  void _minaret(
+      Canvas canvas, Offset foot, double w, double h, Paint fill) {
+    canvas
+      ..drawRect(Rect.fromLTRB(foot.dx - w / 2, foot.dy - h, foot.dx + w / 2,
+          foot.dy), fill)
+      // The balcony.
+      ..drawRect(
+          Rect.fromLTRB(foot.dx - w * 0.78, foot.dy - h * 0.64,
+              foot.dx + w * 0.78, foot.dy - h * 0.56),
+          fill)
+      // The cap and its finial.
+      ..drawPath(
+        Path()
+          ..moveTo(foot.dx - w * 0.62, foot.dy - h)
+          ..quadraticBezierTo(
+              foot.dx, foot.dy - h - w * 1.15, foot.dx + w * 0.62, foot.dy - h)
+          ..close(),
+        fill,
+      )
+      ..drawCircle(Offset(foot.dx, foot.dy - h - w * 1.30), w * 0.18, fill);
+  }
+
+  void _dome(Canvas canvas, Offset foot, double w, Paint fill) {
+    final h = w * 1.25;
+    canvas
+      ..drawRect(
+          Rect.fromLTRB(foot.dx - w, foot.dy - h * 0.52, foot.dx + w, foot.dy),
+          fill)
+      // The onion.
+      ..drawPath(
+        Path()
+          ..moveTo(foot.dx - w * 0.86, foot.dy - h * 0.52)
+          ..cubicTo(foot.dx - w * 1.05, foot.dy - h * 1.10, foot.dx - w * 0.34,
+              foot.dy - h * 1.42, foot.dx, foot.dy - h * 1.52)
+          ..cubicTo(foot.dx + w * 0.34, foot.dy - h * 1.42, foot.dx + w * 1.05,
+              foot.dy - h * 1.10, foot.dx + w * 0.86, foot.dy - h * 0.52)
+          ..close(),
+        fill,
+      )
+      ..drawCircle(Offset(foot.dx, foot.dy - h * 1.62), w * 0.10, fill);
   }
 
   @override
-  bool shouldRepaint(ShamsaPainter old) =>
+  bool shouldRepaint(EidCardPainter old) =>
       old.progress != progress ||
-      old.season != season ||
+      old.sway != sway ||
       old.ill.goldLight != ill.goldLight;
 }
 
@@ -1071,16 +976,9 @@ class ShamsaPainter extends CustomPainter {
 // THE VERSE MARKER
 // ═══════════════════════════════════════════════════════════════════════════
 
-/// A `khatam al-ayah` — the gold rosette that closes a verse in a mushaf.
-///
-/// ── ⚠️ NOT A DIVIDER RULE, AND THE DIFFERENCE IS THE POINT ────────────────
-///
-/// An earlier version separated the Arabic from the Urdu with a 110px gold
-/// line. A line is the generic answer: it belongs to no subject and says
-/// nothing. In a real Qur'an manuscript the mark that ends a verse IS a gold
-/// rosette, and the ones closing a group of five or ten verses are larger and
-/// more worked than the single-verse marks. It costs the same pixels as a rule
-/// and is a detail only this subject could have.
+/// A `khatam al-ayah` — the gold rosette that closes a verse in a mushaf. Used
+/// between the Arabic and its translation, where a plain rule would say
+/// nothing about what it separates.
 class VerseMarker extends StatelessWidget {
   final double progress;
   final Illumination ill;
@@ -1093,8 +991,8 @@ class VerseMarker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SizedBox(
-        height: 26,
-        width: 210,
+        height: 24,
+        width: 200,
         child: CustomPaint(
           painter: _MarkerPainter(progress: progress, ill: ill),
         ),
@@ -1114,14 +1012,12 @@ class _MarkerPainter extends CustomPainter {
     final r = size.height / 2;
     final shader = ill.gild(Offset.zero & size);
 
-    // The hairlines open OUTWARD from the marker, not inward to it: the
-    // rosette is the subject, and the rules are what it sits on.
     final reach = (size.width / 2 - r - 10) * progress;
     if (reach > 0) {
       final rule = Paint()
         ..strokeWidth = 1.0
         ..shader = shader
-        ..color = const Color(0xFFFFFFFF).withValues(alpha: 0.65 * progress);
+        ..color = const Color(0xFFFFFFFF).withValues(alpha: 0.6 * progress);
       canvas
         ..drawLine(Offset(c.dx - r - 10, c.dy),
             Offset(c.dx - r - 10 - reach, c.dy), rule)
@@ -1129,7 +1025,6 @@ class _MarkerPainter extends CustomPainter {
             Offset(c.dx + r + 10 + reach, c.dy), rule);
     }
 
-    // Eight lobes, filled, with the eye reserved out of them.
     final lobes = Path();
     for (var i = 0; i < 8; i++) {
       final a = -math.pi / 2 + i * math.pi / 4;

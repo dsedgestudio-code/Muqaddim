@@ -191,6 +191,18 @@ flutter:
         - asset: assets/fonts/NotoNastaliqUrdu-Regular.ttf
         - asset: assets/fonts/NotoNastaliqUrdu-Bold.ttf
           weight: 700
+    # The Ramadan card's greeting, set the way the owner's reference sets it:
+    # a flowing formal script in gold, not letterspaced caps. Greeting cards
+    # only — this face has no business anywhere a person has to read fast.
+    - family: GreatVibes
+      fonts:
+        - asset: assets/fonts/GreatVibes-Regular.ttf
+    # Arabic display, for the Eid card's calligraphic roundel. Ruqaa is a
+    # display hand — headings and roundels — never body text.
+    - family: ArefRuqaa
+      fonts:
+        - asset: assets/fonts/ArefRuqaa-Bold.ttf
+          weight: 700
     # Leaderboard podium names only (BUILD_23 redesign) — a high-contrast
     # display serif, the counterpart to Poppins/Inter's humanist sans, for the
     # one screen whose reference explicitly called for one. A single Bold cut

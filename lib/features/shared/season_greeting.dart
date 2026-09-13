@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
@@ -83,8 +82,7 @@ String? get currentUserIdOrNull {
     return null;
   }
 }
-
-/// The greeting: an illuminated folio.
+/// The greeting, laid out per the owner's reference for its own card.
 ///
 /// ── ⚠️ ONE RAMADAN CARD, ONE EID CARD ─────────────────────────────────────
 ///
@@ -94,34 +92,20 @@ String? get currentUserIdOrNull {
 /// rather than three screens that would drift apart the first time one was
 /// touched.
 ///
-/// ── ⚠️ THE MOTION IS THE FEATURE, AND THIS IS ITS THIRD KIND ──────────────
+/// ── ⚠️ THE TWO CARDS DO NOT SHARE A LAYOUT, AND THAT IS THE REFERENCES' DOING
 ///
-/// The brief has not moved: "every single thing should be really animated to
-/// the point it feels like everything is in a movie" — fluid, elegant,
-/// graceful, with a wow to it, and "minimal" defined by him as UNCLUTTERED
-/// rather than held back.
+/// Four previous versions gave both cards one composition and varied the
+/// ornament. The owner's two references are not variations of each other:
 ///
-/// v1 bought that with atmosphere — glow, bloom, particles, a gradient sky —
-/// which is four of the triggers `TASTE/Visual-Language.md` names outright.
-/// v2 bought it with assembly: a band wiping down, lanterns dropping, corner
-/// rosettes unfurling. Both were rejected, and the second time the artwork was
-/// genuinely good, which is what finally located the fault: a greeting-card
-/// poster is a generic object, and craft does not rescue a generic object.
+///   Ramadan — a rounded-rect frame, the greeting in a flowing gold SCRIPT
+///   over two lines, ranged left, high on the card, with the message small
+///   and centred well below it.
 ///
-/// This buys it with GILDING. The page is ruled, the medallion's rays ignite
-/// in one sweep of the compass, the crescent is cut out of finished metal, the
-/// cartouche closes around two words. One authored moment, in the order an
-/// illuminator actually works, and then stillness — bar a raking light that
-/// crosses the gold every nine seconds the way gold leaf does on a tilted
-/// page.
+///   Eid — an arch, a calligraphic roundel, then the greeting in white SERIF
+///   CAPS over two lines, dead centre, with the message directly beneath.
 ///
-/// ── LAYOUT: A FOLIO, NOT A SCREEN ─────────────────────────────────────────
-///
-/// From the 14th century a manuscript's opening was enclosed in a ruled frame,
-/// and the text block on that opening is deliberately SMALLER than on ordinary
-/// leaves — the margin is the ceremony. That is the whole justification for
-/// how much air is on this page, and it is why the measure is narrower here
-/// than anywhere else in the app.
+/// So the type is branched, not themed. Copying a layout means copying the
+/// layout.
 class SeasonGreetingScreen extends ConsumerWidget {
   final IslamicSeason season;
 
@@ -136,25 +120,25 @@ class SeasonGreetingScreen extends ConsumerWidget {
         child: SafeArea(
           // ⚠️ THE WHOLE PAGE SCROLLS, AND A VERSE IS NEVER CLIPPED.
           //
-          // The first version put the verse in a `Flexible` with its own inner
+          // An early version put the verse in a `Flexible` with its own inner
           // scroll view. Al-Hajj 22:37 — the Eid ul-Adha verse — is roughly
           // twice the length of the other two, so the Flexible squeezed it and
           // the inner scroll silently hid the rest: the Arabic stopped
-          // mid-sentence and the Urdu and the citation were not on the screen
-          // at all. Truncating scripture to fit a layout is not a rounding
-          // error.
+          // mid-sentence and the Urdu and the citation were not on screen at
+          // all. Truncating scripture to fit a layout is not a rounding error.
           //
           // One scroll view around everything, no Flexible, no inner scroll.
           child: SingleChildScrollView(
-            // ⚠️ INSIDE THE ARCH, NOT INSIDE THE SCREEN. At a flat 32pt the
-            // verse ran under the jambs and into the finials on them — the
-            // frame is not a border round the page, it is a room the text sits
-            // in. The arch's moulding stands at 7.5% of the width plus its own
-            // band and inner rule, so the measure clears all of it.
+            // ⚠️ INSIDE THE FRAME, NOT INSIDE THE SCREEN. At a flat 32pt the
+            // verse ran under the rails and into the sprigs on them. The frame
+            // is not a border round the page, it is a room the text sits in.
             padding: EdgeInsets.symmetric(
-              horizontal: MediaQuery.sizeOf(context).width * 0.155,
+              horizontal: MediaQuery.sizeOf(context).width *
+                  (season == IslamicSeason.ramadan ? 0.16 : 0.185),
             ),
-            child: _Folio(season: season),
+            child: season == IslamicSeason.ramadan
+                ? _RamadanCard(season: season)
+                : _EidCard(season: season),
           ),
         ),
       ),
@@ -162,180 +146,212 @@ class SeasonGreetingScreen extends ConsumerWidget {
   }
 }
 
-/// Everything inside the ruled frame, in the order an illuminator lays it.
-class _Folio extends StatelessWidget {
+// ═══════════════════════════════════════════════════════════════════════════
+// THE RAMADAN CARD
+// ═══════════════════════════════════════════════════════════════════════════
+
+class _RamadanCard extends StatelessWidget {
   final IslamicSeason season;
 
-  const _Folio({required this.season});
+  const _RamadanCard({required this.season});
 
   @override
   Widget build(BuildContext context) {
     final t = SeasonSceneTiming.of(context);
     final h = MediaQuery.sizeOf(context).height;
-    final w = MediaQuery.sizeOf(context).width;
-
-    // The medallion is the head of the page, so it is sized off the page —
-    // capped, because on a tablet a shamsa scaled to the full width stops
-    // being an illumination and becomes a wallpaper.
-    final radius = math.min(w * 0.255, 100.0);
-
-    // ⚠️ THE RHYTHM IS TUNED SO THE ACTION IS VISIBLE AT REST.
-    //
-    // The first cut ran the medallion at 0.33w with 5% gaps, and on a 390×844
-    // phone that pushed "Begin" under the fold — the reader's first frame was
-    // a beautiful page with no way off it, and the button only existed if you
-    // thought to scroll. Everything here lost roughly a third of its air.
-    //
-    // Eid ul-Adha still scrolls, and that is correct rather than a miss: its
-    // verse is twice the length of the other two, and a page that shrinks
-    // scripture to fit a button is the trade this file already refused once.
-    final gap = h * 0.028;
 
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        SizedBox(height: h * 0.175),
+
+        // ⚠️ SCRIPT, RANGED LEFT, TWO LINES — straight off the reference, and
+        // the correction that matters most. Four versions set this as
+        // letterspaced serif caps dead centre, which is the safe treatment and
+        // is not what the reference does. A formal script ranged left is the
+        // whole personality of that card.
+        _ScriptGreeting(ill: t.ill),
+
         SizedBox(height: h * 0.055),
 
-        Shamsa(
-          progress: t.gild,
-          ill: t.ill,
-          season: season,
-          radius: radius,
+        Align(
+          alignment: Alignment.center,
+          child: _Verse(season: season, ill: t.ill, gild: t.gild),
         ),
 
-        SizedBox(height: gap),
+        SizedBox(height: h * 0.03),
 
-        _Cartouche(season: season, ill: t.ill),
+        Align(
+          alignment: Alignment.center,
+          child: _Dismiss(season: season, ill: t.ill),
+        ),
 
-        SizedBox(height: gap),
-
-        _Verse(season: season, ill: t.ill, gild: t.gild),
-
-        const SizedBox(height: spaceLarge),
-
-        _Dismiss(season: season, ill: t.ill),
-
-        SizedBox(height: h * 0.085),
+        SizedBox(height: h * 0.05),
       ],
     );
   }
 }
 
-/// The title panel: two words between two rules.
-///
-/// ── ⚠️ A CARTOUCHE, WHICH IS A PANEL, NOT A HEADING WITH A LINE UNDER IT ──
-///
-/// In a manuscript the title sits in its own ruled compartment — closed above
-/// and below — and the ruling is what tells the eye this block is not body
-/// text. Two rules and no box: a filled panel here would make the one bold
-/// object on the page compete with the medallion above it.
-///
-/// The rules OPEN from the centre outward as the words arrive, which is the
-/// same gesture as the jadwal ruling itself, one scale down. Nothing on this
-/// page slides in from off-screen; everything grows from its own centre, the
-/// way ink spreads from where the pen touched.
-class _Cartouche extends StatelessWidget {
-  final IslamicSeason season;
+/// "Ramadan" over "Mubarak", in gold script.
+class _ScriptGreeting extends StatelessWidget {
   final Illumination ill;
 
-  const _Cartouche({required this.season, required this.ill});
-
-  /// ⚠️ TWO WORDS AT TWO SIZES, WHICH IS THE WHOLE TYPOGRAPHY. There is no
-  /// third weight and no italic: the page already carries ornament, and
-  /// `TASTE/Typography.md` asks the type to do the work rather than be
-  /// decorated. The scale jump between the two lines IS the hierarchy.
-  (String, String) get _words => switch (season) {
-        IslamicSeason.ramadan => ('RAMADAN', 'MUBARAK'),
-        _ => ('EID', 'MUBARAK'),
-      };
+  const _ScriptGreeting({required this.ill});
 
   @override
   Widget build(BuildContext context) {
-    final (first, second) = _words;
+    // ⚠️ FILLED FROM THE PAGE'S OWN GILD RAMP, NOT `color:`. A flat gold on a
+    // 52pt script is the tell of vector clipart — the reference's lettering
+    // has a light side and a dark side because it is metal. `foreground` takes
+    // a Paint, so the words are struck from the same ramp as the frame and the
+    // mandalas, lit by the same light.
+    TextStyle style(double size) => TextStyle(
+          fontFamily: 'GreatVibes',
+          fontSize: size,
+          height: 1.05,
+          foreground: Paint()
+            ..shader = ill.gild(Rect.fromLTWH(
+                0, 0, MediaQuery.sizeOf(context).width, size * 2.2)),
+        );
 
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _Rule(ill: ill, delay: 1450),
-        const SizedBox(height: spaceLarge),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text('Ramadan', style: style(56)),
+        )
+            .animate()
+            .fadeIn(delay: 1250.ms, duration: 800.ms, curve: curveEmphasized)
+            .moveX(begin: -14, end: 0, curve: curveEmphasized),
 
-        // ⚠️ THE WORD IS STRUCK, NOT COLOURED — and this is the same fix that
-        // rescued the ornament. `color:` paints every letter one flat gold,
-        // which is the tell of vector clipart at any size and unmissable at
-        // 42pt. `foreground` takes a Paint, so the greeting is filled from the
-        // page's own gilding ramp: deep at the R, bright through the middle,
-        // deep again at the N. One light, falling across the word and the arch
-        // and the mandalas alike.
-        //
-        // `FittedBox` rather than a smaller size — the word is the same size
-        // on every phone that can hold it, and shrinks only where it must.
-        LayoutBuilder(
-          builder: (context, box) => FittedBox(
+        // Indented, because the reference indents it — the second line starts
+        // under the middle of the first, which is what makes two lines of
+        // script read as one signature rather than as a stack.
+        Padding(
+          padding: const EdgeInsets.only(left: spaceXL),
+          child: FittedBox(
             fit: BoxFit.scaleDown,
-            child: Text(
-              first,
-              style: TextStyle(
-                fontFamily: 'PlayfairDisplay',
-                fontWeight: FontWeight.w700,
-                fontSize: 42,
-                height: 1.0,
-                letterSpacing: 4.5,
-                foreground: Paint()
-                  ..shader = ill.gild(
-                    Rect.fromLTWH(0, 0, box.maxWidth, 52),
-                  ),
-              ),
-            ),
+            child: Text('Mubarak', style: style(56)),
           ),
         )
             .animate()
-            .fadeIn(delay: 1600.ms, duration: 700.ms, curve: curveEmphasized)
-            .scaleXY(begin: 0.94, end: 1, curve: curveEmphasized),
-
-        const SizedBox(height: spaceSmall),
-
-        // The second word is ink, not metal. Two golds stacked would read as
-        // one block of gold; the tonal change is what separates the lines
-        // without a third size.
-        Text(
-          second,
-          style: AppTextStyles.labelLarge.copyWith(
-            color: ill.ink,
-            letterSpacing: 9,
-            fontSize: 13,
-          ),
-        ).animate().fadeIn(delay: 1800.ms, duration: 700.ms),
-
-        const SizedBox(height: spaceLarge),
-        _Rule(ill: ill, delay: 1500),
+            .fadeIn(delay: 1450.ms, duration: 800.ms, curve: curveEmphasized)
+            .moveX(begin: -14, end: 0, curve: curveEmphasized),
       ],
     );
   }
 }
 
-/// One rule of the cartouche, opening from its centre.
-class _Rule extends StatelessWidget {
-  final Illumination ill;
-  final int delay;
+// ═══════════════════════════════════════════════════════════════════════════
+// THE EID CARD
+// ═══════════════════════════════════════════════════════════════════════════
 
-  const _Rule({required this.ill, required this.delay});
+class _EidCard extends StatelessWidget {
+  final IslamicSeason season;
+
+  const _EidCard({required this.season});
 
   @override
   Widget build(BuildContext context) {
-    final rule = Container(
-      height: 1,
-      width: 210,
-      color: ill.goldLight.withValues(alpha: 0.55),
+    final t = SeasonSceneTiming.of(context);
+    final h = MediaQuery.sizeOf(context).height;
+
+    return Column(
+      children: [
+        SizedBox(height: h * 0.095),
+
+        // The calligraphic roundel the reference puts at the head of the arch.
+        _Roundel(ill: t.ill),
+
+        SizedBox(height: h * 0.03),
+
+        // ⚠️ WHITE SERIF CAPS, NOT GOLD. On the Eid reference the gold is the
+        // architecture and the type is white — that contrast is what keeps the
+        // greeting legible against a frame made entirely of metal. Making the
+        // words gold too would merge them into the arch.
+        _SerifGreeting(ill: t.ill),
+
+        SizedBox(height: h * 0.028),
+
+        _Verse(season: season, ill: t.ill, gild: t.gild),
+
+        SizedBox(height: h * 0.025),
+
+        _Dismiss(season: season, ill: t.ill),
+
+        SizedBox(height: h * 0.055),
+      ],
     );
-
-    if (context.reducedMotion) {
-      return rule.animate().fadeIn(delay: delay.ms, duration: 500.ms);
-    }
-
-    return rule
-        .animate()
-        .fadeIn(delay: delay.ms, duration: 300.ms)
-        .scaleX(begin: 0, end: 1, duration: 850.ms, curve: curveEmphasized);
   }
 }
+
+/// عيد مبارك, set as a roundel in a display hand.
+///
+/// ⚠️ A TYPEFACE, NOT DRAWN LETTERING, AND THE DIFFERENCE IS DELIBERATE. The
+/// reference's roundel is a piece of thuluth calligraphy — a drawn composition
+/// where the letters interlock into a disc. Reproducing that by hand in paths
+/// is exactly the "lines upon lines" this project has rejected twice. Aref
+/// Ruqaa is a real Arabic display hand by a real punchcutter; set large and
+/// centred it carries the same weight honestly.
+class _Roundel extends StatelessWidget {
+  final Illumination ill;
+
+  const _Roundel({required this.ill});
+
+  @override
+  Widget build(BuildContext context) => Text(
+        'عيد مبارك',
+        textDirection: TextDirection.rtl,
+        textAlign: TextAlign.center,
+        style: TextStyle(
+          fontFamily: 'ArefRuqaa',
+          fontWeight: FontWeight.w700,
+          fontSize: 40,
+          height: 1.5,
+          color: ill.ink,
+        ),
+      ).animate().fadeIn(delay: 1150.ms, duration: 900.ms).scaleXY(
+            begin: 0.90,
+            end: 1,
+            curve: curveEmphasized,
+          );
+}
+
+/// EID / MUBARAK, in white serif caps over two lines.
+class _SerifGreeting extends StatelessWidget {
+  final Illumination ill;
+
+  const _SerifGreeting({required this.ill});
+
+  @override
+  Widget build(BuildContext context) {
+    const style = TextStyle(
+      fontFamily: 'PlayfairDisplay',
+      fontWeight: FontWeight.w700,
+      fontSize: 46,
+      height: 1.12,
+      letterSpacing: 1.5,
+    );
+
+    return Column(
+      children: [
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text('EID', style: style.copyWith(color: ill.ink)),
+        ).animate().fadeIn(delay: 1450.ms, duration: 750.ms),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text('MUBARAK', style: style.copyWith(color: ill.ink)),
+        ).animate().fadeIn(delay: 1600.ms, duration: 750.ms),
+      ],
+    );
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// SHARED: THE VERSE, AND THE WAY OUT
+// ═══════════════════════════════════════════════════════════════════════════
 
 /// The verse, its translation, and where it is from.
 class _Verse extends StatelessWidget {
@@ -386,52 +402,44 @@ class _Verse extends StatelessWidget {
 
     return Column(
       children: [
-        // ⚠️ NotoNaskhArabic FOR BOTH SCRIPTS, AND IT IS NOT OPTIONAL.
-        // Poppins and Inter carry no Arabic glyphs at all — set in either,
-        // every line here renders as a row of missing-glyph boxes. Noto Naskh
-        // covers the full Arabic block including the Urdu-specific letters
-        // (ٹ ڈ ڑ ں ے ھ), which is why it was bundled for the finance PDFs.
+        // ⚠️ NASTALIQ FOR BOTH SCRIPTS — the owner's call. It is the hanging,
+        // sloped style Urdu is actually written in; Naskh renders Urdu
+        // correctly but reads as Arabic-style Urdu to a Pakistani reader.
         //
-        // ⚠️ URDU IS CONVENTIONALLY SET IN NASTALIQ, NOT NASKH. This renders
-        // correctly and legibly but reads as Arabic-style Urdu. Shipping Noto
-        // Nastaliq Urdu would be idiomatic; that is an asset decision, and it
-        // is flagged for the owner rather than taken.
+        // ⚠️ AND IT NEEDS ROUGHLY TWICE THE LEADING OF NASKH. Nastaliq's
+        // descenders cascade down and to the left across most of a line's
+        // width, so at Naskh's line height they collide with the line below.
+        //
+        // ⚠️ NASKH STAYS AS THE FALLBACK. If the Nastaliq asset ever fails to
+        // load, this degrades to correct, legible Arabic rather than to a row
+        // of missing-glyph boxes — which is exactly what a stale font list in
+        // the golden harness produced on 2026-09-13.
         Text(
           arabic,
           textAlign: TextAlign.center,
           textDirection: TextDirection.rtl,
           style: TextStyle(
             fontFamily: 'NotoNastaliqUrdu',
-            // ⚠️ A FALLBACK, BECAUSE THE URDU RENDERED TOFU. Noto Naskh
-            // Arabic carries no ASCII parentheses, and the owner's Eid
-            // ul-Fitr and Eid ul-Adha translations both use them — they came
-            // out as missing-glyph boxes mid-sentence. The text is his and is
-            // not edited to suit a font; the font gets a fallback that has the
-            // characters instead.
             fontFamilyFallback: const ['NotoNaskhArabic', 'Inter'],
-            fontSize: 16,
-            // Generous, because a mushaf is. Tight leading on vocalised
-            // Arabic collides the harakat above one line with the letters
-            // below it.
-            height: 2.15,
+            fontSize: 15,
+            height: 2.1,
             color: ill.ink,
           ),
         )
             .animate()
-            .fadeIn(delay: 2050.ms, duration: 800.ms)
+            .fadeIn(delay: 1950.ms, duration: 800.ms)
             .moveY(begin: rise, end: 0, curve: curveEmphasized),
 
-        const SizedBox(height: spaceLarge),
+        const SizedBox(height: spaceMedium),
 
         // The mark that ends a verse in a real mushaf, driven off the gilding
-        // rather than a delay of its own — it is the last piece of metal laid
-        // on the page, so it lands with the medallion's final rays.
+        // rather than a delay of its own — the last piece of metal laid down.
         VerseMarker(
           progress: ((gild - 0.90) / 0.10).clamp(0.0, 1.0),
           ill: ill,
         ),
 
-        const SizedBox(height: spaceLarge),
+        const SizedBox(height: spaceMedium),
 
         Text(
           urdu,
@@ -440,28 +448,26 @@ class _Verse extends StatelessWidget {
           style: TextStyle(
             fontFamily: 'NotoNastaliqUrdu',
             fontFamilyFallback: const ['NotoNaskhArabic', 'Inter'],
-            fontSize: 12,
+            fontSize: 11.5,
             height: 2.1,
             color: ill.inkSoft,
           ),
         )
             .animate()
-            .fadeIn(delay: 2350.ms, duration: 800.ms)
+            .fadeIn(delay: 2200.ms, duration: 800.ms)
             .moveY(begin: rise, end: 0, curve: curveEmphasized),
 
-        const SizedBox(height: spaceLarge),
+        const SizedBox(height: spaceStandard),
 
-        // The colophon. Gold rather than a grey label: on this ground the
-        // muted step does not clear AA, and a citation set in the page's own
-        // metal reads as part of the illumination instead of as metadata.
+        // The colophon, in the card's own metal rather than a grey label.
         Text(
           cite,
           textAlign: TextAlign.center,
           style: AppTextStyles.labelSmall.copyWith(
-            color: ill.goldLight.withValues(alpha: 0.8),
-            letterSpacing: 2.6,
+            color: ill.goldLight.withValues(alpha: 0.85),
+            letterSpacing: 2.4,
           ),
-        ).animate().fadeIn(delay: 2600.ms, duration: 700.ms),
+        ).animate().fadeIn(delay: 2450.ms, duration: 700.ms),
       ],
     );
   }
@@ -487,16 +493,16 @@ class _Dismiss extends StatelessWidget {
       },
       style: TextButton.styleFrom(
         foregroundColor: ill.goldLight,
-        padding: const EdgeInsets.symmetric(horizontal: spaceXL, vertical: 14),
-        side: BorderSide(color: ill.goldLight.withValues(alpha: 0.55)),
+        padding: const EdgeInsets.symmetric(horizontal: spaceXL, vertical: 13),
+        side: BorderSide(color: ill.goldLight.withValues(alpha: 0.6)),
         shape: const StadiumBorder(),
         textStyle: AppTextStyles.labelLarge.copyWith(letterSpacing: 1.2),
       ),
       child: Text(label),
     );
 
-    // Last in, well after the reader has had the verse — a way out offered
-    // too early is an invitation to skip.
-    return button.animate().fadeIn(delay: 2900.ms, duration: 700.ms);
+    // Last in, well after the reader has had the verse — a way out offered too
+    // early is an invitation to skip.
+    return button.animate().fadeIn(delay: 2750.ms, duration: 700.ms);
   }
 }
