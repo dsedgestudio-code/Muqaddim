@@ -22,6 +22,10 @@ import '../shared/program_actions.dart';
 import '../shared/program_period_screen.dart';
 import '../shared/wall_actions.dart';
 import '../../core/plural.dart';
+import '../../core/app_feedback.dart';
+import '../../core/islamic_calendar.dart';
+import '../../providers/settings_provider.dart';
+import '../../widgets/confirm.dart';
 
 /// Programs logged by this circle, and the form to add one.
 class CircleProgramsScreen extends ConsumerStatefulWidget {
@@ -107,11 +111,42 @@ class _CircleProgramsScreenState extends ConsumerState<CircleProgramsScreen> {
             ],
           ),
           floatingActionButtonLocation: aboveNavCapsule,
-          floatingActionButton: FloatingActionButton.extended(
-            heroTag: null,
-            onPressed: _openForm,
-            icon: const Icon(Icons.add),
-            label: const Text('Log Program'),
+          // ⚠️ TARAWEEH GETS ITS OWN BUTTON DURING RAMADAN, AND NO SCHEMA.
+          //
+          // It is the one congregational thing a circle does NIGHTLY for a
+          // month, and the programme logger had no idea it existed — so
+          // recording it meant opening a sheet and typing the same word thirty
+          // times, which nobody does past about the fourth night.
+          //
+          // A taraweeh IS a programme: `programs` has no type column, and
+          // adding one to describe a name would be inventing a category system
+          // to hold a single value. This logs the ordinary row with the name
+          // filled in and today's date, then goes straight to attendance —
+          // which means it inherits the whole machinery for free: attendance,
+          // streaks, the leaderboard, the Rudad rollup, the CSV export.
+          floatingActionButton: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              if (ref.watch(currentSeasonProvider) == IslamicSeason.ramadan)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: spaceSmall),
+                  child: FloatingActionButton.extended(
+                    heroTag: null,
+                    onPressed: _logTaraweeh,
+                    backgroundColor: context.accent,
+                    foregroundColor: colorWhite,
+                    icon: const Icon(Icons.nightlight_round, size: 20),
+                    label: const Text("Tonight's Taraweeh"),
+                  ),
+                ),
+              FloatingActionButton.extended(
+                heroTag: null,
+                onPressed: _openForm,
+                icon: const Icon(Icons.add),
+                label: const Text('Log Program'),
+              ),
+            ],
           ),
           body: programsAsync.when(
             loading: () => const ShimmerList(),
@@ -188,6 +223,79 @@ class _CircleProgramsScreenState extends ConsumerState<CircleProgramsScreen> {
           ),
       ],
     );
+  }
+
+  /// One tap: tonight's Taraweeh, logged and opened for attendance.
+  ///
+  /// ⚠️ IT ASKS FIRST, AND IT ASKS BECAUSE OF THE DUPLICATE. A nightly button
+  /// on a nightly gathering is a button somebody taps twice, and the second tap
+  /// files a second Taraweeh for the same night — which then counts twice in
+  /// the Rudad and on the leaderboard. The confirmation names the date, and if
+  /// one is already logged for tonight it says so and offers to open THAT one
+  /// instead of making another.
+  Future<void> _logTaraweeh() async {
+    final profile = ref.read(currentProfileProvider).valueOrNull;
+    if (profile == null || profile.circleId == null) return;
+
+    final today = DateTime.now();
+    final existing = (ref.read(myCircleProgramsProvider).valueOrNull ?? [])
+        .where((p) =>
+            p.name.toLowerCase() == 'taraweeh' &&
+            p.heldOn.year == today.year &&
+            p.heldOn.month == today.month &&
+            p.heldOn.day == today.day)
+        .firstOrNull;
+
+    if (existing != null) {
+      final open = await confirm(
+        context,
+        title: 'Already logged',
+        body: "Tonight's Taraweeh is already recorded. Open it to mark who "
+            'came?',
+        verb: 'Open',
+      );
+      if (open && mounted) {
+        context.push('${Routes.circle}/attendance/${existing.id}');
+      }
+      return;
+    }
+
+    if (!await confirm(
+      context,
+      title: "Log tonight's Taraweeh?",
+      body: 'It is recorded for '
+          '${today.day}/${today.month}/${today.year}, and you can mark who '
+          'came straight after.',
+      verb: 'Log it',
+    )) {
+      return;
+    }
+
+    try {
+      final id = await ref.read(programsNotifierProvider.notifier).logProgram(
+            name: 'Taraweeh',
+            heldOn: today,
+            loggedBy: profile.id,
+            circleId: profile.circleId,
+          );
+      ref.invalidate(myCircleProgramsProvider);
+      ref.invalidate(circleSummaryProvider);
+      if (!mounted) return;
+
+      // Null id means it was QUEUED offline — the programme is safe, there is
+      // simply nothing to open yet.
+      if (id == null) {
+        AppFeedback.showSuccess(context,
+            message: 'Saved on this device. It syncs when you are back online.');
+        return;
+      }
+      context.push('${Routes.circle}/attendance/$id');
+    } catch (e) {
+      if (mounted) {
+        AppFeedback.showError(context,
+            message: programError(e, 'Could not log it. Try again.'));
+      }
+    }
   }
 
   Future<void> _openForm() async {
