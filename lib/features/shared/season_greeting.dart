@@ -333,10 +333,18 @@ class _EidCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = SeasonSceneTiming.of(context);
 
-    // Adha carries the long verse, so its ladder tightens. Fitr keeps the
-    // generous one — the quiet zone is the point, where there is room for it.
+    // Adha carries the long verse, so its INTERNAL gaps tighten.
     final r = Rhythm.of(context,
         scale: season == IslamicSeason.eidUlAdha ? 0.62 : 1.0);
+
+    // ⚠️ THE OPENING GAP DOES NOT COMPRESS, AND THAT WAS THE WHOLE BUG.
+    //
+    // Scaling every step at once pulled the TOP spacer in with the rest, so
+    // the Adha card began higher than the Fitr card and left its slack at the
+    // bottom — the content read as lifted up the page for no reason anybody
+    // could see. The compression is only needed BETWEEN elements; where the
+    // block starts is a fixed decision both cards should share.
+    final top = Rhythm.of(context);
 
     // ⚠️ THE HIERARCHY THE OWNER ASKED FOR, IN ORDER:
     //
@@ -367,7 +375,7 @@ class _EidCard extends StatelessWidget {
         // ⚠️ AND THE GREETING STAYS CENTRED. Asked directly: proportions only,
         // not the left ranging. An arch is symmetrical about its own axis, and
         // ranging type left inside one fights the architecture holding it.
-        SizedBox(height: r.movement),
+        SizedBox(height: top.movement),
 
         // The cultural signature.
         _Roundel(ill: t.ill, season: season),
@@ -773,9 +781,21 @@ class _ArchActionState extends State<_ArchAction> {
             vertical: 14,
           ),
           decoration: BoxDecoration(
+            // ⚠️ IT HAS A FIELD NOW, AND THAT IS THE FIX FOR "I CAN'T SEE IT".
+            //
+            // A hairline box at half alpha over an ornamented ground is
+            // camouflage: the frame's own rules, the damask and the watermark
+            // are all gold at similar weights, so the one thing on the page a
+            // person must FIND looked like more decoration. Restraint is
+            // right for ornament and wrong for a control.
+            //
+            // A faint wash inside the plate separates it from the ground
+            // without making it a Material button — it reads as an engraved
+            // panel, which is the vocabulary this card is already built in.
+            color: gold.withValues(alpha: _down ? 0.16 : 0.09),
             border: Border.all(
-              color: gold.withValues(alpha: _down ? 0.85 : 0.5),
-              width: 1,
+              color: gold.withValues(alpha: _down ? 1.0 : 0.8),
+              width: 1.2,
             ),
             // The frame's own radius, a third down — a capsule belongs to
             // Material, a small square-ish corner belongs to this card.
@@ -785,8 +805,13 @@ class _ArchActionState extends State<_ArchAction> {
             widget.label.toUpperCase(),
             style: AppTextStyles.labelSmall.copyWith(
               color: gold,
-              letterSpacing: 3.4,
-              fontSize: 11.5,
+              // ⚠️ LESS TRACKING, MORE SIZE. At 11.5pt on 3.4 of letterspacing
+              // the word was a thin scatter of characters rather than a label
+              // — wide tracking reads as elegant on a heading and as faint on
+              // anything small.
+              letterSpacing: 2.2,
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
             ),
           ),
         ),
