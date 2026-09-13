@@ -361,3 +361,67 @@ Future<Map<DateTime, Map<String, PrayerMode>>> prayerMonth(
   }
   return out;
 }
+
+/// Whether this person has ticked today's fast.
+///
+/// ── ⚠️ A SIXTH TICK, AND DELIBERATELY NOT A SIXTH `Prayer` ────────────────
+///
+/// The owner's decision, asked rather than assumed: a fast is recorded beside
+/// the five prayers, with the same privacy, and stays out of every leaderboard
+/// exactly as prayer does (CLAUDE.md — prayer is never ranked).
+///
+/// It is its own table and its own provider for the reason patch 195 records:
+/// `member_scores()` counts rows in `prayer_log`, so a sixth kind of row there
+/// would have put fasting into the leaderboard silently, through a function
+/// nobody would think to re-read.
+@riverpod
+class TodaysFast extends _$TodaysFast {
+  @override
+  Future<bool> build() async {
+    final me = ref.watch(currentProfileProvider).valueOrNull;
+    if (me == null) return false;
+
+    final today = DateTime.now().toIso8601String().split('T').first;
+    final rows = await supabase
+        .from('fast_log')
+        .select('fasted_on')
+        .eq('user_id', me.id)
+        .eq('fasted_on', today);
+    return (rows as List).isNotEmpty;
+  }
+
+  /// Tick or untick today.
+  ///
+  /// Optimistic, like the prayer chips: the tick moves before the network is
+  /// touched and goes back where it honestly was if the write fails.
+  Future<void> setFasted(bool fasted) async {
+    final me = currentUserId;
+    if (me == null) return;
+
+    final before = state.valueOrNull ?? false;
+    state = AsyncData(fasted);
+
+    final today = DateTime.now().toIso8601String().split('T').first;
+    try {
+      if (fasted) {
+        // ⚠️ `ignoreDuplicates`, SO A DOUBLE TAP IS THE SAME STATEMENT TWICE
+        // RATHER THAN AN ERROR. The primary key is (user_id, fasted_on), and
+        // the table is append-and-delete only — there is no update path to
+        // fall back on.
+        await supabase.from('fast_log').upsert(
+          {'user_id': me, 'fasted_on': today},
+          ignoreDuplicates: true,
+        );
+      } else {
+        await supabase
+            .from('fast_log')
+            .delete()
+            .eq('user_id', me)
+            .eq('fasted_on', today);
+      }
+    } catch (_) {
+      state = AsyncData(before);
+      rethrow;
+    }
+  }
+}

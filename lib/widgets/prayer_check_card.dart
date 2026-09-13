@@ -4,9 +4,11 @@ import 'package:intl/intl.dart';
 
 import '../app/theme.dart';
 import '../core/app_feedback.dart';
+import '../core/islamic_calendar.dart';
 import '../core/prayer_location.dart';
 import '../core/prayer_schedule.dart';
 import '../providers/prayer_log_provider.dart';
+import '../providers/settings_provider.dart';
 import 'celebration_overlay.dart';
 import 'icon_medallion.dart';
 
@@ -144,6 +146,12 @@ class _PrayerCheckCardState extends ConsumerState<PrayerCheckCard> {
     final at = widget.now ?? DateTime.now();
     final opensAt = _opensAt(at);
 
+    // ⚠️ `currentSeason`, NOT `context.isRamadan`. The theme's season honours
+    // the appearance opt-out, and somebody who turned the cream palette off
+    // has not said they stopped fasting. These are times, not decoration.
+    final isRamadan =
+        ref.watch(currentSeasonProvider) == IslamicSeason.ramadan;
+
     return Padding(
       padding:
           const EdgeInsets.fromLTRB(spaceScreen, spaceStandard, spaceScreen, 0),
@@ -186,6 +194,34 @@ class _PrayerCheckCardState extends ConsumerState<PrayerCheckCard> {
                 ),
               ],
             ),
+            // Ramadan only, and above the chips: on a fasting day these two
+            // times are what the card is opened for.
+            if (isRamadan) ...[
+              const SizedBox(height: spaceStandard),
+              _FastingTimes(
+                sehriEnds: opensAt[Prayer.fajr]!,
+                iftar: opensAt[Prayer.maghrib]!,
+                // ⚠️ THE FAST TICK LIVES HERE, WITH THE TIMES, NOT AMONG THE
+                // FIVE CHIPS. A sixth chip in that row would read as a sixth
+                // prayer, and it is not one — it is a different kind of thing
+                // with a different rule behind it (never ranked, own table,
+                // no mode). Beside the two times it belongs to, it reads as
+                // what it is: today's fast.
+                fasted: ref.watch(todaysFastProvider).valueOrNull ?? false,
+                onFasted: (v) async {
+                  AppFeedback.tap();
+                  try {
+                    await ref.read(todaysFastProvider.notifier).setFasted(v);
+                  } catch (e) {
+                    if (context.mounted) {
+                      AppFeedback.showError(context,
+                          message: 'Could not save that. Try again.');
+                    }
+                  }
+                },
+              ),
+            ],
+
             const SizedBox(height: spaceStandard),
 
             // Five equal slots. Wrap rather than Row so the labels survive
@@ -402,8 +438,22 @@ class _PrayerChip extends StatelessWidget {
       //
       // A clock while locked: the one glyph that says "not yet" rather than
       // "not allowed", which is the whole distinction this feature rests on.
+      // ⚠️ `onSecondaryContainer`, NOT `colorWhite`, AND THIS FIXES A REAL
+      // CONTRAST FAILURE THAT WAS ALREADY SHIPPING.
+      //
+      // A selected chip is filled with the scheme's `secondaryContainer`,
+      // which in light mode is #90E0EF — a pale cyan. White on that measures
+      // about 1.4:1. So the label on every prayer somebody HAD prayed has been
+      // near-invisible in light mode, and the tick with it; it took rendering
+      // the same card in a warm palette to notice, because the failure looks
+      // identical in both and neither looks broken enough to question.
+      //
+      // `onSecondaryContainer` is the colour the scheme names for exactly this
+      // — deep navy in the ordinary theme, warm ink in Ramadan — and it is
+      // legible on either fill.
       avatar: done
-          ? const Icon(Icons.check_rounded, size: 16, color: colorWhite)
+          ? Icon(Icons.check_rounded,
+              size: 16, color: Theme.of(context).colorScheme.onSecondaryContainer)
           : locked
               ? Icon(Icons.schedule_rounded,
                   size: 14, color: context.textMuted)
@@ -411,10 +461,11 @@ class _PrayerChip extends StatelessWidget {
       label: Text(prayer.label),
       labelStyle: AppTextStyles.labelSmall.copyWith(
         color: done
-            ? colorWhite
+            ? Theme.of(context).colorScheme.onSecondaryContainer
             : locked
                 ? context.textMuted
                 : context.textPrimary,
+        fontWeight: done ? FontWeight.w600 : null,
       ),
       selectedColor: context.accent,
       backgroundColor: context.insetSurface,
@@ -484,4 +535,165 @@ Future<void> _askMode(BuildContext context, WidgetRef ref, Prayer prayer) async 
     AppFeedback.showError(context,
         message: 'Could not save that just now. Try again.');
   }
+}
+
+/// The two times a fasting day turns on.
+///
+/// ── ⚠️ "SEHRI ENDS", NOT "IMSAK" ──────────────────────────────────────────
+///
+/// Many Pakistani calendars print an Imsak a few minutes before Fajr as a
+/// precaution — stop eating early, to be safe. That is a real and widespread
+/// practice, but the number of minutes is a choice somebody has to make, and
+/// this app has not been told which. Inventing one would be putting a ruling in
+/// the organisation's mouth.
+///
+/// So these are the two times the sources give and the app already computes
+/// exactly: the fast begins at Fajr and ends at Maghrib. If the organisation
+/// wants a precautionary Imsak, it is one subtraction and a decision — and the
+/// decision is the hard part, not the subtraction.
+///
+/// ⚠️ `atPrayerZone` BECAUSE THESE ARE PRINTED. `prayer_schedule.dart` is
+/// explicit: that helper is for showing a time, and comparing times uses the
+/// raw instants. The lock above compares; this prints.
+class _FastingTimes extends StatelessWidget {
+  final DateTime sehriEnds;
+  final DateTime iftar;
+  final bool fasted;
+  final ValueChanged<bool> onFasted;
+
+  const _FastingTimes({
+    required this.sehriEnds,
+    required this.iftar,
+    required this.fasted,
+    required this.onFasted,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final fmt = DateFormat.jm();
+
+    return Container(
+      padding: const EdgeInsets.symmetric(
+          horizontal: spaceStandard, vertical: spaceMedium),
+      decoration: BoxDecoration(
+        color: context.insetSurface,
+        borderRadius: BorderRadius.circular(radiusCard - 4),
+        border: Border.all(color: context.hairline),
+      ),
+      child: Column(
+        children: [
+          // Two halves of one day, so they are one object with a rule between
+          // them rather than two cards that happen to sit together.
+          Row(
+            children: [
+              Expanded(
+                child: _Half(
+                  icon: Icons.bedtime_outlined,
+                  label: 'Sehri ends',
+                  time: fmt.format(atPrayerZone(sehriEnds)),
+                ),
+              ),
+              Container(width: 1, height: 34, color: context.hairline),
+              Expanded(
+                child: _Half(
+                  icon: Icons.wb_twilight_rounded,
+                  label: 'Iftar',
+                  time: fmt.format(atPrayerZone(iftar)),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: spaceMedium),
+          Divider(height: 1, color: context.hairline),
+          const SizedBox(height: spaceSmall),
+
+          // ⚠️ NO STREAK, NO COUNT, NO "X OF 30". The prayer card's own rule —
+          // nothing here counts what was missed — applies with more force to
+          // fasting, where a missed day is often an obligation to make up
+          // rather than a failure, and sometimes a medical necessity. It asks
+          // one question about today and says nothing about any other day.
+          InkWell(
+            onTap: () => onFasted(!fasted),
+            borderRadius: BorderRadius.circular(radiusSmall),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    fasted
+                        ? Icons.check_circle_rounded
+                        : Icons.circle_outlined,
+                    size: 20,
+                    color: fasted ? context.accent : context.textMuted,
+                  ),
+                  const SizedBox(width: spaceSmall),
+                  Text(
+                    fasted ? 'Fasted today' : 'Did you fast today?',
+                    style: AppTextStyles.labelLarge.copyWith(
+                      color:
+                          fasted ? context.textPrimary : context.textSecondary,
+                      fontWeight: fasted ? FontWeight.w600 : null,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+
+          // ⚠️ THIS LINE IS A PRIVACY PROMISE, NOT A CAPTION.
+          //
+          // The disclosure at the foot of this card says the In-Charge and the
+          // Nazim can see "your prayer record" and that it counts toward the
+          // leaderboard. All true — of PRAYER. The fast is the opposite on both
+          // counts: own-rows-only in the database, and deliberately outside
+          // every scoring function (patch 195).
+          //
+          // Sitting a few lines above that paragraph, the tick would inherit
+          // its meaning by proximity, and somebody would reasonably conclude
+          // their fasting is being watched and ranked. Saying so here costs one
+          // line and removes the ambiguity at the point it arises.
+          Text(
+            'Only you can see this.',
+            style: AppTextStyles.labelSmall.copyWith(color: context.textMuted),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Half extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final String time;
+
+  const _Half({required this.icon, required this.label, required this.time});
+
+  @override
+  Widget build(BuildContext context) => Column(
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 14, color: context.textSecondary),
+              const SizedBox(width: 5),
+              Text(label,
+                  style: AppTextStyles.labelSmall
+                      .copyWith(color: context.textSecondary)),
+            ],
+          ),
+          const SizedBox(height: 2),
+          Text(
+            time,
+            // Tabular figures: the two sit side by side and a ragged pair of
+            // clock times reads as sloppy at a glance.
+            style: AppTextStyles.numberInline.copyWith(
+              color: context.textPrimary,
+              fontWeight: FontWeight.w700,
+              fontSize: 17,
+            ),
+          ),
+        ],
+      );
 }

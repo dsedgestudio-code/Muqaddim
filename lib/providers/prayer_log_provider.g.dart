@@ -344,5 +344,33 @@ final honoursActionsProvider =
 );
 
 typedef _$HonoursActions = AutoDisposeNotifier<void>;
+String _$todaysFastHash() => r'e94745fa709129714eebd5884fb3040b089d1c82';
+
+/// Whether this person has ticked today's fast.
+///
+/// ── ⚠️ A SIXTH TICK, AND DELIBERATELY NOT A SIXTH `Prayer` ────────────────
+///
+/// The owner's decision, asked rather than assumed: a fast is recorded beside
+/// the five prayers, with the same privacy, and stays out of every leaderboard
+/// exactly as prayer does (CLAUDE.md — prayer is never ranked).
+///
+/// It is its own table and its own provider for the reason patch 195 records:
+/// `member_scores()` counts rows in `prayer_log`, so a sixth kind of row there
+/// would have put fasting into the leaderboard silently, through a function
+/// nobody would think to re-read.
+///
+/// Copied from [TodaysFast].
+@ProviderFor(TodaysFast)
+final todaysFastProvider =
+    AutoDisposeAsyncNotifierProvider<TodaysFast, bool>.internal(
+  TodaysFast.new,
+  name: r'todaysFastProvider',
+  debugGetCreateSourceHash:
+      const bool.fromEnvironment('dart.vm.product') ? null : _$todaysFastHash,
+  dependencies: null,
+  allTransitiveDependencies: null,
+);
+
+typedef _$TodaysFast = AutoDisposeAsyncNotifier<bool>;
 // ignore_for_file: type=lint
 // ignore_for_file: subtype_of_sealed_class, invalid_use_of_internal_member, invalid_use_of_visible_for_testing_member

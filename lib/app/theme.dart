@@ -1091,23 +1091,47 @@ ThemeData _build({
     // to M3's baseline *purple*, and that purple then leaks into components no
     // screen file ever styled. Specifying the whole scheme is what guarantees
     // there is no lavender anywhere in a navy-and-cyan app.
+    // ⚠️ THE COLORSCHEME IS THE BIGGEST STRAGGLER OF ALL, AND A RENDER FOUND
+    // IT. Every Material widget in the app — chips, switches, sliders, dialogs,
+    // progress indicators — reaches in here for a colour, and `secondary` and
+    // `secondaryContainer` were hard-coded ocean cyan. So on a warm Ramadan
+    // card the two prayers somebody HAD prayed came out bright cyan: the one
+    // element saying "done", in last season's colour, and no amount of fixing
+    // the chip itself would have moved it.
+    //
+    // The season branches are computed off the palette rather than adding four
+    // more constants, and the ordinary branches are left byte-identical — sixty
+    // preview goldens assert the other eleven months did not move, and keeping
+    // that true is worth more than deriving both sides from one expression.
     colorScheme: ColorScheme(
       brightness: brightness,
       primary: primary,
       onPrimary: colorWhite,
-      primaryContainer: isDark ? colorDarkCard : colorSkyLight,
-      onPrimaryContainer: isDark ? colorDarkText : colorNavy,
-      secondary: colorAccent,
+      primaryContainer: pal.isRamadan
+          ? Color.lerp(pal.accent, pal.card, 0.80)!
+          : (isDark ? colorDarkCard : colorSkyLight),
+      onPrimaryContainer: pal.isRamadan
+          ? pal.textPrimary
+          : (isDark ? colorDarkText : colorNavy),
+      secondary: pal.isRamadan ? pal.accent : colorAccent,
       onSecondary: isDark ? colorNavy : colorWhite,
-      secondaryContainer: isDark ? colorDarkCard : colorAccentLight,
-      onSecondaryContainer: isDark ? colorDarkText : colorNavy,
+      secondaryContainer: pal.isRamadan
+          ? Color.lerp(pal.accent, pal.card, 0.72)!
+          : (isDark ? colorDarkCard : colorAccentLight),
+      onSecondaryContainer: pal.isRamadan
+          ? pal.textPrimary
+          : (isDark ? colorDarkText : colorNavy),
       // The palette has no third hue by design. Pointing tertiary at the same
       // ramp is deliberate: it means a component that reaches for it lands
       // somewhere sane instead of inventing a colour the design never chose.
-      tertiary: colorNavyMid,
-      onTertiary: colorWhite,
-      tertiaryContainer: isDark ? colorDarkCard : colorSurfaceElev,
-      onTertiaryContainer: isDark ? colorDarkText : colorNavy,
+      tertiary: pal.isRamadan ? pal.accentSoft : colorNavyMid,
+      onTertiary: pal.isRamadan ? pal.textPrimary : colorWhite,
+      tertiaryContainer: pal.isRamadan
+          ? pal.inset
+          : (isDark ? colorDarkCard : colorSurfaceElev),
+      onTertiaryContainer: pal.isRamadan
+          ? pal.textPrimary
+          : (isDark ? colorDarkText : colorNavy),
       error: colorRed,
       onError: colorWhite,
       errorContainer: colorRed.withValues(alpha: isDark ? 0.24 : 0.12),
@@ -1522,9 +1546,18 @@ ThemeData _build({
     // M3 defaults the moment the lights went off.
     chipTheme: ChipThemeData(
       backgroundColor: inset,
-      selectedColor: isDark
-          ? colorDarkAccent.withValues(alpha: 0.3)
-          : colorSkyLight,
+      // ⚠️ A STRAGGLER THE FIRST RAMADAN CARD RENDER CAUGHT. A ticked prayer
+      // chip was hard-coded to the ocean accent, so on a warm gold card the
+      // two prayers somebody HAD prayed came out navy — the one element on the
+      // card that says "done", in last season's colour.
+      //
+      // The ordinary branch is left byte-identical on purpose: sixty preview
+      // goldens assert that the other eleven months did not move, and that
+      // property is worth more than the tidiness of deriving both from the
+      // palette.
+      selectedColor: pal.isRamadan
+          ? pal.accent.withValues(alpha: isDark ? 0.32 : 0.22)
+          : (isDark ? colorDarkAccent.withValues(alpha: 0.3) : colorSkyLight),
       checkmarkColor: primary,
       surfaceTintColor: Colors.transparent,
       labelStyle: AppTextStyles.labelSmall.copyWith(color: secondary),
