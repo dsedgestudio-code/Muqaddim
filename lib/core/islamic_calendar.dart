@@ -129,3 +129,69 @@ const Map<int, String> hijriMonthArabic = {
   11: 'ذو القعدة',
   12: 'ذو الحجة',
 };
+
+/// A fixed observance in the Hijri year.
+///
+/// ⚠️ SIX, AND ONLY THE ONES NO SCHOOL DISPUTES. This app belongs to a real
+/// religious organisation, and a calendar that asserts a contested observance
+/// is worse than one that names fewer. These six are agreed across schools and
+/// fixed by the calendar itself, not by sighting or by local custom:
+/// the new year, Ashura, the start of Ramadan, both Eids, and the Day of
+/// Arafah.
+///
+/// Deliberately absent, pending the organisation's own position: 12 Rabi'
+/// al-Awwal (Mawlid), 15 Sha'ban (Shab-e-Barat), 27 Rajab (Isra and Mi'raj),
+/// and 27 Ramadan as Laylat al-Qadr — the last because it is sought among the
+/// odd nights of the final ten rather than fixed to one date, so naming a
+/// single night would be teaching something the sources do not.
+typedef IslamicOccasion = ({String name, String arabic, int month, int day});
+
+const List<IslamicOccasion> islamicOccasions = [
+  (name: 'Islamic New Year', arabic: 'رأس السنة', month: 1, day: 1),
+  (name: 'Ashura', arabic: 'عاشوراء', month: 1, day: 10),
+  (name: 'Ramadan begins', arabic: 'رَمَضان', month: 9, day: 1),
+  (name: 'Eid ul-Fitr', arabic: 'عيد الفطر', month: 10, day: 1),
+  (name: 'Day of Arafah', arabic: 'يوم عرفة', month: 12, day: 9),
+  (name: 'Eid ul-Adha', arabic: 'عيد الأضحى', month: 12, day: 10),
+];
+
+/// One upcoming observance, dated.
+typedef UpcomingOccasion = ({
+  IslamicOccasion occasion,
+  DateTime gregorian,
+  int daysAway,
+});
+
+/// The next [limit] observances on or after [from], soonest first.
+///
+/// ⚠️ IT LOOKS INTO NEXT HIJRI YEAR TOO, AND THAT IS THE WHOLE DIFFICULTY.
+/// Asking only this year's list empties the section as the year runs out — by
+/// Dhu al-Hijjah there is nothing left in it, which is exactly when somebody
+/// is most likely to be looking for what comes next. Two years are generated
+/// and the past is dropped, so the list is never short.
+///
+/// [from] is compared by DAY, not by instant: an observance happening today is
+/// "in 0 days" and stays in the list until tomorrow, rather than disappearing
+/// at whatever hour this happens to be called.
+List<UpcomingOccasion> upcomingOccasions(DateTime from, {int limit = 4}) {
+  final today = DateTime(from.year, from.month, from.day);
+  final thisHijriYear = HijriCalendar.fromDate(today).hYear;
+  final cal = HijriCalendar();
+
+  final all = <UpcomingOccasion>[];
+  for (final y in [thisHijriYear, thisHijriYear + 1]) {
+    for (final o in islamicOccasions) {
+      final g = cal.hijriToGregorian(y, o.month, o.day);
+      final day = DateTime(g.year, g.month, g.day);
+      if (day.isBefore(today)) continue;
+      all.add((
+        occasion: o,
+        gregorian: day,
+        daysAway: day.difference(today).inDays,
+      ));
+    }
+  }
+
+  all.sort((a, b) => a.gregorian.compareTo(b.gregorian));
+  return all.take(limit).toList();
+}

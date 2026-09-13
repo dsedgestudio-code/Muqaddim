@@ -5,7 +5,12 @@ import 'package:intl/intl.dart' hide TextDirection;
 
 import '../../app/theme.dart';
 import '../../widgets/app_header.dart';
+import '../../core/day_notes.dart';
 import '../../core/islamic_calendar.dart';
+import '../../core/plural.dart';
+import '../../widgets/app_card.dart';
+import '../../widgets/primary_button.dart';
+import '../../widgets/section_header.dart';
 import '../../widgets/geometric_pattern_overlay.dart';
 
 /// Today's Hijri date, and the month around it.
@@ -45,6 +50,29 @@ class _IslamicDateScreenState extends State<IslamicDateScreen> {
     return true;
   }
 
+  /// Tap a day to write a line against it; tap it again to change or clear it.
+  ///
+  /// The owner's ask, 2026-09-13. Deliberately the smallest version of the
+  /// idea: one line of text, on this device, private — see [DayNotes] for what
+  /// that costs and when it should become a table instead.
+  Future<void> _editNote(int day) async {
+    final existing = DayNotes.read(_year, _month, day) ?? '';
+    final cal = HijriCalendar()
+      ..hYear = _year
+      ..hMonth = _month
+      ..hDay = day;
+
+    final result = await showDayNoteSheet(
+      context: context,
+      title: '$day ${cal.getLongMonthName()} $_year AH',
+      initial: existing,
+    );
+    if (result == null) return; // cancelled — leave whatever was there
+
+    await DayNotes.write(_year, _month, day, result);
+    if (mounted) setState(() {});
+  }
+
   @override
   Widget build(BuildContext context) {
     final season = seasonToday();
@@ -59,39 +87,82 @@ class _IslamicDateScreenState extends State<IslamicDateScreen> {
       appBar: const AppHeader(title: 'Islamic Date'),
       body: Stack(
         children: [
-          const Positioned.fill(
-            child: GeometricPatternOverlay(
-              opacity: 0.22,
-              variant: PatternVariant.geo,
-              color: colorAccent,
-            ),
-          ),
+          // ⚠️ THE PAGE-WIDE PATTERN IS GONE, AND IT WAS THE WHOLE PROBLEM.
+          //
+          // This screen drew `GeometricPatternOverlay` at **0.22** across the
+          // entire background, behind the calendar. Every other screen in the
+          // app draws it at 0.06–0.08 and always on a HERO SURFACE — login,
+          // splash, onboarding, the role placeholder — and `dashboard_header`
+          // states the rule in its own comment: "Rule 7: 8% on hero surfaces.
+          // Any louder and the numbers on top of it stop being the thing you
+          // read first."
+          //
+          // Three times the app's next-loudest, under a grid of numbers, is
+          // exactly that failure. The owner's report — "it's different from the
+          // rest of the screens and is dogshit" — was this one value. Worse, it
+          // destroyed a real signal: the Friday rings in the grid below became
+          // indistinguishable from the wallpaper's own stars, so a deliberate
+          // mark read as decoration.
+          //
+          // The pattern now lives only where it does everywhere else: inside
+          // the hero card, at 8%.
           ListView(
             padding: const EdgeInsets.only(bottom: spaceXL),
             children: [
               _TodayCard(today: _today, gregorian: gregorianToday, season: season),
               const SizedBox(height: spaceLarge),
-              _MonthHeader(
-                label: '${monthCal.getLongMonthName()} $_year AH',
-                arabic: hijriMonthArabic[_month] ?? '',
-                onPrevious: () => setState(() {
-                  final (y, m) = previousHijriMonth(_year, _month);
-                  _year = y;
-                  _month = m;
-                }),
-                onNext: () => setState(() {
-                  final (y, m) = nextHijriMonth(_year, _month);
-                  _year = y;
-                  _month = m;
-                }),
+
+              // The month, on a surface of its own. It used to float directly
+              // on the page — no card, no border, nothing — which no other
+              // list in this app does, and which is the second half of why it
+              // read as a screen from somewhere else.
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: spaceScreen),
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: context.cardSurface,
+                    borderRadius: BorderRadius.circular(radiusCard),
+                    border: Border.all(color: context.hairline),
+                    boxShadow: context.isDark ? null : shadowCard,
+                  ),
+                  padding: const EdgeInsets.fromLTRB(
+                      spaceSmall, spaceStandard, spaceSmall, spaceStandard),
+                  child: Column(
+                    children: [
+                      _MonthHeader(
+                        label: '${monthCal.getLongMonthName()} $_year AH',
+                        arabic: hijriMonthArabic[_month] ?? '',
+                        onPrevious: () => setState(() {
+                          final (y, m) = previousHijriMonth(_year, _month);
+                          _year = y;
+                          _month = m;
+                        }),
+                        onNext: () => setState(() {
+                          final (y, m) = nextHijriMonth(_year, _month);
+                          _year = y;
+                          _month = m;
+                        }),
+                      ),
+                      _MonthGrid(
+                        cells: cells,
+                        year: _year,
+                        month: _month,
+                        todayHijriDay:
+                            (_year == _today.hYear && _month == _today.hMonth)
+                                ? _today.hDay
+                                : null,
+                        onDayTap: _editNote,
+                      ),
+                      const SizedBox(height: spaceSmall),
+                      const _GridLegend(),
+                    ],
+                  ),
+                ),
               ),
-              _MonthGrid(
-                cells: cells,
-                todayHijriDay:
-                    (_year == _today.hYear && _month == _today.hMonth)
-                        ? _today.hDay
-                        : null,
-              ),
+
+              // What used to be a third of a screen of wallpaper.
+              const SizedBox(height: spaceLarge),
+              _Upcoming(from: gregorianToday),
             ],
           ),
 
@@ -143,8 +214,10 @@ class _TodayCard extends StatelessWidget {
           Positioned.fill(
             child: ClipRRect(
               borderRadius: BorderRadius.circular(16),
+              // 8%, the figure every other hero surface in the app uses. It
+              // was 0.22 here, on a card whose entire job is to be read.
               child: const GeometricPatternOverlay(
-                opacity: 0.22,
+                opacity: 0.08,
                 variant: PatternVariant.hero,
               ),
             ),
@@ -198,11 +271,29 @@ class _TodayCard extends StatelessWidget {
                 Text('${today.hYear} AH',
                     style:
                         AppTextStyles.bodyLarge.copyWith(color: colorWhite)),
+
+                // ⚠️ THE GREGORIAN DATE IS HALF OF WHAT THIS SCREEN IS FOR,
+                // AND IT WAS THE SMALLEST TEXT ON THE CARD. It sat in
+                // `labelSmall` under a larger "1448 AH" — but for most people
+                // opening this, the Gregorian date is the one they already
+                // know and the Hijri is the answer. A conversion where the
+                // thing you are converting FROM is set in the quietest style
+                // on the card reads as an afterthought.
+                //
+                // It now sits under a rule, at body weight, in white: clearly
+                // the second line of the pair rather than a footnote to it.
+                const SizedBox(height: spaceStandard),
+                Divider(
+                  color: colorWhite.withValues(alpha: 0.22),
+                  height: 1,
+                ),
                 const SizedBox(height: spaceStandard),
                 Text(
                   DateFormat('EEEE, d MMMM y').format(gregorian),
-                  style: AppTextStyles.labelSmall
-                      .copyWith(color: colorAccentLight),
+                  style: AppTextStyles.bodyLarge.copyWith(
+                    color: colorWhite,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ],
             ),
@@ -264,7 +355,20 @@ class _MonthGrid extends StatelessWidget {
   /// Highlighted when the grid is showing the current Hijri month.
   final int? todayHijriDay;
 
-  const _MonthGrid({required this.cells, required this.todayHijriDay});
+  /// Which month is on screen — needed to look a day's note up, since the
+  /// cells carry only the day number.
+  final int year;
+  final int month;
+
+  final ValueChanged<int> onDayTap;
+
+  const _MonthGrid({
+    required this.cells,
+    required this.todayHijriDay,
+    required this.year,
+    required this.month,
+    required this.onDayTap,
+  });
 
   /// Monday-first, matching `DateTime.weekday` and the grid offset in
   /// [hijriMonthGrid].
@@ -299,29 +403,62 @@ class _MonthGrid extends StatelessWidget {
                 final cell = cells[i];
                 if (cell.day == null) return const SizedBox.shrink();
 
-                final isToday = cell.day == todayHijriDay;
+                final day = cell.day!;
+                final isToday = day == todayHijriDay;
                 // A Friday deserves marking; it is the congregational day.
                 final isFriday = cell.gregorian?.weekday == DateTime.friday;
+                final noted = DayNotes.hasNote(year, month, day);
 
                 return Center(
-                  child: Container(
-                    width: 34,
-                    height: 34,
-                    decoration: BoxDecoration(
-                      color: isToday ? colorAccent : null,
-                      shape: BoxShape.circle,
-                      border: isFriday && !isToday
-                          ? Border.all(color: colorAccentLight)
-                          : null,
-                    ),
-                    alignment: Alignment.center,
-                    child: Text(
-                      '${cell.day}',
-                      style: AppTextStyles.bodyMedium.copyWith(
-                        color: isToday
-                            ? colorWhite
-                            : Theme.of(context).colorScheme.onSurface,
-                        fontWeight: isToday ? FontWeight.w600 : null,
+                  child: InkWell(
+                    onTap: () => onDayTap(day),
+                    customBorder: const CircleBorder(),
+                    child: SizedBox(
+                      width: 40,
+                      height: 40,
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          Container(
+                            width: 34,
+                            height: 34,
+                            decoration: BoxDecoration(
+                              color: isToday ? colorAccent : null,
+                              shape: BoxShape.circle,
+                              border: isFriday && !isToday
+                                  ? Border.all(color: colorAccentLight)
+                                  : null,
+                            ),
+                            alignment: Alignment.center,
+                            child: Text(
+                              '$day',
+                              style: AppTextStyles.bodyMedium.copyWith(
+                                color: isToday
+                                    ? colorWhite
+                                    : Theme.of(context).colorScheme.onSurface,
+                                fontWeight: isToday ? FontWeight.w600 : null,
+                              ),
+                            ),
+                          ),
+
+                          // A day carrying a note wears a dot under its
+                          // number. Not a tint or a second ring: today is
+                          // already a fill and Friday is already a ring, and a
+                          // third circular treatment in the same 34px would be
+                          // three things competing to mean something.
+                          if (noted)
+                            Positioned(
+                              bottom: 1,
+                              child: Container(
+                                width: 5,
+                                height: 5,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: isToday ? colorWhite : colorAccent,
+                                ),
+                              ),
+                            ),
+                        ],
                       ),
                     ),
                   ),
@@ -388,6 +525,222 @@ class _EidGreetingState extends State<_EidGreeting> {
               ),
             ),
           ),
+        ),
+      );
+}
+
+/// What the two marks in the grid mean.
+///
+/// ⚠️ THE GRID HAD THREE SIGNALS AND EXPLAINED NONE OF THEM. A filled circle
+/// is today, an outline is a Friday, a dot is a note — and at the old pattern
+/// opacity the outline was indistinguishable from the wallpaper's own stars,
+/// so the one mark that carried meaning read as decoration. The ground is
+/// fixed; this says what is left, once, quietly.
+class _GridLegend extends StatelessWidget {
+  const _GridLegend();
+
+  @override
+  Widget build(BuildContext context) {
+    final style =
+        AppTextStyles.labelSmall.copyWith(color: context.textSecondary);
+
+    return Wrap(
+      alignment: WrapAlignment.center,
+      spacing: spaceMedium,
+      runSpacing: spaceSmall,
+      children: [
+        _key(const _Ring(filled: true), 'Today', style),
+        _key(const _Ring(filled: false), 'Friday', style),
+        _key(
+          Container(
+            width: 6,
+            height: 6,
+            decoration:
+                const BoxDecoration(shape: BoxShape.circle, color: colorAccent),
+          ),
+          'Has a note',
+          style,
+        ),
+      ],
+    );
+  }
+
+  Widget _key(Widget mark, String label, TextStyle style) => Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          mark,
+          const SizedBox(width: 5),
+          Text(label, style: style),
+        ],
+      );
+}
+
+class _Ring extends StatelessWidget {
+  final bool filled;
+  const _Ring({required this.filled});
+
+  @override
+  Widget build(BuildContext context) => Container(
+        width: 11,
+        height: 11,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: filled ? colorAccent : null,
+          border: filled ? null : Border.all(color: colorAccentLight),
+        ),
+      );
+}
+
+/// What is coming, and how far away it is.
+///
+/// ⚠️ THIS IS WHAT REPLACED A THIRD OF A SCREEN OF WALLPAPER. The month grid
+/// ended at 30 and the page simply carried on with pattern and nothing else —
+/// a screen you open once. Six observances, the next four of them, dated in
+/// both calendars.
+///
+/// The list itself is in `core/islamic_calendar.dart` with its own tests,
+/// including the reason it looks into the next Hijri year: asking only the
+/// current one empties this section exactly when somebody most wants it.
+class _Upcoming extends StatelessWidget {
+  final DateTime from;
+
+  const _Upcoming({required this.from});
+
+  @override
+  Widget build(BuildContext context) {
+    final list = upcomingOccasions(from);
+    if (list.isEmpty) return const SizedBox.shrink();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SectionHeader(title: 'Coming up'),
+        for (final u in list)
+          AppCard(
+            title: u.occasion.name,
+            subtitle: DateFormat('EEEE, d MMMM y').format(u.gregorian),
+            leading: Text(
+              u.occasion.arabic,
+              textDirection: TextDirection.rtl,
+              style: AppTextStyles.bodyLarge.copyWith(color: context.accent),
+            ),
+            trailingText: _away(u.daysAway),
+          ),
+      ],
+    );
+  }
+
+  /// "Today", "Tomorrow", "in 9 days". Plain words for the near ones, because
+  /// "in 0 days" is how a machine says today.
+  static String _away(int days) => switch (days) {
+        0 => 'Today',
+        1 => 'Tomorrow',
+        _ => 'in ${plural(days, 'day')}',
+      };
+}
+
+/// One line against one Hijri day.
+///
+/// Returns the text to save — **empty means clear it** — or null when the
+/// reader backed out without deciding. That is the difference from
+/// `showRenameSheet`, which folds "cleared" and "cancelled" into the same null
+/// because a name may not be blank. A note may: erasing one is how you delete
+/// it, and it must not be mistaken for changing your mind.
+Future<String?> showDayNoteSheet({
+  required BuildContext context,
+  required String title,
+  required String initial,
+}) =>
+    showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => _DayNoteSheet(title: title, initial: initial),
+    );
+
+class _DayNoteSheet extends StatefulWidget {
+  final String title;
+  final String initial;
+
+  const _DayNoteSheet({required this.title, required this.initial});
+
+  @override
+  State<_DayNoteSheet> createState() => _DayNoteSheetState();
+}
+
+class _DayNoteSheetState extends State<_DayNoteSheet> {
+  /// ⚠️ OWNED BY THE STATE, NOT BY THE CALLING FUNCTION — the lesson
+  /// `rename_sheet.dart` records: `showModalBottomSheet`'s future resolves the
+  /// moment the pop STARTS, while the field is still rebuilding, so a
+  /// controller disposed beside the `await` throws on every save.
+  late final TextEditingController _controller =
+      TextEditingController(text: widget.initial);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: EdgeInsets.only(
+          left: spaceScreen,
+          right: spaceScreen,
+          top: spaceLarge,
+          // Above the keyboard, not behind it.
+          bottom: MediaQuery.viewInsetsOf(context).bottom + spaceLarge,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(widget.title,
+                style: AppTextStyles.headlineMedium
+                    .copyWith(color: context.textPrimary)),
+            const SizedBox(height: spaceStandard),
+            TextField(
+              controller: _controller,
+              autofocus: true,
+              maxLength: 120,
+              maxLines: 2,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: const InputDecoration(
+                labelText: 'Note',
+                hintText: 'Circle meeting after Maghrib',
+              ),
+              onSubmitted: (v) => Navigator.of(context).pop(v),
+            ),
+            const SizedBox(height: spaceSmall),
+            Row(
+              children: [
+                // Only offered when there is something to clear — a delete
+                // button on an empty field is a control that cannot do
+                // anything.
+                if (widget.initial.trim().isNotEmpty)
+                  TextButton(
+                    onPressed: () => Navigator.of(context).pop(''),
+                    child: const Text('Clear',
+                        style: TextStyle(color: colorRed)),
+                  ),
+                const Spacer(),
+                Expanded(
+                  child: PrimaryButton(
+                    label: 'Save',
+                    onPressed: () =>
+                        Navigator.of(context).pop(_controller.text),
+                  ),
+                ),
+              ],
+            ),
+            // The private-by-design note, said once where it matters. See
+            // `DayNotes` for why this is not a table.
+            const SizedBox(height: spaceSmall),
+            Text(
+              'Only you can see this, and only on this phone.',
+              style: AppTextStyles.labelSmall
+                  .copyWith(color: context.textSecondary),
+            ),
+          ],
         ),
       );
 }
