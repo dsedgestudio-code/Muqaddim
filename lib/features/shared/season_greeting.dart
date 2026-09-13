@@ -317,7 +317,7 @@ class _EidCard extends StatelessWidget {
         SizedBox(height: r.movement),
 
         // The cultural signature.
-        _Roundel(ill: t.ill),
+        _Roundel(ill: t.ill, season: season),
 
         // ⚠️ A FULL MOVEMENT, NOT A GAP. Owner: *"significantly more space
         // between the Arabic greeting and the English greeting."* Pressed
@@ -350,38 +350,39 @@ class _EidCard extends StatelessWidget {
   }
 }
 
-/// عيد مبارك, set as a roundel in a display hand.
+/// The Eid greeting in thuluth — the owner's own calligraphy.
 ///
-/// ⚠️ A TYPEFACE, NOT DRAWN LETTERING, AND THE DIFFERENCE IS DELIBERATE. The
-/// reference's roundel is a piece of thuluth calligraphy — a drawn composition
-/// where the letters interlock into a disc. Reproducing that by hand in paths
-/// is exactly the "lines upon lines" this project has rejected twice. Aref
-/// Ruqaa is a real Arabic display hand by a real punchcutter; set large and
-/// centred it carries the same weight honestly.
+/// ── ⚠️ A DRAWING, NOT A TYPEFACE, AND EACH EID HAS ITS OWN ────────────────
+///
+/// This was set in Aref Ruqaa, a real Arabic display face, because there was
+/// no artwork. There is now: two pieces of thuluth in which the letters
+/// interlock into a disc, which is a composition no typeface produces — the
+/// calligrapher stacks and nests the words, and a font can only set them in a
+/// line.
+///
+/// ⚠️ AND THEY ARE DIFFERENT TEXTS. `islamic_calligraphy_teal` reads
+/// عيد الفطر مبارك and `islamic_calligraphy_brown` reads عيد الأضحى مبارك.
+/// Their filenames name the ink they were drawn in, not what they say, so
+/// picking by colour would print the wrong festival. [Motif.calligraphyFor]
+/// asserts on the season instead of defaulting, for exactly that reason.
 class _Roundel extends StatelessWidget {
   final Illumination ill;
+  final IslamicSeason season;
 
-  const _Roundel({required this.ill});
+  const _Roundel({required this.ill, required this.season});
 
   @override
-  Widget build(BuildContext context) => Text(
-        'عيد مبارك',
-        textDirection: TextDirection.rtl,
-        textAlign: TextAlign.center,
-        style: TextStyle(
-          fontFamily: 'ArefRuqaa',
-          fontWeight: FontWeight.w700,
-          fontSize: 40,
-          height: 1.5,
-          color: ill.ink,
-        ),
-      ).animate().fadeIn(delay: 1150.ms, duration: 900.ms).scaleXY(
-            begin: 0.90,
-            end: 1,
-            curve: curveEmphasized,
-          );
+  Widget build(BuildContext context) => MotifArt(
+        motif: Motif.calligraphyFor(season),
+        progress: 1,
+        ill: ill,
+        level: Gold.primary,
+        widthFactor: 0.33,
+      )
+          .animate()
+          .fadeIn(delay: 1150.ms, duration: 900.ms)
+          .scaleXY(begin: 0.90, end: 1, curve: curveEmphasized);
 }
-
 /// EID / MUBARAK, in white serif caps over two lines.
 class _SerifGreeting extends StatelessWidget {
   final Illumination ill;

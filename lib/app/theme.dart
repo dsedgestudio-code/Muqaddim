@@ -700,6 +700,64 @@ const LinearGradient gradientEidNight = LinearGradient(
   stops: [0.0, 0.55, 1.0],
 );
 
+// ═══════════════════════════════════════════════════════════════════════════
+// EID UL-ADHA — burgundy
+// ═══════════════════════════════════════════════════════════════════════════
+//
+// ⚠️ THE TWO EIDS ARE NOW DIFFERENT SEASONS, AND THAT REVERSES A RECORDED
+// DECISION. `theme_season_test` asserted, in as many words, that "the only
+// thing that differs between the two Eids is the verse, so their palettes must
+// be identical" — the owner's own ruling, written down so it could not be
+// changed by accident. He reversed it on 2026-09-13: *"I think we should
+// differentiate between each Eid because of the fact that they are different
+// technically."* The guard went red on the next run, which is exactly what a
+// recorded decision is for, and it has been rewritten to hold the new rule.
+//
+// Eid ul-Fitr closes a month of fasting: sage, green, growing things.
+// Eid ul-Adha is the Feast of Sacrifice: burgundy, deeper and graver, the
+// colour of a pilgrimage rather than a harvest.
+//
+// ⚠️ AND IT IS A WHOLE MODE, NOT A CARD. Owner's ruling: the app wears
+// burgundy for Adha the same way it wears teal for Ramadan. One branch in
+// [SeasonPalette.resolve] carries it to all 605 theme reads.
+
+const Color colorAdhaPage      = Color(0xFFF6EBE8);
+const Color colorAdhaCard      = Color(0xFFFFF8F5);
+const Color colorAdhaInset     = Color(0xFFEEDCD7);
+
+const Color colorAdhaInk       = Color(0xFF4A1420);
+const Color colorAdhaInkSoft   = Color(0xFF7A4A52);
+const Color colorAdhaInkMuted  = Color(0xFF8C6167);
+const Color colorAdhaHairline  = Color(0xFFE2CCC6);
+const Color colorAdhaDivider   = Color(0xFFEBD8D3);
+
+/// The burgundy itself, and the ground the greeting card is set on.
+const Color colorAdhaAccent    = Color(0xFF6E2233);
+const Color colorAdhaAccentSoft = Color(0xFFE0B3B8);
+
+const Color colorAdhaNightBg        = Color(0xFF1A0A0F);
+const Color colorAdhaNightCard      = Color(0xFF2A1219);
+const Color colorAdhaNightInset     = Color(0xFF200D13);
+const Color colorAdhaNightHairline  = Color(0xFF3D1F27);
+const Color colorAdhaNightText      = Color(0xFFF0E2E0);
+const Color colorAdhaNightTextSec   = Color(0xFFC2A5A8);
+const Color colorAdhaNightTextMuted = Color(0xFF8F7276);
+const Color colorAdhaNightAccent    = Color(0xFFC97B88);
+
+const LinearGradient gradientAdha = LinearGradient(
+  begin: Alignment.topLeft,
+  end: Alignment.bottomRight,
+  colors: [Color(0xFF4A1420), Color(0xFF6E2233), Color(0xFF8E3D4C)],
+  stops: [0.0, 0.55, 1.0],
+);
+const LinearGradient gradientAdhaNight = LinearGradient(
+  begin: Alignment.topLeft,
+  end: Alignment.bottomRight,
+  colors: [colorAdhaNightBg, Color(0xFF32151D), Color(0xFF6E2233)],
+  stops: [0.0, 0.55, 1.0],
+);
+
+
 
 // ═══════════════════════════════════════════════════════════════════════════
 // THE SEASONAL PALETTE
@@ -951,6 +1009,48 @@ class SeasonPalette extends ThemeExtension<SeasonPalette> {
     headerGradient: gradientEidNight,
   );
 
+  /// Eid ul-Adha, by day. The Feast of Sacrifice — burgundy rather than sage,
+  /// because the two Eids are not one festival with two dates.
+  static const adhaLight = SeasonPalette(
+    season: IslamicSeason.eidUlAdha,
+    page: colorAdhaPage,
+    card: colorAdhaCard,
+    inset: colorAdhaInset,
+    textPrimary: colorAdhaInk,
+    textSecondary: colorAdhaInkSoft,
+    textMuted: colorAdhaInkMuted,
+    hairline: colorAdhaHairline,
+    divider: colorAdhaDivider,
+    accent: colorAdhaAccent,
+    accentSoft: colorAdhaAccentSoft,
+    deep: colorAdhaInk,
+    highlight: colorAdhaNightAccent,
+    pillTint: colorAdhaInset,
+    onHeader: colorAdhaPage,
+    onHeaderSoft: colorAdhaAccentSoft,
+    headerGradient: gradientAdha,
+  );
+
+  static const adhaDark = SeasonPalette(
+    season: IslamicSeason.eidUlAdha,
+    page: colorAdhaNightBg,
+    card: colorAdhaNightCard,
+    inset: colorAdhaNightInset,
+    textPrimary: colorAdhaNightText,
+    textSecondary: colorAdhaNightTextSec,
+    textMuted: colorAdhaNightTextMuted,
+    hairline: colorAdhaNightHairline,
+    divider: colorAdhaNightHairline,
+    accent: colorAdhaNightAccent,
+    accentSoft: colorAdhaAccentSoft,
+    deep: colorAdhaNightBg,
+    highlight: colorAdhaNightAccent,
+    pillTint: colorAdhaNightInset,
+    onHeader: colorAdhaNightText,
+    onHeaderSoft: colorAdhaAccentSoft,
+    headerGradient: gradientAdhaNight,
+  );
+
   /// ⚠️ EID IS A MODE NOW. The earlier decision was that Ramadan earned a world
   /// and Eid got only a greeting; the owner reversed it on 2026-09-13 — the
   /// whole app wears sage for the festival days. Both Eids share one palette
@@ -960,9 +1060,11 @@ class SeasonPalette extends ThemeExtension<SeasonPalette> {
     final dark = brightness == Brightness.dark;
     return switch (season) {
       IslamicSeason.ramadan => dark ? ramadanDark : ramadanLight,
-      IslamicSeason.eidUlFitr ||
-      IslamicSeason.eidUlAdha =>
-        dark ? eidDark : eidLight,
+      IslamicSeason.eidUlFitr => dark ? eidDark : eidLight,
+      // ⚠️ ADHA IS ITS OWN SEASON NOW. These two shared a palette until
+      // 2026-09-13 and a guard test held them identical on purpose. The owner
+      // separated them: "they are different technically."
+      IslamicSeason.eidUlAdha => dark ? adhaDark : adhaLight,
       _ => dark ? ordinaryDark : ordinaryLight,
     };
   }

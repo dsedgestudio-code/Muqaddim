@@ -141,6 +141,11 @@ flutter:
     - assets/images/
     - assets/illustrations/
     - assets/eid_svg_assets/
+    # The owner's motif bundle, 2026-09-13: arches, lanterns, crescents,
+    # medallions, rosettes, an ewer, a goat for Eid ul-Adha, and calligraphy.
+    # Each is ONE path at ONE fill, so every one recolours cleanly to teal,
+    # sage or burgundy through a single `ColorFilter`.
+    - assets/islamic_motifs_svgs/
     - assets/content/
     - assets/rudad/
   fonts:

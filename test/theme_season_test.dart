@@ -84,21 +84,31 @@ void main() {
     // exactly what a recorded decision is for.
     for (final eid in [IslamicSeason.eidUlFitr, IslamicSeason.eidUlAdha]) {
       final p = await paletteUnder(tester, buildAppTheme(season: eid));
-      expect(p.isSeasonal, isTrue, reason: '$eid dresses the app');
-      expect(p.isRamadan, isFalse, reason: 'but it is not Ramadan');
-      expect(p.card, colorEidCard, reason: '$eid wears sage');
-      expect(p.accent, colorEidAccent);
+      expect(p.isSeasonal, isTrue, reason: '$eid dresses the whole app');
+      expect(p.isRamadan, isFalse, reason: 'but neither one is Ramadan');
     }
 
-    // One card, one palette: the only thing that differs between the two Eids
-    // is the verse, so their palettes must be identical.
+    // ⚠️ THIS ASSERTED THE OPPOSITE UNTIL 2026-09-13, AND THAT IS THE POINT.
+    //
+    // It read: "One card, one palette: the only thing that differs between the
+    // two Eids is the verse, so their palettes must be identical" — the
+    // owner's own ruling, written down here so it could not be reversed by
+    // accident. He reversed it deliberately: *"I think we should differentiate
+    // between each Eid because of the fact that they are different
+    // technically. So we will introduce a burgundy deep red colour."*
+    //
+    // The guard went red on the next run. That is the second time a recorded
+    // decision in this file has caught its own reversal, and both times the
+    // reversal was intended — which is what makes writing them down worth it.
     final fitr = await paletteUnder(
         tester, buildAppTheme(season: IslamicSeason.eidUlFitr));
     final adha = await paletteUnder(
         tester, buildAppTheme(season: IslamicSeason.eidUlAdha));
-    expect(fitr.card, adha.card);
-    expect(fitr.accent, adha.accent);
-    expect(fitr.page, adha.page);
+
+    expect(fitr.accent, colorEidAccent, reason: 'Fitr keeps the sage');
+    expect(adha.accent, colorAdhaAccent, reason: 'Adha takes the burgundy');
+    expect(fitr.page, isNot(adha.page),
+        reason: 'the two Eids are different seasons, not one with two dates');
   });
 
   testWidgets('Eid has a night palette of its own', (tester) async {
@@ -131,6 +141,8 @@ void main() {
       SeasonPalette.ramadanDark,
       SeasonPalette.eidLight,
       SeasonPalette.eidDark,
+      SeasonPalette.adhaLight,
+      SeasonPalette.adhaDark,
     ]) {
       expect(p.page, isNot(p.card), reason: 'a card must be visible on the page');
       expect(p.inset, isNot(p.card), reason: 'a well must be visible in a card');

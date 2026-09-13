@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../app/theme.dart';
 import '../../core/islamic_calendar.dart';
@@ -260,6 +261,14 @@ class _SeasonSceneState extends State<SeasonScene>
                       ? RamadanCardPainter(progress: t, sway: amb, ill: ill)
                       : EidCardPainter(progress: t, sway: amb, ill: ill),
                 ),
+
+                // The owner's drawn ornament, over the computed architecture.
+                if (ramadan)
+                  RamadanMotifs(progress: t, sway: amb, ill: ill)
+                else
+                  EidMotifs(
+                      progress: t, sway: amb, ill: ill, season: widget.season),
+
                 SeasonSceneTiming(gild: t, ill: ill, child: child!),
               ],
             );
@@ -448,210 +457,7 @@ class GroundPainter extends CustomPainter {
       old.progress != progress || old.ill.fieldLit != ill.fieldLit;
 }
 
-/// A mandala quarter, cropped into a corner. Five rings, because the
-/// reference's corners have five and the density IS the look.
-void drawMandalaQuarter(Canvas canvas, double r, double p, Shader shader) {
-  const quarter = math.pi / 2;
 
-  double ring(int i) => ((p - i * 0.09) / 0.48).clamp(0.0, 1.0);
-
-  // ⚠️ MUTED, BECAUSE A CORNER ORNAMENT IS NOT THE SUBJECT. Owner, on the
-  // Ramadan card: *"the corner ornament is beautiful, but it is visually very
-  // strong — it would benefit from feeling like it is EMERGING from the
-  // corner, rather than occupying the corner as a major illustration."*
-  //
-  // It was drawn at full brightness, which is what made it read as the thing
-  // the card was about. Dropping the solid rings to muted and the linework to
-  // secondary keeps every petal exactly where it was and takes the ornament
-  // out of the competition for the eye. Nothing is removed — the note was
-  // explicit that the corner composition is one of this card's best assets.
-  // ⚠️ THE FILLS ARE SECONDARY, NOT MUTED, AND THE CROP DOES THE RECEDING.
-  //
-  // Dropping these to muted was the obvious way to quieten the corner and it
-  // produced OLIVE: a large filled area of gold at low alpha over saturated
-  // teal loses its hue long before it loses its brightness, and an olive-green
-  // ornament is a colour from neither palette. A thin line survives the same
-  // alpha because there is barely any area to blend.
-  //
-  // So the corner recedes by AREA instead — see the outward offset at the call
-  // site. That is also the truer reading of the owner's note: he asked for the
-  // ornament to feel like it is "EMERGING from the corner rather than
-  // OCCUPYING the corner", which is a statement about how much of it you can
-  // see, not about how bright it is.
-  final fill = Gold.secondary.fill(shader);
-  final hair = Gold.muted.stroke(shader);
-
-  // 1 · A scalloped hub.
-  if (ring(0) > 0) {
-    final k = ring(0);
-    final hub = Path()..moveTo(0, 0);
-    for (var i = 0; i <= 10; i++) {
-      final a = quarter * i / 10;
-      final rad = r * (i.isEven ? 0.15 : 0.19) * k;
-      hub.lineTo(rad * math.cos(a), rad * math.sin(a));
-    }
-    canvas.drawPath(hub..close(), fill);
-  }
-
-  // 2 · A ring of beads.
-  if (ring(1) > 0) {
-    final k = ring(1);
-    for (var i = 0; i <= 10; i++) {
-      final a = quarter * i / 10;
-      canvas.drawCircle(
-        Offset(r * 0.26 * math.cos(a), r * 0.26 * math.sin(a)),
-        r * 0.019 * k,
-        fill,
-      );
-    }
-  }
-
-  // 3 · A band of filled petals — the body.
-  //
-  // ⚠️ FOURTEEN, NOT SEVEN. At seven the band read as a handful of big leaves
-  // and the corner looked sparse beside the reference, whose mandala is made
-  // of many small petals rather than a few large ones. Density in this
-  // tradition comes from COUNT at a fine scale, never from size.
-  if (ring(2) > 0) {
-    final k = ring(2);
-    final petals = Path();
-    for (var i = 0; i < 14; i++) {
-      petals.addPath(
-        petalPath(quarter * (i + 0.5) / 14, r * 0.30, r * (0.30 + 0.20 * k),
-            0.34),
-        Offset.zero,
-      );
-    }
-    canvas.drawPath(petals, fill);
-  }
-
-  // 4 · A star band between two arcs.
-  if (ring(3) > 0) {
-    final k = ring(3);
-    for (final f in const [0.545, 0.578]) {
-      canvas.drawArc(Rect.fromCircle(center: Offset.zero, radius: r * f), 0,
-          quarter * k, false, hair);
-    }
-    final star = Path();
-    for (var i = 0; i <= 14; i++) {
-      final a = quarter * i / 14 * k;
-      final rad = r * (i.isEven ? 0.545 : 0.50);
-      final pt = Offset(rad * math.cos(a), rad * math.sin(a));
-      i == 0 ? star.moveTo(pt.dx, pt.dy) : star.lineTo(pt.dx, pt.dy);
-    }
-    canvas.drawPath(star, hair);
-  }
-
-  // 5 · A second filled band, finer than the first — the step that carries
-  //     the eye from the solid body out into the open fan.
-  if (ring(4) > 0) {
-    final k = ring(4);
-    final band = Path();
-    for (var i = 0; i < 18; i++) {
-      band.addPath(
-        petalPath(quarter * (i + 0.5) / 18, r * 0.585, r * (0.585 + 0.13 * k),
-            0.40),
-        Offset.zero,
-      );
-    }
-    canvas
-      ..drawPath(band, fill)
-      ..drawArc(Rect.fromCircle(center: Offset.zero, radius: r * 0.585), 0,
-          quarter, false, hair);
-  }
-
-  // 6 · The outer fan, reaching into the page.
-  if (ring(5) > 0) {
-    final k = ring(5);
-    final fan = Path();
-    for (var i = 0; i < 22; i++) {
-      fan.addPath(
-        petalPath(quarter * (i + 0.5) / 22, r * 0.72, r * (0.72 + 0.28 * k),
-            0.26),
-        Offset.zero,
-      );
-    }
-    canvas
-      ..drawPath(fan, hair)
-      ..drawArc(Rect.fromCircle(center: Offset.zero, radius: r * 0.72), 0,
-          quarter, false, hair);
-  }
-}
-
-/// One lamp on its line.
-///
-/// ⚠️ THE OBJECT THE OWNER CALLED DOODLES, BUILT PROPERLY. The old one was a
-/// triangle, a hexagon and a dot. The reference's is an onion-bodied lamp with
-/// a ribbed gold cage, lit panels between the ribs, a domed cap with a finial
-/// and a drop below. Every one of those is here, because the difference
-/// between a pictogram and a thing is how many parts it has.
-void drawLantern(Canvas canvas, double len, double w, Shader shader,
-    {bool onion = true}) {
-  // Secondary: a hanging lamp is an accent in the frame, not the subject of
-  // the card. Its chain drops to muted so a long run of links never out-draws
-  // the lamp on the end of it.
-  final fill = Gold.secondary.fill(shader);
-  final hair = Gold.muted.stroke(shader);
-
-  // The line it hangs from, and a small ring at the ceiling.
-  canvas
-    ..drawLine(Offset.zero, Offset(0, len), hair)
-    ..drawCircle(const Offset(0, 2.5), 2.2, hair);
-
-  canvas.translate(0, len);
-
-  // The cap: a small dome with a finial on top.
-  canvas
-    ..drawPath(
-      Path()
-        ..moveTo(-w * 0.20, w * 0.16)
-        ..quadraticBezierTo(0, -w * 0.16, w * 0.20, w * 0.16)
-        ..close(),
-      fill,
-    )
-    ..drawCircle(Offset(0, -w * 0.11), w * 0.055, fill);
-
-  // The shoulder ring.
-  canvas.drawRect(
-    Rect.fromLTWH(-w * 0.30, w * 0.16, w * 0.60, w * 0.10),
-    fill,
-  );
-
-  // The body. An onion for the Ramadan card's lamp, a straight-sided
-  // hexagonal lamp for the Eid card's — both are what the reference shows.
-  final body = onion
-      ? (Path()
-        ..moveTo(-w * 0.30, w * 0.26)
-        ..cubicTo(-w * 0.62, w * 0.62, -w * 0.58, w * 1.22, 0, w * 1.52)
-        ..cubicTo(w * 0.58, w * 1.22, w * 0.62, w * 0.62, w * 0.30, w * 0.26)
-        ..close())
-      : (Path()
-        ..moveTo(-w * 0.34, w * 0.26)
-        ..lineTo(w * 0.34, w * 0.26)
-        ..lineTo(w * 0.42, w * 0.50)
-        ..lineTo(w * 0.42, w * 1.18)
-        ..lineTo(0, w * 1.50)
-        ..lineTo(-w * 0.42, w * 1.18)
-        ..lineTo(-w * 0.42, w * 0.50)
-        ..close());
-
-  // The panels between the ribs are knocked OUT of the body, so the ground
-  // shows through them — a pierced cage, which is what a lantern is.
-  final panes = Path();
-  for (var i = -1; i <= 1; i++) {
-    panes.addPath(
-      petalPath(math.pi / 2, w * 0.52, w * 1.24, 0.30),
-      Offset(w * (onion ? 0.26 : 0.24) * i, 0),
-    );
-  }
-
-  canvas.drawPath(Path.combine(PathOperation.difference, body, panes), fill);
-
-  // The drop below.
-  canvas
-    ..drawLine(Offset(0, w * 1.52), Offset(0, w * 1.74), hair)
-    ..drawCircle(Offset(0, w * 1.80), w * 0.07, fill);
-}
 
 // ═══════════════════════════════════════════════════════════════════════════
 // THE RAMADAN CARD
@@ -678,45 +484,12 @@ class RamadanCardPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final shader = ill.gild(Offset.zero & size);
 
-    _mandalas(canvas, size, shader);
+    // ⚠️ THE PAINTER KEEPS ONLY WHAT MUST STRETCH. The frame has to fit any
+    // viewport, so it is computed; the mandala and the lamp are the owner's
+    // drawn artwork now and are composed as widgets above this layer.
     _frame(canvas, size, shader);
-    _lantern(canvas, size, shader);
   }
 
-  /// ⚠️ TWO CORNERS, NOT FOUR. The reference crops one mandala into the
-  /// top-right and one into the bottom-left, on the diagonal, and leaves the
-  /// other two corners bare. Putting one in every corner — which the previous
-  /// version did — closes the composition in and loses the diagonal the whole
-  /// card is balanced on.
-  void _mandalas(Canvas canvas, Size size, Shader shader) {
-    final p = ((progress - 0.14) / 0.44).clamp(0.0, 1.0);
-    if (p <= 0) return;
-
-    final r = size.width * 0.52;
-
-    // ⚠️ ITS CENTRE SITS OUTSIDE THE CARD. Pushed a fifth of its radius out
-    // along the diagonal, the hub and the first two rings fall off the corner
-    // entirely and what remains on the page is the outer half of a much bigger
-    // figure. That is what "emerging from the corner" looks like: the eye
-    // completes the mandala off-screen and reads the visible part as a border,
-    // where a whole one cropped at the edge reads as an illustration someone
-    // placed there.
-    final out = r * 0.20;
-
-    for (final (ux, uy, turn) in const [
-      (1.0, 0.0, math.pi / 2),
-      (0.0, 1.0, -math.pi / 2),
-    ]) {
-      canvas
-        ..save()
-        ..translate(ux * size.width, uy * size.height)
-        ..rotate(turn)
-        ..clipRect(Rect.fromLTWH(-2, -2, r + 4, r + 4))
-        ..translate(-out, -out);
-      drawMandalaQuarter(canvas, r, p, shader);
-      canvas.restore();
-    }
-  }
 
   /// The gold rounded-rect frame, its corner flourishes, its side sprigs and
   /// the arrowheads at its feet.
@@ -806,23 +579,6 @@ class RamadanCardPainter extends CustomPainter {
     }
   }
 
-  /// ⚠️ ONE LAMP, RIGHT OF CENTRE, HUNG FROM THE TOP EDGE. The reference has
-  /// exactly one and it is the card's only figurative object; a pair of them
-  /// balanced across the top — which the previous version had — turns it into
-  /// bunting.
-  void _lantern(Canvas canvas, Size size, Shader shader) {
-    final p = ((progress - 0.46) / 0.36).clamp(0.0, 1.0);
-    if (p <= 0) return;
-
-    final angle = 0.045 * math.sin(2 * math.pi * sway * 2) * p;
-
-    canvas
-      ..save()
-      ..translate(size.width * 0.815, 0)
-      ..rotate(angle);
-    drawLantern(canvas, size.height * 0.145 * p, size.width * 0.115, shader);
-    canvas.restore();
-  }
 
   @override
   bool shouldRepaint(RamadanCardPainter old) =>
@@ -853,10 +609,10 @@ class EidCardPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final shader = ill.gild(Offset.zero & size);
 
-    _lanterns(canvas, size, shader);
-    _crescents(canvas, size, shader);
+    // Same division as the Ramadan card: the arch stretches, so it is drawn.
+    // The lamps, the crescent and the foot are the owner's artwork, composed
+    // as widgets above this layer.
     _arch(canvas, size, shader);
-    _skyline(canvas, size, shader);
   }
 
   /// ⚠️ A BAND, NOT A LINE. The arch is the area between two ogee profiles,
@@ -944,178 +700,10 @@ class EidCardPainter extends CustomPainter {
       ..close();
   }
 
-  /// Lamps on long lines from the very top edge, at four depths — the
-  /// reference's arrangement, two outside each shoulder of the arch.
-  void _lanterns(Canvas canvas, Size size, Shader shader) {
-    final base = ((progress - 0.42) / 0.38).clamp(0.0, 1.0);
-    if (base <= 0) return;
 
-    for (final (x, drop, phase) in const [
-      (0.055, 0.175, 0.0),
-      (0.185, 0.115, 0.34),
-      (0.815, 0.130, 0.62),
-      (0.945, 0.190, 0.18),
-    ]) {
-      final p = (base * 1.4 - phase * 0.3).clamp(0.0, 1.0);
-      if (p <= 0) continue;
 
-      final angle = 0.045 * math.sin(2 * math.pi * (sway * 2 + phase)) * p;
 
-      canvas
-        ..save()
-        ..translate(size.width * x, 0)
-        ..rotate(angle);
-      drawLantern(canvas, size.height * drop * p, size.width * 0.062, shader,
-          onion: false);
-      canvas.restore();
-    }
-  }
 
-  /// A crescent with a star, outside each top corner of the arch.
-  void _crescents(Canvas canvas, Size size, Shader shader) {
-    final p = ((progress - 0.52) / 0.32).clamp(0.0, 1.0);
-    if (p <= 0) return;
-
-    final r = size.width * 0.055 * p;
-    final fill = Gold.secondary.fill(shader);
-
-    for (final (x, y, flip) in [
-      (0.125, 0.085, 1.0),
-      (0.875, 0.085, -1.0),
-    ]) {
-      final c = Offset(size.width * x, size.height * y);
-
-      canvas.drawPath(
-        Path.combine(
-          PathOperation.difference,
-          Path()..addOval(Rect.fromCircle(center: c, radius: r)),
-          Path()
-            ..addOval(Rect.fromCircle(
-              center: c.translate(r * 0.46 * flip, -r * 0.06),
-              radius: r * 0.86,
-            )),
-        ),
-        fill,
-      );
-
-      // The star in the crescent's mouth.
-      final s = Path();
-      for (var i = 0; i < 10; i++) {
-        final rad = r * (i.isEven ? 0.30 : 0.13);
-        final a = -math.pi / 2 + i * math.pi / 5;
-        final pt = Offset(
-          c.dx + r * 0.62 * flip + rad * math.cos(a),
-          c.dy - r * 0.30 + rad * math.sin(a),
-        );
-        i == 0 ? s.moveTo(pt.dx, pt.dy) : s.lineTo(pt.dx, pt.dy);
-      }
-      canvas.drawPath(s..close(), fill);
-    }
-  }
-
-  /// Domes and crescents closing the foot of the card.
-  ///
-  /// ⚠️ SILHOUETTES, WHICH IS THE HONEST VERSION OF THIS. The reference's foot
-  /// is a 3D render — modelled minarets, a lit dome, volumetric sheep. What
-  /// survives translation to vector is the SKYLINE: the outline of a dome, its
-  /// drum, its finial, a minaret each side, and the two big crescents that
-  /// frame them. Drawing the render's shading in paths is how the earlier
-  /// versions ended up looking hand-made.
-  void _skyline(Canvas canvas, Size size, Shader shader) {
-    final p = ((progress - 0.58) / 0.34).clamp(0.0, 1.0);
-    if (p <= 0) return;
-
-    // Muted. Owner: the foot "reads very clearly, but it feels slightly like
-    // an illustration appended to the design". At muted it is a silhouette on
-    // the horizon rather than a picture of a mosque.
-    final fill = Gold.muted.fill(shader);
-    // ⚠️ THE HORIZON IS BELOW THE CARD. Its feet at 0.995 put the domes right
-    // where the action sits, and a control standing on a minaret is the one
-    // collision this card cannot have. Dropped past the edge and scaled down,
-    // only the tops break the bottom margin — which is also the "sit partially
-    // outside the viewport" the owner asked for.
-    final base = size.height * 1.035;
-    final u = size.width * 0.072;
-
-    canvas
-      ..save()
-      ..clipRect(Rect.fromLTRB(
-          0, base - size.height * 0.16 * p, size.width, size.height));
-
-    // The two big crescents that frame the foot.
-    for (final (x, flip) in const [(0.085, 1.0), (0.915, -1.0)]) {
-      final c = Offset(size.width * x, base - u * 0.55);
-      final r = u * 1.15;
-      canvas.drawPath(
-        Path.combine(
-          PathOperation.difference,
-          Path()..addOval(Rect.fromCircle(center: c, radius: r)),
-          Path()
-            ..addOval(Rect.fromCircle(
-              center: c.translate(r * 0.42 * flip, -r * 0.10),
-              radius: r * 0.88,
-            )),
-        ),
-        fill,
-      );
-    }
-
-    // ⚠️ ABSTRACTED AND CROPPED, PER THE OWNER'S NOTE. He called this foot
-    // *"too literal — it feels slightly like an illustration appended to the
-    // design"*, and asked for it to *"sit partially outside the viewport and
-    // use only enough detail to establish the architectural silhouette."*
-    //
-    // So the minarets lost their balconies and their finial beads, the dome
-    // lost its drum banding, and the whole band is dropped far enough that its
-    // feet are off the card. What is left is a horizon, which is what a
-    // silhouette is for.
-    for (final x in const [0.285, 0.715]) {
-      _minaret(canvas, Offset(size.width * x, base), u * 0.30, u * 1.30, fill);
-    }
-    _dome(canvas, Offset(size.width * 0.5, base), u * 0.72, fill);
-
-    canvas.restore();
-  }
-
-  /// A shaft and a cap. Nothing else — the balcony and the finial bead were
-  /// the detail that made this read as a drawing of a minaret rather than as
-  /// the shape of one.
-  void _minaret(
-      Canvas canvas, Offset foot, double w, double h, Paint fill) {
-    canvas
-      ..drawRect(
-          Rect.fromLTRB(
-              foot.dx - w / 2, foot.dy - h, foot.dx + w / 2, foot.dy),
-          fill)
-      ..drawPath(
-        Path()
-          ..moveTo(foot.dx - w * 0.60, foot.dy - h)
-          ..quadraticBezierTo(
-              foot.dx, foot.dy - h - w * 1.25, foot.dx + w * 0.60, foot.dy - h)
-          ..close(),
-        fill,
-      );
-  }
-
-  void _dome(Canvas canvas, Offset foot, double w, Paint fill) {
-    final h = w * 1.25;
-    canvas
-      ..drawRect(
-          Rect.fromLTRB(foot.dx - w, foot.dy - h * 0.52, foot.dx + w, foot.dy),
-          fill)
-      // The onion.
-      ..drawPath(
-        Path()
-          ..moveTo(foot.dx - w * 0.86, foot.dy - h * 0.52)
-          ..cubicTo(foot.dx - w * 1.05, foot.dy - h * 1.10, foot.dx - w * 0.34,
-              foot.dy - h * 1.42, foot.dx, foot.dy - h * 1.52)
-          ..cubicTo(foot.dx + w * 0.34, foot.dy - h * 1.42, foot.dx + w * 1.05,
-              foot.dy - h * 1.10, foot.dx + w * 0.86, foot.dy - h * 0.52)
-          ..close(),
-        fill,
-      )
-      ;
-  }
 
   @override
   bool shouldRepaint(EidCardPainter old) =>
@@ -1202,4 +790,440 @@ class _MarkerPainter extends CustomPainter {
   @override
   bool shouldRepaint(_MarkerPainter old) =>
       old.progress != progress || old.ill.goldLight != ill.goldLight;
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// THE OWNER'S MOTIF BUNDLE
+// ═══════════════════════════════════════════════════════════════════════════
+
+/// The artwork in `assets/islamic_motifs_svgs`, named by the job it does here.
+///
+/// ── ⚠️ WHY THIS REPLACED THE PROCEDURAL ORNAMENT ──────────────────────────
+///
+/// Every object on these cards used to be computed — mandalas from petal
+/// counts, lanterns from a dozen paths, a mosque from rectangles. That was the
+/// right call while there was no artwork, and it is the wrong one now: the
+/// owner supplied nineteen drawn pieces, and a drawn jali arch has a density
+/// and an irregularity that no loop produces.
+///
+/// What stays computed is the ARCHITECTURE — the frame, the ogee, the damask,
+/// the vignette — because those have to stretch to any viewport, and stretching
+/// a drawn asset is how a card ends up with a fat rule on a tablet and a
+/// hairline on a phone.
+///
+/// ⚠️ EVERY FILE IS ONE PATH AT ONE FILL, which is why a single `ColorFilter`
+/// recolours any of them to teal, sage or burgundy. Nothing here is
+/// season-specific except the two calligraphy pieces, which are different
+/// TEXTS rather than different colourways — `_teal` reads عيد الفطر مبارك and
+/// `_brown` reads عيد الأضحى مبارك. Their filenames describe the ink they were
+/// drawn in, not what they say, and mixing them up would put the wrong
+/// festival's name on a card.
+enum Motif {
+  /// A cusped Mughal arch filled with a jali lattice.
+  mughalArch('06_mughal_arch_window'),
+
+  /// A dome-and-minaret panel — the Eid card's foot.
+  domePanel('12_small_arch_window'),
+
+  /// A hanging lamp, ribbed, with a domed cap and a drop.
+  lantern('07_lantern'),
+
+  /// A crescent worked with girih inside it.
+  crescent('10_crescent'),
+
+  /// A dense circular mandala, for the corners.
+  medallion('16_circular_floral'),
+
+  /// A lighter roundel with a knot at its centre.
+  roundel('14_circular_medallion'),
+
+  /// A small eight-petal rosette — the sprig on a rail.
+  rosette('15_rosette_flower'),
+
+  /// عيد الفطر مبارك, in thuluth.
+  fitrCalligraphy('islamic_calligraphy_teal'),
+
+  /// عيد الأضحى مبارك, in thuluth.
+  adhaCalligraphy('islamic_calligraphy_brown'),
+
+  /// A goat over a mosque skyline. Eid ul-Adha only.
+  goat('eid_al_adha_goat');
+
+  const Motif(this.file);
+
+  final String file;
+
+  String get path => 'assets/islamic_motifs_svgs/$file.svg';
+
+  /// The calligraphy for one Eid. Asserts rather than defaulting, because a
+  /// silent fallback here prints the wrong festival's name in Arabic.
+  static Motif calligraphyFor(IslamicSeason season) {
+    assert(season.isEid, 'only the two Eids have a calligraphic greeting');
+    return season == IslamicSeason.eidUlAdha ? adhaCalligraphy : fitrCalligraphy;
+  }
+}
+
+/// One piece of the bundle, tinted to the card's metal and arriving in place.
+class MotifArt extends StatelessWidget {
+  final Motif motif;
+
+  /// 0 → unlit, 1 → fully arrived.
+  final double progress;
+  final Illumination ill;
+
+  /// Which level of the gold hierarchy this piece sits at.
+  final Gold level;
+
+  /// Width, as a fraction of the card.
+  final double widthFactor;
+
+  /// ⚠️ FOR THE GOAT, WHICH HAS "eid al adha" DRAWN INTO IT. The owner's
+  /// instruction was to crop to the animal: the card already carries its own
+  /// English greeting in its own typeface, and a second wordmark in the
+  /// artwork's font is exactly the kind of drift that makes a screen look
+  /// assembled. Anything below this fraction of the artwork is clipped away.
+  final double heightFactor;
+
+  /// A few degrees of turn it unwinds as it settles.
+  final double turn;
+
+  /// Multiplies the level's brightness, for a piece that sits BEHIND running
+  /// text.
+  ///
+  /// ⚠️ THE THREE GOLD LEVELS ARE NOT ENOUGH FOR THIS ONE CASE. Muted is tuned
+  /// to read as ornament on bare ground; the same value behind a paragraph of
+  /// Nastaliq is interference, which is the exact fault the damask fade was
+  /// added to fix. A watermark needs to go quieter than the quietest ornament.
+  final double opacity;
+
+  const MotifArt({
+    required this.motif,
+    required this.progress,
+    required this.ill,
+    this.level = Gold.secondary,
+    this.widthFactor = 0.3,
+    this.heightFactor = 1.0,
+    this.turn = 0,
+    this.opacity = 1,
+    super.key,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (progress <= 0) return const SizedBox.shrink();
+
+    final art = SvgPicture.asset(
+      motif.path,
+      width: MediaQuery.sizeOf(context).width * widthFactor,
+      colorFilter: ColorFilter.mode(
+        ill.goldLight.withValues(alpha: level.alpha * opacity * progress),
+        BlendMode.srcIn,
+      ),
+    );
+
+    return IgnorePointer(
+      child: Transform.rotate(
+        angle: turn * (1 - progress),
+        child: Transform.scale(
+          scale: 0.94 + 0.06 * progress,
+          child: heightFactor >= 1.0
+              ? art
+              : ClipRect(
+                  child: Align(
+                    alignment: Alignment.topCenter,
+                    heightFactor: heightFactor,
+                    child: art,
+                  ),
+                ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A lamp on a drawn chain, hung from the top edge.
+///
+/// The chain is drawn rather than supplied because it has to reach whatever
+/// depth the composition asks for; the lamp is the owner's.
+class HangingMotif extends StatelessWidget {
+  /// Fraction of the card's width the chain hangs from.
+  final double x;
+
+  /// Fraction of the card's height the chain runs to.
+  final double drop;
+
+  final double progress;
+  final double sway;
+  final double phase;
+  final Illumination ill;
+  final double widthFactor;
+
+  const HangingMotif({
+    required this.x,
+    required this.drop,
+    required this.progress,
+    required this.sway,
+    required this.phase,
+    required this.ill,
+    this.widthFactor = 0.13,
+    super.key,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (progress <= 0) return const SizedBox.shrink();
+
+    final size = MediaQuery.sizeOf(context);
+    final chain = size.height * drop * progress;
+
+    // A pendulum: sine, not a spring. The one thing everybody knows about a
+    // hanging lamp is that it eases at the ends and is quickest through the
+    // middle.
+    final angle = 0.045 * math.sin(2 * math.pi * (sway + phase)) * progress;
+
+    return Positioned(
+      left: size.width * x - size.width * widthFactor / 2,
+      top: 0,
+      child: IgnorePointer(
+        child: Transform.rotate(
+          alignment: Alignment.topCenter,
+          angle: angle,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 1,
+                height: chain,
+                color: ill.goldLight.withValues(alpha: Gold.muted.alpha),
+              ),
+              MotifArt(
+                motif: Motif.lantern,
+                progress: progress,
+                ill: ill,
+                widthFactor: widthFactor,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// THE ORNAMENT ON EACH CARD
+// ═══════════════════════════════════════════════════════════════════════════
+
+/// The Ramadan card's drawn pieces: two corner medallions on the diagonal and
+/// one lamp, per the owner's reference.
+///
+/// ⚠️ THE DIAGONAL IS THE COMPOSITION. Top-right and bottom-left carry a
+/// medallion; the other two corners do not. That asymmetry is what the owner
+/// named as this card's best asset — *"I wouldn't force the Ramadan screen to
+/// become highly symmetrical; its asymmetrical corner composition is part of
+/// what gives it personality"* — so the third corner gets a single small
+/// rosette rather than a third medallion, which closes the diagonal without
+/// squaring it off.
+class RamadanMotifs extends StatelessWidget {
+  final double progress;
+  final double sway;
+  final Illumination ill;
+
+  const RamadanMotifs({
+    required this.progress,
+    required this.sway,
+    required this.ill,
+    super.key,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final size = MediaQuery.sizeOf(context);
+    final corner = ((progress - 0.14) / 0.44).clamp(0.0, 1.0);
+    final lamp = ((progress - 0.46) / 0.36).clamp(0.0, 1.0);
+    final sprig = ((progress - 0.62) / 0.30).clamp(0.0, 1.0);
+
+    // ⚠️ ENOUGH OF THE DISC TO SEE ITS RIM. Pushed a third of its width off
+    // the corner, all that showed was the middle of a lattice with no edge
+    // anywhere — and a pattern with no boundary does not read as a cropped
+    // ornament, it reads as a BROKEN one. The owner said so on sight.
+    //
+    // A sixth off keeps the circular outline on the page. The eye gets a disc
+    // continuing past the corner, which is what "emerging" looks like; what it
+    // had before was texture with no object behind it.
+    const w = 0.52;
+    final off = size.width * w * 0.16;
+
+    return Stack(
+      clipBehavior: Clip.hardEdge,
+      children: [
+        Positioned(
+          top: -off,
+          right: -off,
+          child: MotifArt(
+            motif: Motif.medallion,
+            progress: corner,
+            ill: ill,
+            level: Gold.secondary,
+            widthFactor: w,
+            turn: -0.10,
+          ),
+        ),
+        Positioned(
+          bottom: -off,
+          left: -off,
+          child: MotifArt(
+            motif: Motif.medallion,
+            progress: corner,
+            ill: ill,
+            level: Gold.secondary,
+            widthFactor: w,
+            turn: 0.10,
+          ),
+        ),
+
+        // The third corner: a single rosette, not a medallion.
+        Positioned(
+          bottom: size.height * 0.055,
+          right: size.width * 0.055,
+          child: MotifArt(
+            motif: Motif.rosette,
+            progress: sprig,
+            ill: ill,
+            level: Gold.muted,
+            widthFactor: 0.11,
+          ),
+        ),
+
+        // ⚠️ THE LAMP HANGS BESIDE THE MEDALLION, NOT FROM NOWHERE. Its chain
+        // runs up into the top-right medallion's field, so the two read as one
+        // assembly — which was the owner's note on the previous version, where
+        // a lone lamp floated next to a large ornament it had nothing to do
+        // with.
+        HangingMotif(
+          // ⚠️ 0.82, BECAUSE "Mubarak" REACHES 0.72. The script is ranged left
+          // with its second line indented, so the longest word runs further
+          // right than the first — and at 0.70 the lamp hung straight through
+          // it. Ornament may frame the greeting; it may not cross it.
+          x: 0.845,
+          // ⚠️ IT HANGS ABOVE THE SCRIPT, NOT BESIDE IT. Moving it right kept
+          // clipping the tail of "Mubarak", because a formal script's last
+          // glyph carries a swash the type metrics do not describe. Ending
+          // the chain above the first line settles it by geometry rather than
+          // by another guess at where the word stops.
+          drop: 0.068,
+          progress: lamp,
+          sway: sway,
+          phase: 0,
+          ill: ill,
+          widthFactor: 0.135,
+        ),
+      ],
+    );
+  }
+}
+
+/// The Eid card's drawn pieces.
+///
+/// ── ⚠️ THE HANG IS UNEVEN ON PURPOSE ──────────────────────────────────────
+///
+/// Two lamps left and two right at mirrored depths is bunting: a perfectly
+/// symmetrical row of identical objects, which is what made this card read as
+/// a stack of centred things with nothing leading. The owner asked for
+/// *"structured symmetry in the content + asymmetry in the surrounding
+/// ornament"*. So: three lamps on the left at three depths, one on the right,
+/// and a single crescent — top-right only, opposite the lamps' weight. The
+/// text block stays dead centre and perfectly symmetrical.
+class EidMotifs extends StatelessWidget {
+  final double progress;
+  final double sway;
+  final Illumination ill;
+  final IslamicSeason season;
+
+  const EidMotifs({
+    required this.progress,
+    required this.sway,
+    required this.ill,
+    required this.season,
+    super.key,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final size = MediaQuery.sizeOf(context);
+    final lamps = ((progress - 0.40) / 0.38).clamp(0.0, 1.0);
+    final moon = ((progress - 0.52) / 0.32).clamp(0.0, 1.0);
+    final foot = ((progress - 0.58) / 0.34).clamp(0.0, 1.0);
+    final adha = season == IslamicSeason.eidUlAdha;
+
+    return Stack(
+      clipBehavior: Clip.hardEdge,
+      children: [
+        // Three left, one right, four depths, none of them matching.
+        for (final (x, drop, phase) in const [
+          (0.075, 0.215, 0.00),
+          (0.185, 0.120, 0.37),
+          (0.300, 0.170, 0.64),
+          (0.905, 0.145, 0.18),
+        ])
+          HangingMotif(
+            x: x,
+            drop: drop,
+            progress: (lamps * 1.35 - phase * 0.3).clamp(0.0, 1.0),
+            sway: sway,
+            phase: phase,
+            ill: ill,
+            widthFactor: 0.105,
+          ),
+
+        // One crescent, top-right, balancing the lamps massed on the left.
+        Positioned(
+          top: size.height * 0.055,
+          // Inboard far enough that the whole crescent is on the card. A moon
+          // sliced by the frame is the same fault as the medallion's: a shape
+          // the eye cannot complete reads as damage, not as a crop.
+          right: size.width * 0.085,
+          child: MotifArt(
+            motif: Motif.crescent,
+            progress: moon,
+            ill: ill,
+            level: Gold.secondary,
+            widthFactor: 0.135,
+            turn: -0.18,
+          ),
+        ),
+
+        // ⚠️ THE FOOT IS THE FESTIVAL'S OWN. Eid ul-Fitr closes a month of
+        // fasting and gets the dome; Eid ul-Adha is the Feast of Sacrifice and
+        // gets the owner's goat, cropped to the animal so the wordmark drawn
+        // beneath it does not land a second English greeting on a card that
+        // already has one.
+        // ⚠️ A WATERMARK, NOT AN OBJECT, AND THE FIRST RENDER SHOWED WHY. At
+        // full muted and 30% width the dome rose straight up behind the Urdu
+        // paragraph — a jali lattice behind Nastaliq, which is the precise
+        // interference the ground's damask fade exists to prevent. Smaller,
+        // fainter, and dropped far enough that only its head breaks the bottom
+        // margin.
+        //
+        // The goat is cropped at 0.86 to leave its "eid al adha" lettering off
+        // the card, per the owner's instruction.
+        Positioned(
+          bottom: -size.height * (adha ? 0.015 : 0.008),
+          left: 0,
+          right: 0,
+          child: Center(
+            child: MotifArt(
+              motif: adha ? Motif.goat : Motif.domePanel,
+              progress: foot,
+              ill: ill,
+              level: Gold.muted,
+              opacity: 0.55,
+              widthFactor: adha ? 0.46 : 0.26,
+              heightFactor: adha ? 0.86 : 0.55,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
 }
