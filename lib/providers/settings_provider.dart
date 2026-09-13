@@ -212,16 +212,17 @@ IslamicSeason currentSeason(Ref ref) =>
 
 /// The season the APP should WEAR right now.
 ///
-/// ⚠️ DIFFERENT FROM [currentSeason] IN TWO WAYS, AND BOTH ARE DELIBERATE. A
-/// person may decline the seasonal palette, and Eid gets no palette at all —
-/// the owner's decision: a month earns a world, three days get a greeting. See
-/// `SeasonPalette`.
+/// ⚠️ DIFFERS FROM [currentSeason] IN EXACTLY ONE WAY: a person may decline the
+/// seasonal palette. Everything else passes through, Eid included.
+///
+/// It used to collapse both Eids to [IslamicSeason.none], on the earlier
+/// decision that a month earned a world and three days got only a greeting.
+/// The owner reversed that on 2026-09-13 — the whole app wears sage for the
+/// festival days, the same way it wears teal for Ramadan.
 @Riverpod(keepAlive: true)
 IslamicSeason activeSeason(Ref ref) {
   if (!ref.watch(seasonalThemeSettingProvider)) return IslamicSeason.none;
-  return ref.watch(currentSeasonProvider) == IslamicSeason.ramadan
-      ? IslamicSeason.ramadan
-      : IslamicSeason.none;
+  return ref.watch(currentSeasonProvider);
 }
 
 /// The Nazim's declaration, written.

@@ -140,6 +140,7 @@ flutter:
     - assets/lottie/
     - assets/images/
     - assets/illustrations/
+    - assets/eid_svg_assets/
     - assets/content/
     - assets/rudad/
   fonts:

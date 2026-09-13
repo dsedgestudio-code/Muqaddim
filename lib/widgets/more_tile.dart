@@ -92,15 +92,17 @@ class MoreAppSection extends ConsumerWidget {
                 ref.read(themeModeSettingProvider.notifier).setDark(v),
           ),
         ),
-        // Only while there is a season to decline. Eleven months of the year
-        // this is a switch that changes nothing, and a preference with no
-        // visible effect is one people flip to find out what it does.
-        if (seasonToday() == IslamicSeason.ramadan)
+        // Only while there is a season to decline. Most of the year this is a
+        // switch that changes nothing, and a preference with no visible effect
+        // is one people flip to find out what it does.
+        if (seasonToday() != IslamicSeason.none)
           MoreTile(
             icon: Icons.brightness_4_outlined,
-            label: 'Ramadan theme',
+            label: seasonToday() == IslamicSeason.ramadan
+                ? 'Ramadan theme'
+                : 'Eid theme',
             subtitle: ref.watch(seasonalThemeSettingProvider)
-                ? 'On — the app wears its Ramadan colours.'
+                ? 'On — the app wears its seasonal colours.'
                 : 'Off — the ordinary colours.',
             onTap: () => ref
                 .read(seasonalThemeSettingProvider.notifier)

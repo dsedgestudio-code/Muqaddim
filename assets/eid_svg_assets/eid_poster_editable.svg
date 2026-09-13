@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 736 1104">
+<rect width="736" height="1104" fill="#f8f0dc"/>
+<g opacity=".28" fill="none" stroke="#d8ccb4" stroke-width="7">
+ <g transform="translate(120 360)">
+  <circle r="34"/>
+  <path d="M0-150C35-105 45-45 0 0C-45-45-35-105 0-150Z"/>
+  <path d="M150 0C105 35 45 45 0 0C45-45 105-35 150 0Z"/>
+  <path d="M0 150C-35 105-45 45 0 0C45 45 35 105 0 150Z"/>
+  <path d="M-150 0C-105-35-45-45 0 0C-45 45-105 35-150 0Z"/>
+ </g>
+</g>
+<g transform="translate(-45 -50) scale(.62)"><use href="arabesque.svg"/></g>
+<g transform="translate(220 45) scale(.62)"><use href="arabesque.svg"/></g>
+<g transform="translate(505 -25) scale(.62)"><use href="arabesque.svg"/></g>
+<g transform="translate(650 25) scale(.62)"><use href="arabesque.svg"/></g>
+<g transform="translate(88 90) scale(.55)"><use href="lantern.svg"/></g>
+<g transform="translate(210 18) scale(.55)"><use href="lantern.svg"/></g>
+<g transform="translate(505 18) scale(.55)"><use href="lantern.svg"/></g>
+<g transform="translate(615 95) scale(.55)"><use href="lantern.svg"/></g>
+<text x="368" y="275" text-anchor="middle" font-family="Georgia,serif" font-size="78" fill="#496b66">Eid</text>
+<text x="368" y="355" text-anchor="middle" font-family="Georgia,serif" font-size="70" fill="#496b66">Ul Fitr</text>
+<text x="368" y="435" text-anchor="middle" font-family="Georgia,serif" font-size="68" fill="#496b66">Mubarak</text>
+<text x="368" y="535" text-anchor="middle" font-family="Arial,sans-serif" font-size="30" fill="#496b66">May Allah fill your life with peace</text>
+<text x="368" y="578" text-anchor="middle" font-family="Arial,sans-serif" font-size="30" fill="#496b66">and happiness</text>
+<g transform="translate(115 650) scale(1.05)"><use href="mosque.svg"/></g>
+<g transform="translate(585 795) scale(.55)"><use href="arabesque.svg"/></g>
+</svg>

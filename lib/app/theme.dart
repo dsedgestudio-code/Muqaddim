@@ -566,55 +566,55 @@ const LinearGradient gradientHeaderDark = LinearGradient(
 // seasonal theme falls into.
 
 /// Warm paper. The page.
-const Color colorRamadanPage      = Color(0xFFF5EFE3);
+const Color colorRamadanPage      = Color(0xFFEAE1D8);
 
 /// A card on that paper — lighter than the ground, as a card must be, but
 /// still warm. Pure white here reads as a hole cut in the page.
-const Color colorRamadanCard      = Color(0xFFFDF9F2);
+const Color colorRamadanCard      = Color(0xFFF4EDE6);
 
 /// A well cut into a card. Deeper than the page, so the step goes the right
 /// way — see the note in `_build` about the two being inverted once.
-const Color colorRamadanInset     = Color(0xFFEDE3D2);
+const Color colorRamadanInset     = Color(0xFFDED2C7);
 
 /// Ink. Deep navy rather than black: the reference's own text colour, and it
 /// keeps the family resemblance to the ordinary theme's navy.
-const Color colorRamadanInk       = Color(0xFF1B2A4A);
-const Color colorRamadanInkSoft   = Color(0xFF5B5341);
-const Color colorRamadanInkMuted  = Color(0xFF7A7059);
-const Color colorRamadanHairline  = Color(0xFFE0D3BC);
+const Color colorRamadanInk       = Color(0xFF0E2C36);
+const Color colorRamadanInkSoft   = Color(0xFF4A5D63);
+const Color colorRamadanInkMuted  = Color(0xFF6E7F85);
+const Color colorRamadanHairline  = Color(0xFFD2C5B8);
 
 /// A rule inside a Ramadan card — a step lighter than the card's own border,
 /// the way colorDivider is the rest of the year.
-const Color colorRamadanDivider   = Color(0xFFEDE2CF);
+const Color colorRamadanDivider   = Color(0xFFDFD5C9);
 
 /// The action colour. Terracotta, from the reference's lanterns — it is the
 /// one warm hue there that survives at small sizes on cream.
-const Color colorRamadanAccent    = Color(0xFFB4573A);
+const Color colorRamadanAccent    = Color(0xFF1B4D56);
 
 /// Lantern gold. The night accent, and the metal for the greeting screens.
-const Color colorRamadanGold      = Color(0xFFD9A441);
+const Color colorRamadanGold      = Color(0xFFC9A24B);
 
 /// The pale gold that has to read on cream AND on the navy-to-terracotta
 /// header band — the one tone doing the job colorAccentLight does the rest of
 /// the year.
-const Color colorRamadanGoldSoft  = Color(0xFFEBC87E);
+const Color colorRamadanGoldSoft  = Color(0xFFE0C489);
 
 /// Night. A WARM near-black, not the ordinary blue-black — gold over #02060E
 /// picks up a green cast, and most of Ramadan is read after dark.
-const Color colorRamadanNightBg         = Color(0xFF0D0A08);
-const Color colorRamadanNightCard       = Color(0xFF1A1511);
-const Color colorRamadanNightInset      = Color(0xFF12100C);
-const Color colorRamadanNightHairline   = Color(0xFF2E2721);
-const Color colorRamadanNightText       = Color(0xFFF2E9DA);
-const Color colorRamadanNightTextSec    = Color(0xFFC3B49C);
-const Color colorRamadanNightTextMuted  = Color(0xFF8E8270);
+const Color colorRamadanNightBg         = Color(0xFF071A20);
+const Color colorRamadanNightCard       = Color(0xFF0E2830);
+const Color colorRamadanNightInset      = Color(0xFF0A2028);
+const Color colorRamadanNightHairline   = Color(0xFF1C3C45);
+const Color colorRamadanNightText       = Color(0xFFE6DED6);
+const Color colorRamadanNightTextSec    = Color(0xFFA8B5B8);
+const Color colorRamadanNightTextMuted  = Color(0xFF79888C);
 
 /// The Ramadan header band. Navy into terracotta — dusk, which is the hour the
 /// whole month turns on.
 const LinearGradient gradientRamadan = LinearGradient(
   begin: Alignment.topLeft,
   end: Alignment.bottomRight,
-  colors: [Color(0xFF1B2A4A), Color(0xFF3E3355), Color(0xFFB4573A)],
+  colors: [Color(0xFF0E2C36), Color(0xFF1B4D56), Color(0xFF284D53)],
   stops: [0.0, 0.55, 1.0],
 );
 
@@ -623,7 +623,70 @@ const LinearGradient gradientRamadan = LinearGradient(
 const LinearGradient gradientRamadanNight = LinearGradient(
   begin: Alignment.topLeft,
   end: Alignment.bottomRight,
-  colors: [colorRamadanNightBg, Color(0xFF32251A), Color(0xFF8A6224)],
+  colors: [colorRamadanNightBg, Color(0xFF133640), Color(0xFF2E6B74)],
+  stops: [0.0, 0.55, 1.0],
+);
+
+// ═══════════════════════════════════════════════════════════════════════════
+// EID — three days of sage
+// ═══════════════════════════════════════════════════════════════════════════
+//
+// Sampled from the owner's own Eid reference rather than chosen: the card's
+// ground reads #FEF3E1, its sage #7FA590, its deep green #446A55 and its
+// lighter sage #B1C28B. Read out of the JPG with a Flutter decoder, because
+// "close to the reference" is a measurement and not an impression.
+//
+// ⚠️ EID IS A MODE NOW, NOT JUST A CARD. The earlier decision — a month earns
+// a world, three days get a greeting — was reversed by the owner on
+// 2026-09-13: the whole app turns sage for the festival days and back
+// afterwards, the same way it turns teal for Ramadan.
+
+/// Cream. Cleaner than the reference's print stock for the same reason the
+/// Ramadan ground was lifted: a muted print colour reads flat on a lit screen.
+const Color colorEidPage      = Color(0xFFFAF3E3);
+const Color colorEidCard      = Color(0xFFFFFCF4);
+const Color colorEidInset     = Color(0xFFEFE6D2);
+
+/// Deep green ink — the reference's own darkest green, which is what its type
+/// is set in.
+const Color colorEidInk       = Color(0xFF2F5245);
+const Color colorEidInkSoft   = Color(0xFF5A7264);
+const Color colorEidInkMuted  = Color(0xFF7E9083);
+const Color colorEidHairline  = Color(0xFFDED4BE);
+const Color colorEidDivider   = Color(0xFFE8DECA);
+
+/// The action colour. Deep green rather than the lighter sage: sage is the
+/// ORNAMENT in the reference — the rosettes and the arch — and an action that
+/// shares a colour with the wallpaper is an action nobody finds.
+const Color colorEidAccent    = Color(0xFF3F6350);
+
+/// The reference's light sage, for outlines and anything sitting on the
+/// header band.
+const Color colorEidAccentSoft = Color(0xFFAEC189);
+
+/// Night. A warm-dark green rather than the app's blue-black, for the same
+/// reason Ramadan's night ground is teal: an accent only reads as itself over
+/// a ground of its own family.
+const Color colorEidNightBg        = Color(0xFF0B1512);
+const Color colorEidNightCard      = Color(0xFF15221D);
+const Color colorEidNightInset     = Color(0xFF101A16);
+const Color colorEidNightHairline  = Color(0xFF22332B);
+const Color colorEidNightText      = Color(0xFFE9EFE7);
+const Color colorEidNightTextSec   = Color(0xFFA9BCAE);
+const Color colorEidNightTextMuted = Color(0xFF7B8C80);
+const Color colorEidNightAccent    = Color(0xFF79B092);
+
+const LinearGradient gradientEid = LinearGradient(
+  begin: Alignment.topLeft,
+  end: Alignment.bottomRight,
+  colors: [Color(0xFF2F5245), Color(0xFF4E7A66), Color(0xFF7FA590)],
+  stops: [0.0, 0.55, 1.0],
+);
+
+const LinearGradient gradientEidNight = LinearGradient(
+  begin: Alignment.topLeft,
+  end: Alignment.bottomRight,
+  colors: [colorEidNightBg, Color(0xFF1B3329), Color(0xFF3F6350)],
   stops: [0.0, 0.55, 1.0],
 );
 
@@ -695,6 +758,11 @@ class SeasonPalette extends ThemeExtension<SeasonPalette> {
   });
 
   bool get isRamadan => season == IslamicSeason.ramadan;
+
+  /// True whenever the app is wearing a season at all — teal or sage. The
+  /// ColorScheme branches on this rather than on Ramadan alone, or every
+  /// Material component would stay ocean-blue for the three days of Eid.
+  bool get isSeasonal => season != IslamicSeason.none;
 
   /// The app as it is the other eleven months.
   static const ordinaryLight = SeasonPalette(
@@ -773,15 +841,50 @@ class SeasonPalette extends ThemeExtension<SeasonPalette> {
     headerGradient: gradientRamadanNight,
   );
 
-  /// ⚠️ EID IS NOT A PALETTE, AND THAT IS THE OWNER'S DECISION, NOT AN
-  /// OVERSIGHT. Ramadan is a month and earns a world; Eid is three days and
-  /// gets a greeting. Reskinning the whole app for a long weekend would be
-  /// noise, and it would land the instant somebody most wants the app to
-  /// behave normally.
+  /// Eid, by day. Sampled from the owner's reference: cream ground, deep green
+  /// ink, sage ornament.
+  static const eidLight = SeasonPalette(
+    season: IslamicSeason.eidUlFitr,
+    page: colorEidPage,
+    card: colorEidCard,
+    inset: colorEidInset,
+    textPrimary: colorEidInk,
+    textSecondary: colorEidInkSoft,
+    textMuted: colorEidInkMuted,
+    hairline: colorEidHairline,
+    divider: colorEidDivider,
+    accent: colorEidAccent,
+    accentSoft: colorEidAccentSoft,
+    headerGradient: gradientEid,
+  );
+
+  static const eidDark = SeasonPalette(
+    season: IslamicSeason.eidUlFitr,
+    page: colorEidNightBg,
+    card: colorEidNightCard,
+    inset: colorEidNightInset,
+    textPrimary: colorEidNightText,
+    textSecondary: colorEidNightTextSec,
+    textMuted: colorEidNightTextMuted,
+    hairline: colorEidNightHairline,
+    divider: colorEidNightHairline,
+    accent: colorEidNightAccent,
+    accentSoft: colorEidAccentSoft,
+    headerGradient: gradientEidNight,
+  );
+
+  /// ⚠️ EID IS A MODE NOW. The earlier decision was that Ramadan earned a world
+  /// and Eid got only a greeting; the owner reversed it on 2026-09-13 — the
+  /// whole app wears sage for the festival days. Both Eids share one palette
+  /// because they share one card: the only thing that differs between them is
+  /// the verse.
   static SeasonPalette resolve(IslamicSeason season, Brightness brightness) {
     final dark = brightness == Brightness.dark;
     return switch (season) {
       IslamicSeason.ramadan => dark ? ramadanDark : ramadanLight,
+      IslamicSeason.eidUlFitr ||
+      IslamicSeason.eidUlAdha =>
+        dark ? eidDark : eidLight,
       _ => dark ? ordinaryDark : ordinaryLight,
     };
   }
@@ -1107,29 +1210,29 @@ ThemeData _build({
       brightness: brightness,
       primary: primary,
       onPrimary: colorWhite,
-      primaryContainer: pal.isRamadan
+      primaryContainer: pal.isSeasonal
           ? Color.lerp(pal.accent, pal.card, 0.80)!
           : (isDark ? colorDarkCard : colorSkyLight),
-      onPrimaryContainer: pal.isRamadan
+      onPrimaryContainer: pal.isSeasonal
           ? pal.textPrimary
           : (isDark ? colorDarkText : colorNavy),
-      secondary: pal.isRamadan ? pal.accent : colorAccent,
+      secondary: pal.isSeasonal ? pal.accent : colorAccent,
       onSecondary: isDark ? colorNavy : colorWhite,
-      secondaryContainer: pal.isRamadan
+      secondaryContainer: pal.isSeasonal
           ? Color.lerp(pal.accent, pal.card, 0.72)!
           : (isDark ? colorDarkCard : colorAccentLight),
-      onSecondaryContainer: pal.isRamadan
+      onSecondaryContainer: pal.isSeasonal
           ? pal.textPrimary
           : (isDark ? colorDarkText : colorNavy),
       // The palette has no third hue by design. Pointing tertiary at the same
       // ramp is deliberate: it means a component that reaches for it lands
       // somewhere sane instead of inventing a colour the design never chose.
-      tertiary: pal.isRamadan ? pal.accentSoft : colorNavyMid,
-      onTertiary: pal.isRamadan ? pal.textPrimary : colorWhite,
-      tertiaryContainer: pal.isRamadan
+      tertiary: pal.isSeasonal ? pal.accentSoft : colorNavyMid,
+      onTertiary: pal.isSeasonal ? pal.textPrimary : colorWhite,
+      tertiaryContainer: pal.isSeasonal
           ? pal.inset
           : (isDark ? colorDarkCard : colorSurfaceElev),
-      onTertiaryContainer: pal.isRamadan
+      onTertiaryContainer: pal.isSeasonal
           ? pal.textPrimary
           : (isDark ? colorDarkText : colorNavy),
       error: colorRed,
@@ -1555,7 +1658,7 @@ ThemeData _build({
       // goldens assert that the other eleven months did not move, and that
       // property is worth more than the tidiness of deriving both from the
       // palette.
-      selectedColor: pal.isRamadan
+      selectedColor: pal.isSeasonal
           ? pal.accent.withValues(alpha: isDark ? 0.32 : 0.22)
           : (isDark ? colorDarkAccent.withValues(alpha: 0.3) : colorSkyLight),
       checkmarkColor: primary,

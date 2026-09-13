@@ -133,14 +133,17 @@ final ramadanWindowProvider = Provider<(DateTime, DateTime)?>.internal(
 );
 
 typedef RamadanWindowRef = ProviderRef<(DateTime, DateTime)?>;
-String _$activeSeasonHash() => r'e04b379531c0f5fbb3d61ab2f5706ace1ea31160';
+String _$activeSeasonHash() => r'd0c87af208510bd826e99a7081c06df441adc401';
 
 /// The season the APP should WEAR right now.
 ///
-/// ⚠️ DIFFERENT FROM [currentSeason] IN TWO WAYS, AND BOTH ARE DELIBERATE. A
-/// person may decline the seasonal palette, and Eid gets no palette at all —
-/// the owner's decision: a month earns a world, three days get a greeting. See
-/// `SeasonPalette`.
+/// ⚠️ DIFFERS FROM [currentSeason] IN EXACTLY ONE WAY: a person may decline the
+/// seasonal palette. Everything else passes through, Eid included.
+///
+/// It used to collapse both Eids to [IslamicSeason.none], on the earlier
+/// decision that a month earned a world and three days got only a greeting.
+/// The owner reversed that on 2026-09-13 — the whole app wears sage for the
+/// festival days, the same way it wears teal for Ramadan.
 ///
 /// Copied from [activeSeason].
 @ProviderFor(activeSeason)

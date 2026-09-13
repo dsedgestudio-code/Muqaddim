@@ -58,6 +58,10 @@ void main() {
     expect(day.isRamadan, isTrue);
     expect(day.card, colorRamadanCard);
     expect(day.accent, colorRamadanAccent);
+    // Teal, not the warm terracotta this palette carried first — the owner's
+    // references are teal and sage, and the palette was retuned to match them
+    // on 2026-09-13.
+    expect(day.textPrimary, colorRamadanInk);
 
     // Not the ordinary dark theme with a gold accent bolted on — a warm ground
     // of its own. Most of Ramadan is read after dark.
@@ -69,14 +73,42 @@ void main() {
     expect(night.page, isNot(colorDarkBg));
   });
 
-  testWidgets('Eid is a greeting, not a palette', (tester) async {
-    // The owner's decision, recorded here so it cannot be quietly reversed:
-    // Ramadan is a month and earns a world, Eid is three days.
+  testWidgets('Eid is a mode too, and both Eids share it', (tester) async {
+    // ⚠️ THIS TEST USED TO ASSERT THE OPPOSITE, AND CATCHING THAT IS THE POINT.
+    //
+    // It read "Eid is a greeting, not a palette" and checked that neither Eid
+    // reskinned the app — the owner's decision at the time, written down so it
+    // could not be quietly reversed. He reversed it deliberately on
+    // 2026-09-13: the whole app wears sage for the festival days, the same way
+    // it wears teal for Ramadan. The guard went red on the next run, which is
+    // exactly what a recorded decision is for.
     for (final eid in [IslamicSeason.eidUlFitr, IslamicSeason.eidUlAdha]) {
       final p = await paletteUnder(tester, buildAppTheme(season: eid));
-      expect(p.isRamadan, isFalse);
-      expect(p.card, colorWhite, reason: '$eid must not reskin the app');
+      expect(p.isSeasonal, isTrue, reason: '$eid dresses the app');
+      expect(p.isRamadan, isFalse, reason: 'but it is not Ramadan');
+      expect(p.card, colorEidCard, reason: '$eid wears sage');
+      expect(p.accent, colorEidAccent);
     }
+
+    // One card, one palette: the only thing that differs between the two Eids
+    // is the verse, so their palettes must be identical.
+    final fitr = await paletteUnder(
+        tester, buildAppTheme(season: IslamicSeason.eidUlFitr));
+    final adha = await paletteUnder(
+        tester, buildAppTheme(season: IslamicSeason.eidUlAdha));
+    expect(fitr.card, adha.card);
+    expect(fitr.accent, adha.accent);
+    expect(fitr.page, adha.page);
+  });
+
+  testWidgets('Eid has a night palette of its own', (tester) async {
+    // Same reason Ramadan does: somebody reading at night keeps dark mode and
+    // still gets the season, rather than being forced into cream.
+    final night = await paletteUnder(
+        tester, buildDarkTheme(season: IslamicSeason.eidUlFitr));
+    expect(night.page, colorEidNightBg);
+    expect(night.accent, colorEidNightAccent);
+    expect(night.page, isNot(colorDarkBg), reason: 'not the ordinary dark');
   });
 
   testWidgets('a theme with no palette still works', (tester) async {
@@ -97,6 +129,8 @@ void main() {
       SeasonPalette.ordinaryDark,
       SeasonPalette.ramadanLight,
       SeasonPalette.ramadanDark,
+      SeasonPalette.eidLight,
+      SeasonPalette.eidDark,
     ]) {
       expect(p.page, isNot(p.card), reason: 'a card must be visible on the page');
       expect(p.inset, isNot(p.card), reason: 'a well must be visible in a card');

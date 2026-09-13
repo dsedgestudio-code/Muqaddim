@@ -34,9 +34,18 @@ void main() {
       child: MaterialApp(
         debugShowCheckedModeBanner: false,
         theme: buildAppTheme(season: season),
-        home: MediaQuery(
-          data: MediaQueryData(disableAnimations: reducedMotion),
-          child: SeasonGreetingScreen(season: season),
+        // ⚠️ `copyWith`, NOT A BARE `MediaQueryData`. Constructing one from
+        // scratch replaces the ambient data entirely — including `size`, which
+        // becomes zero. The greeting reserves the top of the page with
+        // `MediaQuery.sizeOf(context).height * 0.42`, so every frame came out
+        // with the whole type block collapsed against the top edge and sitting
+        // inside the arch. The screen was right; the harness was lying to it.
+        home: Builder(
+          builder: (context) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(disableAnimations: reducedMotion),
+            child: SeasonGreetingScreen(season: season),
+          ),
         ),
       ),
     ));
@@ -61,9 +70,9 @@ void main() {
 
   /// Ramadan, through its arrival.
   for (final (label, ms) in [
-    ('600ms', 600),
-    ('1600ms', 1600),
-    ('3000ms', 3000),
+    ('900ms', 900),
+    ('1800ms', 1800),
+    ('3400ms', 3400),
   ]) {
     testWidgets('ramadan greeting at $label', (tester) async {
       await open(tester, IslamicSeason.ramadan);
@@ -75,13 +84,25 @@ void main() {
     });
   }
 
-  testWidgets('eid greeting, fully arrived', (tester) async {
+  testWidgets('eid ul-fitr, fully arrived', (tester) async {
     await open(tester, IslamicSeason.eidUlFitr);
     await tester.pump();
-    await advance(tester, 3000);
+    await advance(tester, 3400);
 
     await expectLater(find.byType(MaterialApp),
         matchesGoldenFile('../preview/greeting_eid.png'));
+  });
+
+  testWidgets('eid ul-adha, which differs only in its verse', (tester) async {
+    // The owner's instruction: one Eid card, and the ONLY thing that changes
+    // between the two is the ayah. The ram in the footer is the one exception,
+    // and it is tied to Al-Hajj 22:37 rather than added as ornament.
+    await open(tester, IslamicSeason.eidUlAdha);
+    await tester.pump();
+    await advance(tester, 3400);
+
+    await expectLater(find.byType(MaterialApp),
+        matchesGoldenFile('../preview/greeting_eid_adha.png'));
   });
 
   testWidgets('reduced motion still gets the whole scene', (tester) async {
@@ -91,7 +112,7 @@ void main() {
     // would be punishing somebody for an accessibility setting.
     await open(tester, IslamicSeason.ramadan, reducedMotion: true);
     await tester.pump();
-    await advance(tester, 3000);
+    await advance(tester, 3400);
 
     await expectLater(find.byType(MaterialApp),
         matchesGoldenFile('../preview/greeting_reduced_motion.png'));
