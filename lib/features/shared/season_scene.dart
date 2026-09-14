@@ -554,27 +554,42 @@ class RamadanCardPainter extends CustomPainter {
       }
     }
 
-    // Arrowheads pointing outward from each corner of the frame.
-    for (final (x, y, turn) in [
-      (r.left, r.top, -math.pi / 4),
-      (r.right, r.top, math.pi / 4),
-      (r.right, r.bottom, 3 * math.pi / 4),
-      (r.left, r.bottom, -3 * math.pi / 4),
+    // ⚠️ BRACKETS, NOT ARROWHEADS — AND THE OLD ONES WERE INVISIBLE.
+    //
+    // Four diamonds the size of a full stop sat at the frame's corners,
+    // drawn and paid for and impossible to see at arm's length. An ornament
+    // nobody can make out is not restraint, it is cost: it takes paint, it
+    // takes a line of code, and it returns nothing.
+    //
+    // A bracket is what a corner ornament is FOR. Two short runs of rule
+    // doubling back along each edge, inset so they sit just inside the frame,
+    // read at a glance as a reinforced corner — the way a ledger, a map or a
+    // manuscript's ruled border is finished. Same vocabulary as the frame it
+    // sits on, which the diamond never was.
+    final arm = size.width * 0.055;
+    const gap = 7.0;
+    final bracket = Gold.secondary.stroke(shader, 1.15);
+
+    for (final (cx, cy, sx, sy) in [
+      (r.left, r.top, 1.0, 1.0),
+      (r.right, r.top, -1.0, 1.0),
+      (r.right, r.bottom, -1.0, -1.0),
+      (r.left, r.bottom, 1.0, -1.0),
     ]) {
       canvas
         ..save()
-        ..translate(x, y)
-        ..rotate(turn)
-        ..scale(k)
+        ..translate(cx, cy)
+        ..scale(sx * k, sy * k)
         ..drawPath(
           Path()
-            ..moveTo(0, -s * 1.6)
-            ..lineTo(s * 0.5, 0)
-            ..lineTo(0, s * 0.55)
-            ..lineTo(-s * 0.5, 0)
-            ..close(),
-          fill,
+            ..moveTo(gap, gap + arm)
+            ..lineTo(gap, gap)
+            ..lineTo(gap + arm, gap),
+          bracket,
         )
+        // A bead where the two runs meet, so the corner has a point of focus
+        // rather than a right angle.
+        ..drawCircle(const Offset(gap, gap), 1.9, fill)
         ..restore();
     }
   }

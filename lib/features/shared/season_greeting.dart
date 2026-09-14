@@ -249,6 +249,20 @@ class _RamadanCard extends StatelessWidget {
         // script ranged left is the whole personality of this card.
         _ScriptGreeting(ill: t.ill),
 
+        // ⚠️ A PLAIN RULE, NOT THE ROSETTE — AND THAT IS DELIBERATE.
+        //
+        // The proposal was to put the ──── ◉ ──── marker here to bridge the
+        // greeting and the scripture. His own note argues against it: "a
+        // repeated motif becomes premium when it is rare and consistent". Two
+        // rosettes on one card is neither.
+        //
+        // So this is the same family one rank down — the rule without the
+        // mark. It ties the blocks together, and the rosette stays the single
+        // thing on the page that closes a verse, which is the job it has in a
+        // mushaf.
+        SizedBox(height: r.related),
+        _ScriptRule(ill: t.ill),
+
         SizedBox(height: r.movement),
 
         Align(
@@ -291,30 +305,68 @@ class _ScriptGreeting extends StatelessWidget {
                 0, 0, MediaQuery.sizeOf(context).width, size * 2.2)),
         );
 
+    // ⚠️ IT IS WRITTEN, LEFT TO RIGHT, AT THE SPEED A HAND WRITES.
+    //
+    // The Eid card's calligraphy already strokes on, because somebody drew it
+    // with a pen and the order is part of what it is. A formal English script
+    // is the same claim — GreatVibes is a copperplate hand, and copperplate
+    // that FADES IN is a picture of handwriting rather than handwriting.
+    //
+    // A clip opening from the LEFT is the whole technique, and the direction
+    // is the point: Latin runs left to right, so the word appears the way it
+    // would be written. The Eid roundel opens from the right for exactly the
+    // same reason in the other script.
+    //
+    // ⚠️ AND THE TWO LINES DO NOT OVERLAP. "Mubarak" starts only once
+    // "Ramadan" has finished, because a hand writes one word and then the
+    // next — two words growing at once is a wipe effect, not a pen.
+    Widget write(Widget child, int delay, int duration) {
+      if (context.reducedMotion) {
+        return child.animate().fadeIn(delay: delay.ms, duration: 600.ms);
+      }
+      return child
+          .animate()
+          .custom(
+            delay: delay.ms,
+            duration: duration.ms,
+            curve: Curves.easeInOutCubic,
+            builder: (context, value, child) => ClipRect(
+              child: Align(
+                alignment: Alignment.centerLeft,
+                widthFactor: value.clamp(0.001, 1.0),
+                child: child,
+              ),
+            ),
+          )
+          .fadeIn(delay: delay.ms, duration: 220.ms);
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Text('Ramadan', style: style(56)),
-        )
-            .animate()
-            .fadeIn(delay: 1250.ms, duration: 800.ms, curve: curveEmphasized)
-            .moveX(begin: -14, end: 0, curve: curveEmphasized),
+        write(
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text('Ramadan', style: style(56)),
+          ),
+          1150,
+          850,
+        ),
 
         // Indented, because the reference indents it — the second line starts
         // under the middle of the first, which is what makes two lines of
         // script read as one signature rather than as a stack.
-        Padding(
-          padding: const EdgeInsets.only(left: spaceXL),
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text('Mubarak', style: style(56)),
+        write(
+          Padding(
+            padding: const EdgeInsets.only(left: spaceXL),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text('Mubarak', style: style(56)),
+            ),
           ),
-        )
-            .animate()
-            .fadeIn(delay: 1450.ms, duration: 800.ms, curve: curveEmphasized)
-            .moveX(begin: -14, end: 0, curve: curveEmphasized),
+          1900,
+          850,
+        ),
       ],
     );
   }
@@ -737,7 +789,7 @@ class _Dismiss extends StatelessWidget {
 
     // Last in, well after the reader has had the verse — a way out offered too
     // early is an invitation to skip.
-    return button.animate().fadeIn(delay: 3100.ms, duration: 700.ms);
+    return button.animate().fadeIn(delay: 2980.ms, duration: 700.ms);
   }
 }
 
@@ -816,6 +868,43 @@ class _ArchActionState extends State<_ArchAction> {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// The hairline between the greeting and the scripture on the Ramadan card.
+///
+/// Ranged left under the script rather than centred, because the script is,
+/// and it opens from that end as the last stroke of the signature.
+class _ScriptRule extends StatelessWidget {
+  final Illumination ill;
+
+  const _ScriptRule({required this.ill});
+
+  @override
+  Widget build(BuildContext context) {
+    final rule = Container(
+      height: 1,
+      width: 96,
+      color: ill.goldLight.withValues(alpha: 0.55),
+    );
+
+    if (context.reducedMotion) {
+      return rule.animate().fadeIn(delay: 2800.ms, duration: 400.ms);
+    }
+
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: rule
+          .animate()
+          .fadeIn(delay: 2800.ms, duration: 220.ms)
+          .scaleX(
+            begin: 0,
+            end: 1,
+            alignment: Alignment.centerLeft,
+            duration: 480.ms,
+            curve: curveEmphasized,
+          ),
     );
   }
 }
