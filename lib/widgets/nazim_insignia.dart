@@ -77,8 +77,15 @@ class NazimInsignia extends ConsumerWidget {
             width: side,
             height: side,
             child: Image.asset(
-              'assets/images/logov2.png',
+              'assets/images/logov3.png',
               fit: BoxFit.contain,
+              // ⚠️ BOUNDED, BECAUSE THIS ONE CAN APPEAR IN A LIST. The artwork
+              // is 1254² and this is a badge notched onto an avatar; decoding
+              // it at source size costs ~6.3 MB of bitmap to draw about thirty
+              // pixels. 128 covers the largest this is ever asked to be, at
+              // the densest screen it ships to.
+              cacheWidth: 128,
+              filterQuality: FilterQuality.high,
               // A missing asset must not draw a broken-image glyph on somebody's
               // face. No insignia is a far better failure than a grey box.
               errorBuilder: (_, __, ___) => const SizedBox.shrink(),
@@ -137,10 +144,12 @@ class NazimNameMark extends ConsumerWidget {
     // exactly the people who turned the text up to read it.
     final side = MediaQuery.textScalerOf(context).scale(fontSize) * scale;
     return Image.asset(
-      'assets/images/logov2.png',
+      'assets/images/logov3.png',
       width: side,
       height: side,
       fit: BoxFit.contain,
+      cacheWidth: 128,
+      filterQuality: FilterQuality.high,
       errorBuilder: (_, __, ___) => const SizedBox.shrink(),
     );
   }

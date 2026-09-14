@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'core/adhan_alarm.dart';
 import 'core/push_service.dart';
 import 'core/connectivity_service.dart';
+import 'core/profile_cache.dart';
 import 'core/secure_session_storage.dart';
 import 'core/supabase_config.dart';
 import 'providers/settings_provider.dart';
@@ -60,6 +61,10 @@ Future<void> main() async {
     // reads it back as Box<String>. Opening it untyped here made that read
     // throw the first time anything queued.
     Hive.openBox<String>('pending'),
+    // The last profile the server gave us, so a launch with no signal reaches
+    // a dashboard instead of a login screen it cannot get past. See
+    // `ProfileCache` for why it is keyed by user id.
+    Hive.openBox(ProfileCache.boxName),
   ]);
 
   // 3. Connectivity — auto-sync the offline queue when the network returns.

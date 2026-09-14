@@ -116,6 +116,23 @@ class CurrentProfile extends _$CurrentProfile {
   }
 }
 
+/// Is somebody signed in on this device, regardless of the network?
+///
+/// ⚠️ THE QUESTION THE REDIRECT WAS NEVER ASKING, AND THE OFFLINE LOGOUT IS
+/// WHAT THAT COST. Every "are they signed in" check went through
+/// [currentProfile], which needs a round trip. The SESSION needs nothing — it
+/// is restored from the keystore at launch — so the two answers come apart
+/// exactly when the signal does, and the router read "I could not fetch the
+/// profile" as "nobody is signed in".
+///
+/// `keepAlive` because `redirect` reads it without subscribing, and it watches
+/// the auth stream so a sign-out is reflected rather than cached.
+@Riverpod(keepAlive: true)
+bool hasSession(HasSessionRef ref) {
+  ref.watch(authStateProvider);
+  return ref.watch(authRepositoryProvider).currentUserId != null;
+}
+
 /// The profile, or throw. Only use inside routes that are already guarded as
 /// authenticated — it exists so screens stop writing `!` everywhere.
 @riverpod

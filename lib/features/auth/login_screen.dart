@@ -188,7 +188,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     width: 112,
                     height: 112,
                     child: Image.asset(
-                      'assets/images/logov2.png',
+                      'assets/images/logov3.png',
+                      cacheWidth: 336,
+                      filterQuality: FilterQuality.high,
                       errorBuilder: (_, __, ___) => Icon(
                         Icons.account_balance_rounded,
                         size: 44,

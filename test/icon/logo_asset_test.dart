@@ -10,11 +10,11 @@ import 'package:flutter_test/flutter_test.dart';
 /// crash and does not log. It quietly shows a generic bank icon on the first
 /// screen anybody sees, and `flutter analyze` cannot tell.
 ///
-/// This resolves the asset for real. If `logov2.png` stops being loadable the
+/// This resolves the asset for real. If `logov3.png` stops being loadable the
 /// test fails here instead of shipping.
 void main() {
-  testWidgets('assets/images/logov2.png resolves and draws', (tester) async {
-    const asset = AssetImage('assets/images/logov2.png');
+  testWidgets('assets/images/logov3.png resolves and draws', (tester) async {
+    const asset = AssetImage('assets/images/logov3.png');
 
     // ⚠️ `runAsync` AND `precacheImage`. Image loading is genuinely async, and
     // a widget test's fake clock never lets it finish — which is why the

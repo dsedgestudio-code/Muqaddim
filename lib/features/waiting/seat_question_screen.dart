@@ -81,8 +81,10 @@ class _SeatQuestionScreenState extends ConsumerState<SeatQuestionScreen> {
           children: [
             const SizedBox(height: spaceXL),
             Center(
-              child: Image.asset('assets/images/logov2.png',
-                  height: 88, filterQuality: FilterQuality.high),
+              child: Image.asset('assets/images/logov3.png',
+                  height: 88,
+                  cacheWidth: 264,
+                  filterQuality: FilterQuality.high),
             ),
             const SizedBox(height: spaceLarge),
             Text(

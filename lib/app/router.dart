@@ -128,7 +128,7 @@ abstract final class Routes {
   static const waiting = '/waiting';
 
   /// The guest's home. Signed up, no circle wanted, never asked for one.
-  static const guest   = '/guest';
+  static const guest = '/guest';
 
   /// The Nazim-e-Ilaqa. One screen, deliberately — see [IlaqaDashboard].
   static const ilaqa = '/ilaqa';
@@ -357,7 +357,6 @@ GoRouter router(RouterRef ref) {
     initialLocation: Routes.splash,
     refreshListenable: refresh,
     debugLogDiagnostics: kDebugMode,
-
     redirect: (context, state) {
       final loc0 = state.matchedLocation;
 
@@ -393,7 +392,24 @@ GoRouter router(RouterRef ref) {
         final splashAsync = ref.read(currentProfileProvider);
         if (splashAsync.isLoading) return null;
         final p = splashAsync.valueOrNull;
-        return p == null ? Routes.login : dashboardFor(p);
+        if (p != null) return dashboardFor(p);
+
+        // ⚠️ "NO PROFILE" IS NOT "NOT SIGNED IN", AND THIS LINE IS WHY THE APP
+        // LOGGED PEOPLE OUT OFFLINE.
+        //
+        // An errored fetch has `valueOrNull == null`, exactly like a
+        // signed-out one, so with no signal everybody landed on /login — where
+        // they could not sign in either, because that needs the network too.
+        // The session was never gone; it lives in the keystore.
+        //
+        // `AuthRepository.fetchCurrentProfile` now answers from
+        // `ProfileCache` when the network is the thing that failed, so this
+        // branch is reached only by somebody who has a session and has never
+        // once fetched a profile on this install. Holding on the splash is the
+        // honest answer — it says it cannot reach the server and offers to try
+        // again, rather than asking for a password it cannot check.
+        if (ref.read(hasSessionProvider)) return null;
+        return Routes.login;
       }
 
       final async = ref.read(currentProfileProvider);
@@ -428,8 +444,16 @@ GoRouter router(RouterRef ref) {
           loc != halqaPicker &&
           (loc.startsWith(Routes.login) || loc.startsWith(Routes.onboarding));
 
-      // Signed out.
-      if (profile == null) return isAuthRoute ? null : Routes.login;
+      // Signed out — or unreachable, which is not the same thing.
+      //
+      // ⚠️ HOLD POSITION WHEN A SESSION EXISTS. The same error state that used
+      // to read as signed-out reaches here too. Staying put lets the screen
+      // show its own offline state; bouncing to /login throws away a session
+      // that is still perfectly good and offers a form that cannot work.
+      if (profile == null) {
+        if (async.hasError && ref.read(hasSessionProvider)) return null;
+        return isAuthRoute ? null : Routes.login;
+      }
 
       // ⚠️ THE HALQA COMES FIRST, AND THIS IS THE ONE PLACE THAT ENFORCES IT.
       //
@@ -453,7 +477,6 @@ GoRouter router(RouterRef ref) {
 
       return null;
     },
-
     routes: [
       GoRoute(
         path: Routes.splash,
@@ -480,7 +503,9 @@ GoRouter router(RouterRef ref) {
               builder: (_, __) => const RegisterAccountScreen()),
           GoRoute(path: 'halqa', builder: (_, __) => const FindHalqaScreen()),
           GoRoute(path: 'circle', builder: (_, __) => const FindCircleScreen()),
-          GoRoute(path: 'done', builder: (_, __) => const OnboardingAnnouncementScreen()),
+          GoRoute(
+              path: 'done',
+              builder: (_, __) => const OnboardingAnnouncementScreen()),
         ],
       ),
 
@@ -633,297 +658,301 @@ GoRouter router(RouterRef ref) {
         builder: (_, __, shell) => RoleTabShell(shell),
         branches: [
           StatefulShellBranch(routes: [
-      GoRoute(
-        path: Routes.nazim,
-        builder: (_, __) => const NazimDashboard(),
-        routes: [
-          GoRoute(
-            path: 'bazm',
-            builder: (_, __) => const NazimBazmScreen(),
-            routes: [
-              GoRoute(
-                path: ':id',
-                parentNavigatorKey: _rootKey,
-                builder: (_, state) =>
-                    PocketDetailScreen(pocketId: state.pathParameters['id']!),
-              ),
-            ],
-          ),
-          GoRoute(
-            path: 'wall',
-            builder: (_, __) => const NazimWallScreen(),
-          ),
-          // BUILD_18 item 29 — read-only, and a sibling of the Nazim's own
-          // wall rather than a tab inside it: posting and looking over other
-          // people's walls are different acts.
-          // The Bazms themselves — create one, and place pockets under it.
-          // NOT `bazm` (singular), which is the org-wide POCKETS list under a
-          // misleading old name. See `NazimBazmsScreen`.
-          // The Nazim FILING their own yearly report — distinct from
-          // '/nazim/rudad', which is the screen for REVIEWING everybody
-          // else’s. Two different jobs that share a word.
-          // ⚠️ RESTORED. This route was removed on 2026-09-04 when the circle
-          // and pocket forms had been surveyed and the tool looked finished.
-          // The Nazim report then arrived with 185 fields whose coordinates
-          // are ESTIMATES, and a calibration tool nothing can open is a
-          // calibration tool that does not exist.
-          GoRoute(
-            path: 'rudad-calibration',
-            parentNavigatorKey: _rootKey,
-            builder: (_, __) => const RudadCalibrationScreen(),
-          ),
-          GoRoute(
-            // Where the Nazim says the moon was sighted. Nazim-only by virtue
-            // of living under `Routes.nazim`, which `isRouteAllowed` already
-            // fences — there is no second check here because there is no
-            // second place to put one.
-            path: 'declare-season',
-            parentNavigatorKey: _rootKey,
-            builder: (_, __) => const DeclareSeasonScreen(),
-          ),
-          GoRoute(
-            // ⚠️ NO `parentNavigatorKey` HERE, UNLIKE ITS NEIGHBOURS. This
-            // screen carried the bottom nav before the shell existed and pads
-            // its list for the capsule, so it pushes onto the Dashboard
-            // branch's navigator and keeps it. The screens around it never had
-            // a nav and have no such padding, which is exactly why they go to
-            // the root navigator instead.
-            path: 'my-rudad',
-            builder: (_, __) => const RudadScreen(),
-          ),
-          GoRoute(
-            path: 'bazms',
-            builder: (_, __) => const NazimBazmsScreen(),
-          ),
-          // Who has registered and is in no circle yet. The one screen that
-          // can unstick a halqa with no In-Charge in it — see waiting_screen.
-          GoRoute(
-            path: 'waiting',
-            parentNavigatorKey: _rootKey,
-            builder: (_, __) => const WaitingScreen(),
-          ),
-          // ⚠️ THE SAME SCREEN THE CIRCLE IN-CHARGE HAS, AND THE DATABASE
-          // ALWAYS MEANT HIM TO. `circle_prayer_support()` returns every
-          // circle to the Nazim in its own WHERE clause and `prayer_month()`
-          // admits him; he had no route and no tile, so he reported "I can't
-          // see the namaz record of the rufqa". The screen derives its own
-          // drill-down root, so it serves both without a branch inside it.
-          GoRoute(
-            path: 'prayers',
-            parentNavigatorKey: _rootKey,
-            builder: (_, __) => const CirclePrayersScreen(),
-            routes: [
-              GoRoute(
-                path: ':id',
-                parentNavigatorKey: _rootKey,
-                builder: (_, state) => PrayerHistoryScreen(
-                  profileId: state.pathParameters['id']!,
-                  personName: state.extra as String?,
+            GoRoute(
+              path: Routes.nazim,
+              builder: (_, __) => const NazimDashboard(),
+              routes: [
+                GoRoute(
+                  path: 'bazm',
+                  builder: (_, __) => const NazimBazmScreen(),
+                  routes: [
+                    GoRoute(
+                      path: ':id',
+                      parentNavigatorKey: _rootKey,
+                      builder: (_, state) => PocketDetailScreen(
+                          pocketId: state.pathParameters['id']!),
+                    ),
+                  ],
                 ),
-              ),
-            ],
-          ),
-          GoRoute(
-            path: 'circle-walls',
-            parentNavigatorKey: _rootKey,
-            builder: (_, __) => const CircleWallsScreen(),
-            routes: [
-              // The overview's rows used to land on the PROMOTION screen —
-              // see `CircleWallViewScreen`'s own doc comment. A wall row goes
-              // to that wall.
-              GoRoute(
-                path: ':circleId',
-                parentNavigatorKey: _rootKey,
-                builder: (_, state) => CircleWallViewScreen(
-                  circleId: state.pathParameters['circleId']!,
+                GoRoute(
+                  path: 'wall',
+                  builder: (_, __) => const NazimWallScreen(),
                 ),
-              ),
-            ],
-          ),
-          GoRoute(
-            path: 'programs',
-            builder: (_, __) => const NazimProgramsScreen(),
-          ),
-          // An organisation-wide programme is marked from every active
-          // profile — same screen as circle and pocket, different roster.
-          GoRoute(
-            path: 'attendance/:programId',
-            parentNavigatorKey: _rootKey,
-            builder: (ctx, state) => AttendanceScreen(
-              programId: state.pathParameters['programId']!,
-            ),
-          ),
-          GoRoute(
-            path: 'heatmap',
-            parentNavigatorKey: _rootKey,
-            builder: (_, __) => const HeatmapScreen(),
-          ),
-          // BUILD_16 §2. Nazim only, and structurally so: no other role's
-          // subtree contains this path, and  is is_nazim() only.
-          // The Nazim end of `Routes.reportProblem`, which every role can
-          // reach. Nested here rather than shared: reading everybody
-          // else's reports is oversight, not a personal screen.
-          // The only caller of `NudgeActions.send()`. Before this screen
-          // existed the whole nudge feature — table, eleven scopes, policy,
-          // provider, banner — had no way to originate a single message.
-          // The write path `settings_provider.dart` has claimed to have
-          // since it was written. `org_settings` appeared in the whole of
-          // `lib/` exactly once before this, in a SELECT.
-          // `weekly_challenges` was deny-all from the day the schema was
-          // written — RLS on, both policies commented out — and no file in
-          // `lib/` had ever named the table. Patch 142 opened it.
-          GoRoute(
-            path: 'weekly-challenge',
-            parentNavigatorKey: _rootKey,
-            builder: (_, __) => const WeeklyChallengeScreen(),
-          ),
-          GoRoute(
-            path: 'settings',
-            parentNavigatorKey: _rootKey,
-            builder: (_, __) => const OrgSettingsScreen(),
-          ),
-          // ── The two halqa actions (HALQA.md stage 2) ────────────────────
-          //
-          // Both live under `/nazim`, so `isRouteAllowed` refuses them to
-          // everybody else structurally rather than by hiding a tile — and
-          // refuses them to a Nazim who has already handed over, whose
-          // dashboard is no longer `/nazim`.
-          GoRoute(
-            path: 'add-nazim',
-            parentNavigatorKey: _rootKey,
-            builder: (_, __) => const AddNazimScreen(),
-          ),
-          GoRoute(
-            path: 'hand-over',
-            parentNavigatorKey: _rootKey,
-            builder: (_, __) => const HandOverScreen(),
-          ),
-          GoRoute(
-            path: 'nudge',
-            parentNavigatorKey: _rootKey,
-            builder: (_, __) => const NudgeComposerScreen(),
-          ),
-          GoRoute(
-            path: 'problem-reports',
-            parentNavigatorKey: _rootKey,
-            builder: (_, __) => const ProblemReportsScreen(),
-          ),
-          GoRoute(
-            path: 'audit',
-            parentNavigatorKey: _rootKey,
-            builder: (_, __) => const AuditLogScreen(),
-          ),
-          GoRoute(
-            path: 'roles',
-            parentNavigatorKey: _rootKey,
-            builder: (_, state) {
-              final id = state.uri.queryParameters['profile'];
-              // Reached without a target: send them back to pick someone
-              // rather than rendering a form with nothing to assign to.
-              if (id == null) return const NazimMembersScreen();
-              return RoleAssignmentScreen(profileId: id);
-            },
-          ),
-          // BUILD_06's read-only overlays. They live under /nazim rather than
-          // letting the Nazim into /finance and /library, because those roots
-          // carry the Finance and Library bottom navs — a Nazim standing in one
-          // would see tabs that lead nowhere they are allowed to go.
-          //
-          // Both REUSE the department's own widgets rather than copying them.
-          // Two implementations of a balance is two numbers that can disagree.
-          GoRoute(
-            path: 'finance',
-            parentNavigatorKey: _rootKey,
-            builder: (_, __) => const NazimFinanceScreen(),
-            routes: [
-              // 106. Where a filed monthly statement is read and acknowledged
-              // — the finance equivalent of `/nazim/rudad`.
-              // ⚠️ A SECOND ROUTE TO THE SAME SCREEN, ON PURPOSE. The
-              // charts live at `/finance/charts` for the Finance Roufka,
-              // and `isRouteAllowed` confines the Nazim to `/nazim` — so
-              // the one person who reads the books to judge the year could
-              // not open the page that draws it. `FinanceChartsScreen`
-              // reads org-wide providers and is not scoped to the finance
-              // role, so the same widget serves both.
-              GoRoute(
-                path: 'charts',
-                parentNavigatorKey: _rootKey,
-                builder: (_, __) => const FinanceChartsScreen(),
-              ),
-              GoRoute(
-                path: 'statements',
-                parentNavigatorKey: _rootKey,
-                builder: (_, __) => const NazimStatementsScreen(),
-              ),
-              // The one thing the Nazim may WRITE here: BUILD_06 gives them
-              // full edit access to expenses to fix what Finance missed, and
-              // `exp_update_scoped` already agrees.
-              GoRoute(
-                path: 'expenses',
-                parentNavigatorKey: _rootKey,
-                builder: (_, __) =>
-                    const FinanceExpensesScreen(asOverlay: true),
-                routes: [
-                  // The Nazim's own copy of the expense record. `/finance/...`
-                  // is a department root the guard refuses them, so without
-                  // this path a row on their side of the app could only lead
-                  // somewhere they get bounced out of.
-                  GoRoute(
-                    path: ':id',
-                    parentNavigatorKey: _rootKey,
-                    builder: (_, state) => ExpenseDetailScreen(
-                        expenseId: state.pathParameters['id']!),
+                // BUILD_18 item 29 — read-only, and a sibling of the Nazim's own
+                // wall rather than a tab inside it: posting and looking over other
+                // people's walls are different acts.
+                // The Bazms themselves — create one, and place pockets under it.
+                // NOT `bazm` (singular), which is the org-wide POCKETS list under a
+                // misleading old name. See `NazimBazmsScreen`.
+                // The Nazim FILING their own yearly report — distinct from
+                // '/nazim/rudad', which is the screen for REVIEWING everybody
+                // else’s. Two different jobs that share a word.
+                // ⚠️ RESTORED. This route was removed on 2026-09-04 when the circle
+                // and pocket forms had been surveyed and the tool looked finished.
+                // The Nazim report then arrived with 185 fields whose coordinates
+                // are ESTIMATES, and a calibration tool nothing can open is a
+                // calibration tool that does not exist.
+                GoRoute(
+                  path: 'rudad-calibration',
+                  parentNavigatorKey: _rootKey,
+                  builder: (_, __) => const RudadCalibrationScreen(),
+                ),
+                GoRoute(
+                  // Where the Nazim says the moon was sighted. Nazim-only by virtue
+                  // of living under `Routes.nazim`, which `isRouteAllowed` already
+                  // fences — there is no second check here because there is no
+                  // second place to put one.
+                  path: 'declare-season',
+                  parentNavigatorKey: _rootKey,
+                  builder: (_, __) => const DeclareSeasonScreen(),
+                ),
+                GoRoute(
+                  // ⚠️ NO `parentNavigatorKey` HERE, UNLIKE ITS NEIGHBOURS. This
+                  // screen carried the bottom nav before the shell existed and pads
+                  // its list for the capsule, so it pushes onto the Dashboard
+                  // branch's navigator and keeps it. The screens around it never had
+                  // a nav and have no such padding, which is exactly why they go to
+                  // the root navigator instead.
+                  path: 'my-rudad',
+                  builder: (_, __) => const RudadScreen(),
+                ),
+                GoRoute(
+                  path: 'bazms',
+                  builder: (_, __) => const NazimBazmsScreen(),
+                ),
+                // Who has registered and is in no circle yet. The one screen that
+                // can unstick a halqa with no In-Charge in it — see waiting_screen.
+                GoRoute(
+                  path: 'waiting',
+                  parentNavigatorKey: _rootKey,
+                  builder: (_, __) => const WaitingScreen(),
+                ),
+                // ⚠️ THE SAME SCREEN THE CIRCLE IN-CHARGE HAS, AND THE DATABASE
+                // ALWAYS MEANT HIM TO. `circle_prayer_support()` returns every
+                // circle to the Nazim in its own WHERE clause and `prayer_month()`
+                // admits him; he had no route and no tile, so he reported "I can't
+                // see the namaz record of the rufqa". The screen derives its own
+                // drill-down root, so it serves both without a branch inside it.
+                GoRoute(
+                  path: 'prayers',
+                  parentNavigatorKey: _rootKey,
+                  builder: (_, __) => const CirclePrayersScreen(),
+                  routes: [
+                    GoRoute(
+                      path: ':id',
+                      parentNavigatorKey: _rootKey,
+                      builder: (_, state) => PrayerHistoryScreen(
+                        profileId: state.pathParameters['id']!,
+                        personName: state.extra as String?,
+                      ),
+                    ),
+                  ],
+                ),
+                GoRoute(
+                  path: 'circle-walls',
+                  parentNavigatorKey: _rootKey,
+                  builder: (_, __) => const CircleWallsScreen(),
+                  routes: [
+                    // The overview's rows used to land on the PROMOTION screen —
+                    // see `CircleWallViewScreen`'s own doc comment. A wall row goes
+                    // to that wall.
+                    GoRoute(
+                      path: ':circleId',
+                      parentNavigatorKey: _rootKey,
+                      builder: (_, state) => CircleWallViewScreen(
+                        circleId: state.pathParameters['circleId']!,
+                      ),
+                    ),
+                  ],
+                ),
+                GoRoute(
+                  path: 'programs',
+                  builder: (_, __) => const NazimProgramsScreen(),
+                ),
+                // An organisation-wide programme is marked from every active
+                // profile — same screen as circle and pocket, different roster.
+                GoRoute(
+                  path: 'attendance/:programId',
+                  parentNavigatorKey: _rootKey,
+                  builder: (ctx, state) => AttendanceScreen(
+                    programId: state.pathParameters['programId']!,
                   ),
-                ],
-              ),
-              // BUILD_18 item 36 — the read side of "Flag for the Nazim",
-              // which had a writer and no reader.
-              GoRoute(
-                path: 'flagged',
-                parentNavigatorKey: _rootKey,
-                builder: (_, __) => const FlaggedExpensesScreen(),
-              ),
-            ],
-          ),
-          GoRoute(
-            path: 'library',
-            parentNavigatorKey: _rootKey,
-            builder: (_, __) => const NazimLibraryScreen(),
-          ),
-          // Finance spec, "Budget per Circle/Pocket". The Nazim sets every
-          // ceiling and decides every extension request; nobody else can.
-          GoRoute(
-            path: 'budgets',
-            parentNavigatorKey: _rootKey,
-            builder: (_, __) => const BudgetsScreen(),
-          ),
-          // The Nazim receives Rudad rather than filing one, so their view is
-          // bundled by month: a bundle holds every circle report, every pocket
-          // report and the Bazm summary for that month.
-          GoRoute(
-            path: 'rudad',
-            builder: (_, __) => const NazimRudadScreen(),
-            routes: [
-              GoRoute(
-                path: ':year/:month',
-                parentNavigatorKey: _rootKey,
-                builder: (_, state) {
-                  // tryParse, not parse: these come off the URL, and a stale
-                  // link or a typo threw inside the builder — which is a red
-                  // screen, not a not-found. Fall back to the month list.
-                  final year = int.tryParse(state.pathParameters['year'] ?? '');
-                  final month =
-                      int.tryParse(state.pathParameters['month'] ?? '');
-                  if (year == null || month == null || month < 1 || month > 12) {
-                    return const NazimRudadScreen();
-                  }
-                  return NazimRudadBundleScreen(year: year, month: month);
-                },
-              ),
-            ],
-          ),
-        ],
-      ),
+                ),
+                GoRoute(
+                  path: 'heatmap',
+                  parentNavigatorKey: _rootKey,
+                  builder: (_, __) => const HeatmapScreen(),
+                ),
+                // BUILD_16 §2. Nazim only, and structurally so: no other role's
+                // subtree contains this path, and  is is_nazim() only.
+                // The Nazim end of `Routes.reportProblem`, which every role can
+                // reach. Nested here rather than shared: reading everybody
+                // else's reports is oversight, not a personal screen.
+                // The only caller of `NudgeActions.send()`. Before this screen
+                // existed the whole nudge feature — table, eleven scopes, policy,
+                // provider, banner — had no way to originate a single message.
+                // The write path `settings_provider.dart` has claimed to have
+                // since it was written. `org_settings` appeared in the whole of
+                // `lib/` exactly once before this, in a SELECT.
+                // `weekly_challenges` was deny-all from the day the schema was
+                // written — RLS on, both policies commented out — and no file in
+                // `lib/` had ever named the table. Patch 142 opened it.
+                GoRoute(
+                  path: 'weekly-challenge',
+                  parentNavigatorKey: _rootKey,
+                  builder: (_, __) => const WeeklyChallengeScreen(),
+                ),
+                GoRoute(
+                  path: 'settings',
+                  parentNavigatorKey: _rootKey,
+                  builder: (_, __) => const OrgSettingsScreen(),
+                ),
+                // ── The two halqa actions (HALQA.md stage 2) ────────────────────
+                //
+                // Both live under `/nazim`, so `isRouteAllowed` refuses them to
+                // everybody else structurally rather than by hiding a tile — and
+                // refuses them to a Nazim who has already handed over, whose
+                // dashboard is no longer `/nazim`.
+                GoRoute(
+                  path: 'add-nazim',
+                  parentNavigatorKey: _rootKey,
+                  builder: (_, __) => const AddNazimScreen(),
+                ),
+                GoRoute(
+                  path: 'hand-over',
+                  parentNavigatorKey: _rootKey,
+                  builder: (_, __) => const HandOverScreen(),
+                ),
+                GoRoute(
+                  path: 'nudge',
+                  parentNavigatorKey: _rootKey,
+                  builder: (_, __) => const NudgeComposerScreen(),
+                ),
+                GoRoute(
+                  path: 'problem-reports',
+                  parentNavigatorKey: _rootKey,
+                  builder: (_, __) => const ProblemReportsScreen(),
+                ),
+                GoRoute(
+                  path: 'audit',
+                  parentNavigatorKey: _rootKey,
+                  builder: (_, __) => const AuditLogScreen(),
+                ),
+                GoRoute(
+                  path: 'roles',
+                  parentNavigatorKey: _rootKey,
+                  builder: (_, state) {
+                    final id = state.uri.queryParameters['profile'];
+                    // Reached without a target: send them back to pick someone
+                    // rather than rendering a form with nothing to assign to.
+                    if (id == null) return const NazimMembersScreen();
+                    return RoleAssignmentScreen(profileId: id);
+                  },
+                ),
+                // BUILD_06's read-only overlays. They live under /nazim rather than
+                // letting the Nazim into /finance and /library, because those roots
+                // carry the Finance and Library bottom navs — a Nazim standing in one
+                // would see tabs that lead nowhere they are allowed to go.
+                //
+                // Both REUSE the department's own widgets rather than copying them.
+                // Two implementations of a balance is two numbers that can disagree.
+                GoRoute(
+                  path: 'finance',
+                  parentNavigatorKey: _rootKey,
+                  builder: (_, __) => const NazimFinanceScreen(),
+                  routes: [
+                    // 106. Where a filed monthly statement is read and acknowledged
+                    // — the finance equivalent of `/nazim/rudad`.
+                    // ⚠️ A SECOND ROUTE TO THE SAME SCREEN, ON PURPOSE. The
+                    // charts live at `/finance/charts` for the Finance Roufka,
+                    // and `isRouteAllowed` confines the Nazim to `/nazim` — so
+                    // the one person who reads the books to judge the year could
+                    // not open the page that draws it. `FinanceChartsScreen`
+                    // reads org-wide providers and is not scoped to the finance
+                    // role, so the same widget serves both.
+                    GoRoute(
+                      path: 'charts',
+                      parentNavigatorKey: _rootKey,
+                      builder: (_, __) => const FinanceChartsScreen(),
+                    ),
+                    GoRoute(
+                      path: 'statements',
+                      parentNavigatorKey: _rootKey,
+                      builder: (_, __) => const NazimStatementsScreen(),
+                    ),
+                    // The one thing the Nazim may WRITE here: BUILD_06 gives them
+                    // full edit access to expenses to fix what Finance missed, and
+                    // `exp_update_scoped` already agrees.
+                    GoRoute(
+                      path: 'expenses',
+                      parentNavigatorKey: _rootKey,
+                      builder: (_, __) =>
+                          const FinanceExpensesScreen(asOverlay: true),
+                      routes: [
+                        // The Nazim's own copy of the expense record. `/finance/...`
+                        // is a department root the guard refuses them, so without
+                        // this path a row on their side of the app could only lead
+                        // somewhere they get bounced out of.
+                        GoRoute(
+                          path: ':id',
+                          parentNavigatorKey: _rootKey,
+                          builder: (_, state) => ExpenseDetailScreen(
+                              expenseId: state.pathParameters['id']!),
+                        ),
+                      ],
+                    ),
+                    // BUILD_18 item 36 — the read side of "Flag for the Nazim",
+                    // which had a writer and no reader.
+                    GoRoute(
+                      path: 'flagged',
+                      parentNavigatorKey: _rootKey,
+                      builder: (_, __) => const FlaggedExpensesScreen(),
+                    ),
+                  ],
+                ),
+                GoRoute(
+                  path: 'library',
+                  parentNavigatorKey: _rootKey,
+                  builder: (_, __) => const NazimLibraryScreen(),
+                ),
+                // Finance spec, "Budget per Circle/Pocket". The Nazim sets every
+                // ceiling and decides every extension request; nobody else can.
+                GoRoute(
+                  path: 'budgets',
+                  parentNavigatorKey: _rootKey,
+                  builder: (_, __) => const BudgetsScreen(),
+                ),
+                // The Nazim receives Rudad rather than filing one, so their view is
+                // bundled by month: a bundle holds every circle report, every pocket
+                // report and the Bazm summary for that month.
+                GoRoute(
+                  path: 'rudad',
+                  builder: (_, __) => const NazimRudadScreen(),
+                  routes: [
+                    GoRoute(
+                      path: ':year/:month',
+                      parentNavigatorKey: _rootKey,
+                      builder: (_, state) {
+                        // tryParse, not parse: these come off the URL, and a stale
+                        // link or a typo threw inside the builder — which is a red
+                        // screen, not a not-found. Fall back to the month list.
+                        final year =
+                            int.tryParse(state.pathParameters['year'] ?? '');
+                        final month =
+                            int.tryParse(state.pathParameters['month'] ?? '');
+                        if (year == null ||
+                            month == null ||
+                            month < 1 ||
+                            month > 12) {
+                          return const NazimRudadScreen();
+                        }
+                        return NazimRudadBundleScreen(year: year, month: month);
+                      },
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ]),
           StatefulShellBranch(routes: [
             GoRoute(
@@ -1442,7 +1471,6 @@ GoRouter router(RouterRef ref) {
         ],
       ),
     ],
-
     errorBuilder: (_, state) => RolePlaceholderScreen(
       roleLabel: 'Not found',
       buildStep: state.uri.toString(),

@@ -54,22 +54,6 @@ typedef OrgNameRef = AutoDisposeProviderRef<String>;
 String _$seasonDeclarationsHash() =>
     r'dd7ca6996b67aa301a513639eda741e51558856d';
 
-/// The season the APP should wear right now.
-///
-/// ⚠️ NOT THE SAME QUESTION AS `seasonToday()`, AND THE DIFFERENCE MATTERS.
-/// `seasonToday()` answers "what is today, religiously" and is used for the
-/// greeting, the Islamic date card and the observance marks — it must stay
-/// true regardless of anybody's appearance preference. This answers "what
-/// should the theme look like", which a person is allowed to decline.
-///
-/// It also collapses Eid to [IslamicSeason.none]: Ramadan is a month and earns
-/// a palette, Eid is three days and gets a greeting. See `SeasonPalette`.
-///
-/// ⚠️ PHASE 2 REPLACES THE SOURCE, NOT THE SHAPE. Ramadan will begin when the
-/// Nazim declares it — moon sighting is a person, not a table — falling back
-/// to the predicted date plus one day, which is what Pakistan usually keeps.
-/// That arrives as a different input to this provider; every widget downstream
-/// is already asking the right question.
 /// What the Nazim has declared, read out of `org_settings`.
 ///
 /// ⚠️ NEVER AN ERROR AND NEVER A WAIT. If the settings have not arrived — first
@@ -137,8 +121,9 @@ String _$activeSeasonHash() => r'23b9083e03bba3dc9433b5dc4f2a28f9c1465f80';
 
 /// The season the APP should WEAR right now.
 ///
-/// ⚠️ DIFFERS FROM [currentSeason] IN EXACTLY ONE WAY: a person may decline the
-/// seasonal palette. Everything else passes through, Eid included.
+/// ⚠️ DIFFERS FROM [currentSeason] IN EXACTLY ONE WAY: a person may PIN the
+/// palette to a season, or decline it. Everything else passes through, Eid
+/// included.
 ///
 /// It used to collapse both Eids to [IslamicSeason.none], on the earlier
 /// decision that a month earned a world and three days got only a greeting.

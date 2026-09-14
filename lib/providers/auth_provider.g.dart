@@ -23,6 +23,32 @@ final authStateProvider = StreamProvider<AuthState>.internal(
 );
 
 typedef AuthStateRef = StreamProviderRef<AuthState>;
+String _$hasSessionHash() => r'c8a4875cd54008b39e17b2b8b868ce9adf17ea66';
+
+/// Is somebody signed in on this device, regardless of the network?
+///
+/// ⚠️ THE QUESTION THE REDIRECT WAS NEVER ASKING, AND THE OFFLINE LOGOUT IS
+/// WHAT THAT COST. Every "are they signed in" check went through
+/// [currentProfile], which needs a round trip. The SESSION needs nothing — it
+/// is restored from the keystore at launch — so the two answers come apart
+/// exactly when the signal does, and the router read "I could not fetch the
+/// profile" as "nobody is signed in".
+///
+/// `keepAlive` because `redirect` reads it without subscribing, and it watches
+/// the auth stream so a sign-out is reflected rather than cached.
+///
+/// Copied from [hasSession].
+@ProviderFor(hasSession)
+final hasSessionProvider = Provider<bool>.internal(
+  hasSession,
+  name: r'hasSessionProvider',
+  debugGetCreateSourceHash:
+      const bool.fromEnvironment('dart.vm.product') ? null : _$hasSessionHash,
+  dependencies: null,
+  allTransitiveDependencies: null,
+);
+
+typedef HasSessionRef = ProviderRef<bool>;
 String _$requireProfileHash() => r'457f2e67b2d2c4ec3785dcfbeec1d4f2053563c1';
 
 /// The profile, or throw. Only use inside routes that are already guarded as

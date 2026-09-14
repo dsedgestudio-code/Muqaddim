@@ -40,6 +40,13 @@ ProviderContainer _container(CurrentProfile Function() profile) {
     // The splash gate holds every route at /splash until it has played, which
     // would mask what this test is asking about.
     splashCompleteProvider.overrideWith(_SplashDone.new),
+    // ⚠️ SPELLED OUT, BECAUSE IT IS THIS FILE'S PREMISE. The redirect asks
+    // separately whether a session exists, so that no signal stops meaning
+    // signed out — see `offline_session_test.dart`. Both cases here are about
+    // somebody who genuinely is not signed in, and saying so keeps this test
+    // asking its own question. Unoverridden it would reach for Supabase, which
+    // is not initialised in a unit test.
+    hasSessionProvider.overrideWithValue(false),
   ]);
   addTearDown(c.dispose);
   return c;

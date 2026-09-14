@@ -1,9 +1,9 @@
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../app/theme.dart';
+import '../../providers/auth_provider.dart';
 import '../../widgets/geometric_pattern_overlay.dart';
 
 part 'splash_screen.g.dart';
@@ -99,6 +99,12 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
     return points[i] + (points[i + 1] - points[i]) * (scaled - i);
   }
 
+  /// Signed in, animation over, and still no profile to route on.
+  bool get _stuck =>
+      ref.watch(splashCompleteProvider) &&
+      ref.watch(currentProfileProvider).hasError &&
+      ref.watch(hasSessionProvider);
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -113,6 +119,24 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
               variant: PatternVariant.hero,
             ),
           ),
+          // ⚠️ THE ONE STATE THIS SCREEN IS HELD IN ON PURPOSE.
+          //
+          // `router.dart` keeps somebody here when they have a session but the
+          // profile could not be fetched and none was cached — signed in, and
+          // unreachable. It used to send them to /login instead, which asked
+          // for a password it had no way to check.
+          //
+          // Held with nothing said, this is a splash that never ends, and a
+          // hang is not an exception: it needs a real state and a way out.
+          if (_stuck)
+            Positioned(
+              left: spaceScreen,
+              right: spaceScreen,
+              bottom: spaceXL,
+              child: _Unreachable(onRetry: () {
+                ref.invalidate(currentProfileProvider);
+              }),
+            ),
           Center(
             child: AnimatedBuilder(
               animation: _c,
@@ -182,7 +206,13 @@ class _Logo extends StatelessWidget {
         width: 132,
         height: 132,
         child: Image.asset(
-          'assets/images/logov2.png',
+          'assets/images/logov3.png',
+          // ⚠️ THE ARTWORK IS 1254² AND THIS SLOT IS 132. Without a bound it
+          // decodes to ~6.3 MB of bitmap on the first frame of the app, which
+          // is the frame least able to afford it. 132 × 3 covers the densest
+          // screen this ships to.
+          cacheWidth: 396,
+          filterQuality: FilterQuality.high,
           errorBuilder: (_, __, ___) => Icon(
             Icons.account_balance_rounded,
             size: 52,
@@ -190,4 +220,41 @@ class _Logo extends StatelessWidget {
           ),
         ),
       );
+}
+
+/// "We cannot reach the server", said on the splash.
+///
+/// Reached only by somebody who signed in on another install, or cleared the
+/// app's data, and has no connection now — everybody else is carried through by
+/// `ProfileCache`. It says what is true (signed in, not reachable), what is
+/// needed (one connection, once), and offers the two things that can help.
+class _Unreachable extends StatelessWidget {
+  const _Unreachable({required this.onRetry});
+
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(Icons.cloud_off_rounded, color: context.onHeaderSoft, size: 28),
+        const SizedBox(height: spaceMedium),
+        Text(
+          "Can't reach the server",
+          textAlign: TextAlign.center,
+          style: AppTextStyles.headlineMedium.copyWith(color: context.onHeader),
+        ),
+        const SizedBox(height: spaceSmall),
+        Text(
+          'You are still signed in. Muqaddim needs one connection to load '
+          'your account on this device, and then it works offline.',
+          textAlign: TextAlign.center,
+          style: AppTextStyles.bodyMedium.copyWith(color: context.onHeaderSoft),
+        ),
+        const SizedBox(height: spaceLarge),
+        FilledButton(onPressed: onRetry, child: const Text('Try again')),
+      ],
+    );
+  }
 }

@@ -3,6 +3,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../models/profile.dart';
+import '../profile_cache.dart';
 import '../supabase_service.dart';
 
 part 'auth_repository.g.dart';
@@ -30,17 +31,52 @@ class AuthRepository {
   ///
   /// Returns null when signed out, or when the auth account has no profile row
   /// (possible if the profile was removed but the account was not).
+  ///
+  /// ── ⚠️ "NO PROFILE" AND "COULD NOT ASK" ARE DIFFERENT ANSWERS ───────────
+  ///
+  /// They used to arrive as the same one. With no network this threw, the
+  /// provider went to an error state, and `router.dart` read the absent value
+  /// as signed-out and sent the person to /login — where signing in also needs
+  /// the network. The session was fine the whole time; it lives in the
+  /// keystore. Only the profile was missing.
+  ///
+  /// So a TRANSPORT failure falls back to [ProfileCache] and the person carries
+  /// on offline, while a refusal the server actually issued still rethrows.
+  /// The split is the same one `OfflineQueueService.insertOrQueue` makes, for
+  /// the same reason: a `PostgrestException` means the server looked at the
+  /// request and said no, and pretending otherwise hides a real fault behind a
+  /// stale answer.
   Future<Profile?> fetchCurrentProfile() async {
     final user = currentUser;
     if (user == null) return null;
 
-    final data = await _client
-        .from('profiles')
-        .select('*')
-        .eq('id', user.id)
-        .maybeSingle();
+    try {
+      final data = await _client
+          .from('profiles')
+          .select('*')
+          .eq('id', user.id)
+          .maybeSingle();
 
-    return data == null ? null : Profile.fromJson(data);
+      if (data == null) {
+        // ⚠️ AN ANSWER, NOT A FAILURE. The server looked and there is no row —
+        // the waiting state. Keeping a cached profile here would leave a
+        // withdrawn member holding their old role offline for ever.
+        await ProfileCache.forget(user.id);
+        return null;
+      }
+
+      await ProfileCache.save(user.id, data);
+      return Profile.fromJson(data);
+    } on PostgrestException {
+      rethrow;
+    } on AuthException {
+      rethrow;
+    } catch (_) {
+      // ClientException, SocketException, TimeoutException — nobody answered.
+      final cached = ProfileCache.read(user.id);
+      if (cached != null) return cached;
+      rethrow;
+    }
   }
 
   /// Update the fields a user may actually change (full_name, phone).
@@ -83,7 +119,14 @@ class AuthRepository {
       _client.auth.resetPasswordForEmail(email.trim());
 
   /// Sign out.
-  Future<void> signOut() => _client.auth.signOut();
+  ///
+  /// ⚠️ THE CACHED PROFILE GOES WITH THE SESSION. One phone gets handed
+  /// around; leaving the last person's name, role and halqa on disk would let
+  /// the next person open the app offline as them.
+  Future<void> signOut() async {
+    await ProfileCache.clear();
+    await _client.auth.signOut();
+  }
 }
 
 @Riverpod(keepAlive: true)
