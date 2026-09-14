@@ -27,19 +27,21 @@ import 'package:muqaddim/widgets/app_mark.dart';
 /// Legacy launcher icons are 48dp at each density. Adaptive icons are **108dp**
 /// at each density, of which a launcher may mask away everything outside the
 /// centre 66dp — so the foreground is drawn on the larger canvas and the mark
-/// sized against the smaller one. See `AppMarkPainter.markDiameter`.
-late ui.Image _full;
+/// sized against the smaller one. See `AppMarkPainter.safeZone`.
 late ui.Image _shield;
+late ui.Image _ground;
+late ui.Image _mono;
 
 void main() {
   // ⚠️ DECODED ONCE, AND `ensureInitialized` FIRST. Decoding needs the binding,
   // and `setUpAll` runs before the first `testWidgets` would have created it.
   setUpAll(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
-    final bytes = File('assets/icon/app_icon_source.png').readAsBytesSync();
-    final prepared = await AppMarkImages.prepare(bytes);
-    _full = prepared.full;
-    _shield = prepared.shield;
+    _shield = await AppMarkImages.decode(
+        File('assets/icon/app_icon_shield.png').readAsBytesSync());
+    _ground = await AppMarkImages.decode(
+        File('assets/icon/app_icon_ground.png').readAsBytesSync());
+    _mono = await AppMarkImages.silhouette(_shield);
   });
 
   /// Density buckets, and the multiplier Android applies to a dp figure.
@@ -84,8 +86,8 @@ void main() {
   /// The monochrome layer is white on transparent, so opening it in anything
   /// with a white background shows an empty square and tells you nothing. This
   /// composites it over grey, which is the only way to confirm by eye that the
-  /// centre diamond is actually a HOLE rather than filled — the whole reason
-  /// the layer is drawn with `evenOdd`.
+  /// crescent and the star are HOLES in the shield rather than solid with it —
+  /// a themed icon that fills them in is a blue triangle and nothing more.
   testWidgets('proof — monochrome silhouette on grey', (tester) async {
     tester.view.physicalSize = const Size(432, 432);
     tester.view.devicePixelRatio = 1.0;
@@ -98,7 +100,7 @@ void main() {
           height: 432,
           color: const Color(0xFF9AA3AE),
           child: CustomPaint(
-            painter: AppMarkPainter(image: _shield, foregroundOnly: true, monochrome: true),
+            painter: AppMarkPainter(shield: _mono, monochrome: true),
             size: const Size(432, 432),
           ),
         ),
@@ -115,7 +117,7 @@ void main() {
     await render(
       tester,
       pixels: 1024,
-      painter: AppMarkPainter(image: _full),
+      painter: AppMarkPainter(shield: _shield, ground: _ground),
       path: 'out/app_icon_1024.png',
     );
   });
@@ -151,7 +153,7 @@ void main() {
       await render(
         tester,
         pixels: entry.value,
-        painter: AppMarkPainter(image: _full),
+        painter: AppMarkPainter(shield: _shield, ground: _ground),
         path: '../../ios/Runner/Assets.xcassets/AppIcon.appiconset/'
             '${entry.key}.png',
       );
@@ -166,7 +168,7 @@ void main() {
       await render(
         tester,
         pixels: 48 * scale,
-        painter: AppMarkPainter(image: _full),
+        painter: AppMarkPainter(shield: _shield, ground: _ground),
         path: '../../android/app/src/main/res/mipmap-$bucket/ic_launcher.png',
       );
     });
@@ -177,7 +179,7 @@ void main() {
         pixels: 108 * scale,
         // Transparent around the mark: the launcher composites this over the
         // background layer and may parallax the two apart.
-        painter: AppMarkPainter(image: _shield, foregroundOnly: true),
+        painter: AppMarkPainter(shield: _shield),
         path: '../../android/app/src/main/res/mipmap-$bucket/'
             'ic_launcher_foreground.png',
       );
@@ -191,7 +193,7 @@ void main() {
       await render(
         tester,
         pixels: 108 * scale,
-        painter: AppMarkPainter(image: _shield, foregroundOnly: true, monochrome: true),
+        painter: AppMarkPainter(shield: _mono, monochrome: true),
         path: '../../android/app/src/main/res/mipmap-$bucket/'
             'ic_launcher_monochrome.png',
       );
@@ -201,7 +203,7 @@ void main() {
       await render(
         tester,
         pixels: 108 * scale,
-        painter: const AppMarkBackgroundPainter(),
+        painter: AppMarkBackgroundPainter(ground: _ground),
         path: '../../android/app/src/main/res/mipmap-$bucket/'
             'ic_launcher_background.png',
       );
