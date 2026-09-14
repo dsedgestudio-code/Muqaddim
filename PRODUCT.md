@@ -74,8 +74,10 @@ them) · Namaz · Jamiat — **spelled Jamiat, never Jamiyat**.
 
 ## Brand Commitments
 
-- The shield mark (`assets/images/logov2.png`) is the app's icon and the
-  Nazim's office insignia. It marks the man in the seat, never the rank.
+- The shield mark (`assets/images/logov3.png` — the owner's own artwork, on
+  transparency) is the app's icon and the Nazim's office insignia. It marks
+  the man in the seat, never the rank. It is PLACED and never redrawn: the
+  instruction was that it must not be disturbed "even a dot".
 - Existing palette in `lib/app/theme.dart`: deep imperial navy `#03045E`,
   ocean blue `#0077B6`, electric cyan `#00B4D8`, sky `#90E0EF`, ice `#CAF0F8`.
   Light and dark are both shipped and both maintained.
