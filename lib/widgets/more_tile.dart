@@ -44,8 +44,8 @@ class MoreTile extends StatelessWidget {
         title: label,
         subtitle: subtitle,
         leading: Icon(icon, color: alert ? colorRed : context.accent),
-        trailing: trailing ??
-            Icon(Icons.chevron_right, color: context.textSecondary),
+        trailing:
+            trailing ?? Icon(Icons.chevron_right, color: context.textSecondary),
         onTap: onTap,
       );
 }
@@ -92,27 +92,21 @@ class MoreAppSection extends ConsumerWidget {
                 ref.read(themeModeSettingProvider.notifier).setDark(v),
           ),
         ),
-        // Only while there is a season to decline. Most of the year this is a
-        // switch that changes nothing, and a preference with no visible effect
-        // is one people flip to find out what it does.
-        if (seasonToday() != IslamicSeason.none)
-          MoreTile(
-            icon: Icons.brightness_4_outlined,
-            label: seasonToday() == IslamicSeason.ramadan
-                ? 'Ramadan theme'
-                : 'Eid theme',
-            subtitle: ref.watch(seasonalThemeSettingProvider)
-                ? 'On — the app wears its seasonal colours.'
-                : 'Off — the ordinary colours.',
-            onTap: () => ref
-                .read(seasonalThemeSettingProvider.notifier)
-                .setOn(!ref.read(seasonalThemeSettingProvider)),
-            trailing: Switch(
-              value: ref.watch(seasonalThemeSettingProvider),
-              onChanged: (v) =>
-                  ref.read(seasonalThemeSettingProvider.notifier).setOn(v),
-            ),
-          ),
+        // ⚠️ ALWAYS HERE NOW, WHERE THE OLD SWITCH APPEARED ONLY IN SEASON.
+        //
+        // That switch was hidden for eleven months a year, on the sound
+        // reasoning that a preference with no visible effect is one people
+        // flip to find out what it does. The reasoning was right about a
+        // BOOLEAN and wrong about the feature: with three seasons built, the
+        // thing somebody actually wants in September is to go and look at the
+        // burgundy. A picker has a visible effect on any day of the year.
+        MoreTile(
+          icon: Icons.palette_outlined,
+          label: 'Seasonal theme',
+          subtitle: _themeSubtitle(ref.watch(themeSeasonSettingProvider)),
+          onTap: () => pickSeasonTheme(context, ref),
+          trailing: const Icon(Icons.chevron_right, size: 20),
+        ),
         if (pending > 0)
           MoreTile(
             icon: Icons.cloud_upload_outlined,
@@ -142,6 +136,153 @@ class MoreAppSection extends ConsumerWidget {
           onTap: () => SessionService.signOut(context, isOnline: isOnline),
         ),
       ],
+    );
+  }
+}
+
+/// What the More screen says under "Seasonal theme".
+///
+/// Automatic reports what it is CURRENTLY showing, not the word "automatic" —
+/// a setting that says "follows the month" leaves the reader to work out what
+/// month it is, and this is the only line that can tell them why the app is
+/// teal today.
+String _themeSubtitle(ThemeSeasonChoice choice) {
+  if (choice != ThemeSeasonChoice.automatic) {
+    return '${choice.label} — chosen. ${choice.blurb}';
+  }
+  final now = seasonToday();
+  return switch (now) {
+    IslamicSeason.ramadan => 'Automatic — Ramadan, so teal and gold.',
+    IslamicSeason.eidUlFitr => 'Automatic — Eid ul-Fitr, so sage green.',
+    IslamicSeason.eidUlAdha => 'Automatic — Eid ul-Adha, so deep burgundy.',
+    _ => 'Automatic — the usual colours until the next season.',
+  };
+}
+
+/// The picker itself.
+///
+/// A sheet rather than a dialog: five options with a line of explanation each
+/// is a list, and a list in an AlertDialog on a 320dp phone scrolls inside a
+/// box inside a scrim.
+///
+/// ⚠️ `isScrollControlled` AND A SCROLL VIEW, BOTH. A modal sheet is capped at
+/// 9/16 of the screen by default; five two-line tiles plus the heading and the
+/// caveat come to roughly 500dp, which clears that cap on an ordinary phone
+/// and yellow-stripes the bottom. The flag lifts the cap, the scroll view
+/// covers the person running at 200% text scale, for whom no cap is enough.
+Future<void> pickSeasonTheme(BuildContext context, WidgetRef ref) async {
+  final current = ref.read(themeSeasonSettingProvider);
+
+  await showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: context.cardSurface,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(radiusSheet)),
+    ),
+    builder: (sheetContext) => SafeArea(
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // `tight`, and no wrapping Padding: SectionHeader already carries
+            // `spaceScreen` on both sides and most of `spaceSection` above,
+            // which under a sheet's own drag handle stacked up into a hand's
+            // width of empty cream before the first word.
+            const SectionHeader(title: 'Seasonal theme', tight: true),
+            // ⚠️ SAY WHAT THIS DOES NOT DO. Choosing a season changes the
+            // COLOURS and nothing else — no greeting card, no fast tick, no
+            // sehri times. Somebody picking "Ramadan" in September would
+            // otherwise reasonably expect the month's features to arrive with
+            // it, and be confused when they did not.
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                  spaceScreen, 0, spaceScreen, spaceSmall),
+              child: Text(
+                'Changes the colours only. Fasting, prayer times and the '
+                'greetings always follow the real month.',
+                style: AppTextStyles.bodyMedium
+                    .copyWith(color: context.textSecondary),
+              ),
+            ),
+            RadioGroup<ThemeSeasonChoice>(
+              groupValue: current,
+              onChanged: (picked) {
+                if (picked == null) return;
+                AppFeedback.tap();
+                ref.read(themeSeasonSettingProvider.notifier).choose(picked);
+                Navigator.of(sheetContext).pop();
+              },
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (final choice in ThemeSeasonChoice.values)
+                    RadioListTile<ThemeSeasonChoice>(
+                      value: choice,
+                      // ⚠️ A COLOUR PICKER HAS TO SHOW THE COLOURS. Five rows
+                      // of prose asking somebody to imagine "sage green" is a
+                      // settings list, not a choice — and the one word each
+                      // palette gets cannot carry a ground, an ink and a
+                      // metal. The swatch is the row's actual content; the
+                      // blurb is its caption.
+                      secondary: _SeasonSwatch(choice: choice),
+                      contentPadding: const EdgeInsets.symmetric(
+                          horizontal: spaceScreen, vertical: spaceMicro),
+                      title: Text(choice.label,
+                          style: AppTextStyles.bodyLarge
+                              .copyWith(color: context.textPrimary)),
+                      subtitle: Text(choice.blurb,
+                          style: AppTextStyles.bodyMedium
+                              .copyWith(color: context.textSecondary)),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: spaceStandard),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+/// The palette a row is offering, as one object.
+///
+/// Three stops, in the order the app uses them: [SeasonPalette.deep] for the
+/// header a screen opens with, [SeasonPalette.accent] for the thing you press,
+/// [SeasonPalette.highlight] for the metal on top. Ramadan's teal-into-gold is
+/// legible at 40dp; so is Adha's burgundy. That is the whole argument for the
+/// season being pickable at all.
+class _SeasonSwatch extends StatelessWidget {
+  const _SeasonSwatch({required this.choice});
+
+  final ThemeSeasonChoice choice;
+
+  @override
+  Widget build(BuildContext context) {
+    // ⚠️ AUTOMATIC BORROWS TODAY'S SEASON rather than showing a neutral chip.
+    // A blank swatch beside "Automatic" reads as "no colour", which is what
+    // Ordinary means — and those two rows are exactly the pair people confuse.
+    final season = choice.pinned ?? seasonToday();
+    final pal = SeasonPalette.resolve(
+      season,
+      Theme.of(context).brightness,
+    );
+
+    return Container(
+      width: 40,
+      height: 40,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(radiusSmall),
+        border: Border.all(color: context.hairline),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [pal.deep, pal.accent, pal.highlight],
+          stops: const [0, 0.55, 1],
+        ),
+      ),
     );
   }
 }

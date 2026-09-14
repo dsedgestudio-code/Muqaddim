@@ -128,45 +128,69 @@ class ThemeModeSetting extends _$ThemeModeSetting {
   }
 }
 
-/// Whether this person wants the app to change clothes in Ramadan.
+/// Which clothes the app wears, as a preference rather than a fact.
 ///
-/// ⚠️ ON BY DEFAULT, AND THE SWITCH EXISTS ANYWAY. The owner's call: everyone
-/// gets the season without doing anything, and the person who finds cream hard
-/// to read — or simply does not want it — has one place to turn it off. A
-/// seasonal skin lasts a month; a complaint you cannot answer for a month is
-/// worse than a switch nobody uses.
+/// ⚠️ THIS REPLACED A BOOLEAN, AND THE BOOLEAN IS WHY IT HAD TO. The old
+/// setting could only answer "seasonal palette: yes or no", and it was only
+/// offered WHILE a season was running — most of the year it was a switch that
+/// changed nothing, so it was hidden. That left no way to say the one thing
+/// people actually asked for: *show me the burgundy*, in September.
 ///
-/// Device-wide, like `dark_mode` beside it, because it is an appearance
-/// preference rather than a fact about the person.
+/// Three seasons now exist and each is a genuinely different world, so this is
+/// a choice, not a toggle. [automatic] and [none] between them mean exactly
+/// what the boolean meant, which is what makes the migration below lossless.
+enum ThemeSeasonChoice {
+  /// Follow the calendar and the Nazim's declaration. The default.
+  automatic('Automatic', 'Follows the month.', null),
+
+  /// Never change. The person who finds cream hard to read lives here.
+  none('Ordinary', 'The usual navy and ocean.', IslamicSeason.none),
+
+  ramadan('Ramadan', 'Teal and gold.', IslamicSeason.ramadan),
+  eidUlFitr('Eid ul-Fitr', 'Sage green.', IslamicSeason.eidUlFitr),
+  eidUlAdha('Eid ul-Adha', 'Deep burgundy.', IslamicSeason.eidUlAdha);
+
+  const ThemeSeasonChoice(this.label, this.blurb, this.pinned);
+
+  final String label;
+  final String blurb;
+
+  /// The season this choice pins the THEME to, or null to follow the calendar.
+  final IslamicSeason? pinned;
+}
+
+/// The chosen appearance. Device-wide, like `dark_mode` beside it, because it
+/// is an appearance preference rather than a fact about the person.
 @Riverpod(keepAlive: true)
-class SeasonalThemeSetting extends _$SeasonalThemeSetting {
-  static const _key = 'seasonal_theme';
+class ThemeSeasonSetting extends _$ThemeSeasonSetting {
+  static const _key = 'theme_season';
+
+  /// ⚠️ THE OLD BOOLEAN'S KEY, READ ONCE AND NEVER WRITTEN. Somebody who
+  /// turned the seasonal palette off months ago must not have it switched back
+  /// on by an upgrade — that is precisely the complaint the switch existed to
+  /// answer. Absent new key plus `seasonal_theme == false` means they said no,
+  /// and [ThemeSeasonChoice.none] is how that sentence is spelled now.
+  static const _legacyKey = 'seasonal_theme';
 
   @override
-  bool build() => appPrefs?.getBool(_key) ?? true;
+  ThemeSeasonChoice build() {
+    final stored = appPrefs?.getString(_key);
+    if (stored != null) {
+      for (final c in ThemeSeasonChoice.values) {
+        if (c.name == stored) return c;
+      }
+    }
+    final legacy = appPrefs?.getBool(_legacyKey);
+    if (legacy == false) return ThemeSeasonChoice.none;
+    return ThemeSeasonChoice.automatic;
+  }
 
-  Future<void> setOn(bool on) async {
-    state = on;
-    await appPrefs?.setBool(_key, on);
+  Future<void> choose(ThemeSeasonChoice choice) async {
+    state = choice;
+    await appPrefs?.setString(_key, choice.name);
   }
 }
 
-/// The season the APP should wear right now.
-///
-/// ⚠️ NOT THE SAME QUESTION AS `seasonToday()`, AND THE DIFFERENCE MATTERS.
-/// `seasonToday()` answers "what is today, religiously" and is used for the
-/// greeting, the Islamic date card and the observance marks — it must stay
-/// true regardless of anybody's appearance preference. This answers "what
-/// should the theme look like", which a person is allowed to decline.
-///
-/// It also collapses Eid to [IslamicSeason.none]: Ramadan is a month and earns
-/// a palette, Eid is three days and gets a greeting. See `SeasonPalette`.
-///
-/// ⚠️ PHASE 2 REPLACES THE SOURCE, NOT THE SHAPE. Ramadan will begin when the
-/// Nazim declares it — moon sighting is a person, not a table — falling back
-/// to the predicted date plus one day, which is what Pakistan usually keeps.
-/// That arrives as a different input to this provider; every widget downstream
-/// is already asking the right question.
 /// What the Nazim has declared, read out of `org_settings`.
 ///
 /// ⚠️ NEVER AN ERROR AND NEVER A WAIT. If the settings have not arrived — first
@@ -212,8 +236,9 @@ IslamicSeason currentSeason(Ref ref) =>
 
 /// The season the APP should WEAR right now.
 ///
-/// ⚠️ DIFFERS FROM [currentSeason] IN EXACTLY ONE WAY: a person may decline the
-/// seasonal palette. Everything else passes through, Eid included.
+/// ⚠️ DIFFERS FROM [currentSeason] IN EXACTLY ONE WAY: a person may PIN the
+/// palette to a season, or decline it. Everything else passes through, Eid
+/// included.
 ///
 /// It used to collapse both Eids to [IslamicSeason.none], on the earlier
 /// decision that a month earned a world and three days got only a greeting.
@@ -221,8 +246,15 @@ IslamicSeason currentSeason(Ref ref) =>
 /// festival days, the same way it wears teal for Ramadan.
 @Riverpod(keepAlive: true)
 IslamicSeason activeSeason(Ref ref) {
-  if (!ref.watch(seasonalThemeSettingProvider)) return IslamicSeason.none;
-  return ref.watch(currentSeasonProvider);
+  // ⚠️ A PINNED CHOICE MOVES THE PALETTE AND NOTHING ELSE.
+  //
+  // Somebody who picks burgundy in September gets a burgundy app. They do not
+  // get an Eid greeting card, a fast tick, or sehri times — those read
+  // [currentSeason], which is the FACT and has no opinion about anybody's
+  // taste. That separation already existed for the boolean opt-out; the picker
+  // simply uses it in the other direction.
+  final pinned = ref.watch(themeSeasonSettingProvider).pinned;
+  return pinned ?? ref.watch(currentSeasonProvider);
 }
 
 /// The Nazim's declaration, written.

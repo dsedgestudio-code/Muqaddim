@@ -133,7 +133,7 @@ final ramadanWindowProvider = Provider<(DateTime, DateTime)?>.internal(
 );
 
 typedef RamadanWindowRef = ProviderRef<(DateTime, DateTime)?>;
-String _$activeSeasonHash() => r'd0c87af208510bd826e99a7081c06df441adc401';
+String _$activeSeasonHash() => r'23b9083e03bba3dc9433b5dc4f2a28f9c1465f80';
 
 /// The season the APP should WEAR right now.
 ///
@@ -201,34 +201,26 @@ final themeModeSettingProvider =
 );
 
 typedef _$ThemeModeSetting = Notifier<ThemeMode>;
-String _$seasonalThemeSettingHash() =>
-    r'c282dc8496955eb69040dc6c5323261838508c78';
+String _$themeSeasonSettingHash() =>
+    r'a5a4b873986f93bbe0b2f1d264dba497876aa9d6';
 
-/// Whether this person wants the app to change clothes in Ramadan.
+/// The chosen appearance. Device-wide, like `dark_mode` beside it, because it
+/// is an appearance preference rather than a fact about the person.
 ///
-/// ⚠️ ON BY DEFAULT, AND THE SWITCH EXISTS ANYWAY. The owner's call: everyone
-/// gets the season without doing anything, and the person who finds cream hard
-/// to read — or simply does not want it — has one place to turn it off. A
-/// seasonal skin lasts a month; a complaint you cannot answer for a month is
-/// worse than a switch nobody uses.
-///
-/// Device-wide, like `dark_mode` beside it, because it is an appearance
-/// preference rather than a fact about the person.
-///
-/// Copied from [SeasonalThemeSetting].
-@ProviderFor(SeasonalThemeSetting)
-final seasonalThemeSettingProvider =
-    NotifierProvider<SeasonalThemeSetting, bool>.internal(
-  SeasonalThemeSetting.new,
-  name: r'seasonalThemeSettingProvider',
+/// Copied from [ThemeSeasonSetting].
+@ProviderFor(ThemeSeasonSetting)
+final themeSeasonSettingProvider =
+    NotifierProvider<ThemeSeasonSetting, ThemeSeasonChoice>.internal(
+  ThemeSeasonSetting.new,
+  name: r'themeSeasonSettingProvider',
   debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
       ? null
-      : _$seasonalThemeSettingHash,
+      : _$themeSeasonSettingHash,
   dependencies: null,
   allTransitiveDependencies: null,
 );
 
-typedef _$SeasonalThemeSetting = Notifier<bool>;
+typedef _$ThemeSeasonSetting = Notifier<ThemeSeasonChoice>;
 String _$seasonDeclarationHash() => r'601b1ea09353518bb89412ef99316c4a19040e68';
 
 /// The Nazim's declaration, written.
