@@ -32,7 +32,7 @@ plugins {
 }
 
 android {
-    namespace = "com.jamiyat.muqaddim"
+    namespace = "com.jamiat.muqaddim"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -60,7 +60,7 @@ android {
         // The organisation's own id, registered on Play. Changing it after the
         // first upload publishes a SECOND, unrelated app — existing installs
         // never see an update and their data does not follow them.
-        applicationId = "com.jamiyat.muqaddim"
+        applicationId = "com.jamiat.muqaddim"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion

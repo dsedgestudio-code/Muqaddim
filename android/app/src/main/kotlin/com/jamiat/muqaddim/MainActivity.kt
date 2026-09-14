@@ -1,4 +1,4 @@
-package com.jamiyat.muqaddim
+package com.jamiat.muqaddim
 
 import io.flutter.embedding.android.FlutterActivity
 

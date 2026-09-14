@@ -63,6 +63,6 @@ class DefaultFirebaseOptions {
     messagingSenderId: '517761080106',
     projectId: 'muqaddim-fc7cb',
     storageBucket: 'muqaddim-fc7cb.firebasestorage.app',
-    iosBundleId: 'com.jamiyat.muqaddim',
+    iosBundleId: 'com.jamiat.muqaddim',
   );
 }
