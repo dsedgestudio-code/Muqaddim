@@ -22,6 +22,8 @@
     "halqa_id": "0f87ddfb-c9de-495e-8d80-16fb4a7712be",
     "former_halqa_id": null,
     "ilaqa_id": null,
-    "zone_id": null
+    "zone_id": null,
+    "assumed_seat_kind": null,
+    "assumed_seat_id": null
   }
 }

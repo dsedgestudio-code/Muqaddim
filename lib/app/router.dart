@@ -256,6 +256,10 @@ String dashboardFor(Profile profile) {
   // to the waiting screen below, which is where that question lives.
   // The tier above every Nazim. First, because he outranks all of them and
   // holds none of the flags below.
+  // ⚠️ ABOVE isIlaqaHead, AND THE ORDER IS THE POINT. While he holds a
+  // halqa's seat he IS its Nazim, so he gets the Nazim application. Below the
+  // ilaqa branch he would be sent straight back to the board he just left.
+  if (profile.isActingNazim) return Routes.nazim;
   if (profile.isIlaqaHead) return Routes.ilaqa;
   if (profile.isSeatedNazim) return Routes.nazim;
   if (profile.isCircleIncharge) return Routes.circle;

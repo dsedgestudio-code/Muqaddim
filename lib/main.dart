@@ -38,6 +38,26 @@ Future<void> main() async {
     ),
   );
 
+  // ⚠️ EVERY LAUNCH STARTS AT THE REGION. The owner's rule.
+  //
+  // A held seat lives in a COLUMN, not a session — REST is stateless, so the
+  // claim has to survive between calls. That means a crash can leave it set
+  // while the app is closed, and the head would reopen inside somebody else's
+  // halqa without having chosen to. This is the line that makes that
+  // impossible.
+  //
+  // Best-effort by design: no session, no network, or no seat all mean there
+  // is nothing to clear, and a launch must never fail because of it.
+  try {
+    if (Supabase.instance.client.auth.currentUser != null) {
+      await Supabase.instance.client.rpc('leave_seat');
+    }
+  } catch (_) {
+    // Offline, or the RPC is not deployed yet. Either way the router reads the
+    // profile from the server, so a seat that could not be cleared here is
+    // cleared on the next launch that reaches it.
+  }
+
   // 2. Hive
   // AUDIT FIX [PASS 3]: eight boxes were opened here and seven were never read
   // or written by any code in the app. Opening a box reads and validates its

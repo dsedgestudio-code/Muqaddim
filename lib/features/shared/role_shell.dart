@@ -11,6 +11,7 @@ import '../../providers/notifications_provider.dart';
 import '../../providers/nudge_provider.dart';
 import '../../widgets/achievement_banner.dart';
 import '../../widgets/achievement_overlay.dart';
+import '../../widgets/acting_banner.dart';
 import '../../widgets/app_bottom_nav.dart';
 import '../../widgets/nudge_banner.dart';
 import '../../widgets/offline_banner.dart';
@@ -79,7 +80,16 @@ class RoleShell extends ConsumerWidget {
           // navCapsuleHeight, and a tab screen's FAB clears it with
           // aboveNavCapsule.
           extendBody: true,
-          body: body,
+          // ⚠️ THE BANNER SITS ABOVE EVERYTHING, on every tab, and cannot be
+          // dismissed. While a head holds a vacant seat this application is
+          // indistinguishable from running your own halqa, and forgetting
+          // which is the one failure the seat can produce. See ActingBanner.
+          body: Column(
+            children: [
+              const ActingBanner(),
+              Expanded(child: body),
+            ],
+          ),
           bottomNavigationBar: AppBottomNav(
             profile: profile,
             currentIndex: currentIndex,

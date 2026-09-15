@@ -46,6 +46,7 @@ class Profile {
   /// that has not picked one yet, and an UNASSIGNED NAZIM — a man who has
   /// handed his halqa over and holds the rank with no seat. See HALQA.md.
   final String? halqaId;
+  final String? _assumedSeatId;
 
   /// The region this person HEADS. Set only on the Nazim-e-Ilaqa, who
   /// belongs to no halqa and so needs a column of his own to be placed.
@@ -75,11 +76,12 @@ class Profile {
     this.pocketId,
     this.bazmId,
     this.halqaId,
+    String? assumedSeatId,
     this.ilaqaId,
     this.formerHalqaId,
     this.handoverUntil,
     required this.createdAt,
-  });
+  }) : _assumedSeatId = assumedSeatId;
 
   /// True while this profile is inside its handover grace window.
   bool get isInHandover =>
@@ -89,7 +91,28 @@ class Profile {
   /// Head of the region, a tier above every Nazim. HALQA.md stage 3.
   bool get isIlaqaHead => role == 'nazim_ilaqa';
 
-  bool get isNazim  => role == 'nazim';
+  /// ⚠️ TRUE WHILE HE IS STANDING IN A VACANT SEAT, TOO.
+  ///
+  /// The owner's model: when a halqa has no Nazim, the Nazim-e-Ilaqa does not
+  /// visit it with special powers — he SITS IN THE SEAT and is its Nazim until
+  /// one is appointed. So he gets the Nazim application entire, which is why
+  /// this is the same flag rather than a second one.
+  ///
+  /// ⚠️ DISPLAY AND ROUTING ONLY. The database decides authority: the seat
+  /// lives in `profiles.assumed_seat_id`, which only `take_seat()` may write,
+  /// and every write is gated on `is_nazim_of()`. Lying here changes what the
+  /// app draws and nothing about what it may reach.
+  bool get isNazim  => role == 'nazim' || isActingNazim;
+
+  /// The halqa seat this person is standing in, or null.
+  ///
+  /// ⚠️ NOT A SESSION. REST is stateless, so the claim lives in a column
+  /// between calls. `main()` clears it on every launch — the owner's rule is
+  /// that every launch starts at the region — so a crash leaves it set only
+  /// while the app is closed.
+  String? get assumedSeatId => _assumedSeatId;
+
+  bool get isActingNazim => _assumedSeatId != null;
 
   /// Promoted. Appears in the Nazim's Rufqa list, with or without a
   /// responsibility.
@@ -182,6 +205,7 @@ class Profile {
     circleId:            json['circle_id'] as String?,
     bazmId:              json['bazm_id'] as String?,
     halqaId:             json['halqa_id'] as String?,
+    assumedSeatId:       json['assumed_seat_id'] as String?,
     ilaqaId:             json['ilaqa_id'] as String?,
     formerHalqaId:       json['former_halqa_id'] as String?,
     pocketId:            json['pocket_id'] as String?,
