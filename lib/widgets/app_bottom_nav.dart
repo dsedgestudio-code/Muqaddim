@@ -49,7 +49,13 @@ class AppBottomNav extends StatelessWidget {
   });
 
   static List<TabConfig> itemsFor(Profile profile) {
+    // ⚠️ BEFORE THE ILAQA CHECK, AND THE ORDER IS THE POINT. A region head
+    // standing in a vacant seat IS that halqa's Nazim — `isNazim` is true for
+    // him — and he should get the Nazim's nav, because that is the application
+    // he is using while he holds the seat. Reversed, he would be given the
+    // region's tabs over a halqa he is supposed to be running.
     if (profile.isNazim) return _nazimTabs;
+    if (profile.isIlaqaHead) return _ilaqaTabs;
     if (profile.isCircleIncharge) return _circleIcTabs;
     if (profile.isBazmIncharge) return _bazmIcTabs;
     if (profile.isPocketIncharge) return _pocketIcTabs;
@@ -69,6 +75,19 @@ class AppBottomNav extends StatelessWidget {
     // "Pockets" tile, which now owns that route.
     TabConfig(icon: Icons.leaderboard_rounded, label: 'Leaderboard'),
     TabConfig(icon: Icons.people_alt_rounded, label: 'Members'),
+    TabConfig(icon: Icons.more_horiz_rounded, label: 'More', ringed: true),
+  ];
+
+  /// The region, one rung above the Nazim and the same shape.
+  ///
+  /// Halqas where he has Circles, Nazims where he has Members — the tier
+  /// changes, the frame does not. Programmes and finance are absent because
+  /// the ilaqa tier has no server for them yet; see [IlaqaDashboard].
+  static const _ilaqaTabs = [
+    TabConfig(icon: Icons.dashboard_rounded, label: 'Dashboard'),
+    TabConfig(icon: Icons.account_tree_rounded, label: 'Halqas'),
+    TabConfig(icon: Icons.leaderboard_rounded, label: 'Leaderboard'),
+    TabConfig(icon: Icons.people_alt_rounded, label: 'Nazims'),
     TabConfig(icon: Icons.more_horiz_rounded, label: 'More', ringed: true),
   ];
 

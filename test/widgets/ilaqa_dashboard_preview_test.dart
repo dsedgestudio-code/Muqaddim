@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:muqaddim/app/theme.dart';
 import 'package:muqaddim/features/ilaqa/ilaqa_dashboard.dart';
+import 'package:muqaddim/features/ilaqa/ilaqa_halqas_screen.dart';
 import 'package:muqaddim/models/profile.dart';
 import 'package:muqaddim/providers/auth_provider.dart';
 import 'package:muqaddim/providers/halqa_provider.dart';
@@ -108,7 +109,7 @@ void main() {
         debugShowCheckedModeBanner: false,
         theme: theme,
         darkTheme: theme,
-        home: const IlaqaDashboard(),
+        home: const IlaqaHalqasScreen(),
       ),
     ));
     await tester.pumpAndSettle(const Duration(seconds: 1));
@@ -135,5 +136,27 @@ void main() {
     await pump(tester, board: const [], pool: const [], theme: buildAppTheme());
     await expectLater(find.byType(MaterialApp),
         matchesGoldenFile('../preview/ilaqa_board_empty.png'));
+  });
+
+  testWidgets('the region dashboard — the frame', (tester) async {
+    tester.view.physicalSize = const Size(1170, 2300);
+    tester.view.devicePixelRatio = 3.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        currentProfileProvider.overrideWith(_Head.new),
+        halqaBoardProvider.overrideWith((ref) async => full),
+        unassignedNazimsProvider.overrideWith((ref) async => waiting),
+      ],
+      child: MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: buildAppTheme(),
+        home: const IlaqaDashboard(),
+      ),
+    ));
+    await tester.pumpAndSettle(const Duration(seconds: 1));
+    await expectLater(find.byType(MaterialApp),
+        matchesGoldenFile('../preview/ilaqa_dashboard.png'));
   });
 }

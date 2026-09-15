@@ -402,8 +402,28 @@ void main() {
     await _settle(tester);
 
     expect(find.byType(IlaqaDashboard), findsOneWidget,
-        reason: 'the region head did not land on the board. Text on screen: '
-            '${_texts(tester)}');
+        reason: 'the region head did not land on his dashboard. Text on '
+            'screen: ${_texts(tester)}');
+
+    // ⚠️ HE HAS A NAV NOW. `/ilaqa` was one plain route until the region tier
+    // was given the Nazim's frame; a missing nav here means the shell route
+    // failed at CONSTRUCTION, which renders as a bare screen rather than an
+    // error.
+    expect(find.byType(AppBottomNav), findsOneWidget,
+        reason: 'no bottom nav on the region dashboard — the shell did not '
+            'build. Text on screen: ${_texts(tester)}');
+
+    final tabs = AppBottomNav.itemsFor(profile);
+    expect(tabs.map((t) => t.label), contains('Halqas'),
+        reason: 'the region head was given the wrong nav: '
+            '${tabs.map((t) => t.label).toList()}');
+
+    // Walk to the board, which is a tab now rather than the whole application.
+    await tester.tap(find.descendant(
+      of: find.byType(AppBottomNav),
+      matching: find.byIcon(tabs[1].icon),
+    ));
+    await _settle(tester);
 
     // ⚠️ THE ONE ASSERTION THAT IS ABOUT THE TIER RATHER THAN THE ROUTE.
     // `ilaqa_halqa_board()` runs behind the widened `can_see_halqa`, so this
@@ -415,7 +435,7 @@ void main() {
 
     if (autoUpdateGoldenFiles) {
       await expectLater(find.byType(MaterialApp),
-          matchesGoldenFile('preview/walk_ilaqa_0_board.png'));
+          matchesGoldenFile('preview/walk_ilaqa_1_halqas.png'));
     }
 
     await tester.pumpWidget(const SizedBox.shrink());

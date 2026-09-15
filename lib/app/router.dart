@@ -114,6 +114,9 @@ import '../features/waiting/waiting_dashboard.dart';
 import '../models/profile.dart';
 import '../providers/auth_provider.dart';
 import '../features/shared/notifications_screen.dart';
+import '../features/ilaqa/ilaqa_halqas_screen.dart';
+import '../features/ilaqa/ilaqa_nazims_screen.dart';
+import '../features/ilaqa/ilaqa_more_screen.dart';
 
 part 'router.g.dart';
 
@@ -533,17 +536,57 @@ GoRouter router(RouterRef ref) {
         builder: (_, __) => const NotificationsScreen(),
       ),
 
-      // ⚠️ A PLAIN ROUTE, NOT A SHELL. He has one screen; five tabs over one
-      // board would be four tabs of empty lists. See [IlaqaDashboard].
-      GoRoute(
-        path: Routes.ilaqa,
-        builder: (_, __) => const IlaqaDashboard(),
-        routes: [
-          GoRoute(
-            path: 'add-nazim',
-            parentNavigatorKey: _rootKey,
-            builder: (_, __) => const AddNazimScreen(),
-          ),
+      // ⚠️ A SHELL NOW, AND IT USED TO BE ONE PLAIN ROUTE. The comment here
+      // read "he has one screen; five tabs over one board would be four tabs
+      // of empty lists", and that was true while the region tier had nothing
+      // in it. The owner's instruction is that the region head gets the same
+      // application as the Nazim, one rung up — so the frame is the same five
+      // branches, and the board that WAS his whole application is the second
+      // of them.
+      //
+      // The tabs that would need ilaqa-scoped SQL — programmes, Rudad,
+      // finance — are not stubbed in as empty branches. See [IlaqaDashboard]
+      // for why an unbuilt tier is absent rather than present and hollow.
+      StatefulShellRoute.indexedStack(
+        builder: (_, __, shell) => RoleTabShell(shell),
+        branches: [
+          StatefulShellBranch(routes: [
+            GoRoute(
+              path: Routes.ilaqa,
+              builder: (_, __) => const IlaqaDashboard(),
+              routes: [
+                GoRoute(
+                  path: 'add-nazim',
+                  parentNavigatorKey: _rootKey,
+                  builder: (_, __) => const AddNazimScreen(),
+                ),
+              ],
+            ),
+          ]),
+          StatefulShellBranch(routes: [
+            GoRoute(
+              path: '${Routes.ilaqa}/halqas',
+              builder: (_, __) => const IlaqaHalqasScreen(),
+            ),
+          ]),
+          StatefulShellBranch(routes: [
+            GoRoute(
+              path: '${Routes.ilaqa}/leaderboard',
+              builder: (_, __) => const LeaderboardScreen(),
+            ),
+          ]),
+          StatefulShellBranch(routes: [
+            GoRoute(
+              path: '${Routes.ilaqa}/nazims',
+              builder: (_, __) => const IlaqaNazimsScreen(),
+            ),
+          ]),
+          StatefulShellBranch(routes: [
+            GoRoute(
+              path: '${Routes.ilaqa}/more',
+              builder: (_, __) => const IlaqaMoreScreen(),
+            ),
+          ]),
         ],
       ),
 
