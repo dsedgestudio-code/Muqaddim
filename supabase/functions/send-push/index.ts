@@ -25,6 +25,10 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 interface Payload {
   /// Absent on a self-test — see the `selftest` branch in the handler.
   user_id?: string;
+
+  /// Everyone getting this same title and body, when the database batched a
+  /// fan-out into one call. Takes precedence over [user_id]; see the handler.
+  recipients?: string[];
   title: string;
   body: string;
   type: string;
@@ -195,10 +199,37 @@ Deno.serve(async (req: Request) => {
       );
     }
 
+    // ── ⚠️ ONE MESSAGE, MANY RECIPIENTS ─────────────────────────────────
+    //
+    // A fan-out notification — an announcement, a wall post, a Rudad due —
+    // is ONE INSERT ... SELECT that writes an identical title and body to
+    // every member of a halqa. Called `FOR EACH ROW`, that became one
+    // invocation of this function per recipient: a halqa of 500 meant 500
+    // pg_net queue rows, 500 cold isolates, 500 mints of the same OAuth
+    // token — which is exactly the 429 storm the cache above was added to
+    // prevent, arriving by a different door.
+    //
+    // `recipients` collapses all of that into one invocation holding one
+    // token and one device query. FCM still needs a call per token (v1
+    // retired the batch endpoint, and topics would mean subscribing every
+    // device to a halqa topic — a bigger change than this is worth), but
+    // everything in front of FCM is now paid once.
+    //
+    // `user_id` is still honoured so a single-recipient caller, and the
+    // self-test, keep working unchanged.
+    const recipients = payload.recipients ??
+      (payload.user_id ? [payload.user_id] : []);
+    if (recipients.length === 0) {
+      return new Response(
+        JSON.stringify({ sent: 0, reason: 'no recipients' }),
+        { headers: { 'Content-Type': 'application/json' } },
+      );
+    }
+
     const { data: devices, error } = await supabase
       .from('user_devices')
       .select('fcm_token, platform')
-      .eq('user_id', payload.user_id);
+      .in('user_id', recipients);
 
     if (error) throw error;
     // Nobody registered a device. Not an error — most people will not have
