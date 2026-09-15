@@ -33,6 +33,9 @@ void main() {
   final captured = <String, Map<String, dynamic>>{};
 
   final expected = <String, String>{
+    // The tier above the halqa. He holds no halqa_id at all, which is why he
+    // is named here rather than described by flags like everybody below him.
+    'ilaqa': 'the Nazim-e-Ilaqa',
     'nazim': 'the Nazim',
     'circle': 'a Circle In-Charge',
     'bazm': 'a Bazm In-Charge',
@@ -80,6 +83,7 @@ void main() {
 }
 
 String _describe(Map<String, dynamic> p) {
+  if (p['role'] == 'nazim_ilaqa') return 'the Nazim-e-Ilaqa';
   if (p['role'] == 'nazim') return 'the Nazim';
   if (p['is_circle_incharge'] == true) return 'a Circle In-Charge';
   if (p['is_bazm_incharge'] == true) return 'a Bazm In-Charge';

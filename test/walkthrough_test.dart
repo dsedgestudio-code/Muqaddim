@@ -15,6 +15,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:muqaddim/app/router.dart';
 import 'package:muqaddim/app/theme.dart';
 import 'package:muqaddim/core/supabase_config.dart';
+import 'package:muqaddim/features/ilaqa/ilaqa_dashboard.dart';
 import 'package:muqaddim/features/shared/role_shell.dart';
 import 'package:muqaddim/features/splash/splash_screen.dart';
 import 'package:muqaddim/models/profile.dart';
@@ -341,6 +342,87 @@ void main() {
       await _shutdownNetwork(tester);
     });
   }
+
+  // ── The tier above the halqa ───────────────────────────────────────────
+  //
+  // ⚠️ ITS OWN TEST, NOT A ROW IN `_roles`. The region head has no bottom nav
+  // and no `RoleTabShell`: `Routes.ilaqa` is a single screen by design, so
+  // every assertion the loop above makes — one nav bar, a tab per icon, a
+  // Leaderboard tile on More — is meaningless here. Sharing the loop would
+  // mean loosening it for everybody else, which is how a walk stops walking.
+  testWidgets('Nazim-e-Ilaqa: lands on the region board', (tester) async {
+    final profile = profiles['ilaqa'];
+    if (profile == null) {
+      markTestSkipped('no ilaqa row in real_profiles.json — run '
+          'test/integration/access_points_test.dart to capture it');
+      return;
+    }
+
+    tester.view.physicalSize = const Size(1170, 2532);
+    tester.view.devicePixelRatio = 3.0;
+    addTearDown(tester.view.reset);
+
+    expect(dashboardFor(profile), Routes.ilaqa,
+        reason: 'the captured ilaqa account routes to '
+            '${dashboardFor(profile)} rather than the region board.');
+
+    final account = env?.account('ilaqa');
+    if (account != null) {
+      await tester.runAsync(() async {
+        try {
+          await Supabase.instance.client.auth.signInWithPassword(
+              email: account.email, password: account.password);
+        } on AuthException catch (e) {
+          // ignore: avoid_print
+          print('walkthrough: no session for ilaqa (${e.message}); '
+              'rendering loading/error states instead of real figures.');
+        }
+      });
+    }
+
+    final container = ProviderContainer(overrides: [
+      currentProfileProvider.overrideWith(_Signed.new),
+    ]);
+    _Signed.who = profile;
+    var disposed = false;
+    addTearDown(() {
+      if (!disposed) container.dispose();
+    });
+    await container.read(currentProfileProvider.future);
+    container.read(splashCompleteProvider.notifier).done();
+
+    await tester.pumpWidget(UncontrolledProviderScope(
+      container: container,
+      child: MaterialApp.router(
+        debugShowCheckedModeBanner: false,
+        theme: buildAppTheme(),
+        routerConfig: container.read(routerProvider),
+      ),
+    ));
+    await _settle(tester);
+
+    expect(find.byType(IlaqaDashboard), findsOneWidget,
+        reason: 'the region head did not land on the board. Text on screen: '
+            '${_texts(tester)}');
+
+    // ⚠️ THE ONE ASSERTION THAT IS ABOUT THE TIER RATHER THAN THE ROUTE.
+    // `ilaqa_halqa_board()` runs behind the widened `can_see_halqa`, so this
+    // row on screen is the seal admitting the ilaqa tier over a real socket.
+    // Without it the walk would pass just as happily on an empty board.
+    expect(find.text('Paposh'), findsWidgets,
+        reason: 'signed in as the region head and his own halqa is not on the '
+            'board. Text on screen: ${_texts(tester)}');
+
+    if (autoUpdateGoldenFiles) {
+      await expectLater(find.byType(MaterialApp),
+          matchesGoldenFile('preview/walk_ilaqa_0_board.png'));
+    }
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    container.dispose();
+    disposed = true;
+    await _shutdownNetwork(tester);
+  });
 }
 
 /// Pumps, lets the real queries actually finish, then pumps again.
