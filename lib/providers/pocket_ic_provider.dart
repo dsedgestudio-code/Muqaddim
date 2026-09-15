@@ -283,8 +283,8 @@ class PocketIcActions extends _$PocketIcActions {
       'logged_by': profile!.id,
       'pocket_id': profile.pocketId,
       // ⚠️ WITHOUT THIS THE INSERT IS REJECTED — the same defect as in
-      // `programs_provider.logProgram`. The column defaults to 'org', and
-      // 'org' with a pocket_id set violates `programs_scope_matches_ids`.
+      // `programs_provider.logProgram`. The column defaults to 'halqa', and
+      // 'halqa' with a pocket_id set violates `programs_scope_matches_ids`.
       'scope': 'pocket',
       'notes': notes,
     };

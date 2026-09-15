@@ -397,7 +397,7 @@ Future<List<Map<String, dynamic>>> orgWall(OrgWallRef ref) async {
       .select('*, profiles!wall_posts_posted_by_fkey(full_name, avatar_url), '
           'programs(name, held_on), circles(name, avatar_url), '
           'pockets(name, avatar_url)')
-      .eq('wall_type', 'org')
+      .eq('wall_type', 'halqa')
       .order('created_at', ascending: false)
       .limit(kPageSize);
   return (data as List).cast<Map<String, dynamic>>();

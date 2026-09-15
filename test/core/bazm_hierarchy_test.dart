@@ -15,12 +15,12 @@ import 'package:muqaddim/models/program.dart';
 void main() {
   group('a programme knows which of the four scopes it is', () {
     // ⚠️ THIS GROUP EXISTS BECAUSE THE DISTINCTION WAS ALREADY BROKEN ONCE.
-    // `isOrgProgram` was written as `scope == 'org'`, which is true by
+    // `isOrgProgram` was written as `scope == 'halqa'`, which is true by
     // DEFAULT — so every circle programme constructed without an explicit
     // scope reported itself as organisation-wide. `wall_permissions_test`
     // caught it. The model now derives from the ids AND the scope so it cannot
     // contradict itself based on what a caller remembered to pass.
-    Program p({String? circleId, String? pocketId, String scope = 'org'}) =>
+    Program p({String? circleId, String? pocketId, String scope = 'halqa'}) =>
         Program(
           id: 'pr1',
           circleId: circleId,
@@ -35,7 +35,7 @@ void main() {
         );
 
     test('a circle programme is not organisation-wide, scope or no scope', () {
-      // The exact regression: no explicit scope, so it defaults to 'org'.
+      // The exact regression: no explicit scope, so it defaults to 'halqa'.
       expect(p(circleId: 'c1').isCircleProgram, isTrue);
       expect(p(circleId: 'c1').isOrgProgram, isFalse);
       expect(p(circleId: 'c1').isBazmProgram, isFalse);
@@ -46,11 +46,11 @@ void main() {
       expect(p(pocketId: 'pk1').isOrgProgram, isFalse);
     });
 
-    test('a Bazm gathering and an org-wide one have identical ids', () {
+    test('a Bazm gathering and a halqa-wide one have identical ids', () {
       // Both carry no circle and no pocket. Only `scope` separates them, which
       // is the entire reason patch 129 added the column.
       final bazm = p(scope: 'bazm');
-      final org = p(scope: 'org');
+      final org = p(scope: 'halqa');
 
       expect(bazm.circleId, isNull);
       expect(bazm.pocketId, isNull);
@@ -63,7 +63,7 @@ void main() {
       expect(org.isBazmProgram, isFalse);
     });
 
-    test('a row from a database without the column reads as org-wide', () {
+    test('a row from a database without the column reads as halqa-wide', () {
       // Backwards compatibility: patch 129 is what adds `scope`, and a client
       // running against an older database must degrade to what every such row
       // was before it existed rather than throwing.
@@ -74,7 +74,7 @@ void main() {
         'held_on': '2026-01-01',
         'created_at': '2026-01-01T00:00:00Z',
       });
-      expect(row.scope, 'org');
+      expect(row.scope, 'halqa');
       expect(row.isOrgProgram, isTrue);
     });
   });

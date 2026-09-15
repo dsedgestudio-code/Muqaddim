@@ -281,7 +281,7 @@ class _TaskSheetState extends ConsumerState<_TaskSheet> {
           (value: 'circle', label: 'One circle'),
           (value: 'bazm', label: 'One Bazm'),
           (value: 'pocket', label: 'One pocket'),
-          (value: 'org', label: 'Whole organisation'),
+          (value: 'halqa', label: 'The whole halqa'),
         ],
       ];
 

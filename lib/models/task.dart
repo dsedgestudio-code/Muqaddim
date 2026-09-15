@@ -11,7 +11,7 @@
 /// [fromJson] reads the `assignee` alias first and falls back to a bare
 /// `profiles` key, so either shape parses.
 ///
-/// [scope] controls visibility through `tasks_select`: 'org' reaches everyone
+/// [scope] controls visibility through `tasks_select`: 'halqa' reaches everyone
 /// signed in, while 'circle'/'pocket' reach people in the creator's circle or
 /// pocket. Note the table has no `circle_id`/`pocket_id` of its own, so scope
 /// is resolved via the creator — adding a `target_id` column, as

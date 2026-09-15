@@ -61,7 +61,7 @@ class Program {
     required this.id,
     this.circleId,
     this.pocketId,
-    this.scope = 'org',
+    this.scope = 'halqa',
     required this.loggedBy,
     required this.loggedByName,
     this.rudadId,
@@ -80,11 +80,13 @@ class Program {
   /// it carries no `pocketId` and no pocket score or Rudad counts it.
   bool get isBazmProgram => scope == 'bazm';
 
-  /// Held by the Nazim for the whole Jamiat rather than by one scope.
+  /// Held by the Nazim for the whole halqa rather than by one scope.
   ///
-  /// ⚠️ NOT `scope == 'org'`, AND THE TEST SUITE CAUGHT WHY. [scope] defaults
-  /// to `'org'`, so a circle programme constructed without one — which every
-  /// existing caller does — would have reported itself as organisation-wide.
+  /// ⚠️ NOT `scope == 'halqa'`, AND THE TEST SUITE CAUGHT WHY. [scope]
+  /// defaults to `'halqa'`, so a circle programme constructed without one —
+  /// which every existing caller does — would have reported itself as
+  /// halqa-wide. (The value was `'org'` until patch 198; it always meant the
+  /// halqa, which is why it was renamed.)
   /// A model that can contradict itself depending on what the caller
   /// remembered to pass is worse than one that derives what it can.
   ///
@@ -109,7 +111,7 @@ class Program {
     // Defaulted rather than cast: a row read from a database where 129 has
     // not been applied has no such column, and reading it as an org-wide
     // programme is what every such row was before the patch existed.
-    scope:        json['scope'] as String? ?? 'org',
+    scope:        json['scope'] as String? ?? 'halqa',
     loggedBy:     json['logged_by'] as String,
     // Nested embed is the normal path; the flat column is accepted so a
     // hand-merged or view-sourced row parses too, rather than silently

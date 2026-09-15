@@ -36,17 +36,17 @@ class NazimWallScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: const AppHeader(
-        title: 'Jamiat Wall',
+        title: 'Halqa Wall',
         subtitle: 'Rufqa and In-Charges',
       ),
       floatingActionButtonLocation: aboveNavCapsule,
-      floatingActionButton: mayPostToWall(me, 'org')
+      floatingActionButton: mayPostToWall(me, 'halqa')
           ? FloatingActionButton.extended(
               heroTag: null,
               onPressed: () => composeWallPost(
                 context: context,
                 ref: ref,
-                wallType: 'org',
+                wallType: 'halqa',
               ),
               icon: const Icon(Icons.campaign_outlined),
               label: const Text('Announce'),

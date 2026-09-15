@@ -168,8 +168,8 @@ class ProgramsNotifier extends _$ProgramsNotifier {
       'logged_by': loggedBy,
       'circle_id': circleId,
       'pocket_id': pocketId,
-      // ⚠️ WITHOUT THIS THE INSERT IS REJECTED. `scope` defaults to 'org', and
-      // patch 129's `programs_scope_matches_ids` forbids 'org' alongside either
+      // ⚠️ WITHOUT THIS THE INSERT IS REJECTED. `scope` defaults to 'halqa',
+      // and `programs_scope_matches_ids` forbids 'halqa' alongside either
       // id — so every circle programme raised 23514 from the day 129 shipped
       // until this line existed. Proven against the live database, not reasoned.
       //
@@ -179,7 +179,7 @@ class ProgramsNotifier extends _$ProgramsNotifier {
           ? 'pocket'
           : circleId != null
               ? 'circle'
-              : 'org',
+              : 'halqa',
       'notes': notes,
     };
 

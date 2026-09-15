@@ -95,7 +95,7 @@ String? _audienceLine(
   required String wallType,
   String? scopeId,
 }) {
-  if (wallType == 'org') {
+  if (wallType == 'halqa') {
     return 'Goes to the Nazim and everyone holding a responsibility.';
   }
   if (scopeId == null) return null;
