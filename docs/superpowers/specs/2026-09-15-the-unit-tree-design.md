@@ -1,3 +1,8 @@
+> ⚠️ **SUPERSEDED — do not build from this.**
+> Replaced by `2026-09-15-the-tier-ladder-design.md`, which folds in the zone
+> cut-off, committees, denormalised ancestry and the four problems found
+> afterwards. Kept only because the reasoning it records is still the reasoning.
+
 # The unit tree — design
 
 **Status:** awaiting owner review
