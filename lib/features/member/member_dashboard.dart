@@ -25,6 +25,7 @@ import '../../widgets/section_header.dart';
 import '../../widgets/weekly_challenge_card.dart';
 import '../../widgets/shimmer_list.dart';
 import '../shared/role_shell.dart';
+import '../../widgets/notifications_tile.dart';
 
 // ⚠️ `MemberStreakCard` MOVED TO `lib/widgets/member_streak_card.dart` AND IS
 // NOT ON THIS SCREEN ANY MORE. It lived here, unrendered, after the progress
@@ -163,6 +164,7 @@ class MemberDashboard extends ConsumerWidget {
                 CockpitGrid(
                   crossAxisCount: 2,
                   cards: [
+                    notificationsCard(context, ref),
                     CockpitCardData(
                       label: 'Honours',
                       subtitle: earned.isEmpty

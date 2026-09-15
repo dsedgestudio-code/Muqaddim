@@ -113,6 +113,7 @@ import '../features/shared/catalogue_screen.dart';
 import '../features/waiting/waiting_dashboard.dart';
 import '../models/profile.dart';
 import '../providers/auth_provider.dart';
+import '../features/shared/notifications_screen.dart';
 
 part 'router.g.dart';
 
@@ -132,6 +133,10 @@ abstract final class Routes {
 
   /// The Nazim-e-Ilaqa. One screen, deliberately — see [IlaqaDashboard].
   static const ilaqa = '/ilaqa';
+
+  /// The notification inbox. Pushed from the bell in [DashboardHeader], which
+  /// is the one surface every role shares — see [NotificationBell].
+  static const notifications = '/notifications';
 
   static const nazim = '/nazim';
   static const circle = '/circle';
@@ -516,6 +521,16 @@ GoRouter router(RouterRef ref) {
       GoRoute(
         path: Routes.profile,
         builder: (_, __) => const MemberProfileScreen(),
+      ),
+
+      // ⚠️ OUTSIDE EVERY SHELL, ON PURPOSE. The inbox is reachable from all
+      // nine dashboards and belongs to no role's nav, so it is pushed over
+      // whatever the reader was looking at and pops back to it. Putting it in
+      // a branch would have meant one copy per role and a tab nobody asked
+      // for.
+      GoRoute(
+        path: Routes.notifications,
+        builder: (_, __) => const NotificationsScreen(),
       ),
 
       // ⚠️ A PLAIN ROUTE, NOT A SHELL. He has one screen; five tabs over one

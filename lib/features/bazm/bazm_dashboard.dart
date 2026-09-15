@@ -18,6 +18,7 @@ import '../../widgets/section_header.dart';
 import '../../widgets/shimmer_list.dart';
 import '../shared/role_shell.dart';
 import '../../core/plural.dart';
+import '../../widgets/notifications_tile.dart';
 
 /// The Bazm In-Charge's dashboard. Complete stewardship over all Pockets.
 class BazmDashboard extends ConsumerWidget {
@@ -67,6 +68,7 @@ class BazmDashboard extends ConsumerWidget {
               CockpitGrid(
                 crossAxisCount: 2,
                 cards: [
+                  notificationsCard(context, ref),
                   CockpitCardData(
                     label: 'All Pockets',
                     value: s.totalPockets,

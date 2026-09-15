@@ -17,6 +17,7 @@ import '../../widgets/month_chips.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/shimmer_list.dart';
 import '../shared/role_shell.dart';
+import '../../widgets/notifications_tile.dart';
 
 /// The Finance Rufqa's dashboard — a CONTROL SURFACE, not a report.
 ///
@@ -143,6 +144,7 @@ class FinanceDashboard extends ConsumerWidget {
               CockpitGrid(
                 crossAxisCount: 2,
                 cards: [
+                  notificationsCard(context, ref),
                   // ⚠️ THE BADGE IS THE DELTA NOW, NOT THE WORD "Inflow" —
                   // SUGGESTIONS S3.1.
                   //

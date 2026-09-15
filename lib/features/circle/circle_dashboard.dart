@@ -23,6 +23,7 @@ import '../../widgets/section_header.dart';
 import '../../widgets/shimmer_list.dart';
 import '../shared/role_shell.dart';
 import '../../core/plural.dart';
+import '../../widgets/notifications_tile.dart';
 
 /// The Circle In-Charge's cockpit.
 ///
@@ -124,6 +125,7 @@ class CircleDashboard extends ConsumerWidget {
               CockpitGrid(
                 crossAxisCount: 2,
                 cards: [
+                  notificationsCard(context, ref),
                   CockpitCardData(
                     label: 'Log Program',
                     subtitle: '${s.programsThisMonth} this month',

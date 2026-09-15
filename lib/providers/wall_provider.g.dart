@@ -417,7 +417,7 @@ class _WallRsvpProviderElement extends AutoDisposeFutureProviderElement<
   String get postIds => (origin as WallRsvpProvider).postIds;
 }
 
-String _$orgWallHash() => r'4716e0767b5ff543ac6626f4267ac5b7ac4b15fd';
+String _$orgWallHash() => r'748e93d2082f608f5b96def4d54662d53fc3f98f';
 
 /// The Nazim's wall — one noticeboard for the whole Jamiat.
 ///

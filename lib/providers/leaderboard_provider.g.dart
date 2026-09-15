@@ -74,42 +74,70 @@ class _SystemHash {
   }
 }
 
-/// The member board, live rather than sealed, at the caller's chosen scope.
+/// The member board at the caller's chosen scope: a sealed ranking, with the
+/// reader's own figures live.
 ///
-/// `leaderboard_members()` ranks on a score computed for the current
-/// half-month — attendance rate plus three times prayer rate (patch 166) —
-/// rather than reading a snapshot, so a prayer logged this morning moves the
-/// reader this morning.
+/// ⚠️ THIS USED TO BE COMPUTED ON EVERY READ and is not any more — patch 205.
+/// `member_scores()` costs four correlated subqueries per person, measured at
+/// 401ms and 209,448 buffers for a 500-member halqa, and it ran per request.
+/// The ranked list now comes from the snapshot `leaderboard_build_snapshot()`
+/// writes when a half-month period closes, on the same cycle as the circle and
+/// pocket boards.
+///
+/// What stayed live is the reader's OWN row — one person's scoring rather than
+/// the halqa's — so a prayer logged this morning still moves his numbers this
+/// morning. His PLACE settles when the period closes.
 ///
 /// Copied from [memberBoard].
 @ProviderFor(memberBoard)
 const memberBoardProvider = MemberBoardFamily();
 
-/// The member board, live rather than sealed, at the caller's chosen scope.
+/// The member board at the caller's chosen scope: a sealed ranking, with the
+/// reader's own figures live.
 ///
-/// `leaderboard_members()` ranks on a score computed for the current
-/// half-month — attendance rate plus three times prayer rate (patch 166) —
-/// rather than reading a snapshot, so a prayer logged this morning moves the
-/// reader this morning.
+/// ⚠️ THIS USED TO BE COMPUTED ON EVERY READ and is not any more — patch 205.
+/// `member_scores()` costs four correlated subqueries per person, measured at
+/// 401ms and 209,448 buffers for a 500-member halqa, and it ran per request.
+/// The ranked list now comes from the snapshot `leaderboard_build_snapshot()`
+/// writes when a half-month period closes, on the same cycle as the circle and
+/// pocket boards.
+///
+/// What stayed live is the reader's OWN row — one person's scoring rather than
+/// the halqa's — so a prayer logged this morning still moves his numbers this
+/// morning. His PLACE settles when the period closes.
 ///
 /// Copied from [memberBoard].
 class MemberBoardFamily extends Family<AsyncValue<List<LeaderboardStanding>>> {
-  /// The member board, live rather than sealed, at the caller's chosen scope.
+  /// The member board at the caller's chosen scope: a sealed ranking, with the
+  /// reader's own figures live.
   ///
-  /// `leaderboard_members()` ranks on a score computed for the current
-  /// half-month — attendance rate plus three times prayer rate (patch 166) —
-  /// rather than reading a snapshot, so a prayer logged this morning moves the
-  /// reader this morning.
+  /// ⚠️ THIS USED TO BE COMPUTED ON EVERY READ and is not any more — patch 205.
+  /// `member_scores()` costs four correlated subqueries per person, measured at
+  /// 401ms and 209,448 buffers for a 500-member halqa, and it ran per request.
+  /// The ranked list now comes from the snapshot `leaderboard_build_snapshot()`
+  /// writes when a half-month period closes, on the same cycle as the circle and
+  /// pocket boards.
+  ///
+  /// What stayed live is the reader's OWN row — one person's scoring rather than
+  /// the halqa's — so a prayer logged this morning still moves his numbers this
+  /// morning. His PLACE settles when the period closes.
   ///
   /// Copied from [memberBoard].
   const MemberBoardFamily();
 
-  /// The member board, live rather than sealed, at the caller's chosen scope.
+  /// The member board at the caller's chosen scope: a sealed ranking, with the
+  /// reader's own figures live.
   ///
-  /// `leaderboard_members()` ranks on a score computed for the current
-  /// half-month — attendance rate plus three times prayer rate (patch 166) —
-  /// rather than reading a snapshot, so a prayer logged this morning moves the
-  /// reader this morning.
+  /// ⚠️ THIS USED TO BE COMPUTED ON EVERY READ and is not any more — patch 205.
+  /// `member_scores()` costs four correlated subqueries per person, measured at
+  /// 401ms and 209,448 buffers for a 500-member halqa, and it ran per request.
+  /// The ranked list now comes from the snapshot `leaderboard_build_snapshot()`
+  /// writes when a half-month period closes, on the same cycle as the circle and
+  /// pocket boards.
+  ///
+  /// What stayed live is the reader's OWN row — one person's scoring rather than
+  /// the halqa's — so a prayer logged this morning still moves his numbers this
+  /// morning. His PLACE settles when the period closes.
   ///
   /// Copied from [memberBoard].
   MemberBoardProvider call({
@@ -144,22 +172,36 @@ class MemberBoardFamily extends Family<AsyncValue<List<LeaderboardStanding>>> {
   String? get name => r'memberBoardProvider';
 }
 
-/// The member board, live rather than sealed, at the caller's chosen scope.
+/// The member board at the caller's chosen scope: a sealed ranking, with the
+/// reader's own figures live.
 ///
-/// `leaderboard_members()` ranks on a score computed for the current
-/// half-month — attendance rate plus three times prayer rate (patch 166) —
-/// rather than reading a snapshot, so a prayer logged this morning moves the
-/// reader this morning.
+/// ⚠️ THIS USED TO BE COMPUTED ON EVERY READ and is not any more — patch 205.
+/// `member_scores()` costs four correlated subqueries per person, measured at
+/// 401ms and 209,448 buffers for a 500-member halqa, and it ran per request.
+/// The ranked list now comes from the snapshot `leaderboard_build_snapshot()`
+/// writes when a half-month period closes, on the same cycle as the circle and
+/// pocket boards.
+///
+/// What stayed live is the reader's OWN row — one person's scoring rather than
+/// the halqa's — so a prayer logged this morning still moves his numbers this
+/// morning. His PLACE settles when the period closes.
 ///
 /// Copied from [memberBoard].
 class MemberBoardProvider
     extends AutoDisposeFutureProvider<List<LeaderboardStanding>> {
-  /// The member board, live rather than sealed, at the caller's chosen scope.
+  /// The member board at the caller's chosen scope: a sealed ranking, with the
+  /// reader's own figures live.
   ///
-  /// `leaderboard_members()` ranks on a score computed for the current
-  /// half-month — attendance rate plus three times prayer rate (patch 166) —
-  /// rather than reading a snapshot, so a prayer logged this morning moves the
-  /// reader this morning.
+  /// ⚠️ THIS USED TO BE COMPUTED ON EVERY READ and is not any more — patch 205.
+  /// `member_scores()` costs four correlated subqueries per person, measured at
+  /// 401ms and 209,448 buffers for a 500-member halqa, and it ran per request.
+  /// The ranked list now comes from the snapshot `leaderboard_build_snapshot()`
+  /// writes when a half-month period closes, on the same cycle as the circle and
+  /// pocket boards.
+  ///
+  /// What stayed live is the reader's OWN row — one person's scoring rather than
+  /// the halqa's — so a prayer logged this morning still moves his numbers this
+  /// morning. His PLACE settles when the period closes.
   ///
   /// Copied from [memberBoard].
   MemberBoardProvider({
@@ -252,10 +294,16 @@ String _$standingDetailHash() => r'50f1675a55e1f51fc1712083fb4c722f10ae65be';
 /// `leaderboard_standing_detail()`.
 ///
 /// ⚠️ `board` IS 'circle' OR 'pocket', NEVER 'member'. The RPC raises 22023 on
-/// anything else, deliberately: the member board is live rather than sealed,
-/// so a member has no snapshot row to explain and no programmes of their own
-/// to count. Passing 'member' is a programming error and is meant to be loud —
-/// do not "fix" it here by returning null.
+/// anything else, deliberately: a member has no programmes of their own to
+/// count, so there is no breakdown of the kind this sheet shows. Passing
+/// 'member' is a programming error and is meant to be loud — do not "fix" it
+/// here by returning null.
+///
+/// ⚠️ THE OLD REASON IS GONE, THE RULE IS NOT. This used to say a member had
+/// no snapshot row to explain. After 205 he does — `leaderboard_standings`
+/// carries board = 'member'. What has not changed is that the sheet describes
+/// programmes held and attendance gathered, which is a question about a circle
+/// or a pocket and not about a person.
 ///
 /// Family-keyed on both arguments so two entities' sheets do not share a cache
 /// entry. `keepAlive` is deliberately OFF: the standing this describes is
@@ -270,10 +318,16 @@ const standingDetailProvider = StandingDetailFamily();
 /// `leaderboard_standing_detail()`.
 ///
 /// ⚠️ `board` IS 'circle' OR 'pocket', NEVER 'member'. The RPC raises 22023 on
-/// anything else, deliberately: the member board is live rather than sealed,
-/// so a member has no snapshot row to explain and no programmes of their own
-/// to count. Passing 'member' is a programming error and is meant to be loud —
-/// do not "fix" it here by returning null.
+/// anything else, deliberately: a member has no programmes of their own to
+/// count, so there is no breakdown of the kind this sheet shows. Passing
+/// 'member' is a programming error and is meant to be loud — do not "fix" it
+/// here by returning null.
+///
+/// ⚠️ THE OLD REASON IS GONE, THE RULE IS NOT. This used to say a member had
+/// no snapshot row to explain. After 205 he does — `leaderboard_standings`
+/// carries board = 'member'. What has not changed is that the sheet describes
+/// programmes held and attendance gathered, which is a question about a circle
+/// or a pocket and not about a person.
 ///
 /// Family-keyed on both arguments so two entities' sheets do not share a cache
 /// entry. `keepAlive` is deliberately OFF: the standing this describes is
@@ -286,10 +340,16 @@ class StandingDetailFamily extends Family<AsyncValue<LeaderboardDetail?>> {
   /// `leaderboard_standing_detail()`.
   ///
   /// ⚠️ `board` IS 'circle' OR 'pocket', NEVER 'member'. The RPC raises 22023 on
-  /// anything else, deliberately: the member board is live rather than sealed,
-  /// so a member has no snapshot row to explain and no programmes of their own
-  /// to count. Passing 'member' is a programming error and is meant to be loud —
-  /// do not "fix" it here by returning null.
+  /// anything else, deliberately: a member has no programmes of their own to
+  /// count, so there is no breakdown of the kind this sheet shows. Passing
+  /// 'member' is a programming error and is meant to be loud — do not "fix" it
+  /// here by returning null.
+  ///
+  /// ⚠️ THE OLD REASON IS GONE, THE RULE IS NOT. This used to say a member had
+  /// no snapshot row to explain. After 205 he does — `leaderboard_standings`
+  /// carries board = 'member'. What has not changed is that the sheet describes
+  /// programmes held and attendance gathered, which is a question about a circle
+  /// or a pocket and not about a person.
   ///
   /// Family-keyed on both arguments so two entities' sheets do not share a cache
   /// entry. `keepAlive` is deliberately OFF: the standing this describes is
@@ -303,10 +363,16 @@ class StandingDetailFamily extends Family<AsyncValue<LeaderboardDetail?>> {
   /// `leaderboard_standing_detail()`.
   ///
   /// ⚠️ `board` IS 'circle' OR 'pocket', NEVER 'member'. The RPC raises 22023 on
-  /// anything else, deliberately: the member board is live rather than sealed,
-  /// so a member has no snapshot row to explain and no programmes of their own
-  /// to count. Passing 'member' is a programming error and is meant to be loud —
-  /// do not "fix" it here by returning null.
+  /// anything else, deliberately: a member has no programmes of their own to
+  /// count, so there is no breakdown of the kind this sheet shows. Passing
+  /// 'member' is a programming error and is meant to be loud — do not "fix" it
+  /// here by returning null.
+  ///
+  /// ⚠️ THE OLD REASON IS GONE, THE RULE IS NOT. This used to say a member had
+  /// no snapshot row to explain. After 205 he does — `leaderboard_standings`
+  /// carries board = 'member'. What has not changed is that the sheet describes
+  /// programmes held and attendance gathered, which is a question about a circle
+  /// or a pocket and not about a person.
   ///
   /// Family-keyed on both arguments so two entities' sheets do not share a cache
   /// entry. `keepAlive` is deliberately OFF: the standing this describes is
@@ -353,10 +419,16 @@ class StandingDetailFamily extends Family<AsyncValue<LeaderboardDetail?>> {
 /// `leaderboard_standing_detail()`.
 ///
 /// ⚠️ `board` IS 'circle' OR 'pocket', NEVER 'member'. The RPC raises 22023 on
-/// anything else, deliberately: the member board is live rather than sealed,
-/// so a member has no snapshot row to explain and no programmes of their own
-/// to count. Passing 'member' is a programming error and is meant to be loud —
-/// do not "fix" it here by returning null.
+/// anything else, deliberately: a member has no programmes of their own to
+/// count, so there is no breakdown of the kind this sheet shows. Passing
+/// 'member' is a programming error and is meant to be loud — do not "fix" it
+/// here by returning null.
+///
+/// ⚠️ THE OLD REASON IS GONE, THE RULE IS NOT. This used to say a member had
+/// no snapshot row to explain. After 205 he does — `leaderboard_standings`
+/// carries board = 'member'. What has not changed is that the sheet describes
+/// programmes held and attendance gathered, which is a question about a circle
+/// or a pocket and not about a person.
 ///
 /// Family-keyed on both arguments so two entities' sheets do not share a cache
 /// entry. `keepAlive` is deliberately OFF: the standing this describes is
@@ -370,10 +442,16 @@ class StandingDetailProvider
   /// `leaderboard_standing_detail()`.
   ///
   /// ⚠️ `board` IS 'circle' OR 'pocket', NEVER 'member'. The RPC raises 22023 on
-  /// anything else, deliberately: the member board is live rather than sealed,
-  /// so a member has no snapshot row to explain and no programmes of their own
-  /// to count. Passing 'member' is a programming error and is meant to be loud —
-  /// do not "fix" it here by returning null.
+  /// anything else, deliberately: a member has no programmes of their own to
+  /// count, so there is no breakdown of the kind this sheet shows. Passing
+  /// 'member' is a programming error and is meant to be loud — do not "fix" it
+  /// here by returning null.
+  ///
+  /// ⚠️ THE OLD REASON IS GONE, THE RULE IS NOT. This used to say a member had
+  /// no snapshot row to explain. After 205 he does — `leaderboard_standings`
+  /// carries board = 'member'. What has not changed is that the sheet describes
+  /// programmes held and attendance gathered, which is a question about a circle
+  /// or a pocket and not about a person.
   ///
   /// Family-keyed on both arguments so two entities' sheets do not share a cache
   /// entry. `keepAlive` is deliberately OFF: the standing this describes is

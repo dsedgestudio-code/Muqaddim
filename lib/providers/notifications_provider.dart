@@ -1,3 +1,4 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -127,6 +128,32 @@ class UnreadNotifications extends _$UnreadNotifications {
     if (c != null) supabase.removeChannel(c);
   }
 
+  /// Mark one read, which is what opening it in the inbox does.
+  Future<void> markRead(String id) async {
+    await supabase
+        .from('in_app_notifications')
+        .update({'is_read': true}).eq('id', id);
+    ref.invalidateSelf();
+  }
+
+  /// Clear the lot.
+  ///
+  /// ⚠️ SCOPED TO THIS USER EXPLICITLY, THOUGH RLS WOULD DO IT ANYWAY.
+  /// `notif_update_own` already restricts the statement to `auth.uid()`, so
+  /// the filter is redundant against the policy — and it is here because an
+  /// UPDATE with no WHERE is one policy change away from clearing everybody's
+  /// notifications, and nothing would report that it had.
+  Future<void> markAllRead() async {
+    final me = ref.read(currentProfileProvider).valueOrNull;
+    if (me == null) return;
+    await supabase
+        .from('in_app_notifications')
+        .update({'is_read': true})
+        .eq('user_id', me.id)
+        .eq('is_read', false);
+    ref.invalidateSelf();
+  }
+
   /// Mark a whole category read — what the Rudad tab does when it opens.
   ///
   /// Reading the tab IS the response to a Rudad notification, so clearing them
@@ -148,6 +175,44 @@ class UnreadNotifications extends _$UnreadNotifications {
     ref.invalidateSelf();
   }
 }
+
+/// Everything this person has been sent, read or not — the inbox list.
+///
+/// ⚠️ SEPARATE FROM [UnreadNotifications], WHICH FEEDS THE BADGE. The badge
+/// wants only what is outstanding and is kept live by a socket; the inbox
+/// wants the history and is read when somebody opens it. Serving both from one
+/// provider would mean either the badge counting read rows or the inbox
+/// forgetting everything the moment it was read.
+///
+/// Watches the unread provider rather than opening a second subscription: one
+/// socket already reports every insert and update on this user's rows, so this
+/// re-runs when that does.
+@riverpod
+Future<List<AppNotification>> notificationHistory(Ref ref) async {
+  final profile = ref.watch(currentProfileProvider).valueOrNull;
+  if (profile == null) return const [];
+  ref.watch(unreadNotificationsProvider);
+
+  // ⚠️ BOUNDED. PostgREST truncates at 1000 silently, and a year of a busy
+  // halqa's wall posts would reach that. Nobody scrolls a notification list
+  // past a couple of hundred, so the limit is stated here rather than
+  // discovered as a missing tail later.
+  final data = await supabase
+      .from('in_app_notifications')
+      .select('*')
+      .eq('user_id', profile.id)
+      .order('created_at', ascending: false)
+      .limit(200);
+
+  return (data as List)
+      .map((e) => AppNotification.fromJson(e as Map<String, dynamic>))
+      .toList();
+}
+
+/// How many unread there are in total, for the bell.
+@riverpod
+int unreadBadgeCount(Ref ref) =>
+    (ref.watch(unreadNotificationsProvider).valueOrNull ?? const []).length;
 
 /// How many unread Rudad notifications there are, for the tab badge.
 @riverpod

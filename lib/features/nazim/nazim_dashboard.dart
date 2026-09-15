@@ -22,6 +22,7 @@ import '../../widgets/section_header.dart';
 import '../../widgets/shimmer_list.dart';
 import '../shared/role_shell.dart';
 import '../../core/plural.dart';
+import '../../widgets/notifications_tile.dart';
 
 /// The Nazim's executive cockpit — and the pattern every other dashboard
 /// follows.
@@ -116,6 +117,7 @@ class NazimDashboard extends ConsumerWidget {
                 CockpitGrid(
                   crossAxisCount: 3,
                   cards: [
+                    notificationsCard(context, ref),
                     CockpitCardData(
                       label: 'Circle\nReports',
                       icon: Icons.donut_large_rounded,

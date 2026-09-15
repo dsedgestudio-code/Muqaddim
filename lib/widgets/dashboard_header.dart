@@ -130,6 +130,13 @@ class DashboardHeader extends StatelessWidget {
                 // date capsule fight for the same row and the Bismillah wraps
                 // onto a second line, which is not something to let happen to
                 // this particular sentence.
+                // ⚠️ NOTHING SHARES THIS ROW WITH THE DATE. A notification bell
+                // was put at the right margin here and taken out again: even
+                // floated over a Stack rather than sitting in a Row, it reads
+                // as weight on one side of a capsule the whole header is
+                // balanced around. The owner's word for the result was that it
+                // disturbed the geometry of the dashboard, and he is right.
+                // The inbox is reached from a cockpit tile instead.
                 Center(child: _HijriPill(hijri: hijri)),
                 const SizedBox(height: spaceStandard),
                 const Center(

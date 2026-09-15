@@ -26,7 +26,7 @@ final latestAnnouncementProvider =
 
 typedef LatestAnnouncementRef = AutoDisposeFutureProviderRef<Announcement?>;
 String _$announcementsNotifierHash() =>
-    r'61ec16d096a715b2a64ab75f69e48669643b25a2';
+    r'38e624043f9c21d51ba4bea61279242fd3ebbe83';
 
 /// Announcements the caller is actually meant to see.
 ///

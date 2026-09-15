@@ -6,6 +6,53 @@ part of 'notifications_provider.dart';
 // RiverpodGenerator
 // **************************************************************************
 
+String _$notificationHistoryHash() =>
+    r'd4851fb6d77a928bc883b4b24559c80040534d64';
+
+/// Everything this person has been sent, read or not — the inbox list.
+///
+/// ⚠️ SEPARATE FROM [UnreadNotifications], WHICH FEEDS THE BADGE. The badge
+/// wants only what is outstanding and is kept live by a socket; the inbox
+/// wants the history and is read when somebody opens it. Serving both from one
+/// provider would mean either the badge counting read rows or the inbox
+/// forgetting everything the moment it was read.
+///
+/// Watches the unread provider rather than opening a second subscription: one
+/// socket already reports every insert and update on this user's rows, so this
+/// re-runs when that does.
+///
+/// Copied from [notificationHistory].
+@ProviderFor(notificationHistory)
+final notificationHistoryProvider =
+    AutoDisposeFutureProvider<List<AppNotification>>.internal(
+  notificationHistory,
+  name: r'notificationHistoryProvider',
+  debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
+      ? null
+      : _$notificationHistoryHash,
+  dependencies: null,
+  allTransitiveDependencies: null,
+);
+
+typedef NotificationHistoryRef
+    = AutoDisposeFutureProviderRef<List<AppNotification>>;
+String _$unreadBadgeCountHash() => r'de435c8551ad7ea9b8747e535109dbe7b5a4b92d';
+
+/// How many unread there are in total, for the bell.
+///
+/// Copied from [unreadBadgeCount].
+@ProviderFor(unreadBadgeCount)
+final unreadBadgeCountProvider = AutoDisposeProvider<int>.internal(
+  unreadBadgeCount,
+  name: r'unreadBadgeCountProvider',
+  debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
+      ? null
+      : _$unreadBadgeCountHash,
+  dependencies: null,
+  allTransitiveDependencies: null,
+);
+
+typedef UnreadBadgeCountRef = AutoDisposeProviderRef<int>;
 String _$rudadBadgeCountHash() => r'e04df48ddbf4816c1fa8f40f2d3129704c837b4b';
 
 /// How many unread Rudad notifications there are, for the tab badge.
@@ -24,7 +71,7 @@ final rudadBadgeCountProvider = AutoDisposeProvider<int>.internal(
 
 typedef RudadBadgeCountRef = AutoDisposeProviderRef<int>;
 String _$unreadNotificationsHash() =>
-    r'5740043aa12ac74efab9f68a487a195845b76cce';
+    r'7fbe8d067bbbbc5aa7b18bcce4cae8387d96d885';
 
 /// Unread notifications for the signed-in user, kept live.
 ///

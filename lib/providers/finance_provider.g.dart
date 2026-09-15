@@ -6,7 +6,7 @@ part of 'finance_provider.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$financeRevisionHash() => r'5c801da9a06a3d54757594c2d56c6cfe9e7e1990';
+String _$financeRevisionHash() => r'a0e5f0cb34007ca4257e569626d174e05f3bf34c';
 
 /// Ticks whenever any table under the money moves.
 ///

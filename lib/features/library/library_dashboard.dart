@@ -16,6 +16,7 @@ import '../../widgets/section_header.dart';
 import '../../widgets/shimmer_list.dart';
 import '../shared/role_shell.dart';
 import '../../core/plural.dart';
+import '../../widgets/notifications_tile.dart';
 
 /// The Librarian's stewardship dashboard.
 class LibraryDashboard extends ConsumerWidget {
@@ -65,6 +66,7 @@ class LibraryDashboard extends ConsumerWidget {
               CockpitGrid(
                 crossAxisCount: 2,
                 cards: [
+                  notificationsCard(context, ref),
                   CockpitCardData(
                     label: 'Book Catalogue',
                     value: s.titles,

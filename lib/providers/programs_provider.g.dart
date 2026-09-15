@@ -6,7 +6,7 @@ part of 'programs_provider.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$orgProgramsHash() => r'f246d6dc93555d0c929999ee0c82284c034d0d51';
+String _$orgProgramsHash() => r'4bc9acb2a74496ecac84375abdf5c2f23a962fc2';
 
 /// Programmes the Nazim holds for the whole Jamiat.
 ///
@@ -1399,7 +1399,7 @@ class _ProgramsByDayProviderElement
   String? get scope => (origin as ProgramsByDayProvider).scope;
 }
 
-String _$programsNotifierHash() => r'2abb6a7a2edce90cfbcf4b83c75cb8706871197a';
+String _$programsNotifierHash() => r'7c7b7c0b579884cb9fb0847481cba5e16fa64894';
 
 /// Programs, scoped by RLS.
 ///

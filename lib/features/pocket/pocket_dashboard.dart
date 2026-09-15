@@ -24,6 +24,7 @@ import '../../widgets/streak_badge.dart';
 import '../shared/incoming_transfers.dart';
 import '../shared/role_shell.dart';
 import '../../core/plural.dart';
+import '../../widgets/notifications_tile.dart';
 
 /// The Pocket In-Charge's cockpit.
 ///
@@ -177,6 +178,7 @@ class PocketDashboard extends ConsumerWidget {
                 CockpitGrid(
                   crossAxisCount: 2,
                   cards: [
+                    notificationsCard(context, ref),
                     CockpitCardData(
                       label: 'Log Program',
                       subtitle: 'Record gathering',

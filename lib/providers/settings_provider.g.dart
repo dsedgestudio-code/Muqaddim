@@ -6,7 +6,7 @@ part of 'settings_provider.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$orgSettingsHash() => r'288656a80c305e9a8743e18c76fb1ff9393899e5';
+String _$orgSettingsHash() => r'cb779be24e30a82c1539e94cbca4508169098fb5';
 
 /// Organisation-level settings, stored in `org_settings` rather than hardcoded.
 ///
@@ -143,7 +143,7 @@ final activeSeasonProvider = Provider<IslamicSeason>.internal(
 
 typedef ActiveSeasonRef = ProviderRef<IslamicSeason>;
 String _$orgSettingsActionsHash() =>
-    r'4bace442d08098a5fee299ed341609cb8742044b';
+    r'1d2e6f72d99794ee0e35d78c4597fe4ca29a21af';
 
 /// Writing them back. Nazim only — `org_settings_write` checks `is_nazim()`,
 /// and since patch 141 `authenticated` holds no DELETE or TRUNCATE grant on
