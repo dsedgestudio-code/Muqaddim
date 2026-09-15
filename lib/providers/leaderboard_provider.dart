@@ -64,20 +64,29 @@ enum BoardScope {
   const BoardScope(this.value, this.label);
 }
 
-/// The member board, live rather than sealed, at the caller's chosen scope.
+/// The member board at the caller's chosen scope: a sealed ranking, with the
+/// reader's own figures live.
 ///
-/// `leaderboard_members()` ranks on a score computed for the current
-/// half-month — attendance rate plus three times prayer rate (patch 166) —
-/// rather than reading a snapshot, so a prayer logged this morning moves the
-/// reader this morning.
+/// ⚠️ THIS USED TO BE COMPUTED ON EVERY READ and is not any more — patch 205.
+/// `member_scores()` costs four correlated subqueries per person, measured at
+/// 401ms and 209,448 buffers for a 500-member halqa, and it ran per request.
+/// The ranked list now comes from the snapshot `leaderboard_build_snapshot()`
+/// writes when a half-month period closes, on the same cycle as the circle and
+/// pocket boards.
+///
+/// What stayed live is the reader's OWN row — one person's scoring rather than
+/// the halqa's — so a prayer logged this morning still moves his numbers this
+/// morning. His PLACE settles when the period closes.
 @riverpod
 Future<List<LeaderboardStanding>> memberBoard(
   MemberBoardRef ref, {
   BoardScope scope = BoardScope.halqa,
 }) async {
-  // ⚠️ SHORTER THAN THE OTHER TWO, DELIBERATELY. This board is live rather
-  // than sealed, so the cache is here to cover a tab switch and nothing
-  // more — thirty seconds, not three minutes.
+  // ⚠️ SHORTER THAN THE OTHER TWO, DELIBERATELY — and still, after 205. The
+  // ranking is sealed now, but the reader's own row is not: it is recomputed
+  // per call, which is what makes logging a prayer visibly do something.
+  // Thirty seconds covers a tab switch without making his own figures feel
+  // stuck.
   cacheFor(ref, const Duration(seconds: 30));
   return _parse(
       await supabase.rpc('leaderboard_members', params: {'p_scope': scope.value}));
@@ -87,10 +96,16 @@ Future<List<LeaderboardStanding>> memberBoard(
 /// `leaderboard_standing_detail()`.
 ///
 /// ⚠️ `board` IS 'circle' OR 'pocket', NEVER 'member'. The RPC raises 22023 on
-/// anything else, deliberately: the member board is live rather than sealed,
-/// so a member has no snapshot row to explain and no programmes of their own
-/// to count. Passing 'member' is a programming error and is meant to be loud —
-/// do not "fix" it here by returning null.
+/// anything else, deliberately: a member has no programmes of their own to
+/// count, so there is no breakdown of the kind this sheet shows. Passing
+/// 'member' is a programming error and is meant to be loud — do not "fix" it
+/// here by returning null.
+///
+/// ⚠️ THE OLD REASON IS GONE, THE RULE IS NOT. This used to say a member had
+/// no snapshot row to explain. After 205 he does — `leaderboard_standings`
+/// carries board = 'member'. What has not changed is that the sheet describes
+/// programmes held and attendance gathered, which is a question about a circle
+/// or a pocket and not about a person.
 ///
 /// Family-keyed on both arguments so two entities' sheets do not share a cache
 /// entry. `keepAlive` is deliberately OFF: the standing this describes is

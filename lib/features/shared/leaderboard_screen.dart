@@ -274,15 +274,18 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                   : 'Leading your circle',
             },
           ),
-          // ⚠️ HIDDEN ON THE MEMBERS BOARD — a fix flagged before and never
-          // landed. `leaderboard_members()` is STABLE and LIVE (see its own
-          // doc comment in `leaderboard_provider.dart`): it reads no
-          // snapshot and re-ranks the instant an attendance mark changes
-          // someone's streak. "Next ranking in N days" is a true statement
-          // about the CIRCLE and POCKET boards, which are sealed behind a
-          // snapshot the server only publishes every 10 days — it is simply
-          // FALSE here, where the ranking on screen can already be stale by
-          // the time a reader finishes the sentence.
+          // ⚠️ HIDDEN ON THE MEMBERS BOARD, AND THE REASON HAS EXPIRED.
+          //
+          // It was hidden because `leaderboard_members()` read no snapshot and
+          // re-ranked on every call, so "Next ranking in N days" was simply
+          // false there. Patch 205 seals the member ranking on the same
+          // half-month cycle as the circle and pocket boards, which makes the
+          // line TRUE here for the first time.
+          //
+          // Left hidden on purpose rather than flipped: showing it is a UI
+          // decision for the owner, not a consequence of a database patch. The
+          // cost of leaving it is that a reader has no way to tell the ranking
+          // is sealed — his own numbers move while his place does not.
           if (_board != LeaderboardBoard.members)
             Padding(
               padding: const EdgeInsets.fromLTRB(
