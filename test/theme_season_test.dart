@@ -107,8 +107,28 @@ void main() {
 
     expect(fitr.accent, colorEidAccent, reason: 'Fitr keeps the sage');
     expect(adha.accent, colorAdhaAccent, reason: 'Adha takes the burgundy');
-    expect(fitr.page, isNot(adha.page),
-        reason: 'the two Eids are different seasons, not one with two dates');
+    // ⚠️ AND THIS ASSERTION CHANGED AGAIN ON 2026-09-15, FOR THE THIRD TIME.
+    //
+    // It read `expect(fitr.page, isNot(adha.page))` — the two Eids had to
+    // differ in their GROUND, because each season repainted the whole page
+    // (cream for Fitr, blush for Adha). The owner's verdict on seeing them was
+    // that the result looked washed out, and the new rule is narrower:
+    //
+    //   *"keep the white from the original theme, the only thing that will
+    //    change is the blue colour."*
+    //
+    // So every season now shares the ordinary white ground and is told apart
+    // by its accent and its header gradient instead. Comparing pages would now
+    // compare two identical whites and pass for the wrong reason, which is
+    // worse than not checking — so the check moved to what actually carries
+    // the season.
+    expect(fitr.page, adha.page,
+        reason: 'both Eids keep the ordinary white ground since 2026-09-15');
+    expect(fitr.accent, isNot(adha.accent),
+        reason: 'the two Eids are different seasons, and the accent is what '
+            'now says so');
+    expect(fitr.headerGradient, isNot(adha.headerGradient),
+        reason: 'and the header carries it too');
   });
 
   testWidgets('Eid has a night palette of its own', (tester) async {

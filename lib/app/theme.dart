@@ -576,30 +576,30 @@ const LinearGradient gradientHeaderDark = LinearGradient(
 // seasonal theme falls into.
 
 /// Warm paper. The page.
-const Color colorRamadanPage      = Color(0xFFEAE1D8);
+const Color colorRamadanPage      = Color(0xFFF7FAFD);
 
 /// A card on that paper — lighter than the ground, as a card must be, but
 /// still warm. Pure white here reads as a hole cut in the page.
-const Color colorRamadanCard      = Color(0xFFF4EDE6);
+const Color colorRamadanCard      = Color(0xFFFFFFFF);
 
 /// A well cut into a card. Deeper than the page, so the step goes the right
 /// way — see the note in `_build` about the two being inverted once.
-const Color colorRamadanInset     = Color(0xFFDED2C7);
+const Color colorRamadanInset     = Color(0xFFE9F1EC);
 
 /// Ink. Deep navy rather than black: the reference's own text colour, and it
 /// keeps the family resemblance to the ordinary theme's navy.
-const Color colorRamadanInk       = Color(0xFF0E2C36);
-const Color colorRamadanInkSoft   = Color(0xFF4A5D63);
-const Color colorRamadanInkMuted  = Color(0xFF6E7F85);
-const Color colorRamadanHairline  = Color(0xFFD2C5B8);
+const Color colorRamadanInk       = Color(0xFF06301F);
+const Color colorRamadanInkSoft   = Color(0xFF4A6357);
+const Color colorRamadanInkMuted  = Color(0xFF6B8175);
+const Color colorRamadanHairline  = Color(0xFFDCE7E0);
 
 /// A rule inside a Ramadan card — a step lighter than the card's own border,
 /// the way colorDivider is the rest of the year.
-const Color colorRamadanDivider   = Color(0xFFDFD5C9);
+const Color colorRamadanDivider   = Color(0xFFE8F0EB);
 
 /// The action colour. Terracotta, from the reference's lanterns — it is the
 /// one warm hue there that survives at small sizes on cream.
-const Color colorRamadanAccent    = Color(0xFF1B4D56);
+const Color colorRamadanAccent    = Color(0xFF0F5132);
 
 /// Lantern gold. The night accent, and the metal for the greeting screens.
 const Color colorRamadanGold      = Color(0xFFC9A24B);
@@ -611,20 +611,20 @@ const Color colorRamadanGoldSoft  = Color(0xFFE0C489);
 
 /// Night. A WARM near-black, not the ordinary blue-black — gold over #02060E
 /// picks up a green cast, and most of Ramadan is read after dark.
-const Color colorRamadanNightBg         = Color(0xFF071A20);
-const Color colorRamadanNightCard       = Color(0xFF0E2830);
-const Color colorRamadanNightInset      = Color(0xFF0A2028);
-const Color colorRamadanNightHairline   = Color(0xFF1C3C45);
-const Color colorRamadanNightText       = Color(0xFFE6DED6);
-const Color colorRamadanNightTextSec    = Color(0xFFA8B5B8);
-const Color colorRamadanNightTextMuted  = Color(0xFF79888C);
+const Color colorRamadanNightBg         = Color(0xFF061510);
+const Color colorRamadanNightCard       = Color(0xFF0D2419);
+const Color colorRamadanNightInset      = Color(0xFF091B13);
+const Color colorRamadanNightHairline   = Color(0xFF1A3A2A);
+const Color colorRamadanNightText       = Color(0xFFE8EFE9);
+const Color colorRamadanNightTextSec    = Color(0xFFA6BAAE);
+const Color colorRamadanNightTextMuted  = Color(0xFF77897E);
 
 /// The Ramadan header band. Navy into terracotta — dusk, which is the hour the
 /// whole month turns on.
 const LinearGradient gradientRamadan = LinearGradient(
   begin: Alignment.topLeft,
   end: Alignment.bottomRight,
-  colors: [Color(0xFF0E2C36), Color(0xFF1B4D56), Color(0xFF284D53)],
+  colors: [Color(0xFF06301F), Color(0xFF0F5132), Color(0xFF1C6B43)],
   stops: [0.0, 0.55, 1.0],
 );
 
@@ -633,7 +633,7 @@ const LinearGradient gradientRamadan = LinearGradient(
 const LinearGradient gradientRamadanNight = LinearGradient(
   begin: Alignment.topLeft,
   end: Alignment.bottomRight,
-  colors: [colorRamadanNightBg, Color(0xFF133640), Color(0xFF2E6B74)],
+  colors: [Color(0xFF061510), Color(0xFF0E2E20), Color(0xFF1A5537)],
   stops: [0.0, 0.55, 1.0],
 );
 
@@ -653,50 +653,50 @@ const LinearGradient gradientRamadanNight = LinearGradient(
 
 /// Cream. Cleaner than the reference's print stock for the same reason the
 /// Ramadan ground was lifted: a muted print colour reads flat on a lit screen.
-const Color colorEidPage      = Color(0xFFFAF3E3);
-const Color colorEidCard      = Color(0xFFFFFCF4);
-const Color colorEidInset     = Color(0xFFEFE6D2);
+const Color colorEidPage      = Color(0xFFF7FAFD);
+const Color colorEidCard      = Color(0xFFFFFFFF);
+const Color colorEidInset     = Color(0xFFEDF3EA);
 
 /// Deep green ink — the reference's own darkest green, which is what its type
 /// is set in.
-const Color colorEidInk       = Color(0xFF2F5245);
-const Color colorEidInkSoft   = Color(0xFF5A7264);
-const Color colorEidInkMuted  = Color(0xFF7E9083);
-const Color colorEidHairline  = Color(0xFFDED4BE);
-const Color colorEidDivider   = Color(0xFFE8DECA);
+const Color colorEidInk       = Color(0xFF2B4636);
+const Color colorEidInkSoft   = Color(0xFF55705F);
+const Color colorEidInkMuted  = Color(0xFF7A8F80);
+const Color colorEidHairline  = Color(0xFFDEE8DA);
+const Color colorEidDivider   = Color(0xFFEAF1E7);
 
 /// The action colour. Deep green rather than the lighter sage: sage is the
 /// ORNAMENT in the reference — the rosettes and the arch — and an action that
 /// shares a colour with the wallpaper is an action nobody finds.
-const Color colorEidAccent    = Color(0xFF3F6350);
+const Color colorEidAccent    = Color(0xFF4F7355);
 
 /// The reference's light sage, for outlines and anything sitting on the
 /// header band.
-const Color colorEidAccentSoft = Color(0xFFAEC189);
+const Color colorEidAccentSoft = Color(0xFFB9CDA8);
 
 /// Night. A warm-dark green rather than the app's blue-black, for the same
 /// reason Ramadan's night ground is teal: an accent only reads as itself over
 /// a ground of its own family.
-const Color colorEidNightBg        = Color(0xFF0B1512);
-const Color colorEidNightCard      = Color(0xFF15221D);
-const Color colorEidNightInset     = Color(0xFF101A16);
-const Color colorEidNightHairline  = Color(0xFF22332B);
+const Color colorEidNightBg        = Color(0xFF0A1410);
+const Color colorEidNightCard      = Color(0xFF14211A);
+const Color colorEidNightInset     = Color(0xFF0F1A14);
+const Color colorEidNightHairline  = Color(0xFF223027);
 const Color colorEidNightText      = Color(0xFFE9EFE7);
 const Color colorEidNightTextSec   = Color(0xFFA9BCAE);
 const Color colorEidNightTextMuted = Color(0xFF7B8C80);
-const Color colorEidNightAccent    = Color(0xFF79B092);
+const Color colorEidNightAccent    = Color(0xFF8FB48A);
 
 const LinearGradient gradientEid = LinearGradient(
   begin: Alignment.topLeft,
   end: Alignment.bottomRight,
-  colors: [Color(0xFF2F5245), Color(0xFF4E7A66), Color(0xFF7FA590)],
+  colors: [Color(0xFF2B4636), Color(0xFF4F7355), Color(0xFF7FA37C)],
   stops: [0.0, 0.55, 1.0],
 );
 
 const LinearGradient gradientEidNight = LinearGradient(
   begin: Alignment.topLeft,
   end: Alignment.bottomRight,
-  colors: [colorEidNightBg, Color(0xFF1B3329), Color(0xFF3F6350)],
+  colors: [Color(0xFF0A1410), Color(0xFF1B2F22), Color(0xFF456B49)],
   stops: [0.0, 0.55, 1.0],
 );
 
@@ -721,39 +721,39 @@ const LinearGradient gradientEidNight = LinearGradient(
 // burgundy for Adha the same way it wears teal for Ramadan. One branch in
 // [SeasonPalette.resolve] carries it to all 605 theme reads.
 
-const Color colorAdhaPage      = Color(0xFFF6EBE8);
-const Color colorAdhaCard      = Color(0xFFFFF8F5);
-const Color colorAdhaInset     = Color(0xFFEEDCD7);
+const Color colorAdhaPage      = Color(0xFFF7FAFD);
+const Color colorAdhaCard      = Color(0xFFFFFFFF);
+const Color colorAdhaInset     = Color(0xFFF6E8EC);
 
-const Color colorAdhaInk       = Color(0xFF4A1420);
-const Color colorAdhaInkSoft   = Color(0xFF7A4A52);
-const Color colorAdhaInkMuted  = Color(0xFF8C6167);
-const Color colorAdhaHairline  = Color(0xFFE2CCC6);
-const Color colorAdhaDivider   = Color(0xFFEBD8D3);
+const Color colorAdhaInk       = Color(0xFF4A0417);
+const Color colorAdhaInkSoft   = Color(0xFF74454F);
+const Color colorAdhaInkMuted  = Color(0xFF8E666D);
+const Color colorAdhaHairline  = Color(0xFFE8D4DA);
+const Color colorAdhaDivider   = Color(0xFFF1E1E6);
 
 /// The burgundy itself, and the ground the greeting card is set on.
-const Color colorAdhaAccent    = Color(0xFF6E2233);
-const Color colorAdhaAccentSoft = Color(0xFFE0B3B8);
+const Color colorAdhaAccent    = Color(0xFFC50337);
+const Color colorAdhaAccentSoft = Color(0xFFEFA8B9);
 
-const Color colorAdhaNightBg        = Color(0xFF1A0A0F);
-const Color colorAdhaNightCard      = Color(0xFF2A1219);
-const Color colorAdhaNightInset     = Color(0xFF200D13);
-const Color colorAdhaNightHairline  = Color(0xFF3D1F27);
-const Color colorAdhaNightText      = Color(0xFFF0E2E0);
-const Color colorAdhaNightTextSec   = Color(0xFFC2A5A8);
-const Color colorAdhaNightTextMuted = Color(0xFF8F7276);
-const Color colorAdhaNightAccent    = Color(0xFFC97B88);
+const Color colorAdhaNightBg        = Color(0xFF02060E);
+const Color colorAdhaNightCard      = Color(0xFF150610);
+const Color colorAdhaNightInset     = Color(0xFF0C040A);
+const Color colorAdhaNightHairline  = Color(0xFF32101F);
+const Color colorAdhaNightText      = Color(0xFFF4E6EA);
+const Color colorAdhaNightTextSec   = Color(0xFFC7A3AD);
+const Color colorAdhaNightTextMuted = Color(0xFF937079);
+const Color colorAdhaNightAccent    = Color(0xFFE2456B);
 
 const LinearGradient gradientAdha = LinearGradient(
   begin: Alignment.topLeft,
   end: Alignment.bottomRight,
-  colors: [Color(0xFF4A1420), Color(0xFF6E2233), Color(0xFF8E3D4C)],
+  colors: [Color(0xFF4A0417), Color(0xFF8E0227), Color(0xFFC50337)],
   stops: [0.0, 0.55, 1.0],
 );
 const LinearGradient gradientAdhaNight = LinearGradient(
   begin: Alignment.topLeft,
   end: Alignment.bottomRight,
-  colors: [colorAdhaNightBg, Color(0xFF32151D), Color(0xFF6E2233)],
+  colors: [Color(0xFF02060E), Color(0xFF2A0512), Color(0xFFC50337)],
   stops: [0.0, 0.55, 1.0],
 );
 
