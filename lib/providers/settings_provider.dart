@@ -8,6 +8,7 @@ import '../core/prayer_location.dart';
 import '../core/realtime.dart';
 import '../core/season_window.dart';
 import '../core/supabase_service.dart';
+import 'auth_provider.dart';
 
 part 'settings_provider.g.dart';
 
@@ -34,7 +35,16 @@ Future<Map<String, String>> orgSettings(Ref ref) async {
   // reach nobody until they next restarted the app.
   refreshOnChange(ref, table: 'org_settings');
 
-  final data = await supabase.from('org_settings').select('key, value');
+  // ⚠️ SHARED ROWS FIRST, SINCE PATCH 206. The seal returns this halqa's
+  // settings AND the organisation-wide ones, which carry `halqa_id IS NULL`.
+  // Ordering nulls first means a halqa row overwrites a shared row of the same
+  // key as the map is built. The two key sets are disjoint today — location
+  // here, season declarations there — so this decides nothing yet; it decides
+  // it correctly the first time they overlap.
+  final data = await supabase
+      .from('org_settings')
+      .select('key, value, halqa_id')
+      .order('halqa_id', nullsFirst: true);
   final rows = (data as List).cast<Map<String, dynamic>>();
   final settings = {
     // A NULL value used to throw inside a keepAlive provider, so one bad
@@ -68,16 +78,33 @@ class OrgSettingsActions extends _$OrgSettingsActions {
   ///
   /// ⚠️ UPSERT, NOT UPDATE. A key that was never seeded has no row to update
   /// and an UPDATE would report success having changed nothing — the exact
-  /// shape of failure this project keeps finding. `onConflict` names the
-  /// primary key so a second save overwrites rather than colliding.
+  /// shape of failure this project keeps finding.
+  ///
+  /// ⚠️ `onConflict` IS (halqa_id, key) SINCE PATCH 206, NOT THE PRIMARY KEY.
+  /// The primary key used to BE `key`, which is why naming it worked; two
+  /// halqas both need a `latitude` row, so the key moved to a surrogate id and
+  /// identity became the pair. Left as `onConflict: 'key'` this would have
+  /// inserted a second row on every save instead of overwriting — silently,
+  /// because an insert succeeds.
+  ///
+  /// Only this halqa's settings are written here. The season declarations are
+  /// shared rows (`halqa_id IS NULL`) and are written by `declare_season()`,
+  /// which is the only thing allowed to touch them.
   Future<void> save(Map<String, String> values) async {
     if (values.isEmpty) return;
+    final halqaId = ref.read(currentProfileProvider).valueOrNull?.effectiveHalqaId;
+    if (halqaId == null) return;
     await supabase.from('org_settings').upsert(
       [
         for (final e in values.entries)
-          {'key': e.key, 'value': e.value, 'updated_by': currentUserId},
+          {
+            'halqa_id': halqaId,
+            'key': e.key,
+            'value': e.value,
+            'updated_by': currentUserId,
+          },
       ],
-      onConflict: 'key',
+      onConflict: 'halqa_id,key',
     );
     // Refetching is what re-applies the location — see `orgSettings` above.
     ref.invalidate(orgSettingsProvider);

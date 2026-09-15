@@ -28,13 +28,20 @@ void main() {
     // works a queue that crosses halqas on purpose, so scoping this one would
     // break the feature rather than protect it.
     'book_requests': 'the library is cross-tenant by the owner\'s rule',
-    // ⚠️ NOT AN EXEMPTION SO MUCH AS A DEBT. `org_settings` is a flat
-    // key/value table with NO halqa_id, so there is nothing to filter on. It
-    // also carries `ramadan_start`, `eid_ul_fitr`, `eid_ul_adha` and the
-    // prayer coordinates — which means one Nazim's declaration currently
-    // reaches every halqa in the country. Scoping the subscription is the
-    // small half of that problem; the table needs a halqa_id.
-    'org_settings': 'no halqa_id column exists to filter on — see the note',
+    // ⚠️ STILL EXEMPT, FOR A NEW REASON. It used to be that `org_settings`
+    // had no halqa_id at all. Patch 206 gave it one — but a row with a NULL
+    // halqa_id is a row shared by the whole organisation, which is how the
+    // Ramadan and Eid declarations reach everybody, and a Postgres Changes
+    // filter is a single `column=eq.value`. There is no way to say "mine OR
+    // shared", and filtering on mine alone would mean a declaration never
+    // arrives — the season silently failing to start, which is worse than the
+    // wake-ups this rule exists to prevent.
+    //
+    // Affordable because the cost is real but tiny: these rows change when a
+    // Nazim moves his halqa's coordinates or declares a season, which is a
+    // few times a year, not a few times a minute.
+    'org_settings': 'shared rows carry a NULL halqa_id and a realtime filter '
+        'cannot express "mine or shared"',
   };
 
   test('every realtime subscription is scoped to one tenant', () {
