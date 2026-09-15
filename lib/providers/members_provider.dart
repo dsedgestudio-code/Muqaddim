@@ -5,6 +5,7 @@ import '../core/paged.dart';
 import '../core/realtime.dart';
 import '../core/supabase_service.dart';
 import '../models/org_member.dart';
+import 'realtime_scope.dart';
 
 part 'members_provider.g.dart';
 
@@ -47,7 +48,7 @@ class MembersNotifier extends _$MembersNotifier {
     // scope to filter by. `org_members` changes a few times a week, not a few
     // times a minute, so the cost that made `wall_posts` need a filter does
     // not apply.
-    refreshOnChange(ref, table: 'org_members');
+    refreshOnMyHalqaChange(ref, table: 'org_members');
 
     final data = await supabase
         .from('org_members_view')

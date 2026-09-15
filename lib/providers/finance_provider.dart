@@ -1,8 +1,8 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-import '../core/realtime.dart';
 import '../core/repositories/finance_repository.dart';
 import 'zakat_provider.dart';
+import 'realtime_scope.dart';
 import '../core/provider_cache.dart';
 
 part 'finance_provider.g.dart';
@@ -166,19 +166,19 @@ DateTime financeRevision(FinanceRevisionRef ref) {
   // nothing and would silently watch the wrong column if a name ever drifted.
 
   // Inflow.
-  refreshOnChange(ref, table: 'aanat_collection');
-  refreshOnChange(ref, table: 'fund_collection');
-  refreshOnChange(ref, table: 'zaati_aanat_collection');
-  refreshOnChange(ref, table: 'special_cause_collections');
+  refreshOnMyHalqaChange(ref, table: 'aanat_collection');
+  refreshOnMyHalqaChange(ref, table: 'fund_collection');
+  refreshOnMyHalqaChange(ref, table: 'zaati_aanat_collection');
+  refreshOnMyHalqaChange(ref, table: 'special_cause_collections');
 
   // Outflow. Without this the summaries refresh on income and go stale on
   // spending, which is worse than not refreshing at all — half-fresh figures
   // still get trusted.
-  refreshOnChange(ref, table: 'expenses');
+  refreshOnMyHalqaChange(ref, table: 'expenses');
 
   // The two that rewrite every figure on every finance screen at once.
-  refreshOnChange(ref, table: 'month_closes');
-  refreshOnChange(ref, table: 'opening_balances');
+  refreshOnMyHalqaChange(ref, table: 'month_closes');
+  refreshOnMyHalqaChange(ref, table: 'opening_balances');
 
   return DateTime.now();
 }

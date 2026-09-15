@@ -1,8 +1,8 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
-import '../core/realtime.dart';
 import '../core/supabase_service.dart';
 import '../models/announcement.dart';
 import '../core/provider_cache.dart';
+import 'realtime_scope.dart';
 
 part 'announcements_provider.g.dart';
 
@@ -20,7 +20,7 @@ class AnnouncementsNotifier extends _$AnnouncementsNotifier {
     // BUILD_16 §6 — an announcement posted now shows now. No filter: the
     // audience is decided by `target`, and RLS already limits the feed to
     // announcements this reader is allowed to see.
-    refreshOnChange(ref, table: 'announcements');
+    refreshOnMyHalqaChange(ref, table: 'announcements');
 
     final data = await supabase
         .from('announcements')

@@ -10,6 +10,7 @@ import '../core/supabase_service.dart';
 import 'circle_ic_provider.dart';
 import 'member_provider.dart';
 import 'pocket_ic_provider.dart';
+import 'realtime_scope.dart';
 
 part 'wall_provider.g.dart';
 
@@ -390,7 +391,7 @@ Future<({Map<String, RsvpTally> counts, Map<String, String> mine})> wallRsvp(
 /// Ledger, not roster — bounded so it cannot silently truncate at 1000.
 @riverpod
 Future<List<Map<String, dynamic>>> orgWall(OrgWallRef ref) async {
-  refreshOnChange(ref, table: 'wall_posts');
+  refreshOnMyHalqaChange(ref, table: 'wall_posts');
 
   final data = await supabase
       .from('wall_posts')

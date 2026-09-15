@@ -6,6 +6,7 @@ import '../core/realtime.dart';
 import '../core/supabase_service.dart';
 import '../models/program.dart';
 import 'auth_provider.dart';
+import 'realtime_scope.dart';
 
 part 'programs_provider.g.dart';
 
@@ -54,7 +55,7 @@ class ProgramsNotifier extends _$ProgramsNotifier {
     // read `pocketPrograms`, `circlePrograms`, `programsInYear`, `orgPrograms`
     // and `programById`, none of which were told. `programsByDay` was the one
     // that worked, and only because it watches this provider's future.
-    refreshOnChange(ref, table: 'programs');
+    refreshOnMyHalqaChange(ref, table: 'programs');
 
     final since = DateTime.now().subtract(const Duration(days: 365));
 
@@ -275,7 +276,7 @@ class ProgramsNotifier extends _$ProgramsNotifier {
 /// not log a gathering at all.
 @riverpod
 Future<List<Program>> orgPrograms(OrgProgramsRef ref) async {
-  refreshOnChange(ref, table: 'programs');
+  refreshOnMyHalqaChange(ref, table: 'programs');
   final data = await supabase
       .from('programs')
       .select('*, profiles(full_name)')

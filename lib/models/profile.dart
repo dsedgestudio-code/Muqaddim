@@ -114,6 +114,17 @@ class Profile {
 
   bool get isActingNazim => _assumedSeatId != null;
 
+  /// The halqa whose rows this account is actually working in: the seat if it
+  /// holds one, otherwise its own.
+  ///
+  /// ⚠️ THE CLIENT-SIDE MIRROR OF `my_halqa_id()`, which is
+  /// `COALESCE(assumed_seat_id, halqa_id)`. Realtime filters are built from
+  /// this rather than from [halqaId]: a head standing in a vacant seat reads
+  /// that halqa's rows, so subscribing to his OWN halqa would leave every
+  /// screen he is looking at silently frozen — the failure shape this project
+  /// already has three named ways of producing.
+  String? get effectiveHalqaId => _assumedSeatId ?? halqaId;
+
   /// Promoted. Appears in the Nazim's Rufqa list, with or without a
   /// responsibility.
   bool get isRoofka => role == 'roofka';

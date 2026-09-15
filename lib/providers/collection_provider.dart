@@ -3,6 +3,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../core/realtime.dart';
 import '../core/supabase_service.dart';
 import 'finance_provider.dart';
+import 'realtime_scope.dart';
 
 part 'collection_provider.g.dart';
 
@@ -87,7 +88,7 @@ class FinanceMember {
 /// Active Muawineen, ordered so the grouped list falls out without re-sorting.
 @riverpod
 Future<List<Muawein>> muawineen(MuawineenRef ref) async {
-  refreshOnChange(ref, table: 'finance_muawineen');
+  refreshOnMyHalqaChange(ref, table: 'finance_muawineen');
   final data = await supabase
       .from('finance_muawineen')
       .select('*, circles(name)')
@@ -101,7 +102,7 @@ Future<List<Muawein>> muawineen(MuawineenRef ref) async {
 /// Every Muawein including retired ones, for the manage screen.
 @riverpod
 Future<List<Muawein>> allMuawineen(AllMuawineenRef ref) async {
-  refreshOnChange(ref, table: 'finance_muawineen');
+  refreshOnMyHalqaChange(ref, table: 'finance_muawineen');
   final data = await supabase
       .from('finance_muawineen')
       .select('*, circles(name)')
@@ -113,7 +114,7 @@ Future<List<Muawein>> allMuawineen(AllMuawineenRef ref) async {
 
 @riverpod
 Future<List<FinanceMember>> financeMembers(FinanceMembersRef ref) async {
-  refreshOnChange(ref, table: 'finance_members');
+  refreshOnMyHalqaChange(ref, table: 'finance_members');
   final data = await supabase
       .from('finance_members')
       .select('*')
@@ -126,7 +127,7 @@ Future<List<FinanceMember>> financeMembers(FinanceMembersRef ref) async {
 
 @riverpod
 Future<List<FinanceMember>> allFinanceMembers(AllFinanceMembersRef ref) async {
-  refreshOnChange(ref, table: 'finance_members');
+  refreshOnMyHalqaChange(ref, table: 'finance_members');
   final data = await supabase.from('finance_members').select('*').order('name');
   return (data as List)
       .map((e) => FinanceMember.fromJson(e as Map<String, dynamic>))
@@ -173,8 +174,12 @@ class AanatEntry {
 @riverpod
 Future<Map<String, AanatEntry>> aanatForMonth(
     AanatForMonthRef ref, int year, int month) async {
-  refreshOnChange(ref,
-      table: 'aanat_collection', filter: eqFilter('year', '$year'));
+  // ⚠️ SCOPED BY HALQA, NOT BY YEAR. `year` holds two or three distinct
+  // values in the whole table, so it narrowed almost nothing and narrowed
+  // nothing at all across tenants: every halqa filing a 2026 row woke every
+  // subscriber watching 2026, anywhere. Re-querying on a sibling year inside
+  // your own halqa is the cheaper mistake by orders of magnitude.
+  refreshOnMyHalqaChange(ref, table: 'aanat_collection');
   final data = await supabase
       .from('aanat_collection')
       .select('*')
@@ -227,8 +232,8 @@ class FundEntry {
 @riverpod
 Future<List<FundEntry>> fundForMonth(
     FundForMonthRef ref, int year, int month) async {
-  refreshOnChange(ref,
-      table: 'fund_collection', filter: eqFilter('year', '$year'));
+  // Halqa, not year — see `aanatForMonth`.
+  refreshOnMyHalqaChange(ref, table: 'fund_collection');
   final data = await supabase
       .from('fund_collection')
       .select('*')
@@ -260,8 +265,8 @@ typedef ZaatiYear = Map<String, Map<int, double>>;
 /// a short page says the year is exhausted.
 @riverpod
 Future<ZaatiYear> zaatiForYear(ZaatiForYearRef ref, int year) async {
-  refreshOnChange(ref,
-      table: 'zaati_aanat_collection', filter: eqFilter('year', '$year'));
+  // Halqa, not year — see `aanatForMonth`.
+  refreshOnMyHalqaChange(ref, table: 'zaati_aanat_collection');
   const window = 1000;
   final grid = <String, Map<int, double>>{};
 
