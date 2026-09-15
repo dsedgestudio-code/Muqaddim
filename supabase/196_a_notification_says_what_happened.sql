@@ -36,8 +36,15 @@
 --
 -- ⚠️ ONE EXCEPTION IS DELIBERATE: `'Jamiat'` is a real fallback and not a
 -- placeholder, because an org-wide post genuinely belongs to the whole Jamiat.
--- It reads for the organisation's own name out of `org_settings.area_name`
--- first, so on this halqa it says "Paposh Nagar".
+-- It reads the halqa's own name first, so on this one it says "Paposh".
+--
+-- ⚠️ THE HALQA, NOT `org_settings.area_name`. The first draft of this patch
+-- read that setting, and the dry run against production is what caught it:
+-- `area_name` is "Muqaddim" — the APP's name, never changed from 99o's
+-- default. An org-wide notice titled with the app's own name is the same
+-- generic fault this patch exists to remove. `wall_posts.halqa_id` names the
+-- tenant the post belongs to, which is the thing a member calls their
+-- organisation.
 --
 -- ── ⚠️ JAMIAT, NEVER JAMIYAT ──────────────────────────────────────────────
 --
@@ -79,10 +86,11 @@ BEGIN
   ELSIF NEW.wall_type = 'pocket' THEN
     SELECT name INTO v_where FROM pockets WHERE id = NEW.pocket_id;
   ELSE
-    -- ⚠️ THE ORGANISATION'S OWN NAME, NOT A LITERAL. An org-wide post is from
-    -- the whole Jamiat, so it is titled with what this halqa calls itself —
-    -- "Paposh Nagar" here. `'Jamiat'` is the fallback, spelled correctly.
-    SELECT value INTO v_where FROM org_settings WHERE key = 'area_name';
+    -- ⚠️ THE HALQA'S OWN NAME, NOT A LITERAL AND NOT `area_name`. An org-wide
+    -- post is from the whole Jamiat, so it is titled with what this halqa
+    -- calls itself — "Paposh" here. `'Jamiat'` is the fallback, spelled
+    -- correctly, for a post whose halqa row has gone.
+    SELECT name INTO v_where FROM halqas WHERE id = NEW.halqa_id;
     v_where := COALESCE(NULLIF(btrim(v_where), ''), 'Jamiat');
   END IF;
 
