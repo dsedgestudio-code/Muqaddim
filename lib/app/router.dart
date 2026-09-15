@@ -240,6 +240,17 @@ const _sharedPrefixes = <String>[
   // route table. Both halves existed; the guard was the half nobody asked.
   Routes.reportProblem,
   Routes.yearInReview,
+  // ⚠️ AND THE SAME FAULT AGAIN, A THIRD TIME, ON 2026-09-15. The notification
+  // inbox is opened from a cockpit tile that EVERY role's dashboard renders,
+  // and it was absent from this list — so the tile drew, took the tap, and the
+  // redirect returned every single user to their own dashboard. Reported from
+  // a device within minutes of installing.
+  //
+  // The two above were found by a test. This one was not, because that test
+  // checks the destinations a NOTIFICATION can produce, and nothing had ever
+  // taught it about a route reached from a tile. Adding a top-level route is
+  // two edits, and the second one is this line.
+  Routes.notifications,
   // Six of the seven offices are not the Nazim, so a guard that admitted only
   // `dashboardFor` roots would refuse this to almost everybody it is FOR.
   Routes.officeOrientation,
