@@ -610,10 +610,25 @@ $fn$;
 CREATE OR REPLACE FUNCTION public.take_seat(p_kind text, p_id uuid)
 RETURNS void LANGUAGE plpgsql SECURITY DEFINER
 SET search_path TO 'public', 'pg_temp' AS $fn$
+DECLARE
+  v_existing uuid;
 BEGIN
   IF p_kind <> 'halqa' THEN
     RAISE EXCEPTION 'Only a halqa seat may be taken' USING ERRCODE = '22023';
   END IF;
+
+  -- ⚠️ ONE SEAT AT A TIME. Without this he could hold two, and "Leave" would
+  -- have no single place to return him to.
+  SELECT assumed_seat_id INTO v_existing FROM profiles WHERE id = auth.uid();
+  IF v_existing IS NOT NULL THEN
+    RAISE EXCEPTION 'Leave the seat you are holding first' USING ERRCODE = '55006';
+  END IF;
+
+  -- ⚠️ THE LOCK MAKES THE VACANCY CHECK ATOMIC. Without it, take_seat and
+  -- assign_nazim_to_halqa can interleave: both read "vacant", one seats a
+  -- Nazim and the other seats the head, and the halqa has two. The halqas row
+  -- is the shared mutex — assign_nazim_to_halqa and settle_seat take it too.
+  PERFORM 1 FROM halqas WHERE id = p_id FOR UPDATE;
 
   -- One hop: the halqa must be a child of MY ilaqa.
   IF NOT EXISTS (SELECT 1 FROM halqas h
@@ -668,15 +683,39 @@ their current definitions:
   PERFORM set_config('muqaddim.privileged_op', 'off', true);
 ```
 
+⚠️ **Both must also take the same row lock** as `take_seat`, as their first
+statement, or the vacancy check is not atomic:
+
+```sql
+  PERFORM 1 FROM halqas WHERE id = <the halqa> FOR UPDATE;
+```
+
 Read each current body first with the `pg_proc` query in Task 1 Step 4 — a
 retyped body is how a security function silently loses a check.
 
 - [ ] **Step 5: Prove the seat with a second tenant, rolled back**
 
-Extend 167: a head takes a vacant halqa in his ilaqa and may write there; may
-NOT write in an occupied one; may NOT take a halqa outside his ilaqa. Then the
-`settle_seat` race: displace, take the seat, settle back, assert the claim is
-gone.
+Extend 167 with the owner's matrix. Every row is asserted; the four marked
+⚠️ are the ones that make the rest meaningful.
+
+| situation | expected |
+|---|---|
+| zone head views his own zone | allowed |
+| zone head views another zone | refused |
+| ilaqa head views his own ilaqa | allowed |
+| nazim views his own halqa | allowed |
+| nazim views another halqa | refused |
+| ilaqa head takes a vacant halqa in his ilaqa | allowed |
+| ⚠️ ilaqa head takes an **occupied** halqa | refused |
+| ⚠️ ilaqa head takes a halqa in **another ilaqa** | refused |
+| ⚠️ client UPDATEs `assumed_seat_id` directly | refused by the guard |
+| ⚠️ `take_seat` twice, concurrently, same halqa | one wins |
+| a permanent Nazim is appointed | seat clears |
+| the head leaves | back to the region |
+| relaunch | back to the region |
+
+Then the `settle_seat` race: displace, take the seat, settle back, assert the
+claim is gone.
 
 - [ ] **Step 6: Dry-run 201, confirm ROLLED BACK, then apply**
 
