@@ -1,7 +1,26 @@
 # The Ilaqa tier — design
 
-**Status:** awaiting owner review
+**Status:** awaiting owner review — and now DEPENDS on the unit tree
 **Date:** 2026-09-15
+**Depends on:** `2026-09-15-the-unit-tree-design.md`
+
+> ⚠️ **SUPERSEDED IN TWO PLACES, read the unit tree first.**
+>
+> This document was written when the Ilaqa was believed to be the top of the
+> organisation. It is not: real people hold **Zone** and **Nazim-e-Karachi**
+> seats today. Built one at a time, each tier repeats this whole document.
+>
+> · §2's `can_see_ilaqa` is replaced by the tree's `can_see_unit`, which works
+>   for every tier instead of one.
+> · §5's ceiling **trigger is wrong**. The owner's ruling: an overspend is
+>   RECORDED, never refused — it becomes an accountability line in the report,
+>   not a failed write in the middle of a month-close.
+> · §4's Ilaqa wall reaches **the Nazims**, who forward to their own halqa
+>   walls. It does not reach every member automatically; that would take
+>   editorial control of a wall away from its Nazim.
+>
+> Everything about **the seat** (§3) stands unchanged and is independent of the
+> tree. It can be built today.
 
 ---
 
