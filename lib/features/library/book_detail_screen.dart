@@ -72,6 +72,7 @@ class _BookDetailScreenState extends ConsumerState<BookDetailScreen> {
         title: 'Book',
         actions: [
           PopupMenuButton<String>(
+            icon: Icon(Icons.menu_rounded, color: context.onHeader),
             onSelected: (choice) => switch (choice) {
               'edit' => _edit(book),
               _ => _delete(book),

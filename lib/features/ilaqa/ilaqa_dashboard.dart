@@ -155,7 +155,11 @@ class _HalqaRow extends ConsumerWidget {
                   ),
                   const SizedBox(height: spaceMicro),
                   Text(
-                    '${standing.circles} circles · ${standing.members} members'
+                    // A halqa with one circle read "1 circles".
+                    '${standing.circles} '
+                    '${standing.circles == 1 ? 'circle' : 'circles'} · '
+                    '${standing.members} '
+                    '${standing.members == 1 ? 'member' : 'members'}'
                     '${standing.score == null ? '' : ' · '
                         '${standing.score!.toStringAsFixed(2)}'}',
                     style: text.bodySmall,
@@ -164,6 +168,10 @@ class _HalqaRow extends ConsumerWidget {
               ),
             ),
             PopupMenuButton<String>(
+              // ⚠️ THE THREE LINES, NEVER THE THREE DOTS. PopupMenuButton
+              // defaults to `more_vert`, which is how this crept in without
+              // anybody writing it. See menu_icon_is_three_lines_test.dart.
+              icon: Icon(Icons.menu_rounded, color: context.textSecondary),
               onSelected: (v) => _act(context, ref, v),
               itemBuilder: (_) => [
                 if (!standing.isVacant)

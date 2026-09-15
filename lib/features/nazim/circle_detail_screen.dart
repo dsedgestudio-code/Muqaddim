@@ -69,6 +69,7 @@ class CircleDetailScreen extends ConsumerWidget {
           // is_nazim(). Hidden until the circle loads — nothing to act on yet.
           if (circle != null)
             PopupMenuButton<String>(
+              icon: Icon(Icons.menu_rounded, color: context.onHeader),
               onSelected: (choice) => switch (choice) {
                 'rename' => _rename(context, ref, circle),
                 _ => _setActive(context, ref, circle),

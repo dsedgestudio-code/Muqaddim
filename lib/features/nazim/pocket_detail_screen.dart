@@ -87,6 +87,7 @@ class PocketDetailScreen extends ConsumerWidget {
           // is_nazim(), and 99b §2 makes the column unwritable either way.
           if (pocket != null)
             PopupMenuButton<String>(
+              icon: Icon(Icons.menu_rounded, color: context.onHeader),
               onSelected: (choice) => switch (choice) {
                 'rename' => renamePocket(context, ref, pocket),
                 _ => _setActive(context, ref, pocket),
