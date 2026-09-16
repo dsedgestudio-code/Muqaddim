@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  ⚠️ WITHOUT THIS FILE THE ADHAN IS SILENT IN RELEASE BUILDS, AND ONLY IN
+  RELEASE BUILDS.
+
+  `adhan_full.mp3` is never named in Kotlin or XML. It is referenced only as a
+  STRING from Dart — `AdhanSound.full('adhan_full', …)` — which the resource
+  shrinker cannot see. So a release build merges it (it appears in
+  `intermediates/packaged_res/release/`), decides nothing uses it, and drops it
+  at packaging.
+
+  What that looks like on a phone, reported 2026-09-15:
+
+    · "Silent — vibrate only" works. Notification appears, phone buzzes.
+    · "Adhan (full)" does NOTHING. No sound, no notification, no vibration.
+
+  The second symptom is the diagnostic one. A missing SOUND would still post a
+  silent notification; posting nothing at all means the notification never got
+  built, because `RawResourceAndroidNotificationSound('adhan_full')` cannot
+  resolve a resource that is not in the package.
+
+  Verified by searching the built APK: 895 `res/` entries, not one `.mp3`
+  among them, and the file's own bytes absent. Debug builds do not shrink, so
+  the adhan worked in every test that mattered and failed in the only build
+  anybody installs.
+-->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@raw/adhan_full" />

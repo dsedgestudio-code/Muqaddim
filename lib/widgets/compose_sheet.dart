@@ -22,6 +22,8 @@ Future<String?> showComposeSheet({
 }) async {
   final text = await showModalBottomSheet<String>(
     context: context,
+    // Above the floating nav capsule — see rootnav note in CHANGELOG.
+    useRootNavigator: true,
     isScrollControlled: true,
     builder: (_) =>
         _ComposeSheet(title: title, hint: hint, maxLength: maxLength),

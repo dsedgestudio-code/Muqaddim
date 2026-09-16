@@ -145,6 +145,8 @@ class _ZaatiAanatTabState extends ConsumerState<ZaatiAanatTab> {
 
     final amount = await showModalBottomSheet<double>(
       context: context,
+      // Above the floating nav capsule — see rootnav note in CHANGELOG.
+      useRootNavigator: true,
       isScrollControlled: true,
       builder: (_) => _ZaatiCellSheet(
         name: member.name,

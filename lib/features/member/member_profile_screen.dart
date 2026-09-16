@@ -304,6 +304,8 @@ class _MemberProfileScreenState extends ConsumerState<MemberProfileScreen> {
   Future<void> _edit(String currentName, String? currentPhone) async {
     final draft = await showModalBottomSheet<({String name, String? phone})>(
       context: context,
+      // Above the floating nav capsule — see rootnav note in CHANGELOG.
+      useRootNavigator: true,
       isScrollControlled: true,
       builder: (_) => _EditSheet(name: currentName, phone: currentPhone),
     );

@@ -33,6 +33,8 @@ Future<void> showMemberStanding(
 }) =>
     showModalBottomSheet<void>(
       context: context,
+      // Above the floating nav capsule — see rootnav note in CHANGELOG.
+      useRootNavigator: true,
       isScrollControlled: true,
       backgroundColor: context.cardSurface,
       shape: const RoundedRectangleBorder(

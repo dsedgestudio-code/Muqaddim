@@ -723,37 +723,37 @@ const LinearGradient gradientEidNight = LinearGradient(
 
 const Color colorAdhaPage      = Color(0xFFF7FAFD);
 const Color colorAdhaCard      = Color(0xFFFFFFFF);
-const Color colorAdhaInset     = Color(0xFFF6E8EC);
+const Color colorAdhaInset     = Color(0xFFF4E9EB);
 
-const Color colorAdhaInk       = Color(0xFF4A0417);
-const Color colorAdhaInkSoft   = Color(0xFF74454F);
-const Color colorAdhaInkMuted  = Color(0xFF8E666D);
-const Color colorAdhaHairline  = Color(0xFFE8D4DA);
-const Color colorAdhaDivider   = Color(0xFFF1E1E6);
+const Color colorAdhaInk       = Color(0xFF360A11);
+const Color colorAdhaInkSoft   = Color(0xFF6B4048);
+const Color colorAdhaInkMuted  = Color(0xFF87636A);
+const Color colorAdhaHairline  = Color(0xFFE5D3D7);
+const Color colorAdhaDivider   = Color(0xFFEFE0E3);
 
 /// The burgundy itself, and the ground the greeting card is set on.
-const Color colorAdhaAccent    = Color(0xFFC50337);
-const Color colorAdhaAccentSoft = Color(0xFFEFA8B9);
+const Color colorAdhaAccent    = Color(0xFF6E1423);
+const Color colorAdhaAccentSoft = Color(0xFFD8A3AC);
 
 const Color colorAdhaNightBg        = Color(0xFF02060E);
-const Color colorAdhaNightCard      = Color(0xFF150610);
-const Color colorAdhaNightInset     = Color(0xFF0C040A);
-const Color colorAdhaNightHairline  = Color(0xFF32101F);
-const Color colorAdhaNightText      = Color(0xFFF4E6EA);
-const Color colorAdhaNightTextSec   = Color(0xFFC7A3AD);
-const Color colorAdhaNightTextMuted = Color(0xFF937079);
-const Color colorAdhaNightAccent    = Color(0xFFE2456B);
+const Color colorAdhaNightCard      = Color(0xFF17080C);
+const Color colorAdhaNightInset     = Color(0xFF0D0508);
+const Color colorAdhaNightHairline  = Color(0xFF35141B);
+const Color colorAdhaNightText      = Color(0xFFF2E6E8);
+const Color colorAdhaNightTextSec   = Color(0xFFC3A4A9);
+const Color colorAdhaNightTextMuted = Color(0xFF8F7176);
+const Color colorAdhaNightAccent    = Color(0xFFB4495C);
 
 const LinearGradient gradientAdha = LinearGradient(
   begin: Alignment.topLeft,
   end: Alignment.bottomRight,
-  colors: [Color(0xFF4A0417), Color(0xFF8E0227), Color(0xFFC50337)],
+  colors: [Color(0xFF360A11), Color(0xFF5A1020), Color(0xFF6E1423)],
   stops: [0.0, 0.55, 1.0],
 );
 const LinearGradient gradientAdhaNight = LinearGradient(
   begin: Alignment.topLeft,
   end: Alignment.bottomRight,
-  colors: [Color(0xFF02060E), Color(0xFF2A0512), Color(0xFFC50337)],
+  colors: [Color(0xFF02060E), Color(0xFF230810), Color(0xFF6E1423)],
   stops: [0.0, 0.55, 1.0],
 );
 

@@ -181,6 +181,8 @@ class _MarkazScreenState extends ConsumerState<MarkazScreen>
     final result =
         await showModalBottomSheet<({int year, int month, double amount, DateTime on, String? description})>(
       context: context,
+      // Above the floating nav capsule — see rootnav note in CHANGELOG.
+      useRootNavigator: true,
       isScrollControlled: true,
       builder: (_) => const _MarkazSheet(),
     );

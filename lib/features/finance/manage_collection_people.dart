@@ -148,6 +148,8 @@ class ManageMuawineenScreen extends ConsumerWidget {
     final result =
         await showModalBottomSheet<({String name, String circleId, String type})>(
       context: context,
+      // Above the floating nav capsule — see rootnav note in CHANGELOG.
+      useRootNavigator: true,
       isScrollControlled: true,
       builder: (_) => _MuaweinSheet(circles: circles),
     );
@@ -368,6 +370,8 @@ class ManageFinanceMembersScreen extends ConsumerWidget {
   Future<void> _add(BuildContext context, WidgetRef ref) async {
     final result = await showModalBottomSheet<({String name, String type})>(
       context: context,
+      // Above the floating nav capsule — see rootnav note in CHANGELOG.
+      useRootNavigator: true,
       isScrollControlled: true,
       builder: (_) => const _MemberSheet(),
     );

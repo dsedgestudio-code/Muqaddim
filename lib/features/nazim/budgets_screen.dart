@@ -133,6 +133,8 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
 
     final result = await showModalBottomSheet<_BudgetDraft>(
       context: context,
+      // Above the floating nav capsule — see rootnav note in CHANGELOG.
+      useRootNavigator: true,
       isScrollControlled: true,
       builder: (_) => _SetBudgetSheet(
         year: _year,

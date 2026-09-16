@@ -109,6 +109,8 @@ class _ReportCard extends ConsumerWidget {
   Future<void> _answer(BuildContext context, WidgetRef ref) async {
     final result = await showModalBottomSheet<({String status, String? note})>(
       context: context,
+      // Above the floating nav capsule — see rootnav note in CHANGELOG.
+      useRootNavigator: true,
       isScrollControlled: true,
       builder: (_) => _AnswerSheet(report: report),
     );

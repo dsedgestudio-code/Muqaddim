@@ -26,6 +26,8 @@ class CircleExpenseForm extends ConsumerStatefulWidget {
   static Future<bool> show(BuildContext context) async {
     final saved = await showModalBottomSheet<bool>(
       context: context,
+      // Above the floating nav capsule — see rootnav note in CHANGELOG.
+      useRootNavigator: true,
       isScrollControlled: true,
       builder: (_) => const CircleExpenseForm(),
     );

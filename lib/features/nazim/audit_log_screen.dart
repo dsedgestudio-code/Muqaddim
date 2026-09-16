@@ -142,6 +142,8 @@ class _AuditLogScreenState extends ConsumerState<AuditLogScreen> {
 
   void _openEntry(AuditEntry entry) => showModalBottomSheet<void>(
         context: context,
+        // Above the floating nav capsule — see rootnav note in CHANGELOG.
+        useRootNavigator: true,
         isScrollControlled: true,
         builder: (_) => _AuditDetailSheet(entry: entry),
       );

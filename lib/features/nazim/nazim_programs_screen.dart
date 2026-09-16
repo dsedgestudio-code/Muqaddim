@@ -140,6 +140,8 @@ class _NazimProgramsScreenState extends ConsumerState<NazimProgramsScreen> {
 
     final draft = await showModalBottomSheet<_OrgProgramDraft>(
       context: context,
+      // Above the floating nav capsule — see rootnav note in CHANGELOG.
+      useRootNavigator: true,
       isScrollControlled: true,
       builder: (_) => const _OrgProgramForm(),
     );

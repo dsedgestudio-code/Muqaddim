@@ -123,6 +123,8 @@ class _MyBudgetScreenState extends ConsumerState<MyBudgetScreen> {
   Future<void> _request(BudgetStatus budget) async {
     final result = await showModalBottomSheet<({double amount, String reason})>(
       context: context,
+      // Above the floating nav capsule — see rootnav note in CHANGELOG.
+      useRootNavigator: true,
       isScrollControlled: true,
       builder: (_) => _RequestSheet(budget: budget),
     );

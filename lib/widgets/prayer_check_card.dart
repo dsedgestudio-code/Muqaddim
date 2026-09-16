@@ -490,6 +490,8 @@ Future<void> _askMode(BuildContext context, WidgetRef ref, Prayer prayer) async 
   AppFeedback.tap();
   final chosen = await showModalBottomSheet<PrayerMode>(
     context: context,
+    // Above the floating nav capsule — see rootnav note in CHANGELOG.
+    useRootNavigator: true,
     builder: (ctx) => SafeArea(
       child: Column(
         mainAxisSize: MainAxisSize.min,

@@ -231,6 +231,8 @@ class _BookRow extends StatelessWidget {
 
   void _openSheet(BuildContext context) => showModalBottomSheet<void>(
         context: context,
+        // Above the floating nav capsule — see rootnav note in CHANGELOG.
+        useRootNavigator: true,
         isScrollControlled: true,
         builder: (_) => _BookSheet(book: book, canBorrow: canBorrow),
       );

@@ -97,6 +97,8 @@ class EntityAvatarPicker extends StatelessWidget {
   Future<void> _open(BuildContext context) async {
     final action = await showModalBottomSheet<_AvatarAction>(
       context: context,
+      // Above the floating nav capsule — see rootnav note in CHANGELOG.
+      useRootNavigator: true,
       builder: (ctx) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,

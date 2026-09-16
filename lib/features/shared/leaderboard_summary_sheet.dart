@@ -37,6 +37,8 @@ Future<void> showLeaderboardSummary(
 }) {
   return showModalBottomSheet<void>(
     context: context,
+    // Above the floating nav capsule — see rootnav note in CHANGELOG.
+    useRootNavigator: true,
     isScrollControlled: true,
     builder: (_) => LeaderboardSummarySheet(standing: standing, board: board),
   );

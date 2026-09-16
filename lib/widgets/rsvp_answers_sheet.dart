@@ -35,6 +35,8 @@ class RsvpAnswersSheet extends ConsumerWidget {
   }) =>
       showModalBottomSheet<void>(
         context: context,
+        // Above the floating nav capsule — see rootnav note in CHANGELOG.
+        useRootNavigator: true,
         isScrollControlled: true,
         builder: (_) =>
             RsvpAnswersSheet(postId: postId, programName: programName),

@@ -164,6 +164,8 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
   Future<void> _create(Profile me) async {
     final draft = await showModalBottomSheet<_TaskDraft>(
       context: context,
+      // Above the floating nav capsule — see rootnav note in CHANGELOG.
+      useRootNavigator: true,
       isScrollControlled: true,
       builder: (_) => _TaskSheet(profile: me),
     );

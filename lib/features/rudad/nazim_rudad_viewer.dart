@@ -109,6 +109,8 @@ class _NazimRudadViewerState extends ConsumerState<NazimRudadViewer> {
   Future<void> _annotate() async {
     final note = await showModalBottomSheet<String>(
       context: context,
+      // Above the floating nav capsule — see rootnav note in CHANGELOG.
+      useRootNavigator: true,
       isScrollControlled: true,
       builder: (_) => _AnnotationSheet(initial: _annotation ?? ''),
     );

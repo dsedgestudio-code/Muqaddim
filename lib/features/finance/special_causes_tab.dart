@@ -294,6 +294,8 @@ class _CauseCardState extends ConsumerState<_CauseCard> {
     final result =
         await showModalBottomSheet<({String donor, double amount, DateTime on, String? notes})>(
       context: context,
+      // Above the floating nav capsule — see rootnav note in CHANGELOG.
+      useRootNavigator: true,
       isScrollControlled: true,
       builder: (_) => _CauseDonationSheet(causeName: widget.cause.name),
     );

@@ -43,6 +43,8 @@ Future<WallDraft?> showWallComposer({
 }) =>
     showModalBottomSheet<WallDraft>(
       context: context,
+      // Above the floating nav capsule — see rootnav note in CHANGELOG.
+      useRootNavigator: true,
       isScrollControlled: true,
       builder: (_) => _WallComposer(
         initialContent: initialContent,

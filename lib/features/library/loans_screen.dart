@@ -155,6 +155,8 @@ class _LoansScreenState extends ConsumerState<LoansScreen> {
 
     final draft = await showModalBottomSheet<_IssueDraft>(
       context: context,
+      // Above the floating nav capsule — see rootnav note in CHANGELOG.
+      useRootNavigator: true,
       isScrollControlled: true,
       builder: (_) => _IssueSheet(books: available),
     );

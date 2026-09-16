@@ -253,6 +253,8 @@ class _RudadCanvasScreenState extends ConsumerState<RudadCanvasScreen> {
 
     final result = await showModalBottomSheet<String>(
       context: context,
+      // Above the floating nav capsule — see rootnav note in CHANGELOG.
+      useRootNavigator: true,
       isScrollControlled: true,
       builder: (_) => _EntrySheet(
         field: field,

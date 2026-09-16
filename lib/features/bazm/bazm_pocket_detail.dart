@@ -149,6 +149,8 @@ Future<void> _memberActions(
 ) {
   return showModalBottomSheet<void>(
     context: context,
+    // Above the floating nav capsule — see rootnav note in CHANGELOG.
+    useRootNavigator: true,
     builder: (ctx) => SafeArea(
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -203,6 +205,8 @@ Future<void> _titlesSheet(BuildContext context, OrgMember member) {
 
   return showModalBottomSheet<void>(
     context: context,
+    // Above the floating nav capsule — see rootnav note in CHANGELOG.
+    useRootNavigator: true,
     builder: (_) => SafeArea(
       child: Consumer(
         builder: (ctx, ref, __) {
@@ -305,6 +309,8 @@ Future<void> _reassignPocket(
 
   final toPocketId = await showModalBottomSheet<String>(
     context: context,
+    // Above the floating nav capsule — see rootnav note in CHANGELOG.
+    useRootNavigator: true,
     builder: (ctx) => SafeArea(
       child: ListView(
         shrinkWrap: true,
@@ -383,6 +389,8 @@ Future<void> _proposePromotion(
 
   final circleId = await showModalBottomSheet<String>(
     context: context,
+    // Above the floating nav capsule — see rootnav note in CHANGELOG.
+    useRootNavigator: true,
     builder: (ctx) => SafeArea(
       child: ListView(
         shrinkWrap: true,

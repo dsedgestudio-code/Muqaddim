@@ -141,6 +141,8 @@ class _PocketExpensesScreenState extends ConsumerState<PocketExpensesScreen> {
   Future<void> _openForm() async {
     final draft = await showModalBottomSheet<_ExpenseDraft>(
       context: context,
+      // Above the floating nav capsule — see rootnav note in CHANGELOG.
+      useRootNavigator: true,
       isScrollControlled: true,
       builder: (_) => const _ExpenseForm(),
     );

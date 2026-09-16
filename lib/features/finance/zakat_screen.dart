@@ -115,6 +115,8 @@ class _ZakatScreenState extends ConsumerState<ZakatScreen>
     final result =
         await showModalBottomSheet<({String type, String who, double amount, DateTime on, String? notes})>(
       context: context,
+      // Above the floating nav capsule — see rootnav note in CHANGELOG.
+      useRootNavigator: true,
       isScrollControlled: true,
       // BUILD_18 item 18 — the names already on this year's ledger, so a
       // regular donor is picked rather than retyped (and spelled the same way

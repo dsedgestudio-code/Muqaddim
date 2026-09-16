@@ -20,6 +20,8 @@ Future<String?> showRenameSheet({
 }) async {
   final typed = await showModalBottomSheet<String>(
     context: context,
+    // Above the floating nav capsule — see rootnav note in CHANGELOG.
+    useRootNavigator: true,
     isScrollControlled: true,
     builder: (_) => _RenameSheet(title: title, label: label, initial: initial),
   );

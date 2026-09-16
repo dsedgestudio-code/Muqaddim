@@ -133,6 +133,8 @@ class _BooksScreenState extends ConsumerState<BooksScreen> {
   Future<void> _openForm() async {
     final result = await showModalBottomSheet<BookDraft>(
       context: context,
+      // Above the floating nav capsule — see rootnav note in CHANGELOG.
+      useRootNavigator: true,
       isScrollControlled: true,
       builder: (_) => const BookFormSheet(),
     );

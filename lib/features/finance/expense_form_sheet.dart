@@ -55,6 +55,8 @@ Future<bool> openExpenseForm(
 }) async {
   final result = await showModalBottomSheet<ExpenseFormResult>(
     context: context,
+    // Above the floating nav capsule — see rootnav note in CHANGELOG.
+    useRootNavigator: true,
     isScrollControlled: true,
     builder: (_) => ExpenseFormSheet(
       year: year,

@@ -261,6 +261,8 @@ class _AanatTabState extends ConsumerState<AanatTab>
           String? causeId
         })>(
       context: context,
+      // Above the floating nav capsule — see rootnav note in CHANGELOG.
+      useRootNavigator: true,
       isScrollControlled: true,
       builder: (_) => _LogAanatSheet(
         muawein: m,

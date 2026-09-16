@@ -177,6 +177,8 @@ class _FinanceMoreScreenState extends ConsumerState<FinanceMoreScreen> {
   Future<void> _setOpening(int year, double? current) async {
     final result = await showModalBottomSheet<({double amount, String? note})>(
       context: context,
+      // Above the floating nav capsule — see rootnav note in CHANGELOG.
+      useRootNavigator: true,
       isScrollControlled: true,
       builder: (_) => _OpeningSheet(year: year, current: current),
     );

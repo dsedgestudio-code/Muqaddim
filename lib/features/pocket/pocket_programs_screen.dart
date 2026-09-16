@@ -140,6 +140,8 @@ class _PocketProgramsScreenState extends ConsumerState<PocketProgramsScreen> {
   Future<void> _openForm() async {
     final draft = await showModalBottomSheet<_ProgramDraft>(
       context: context,
+      // Above the floating nav capsule — see rootnav note in CHANGELOG.
+      useRootNavigator: true,
       isScrollControlled: true,
       builder: (_) => const _ProgramForm(),
     );
@@ -248,6 +250,8 @@ class _PocketProgramsScreenState extends ConsumerState<PocketProgramsScreen> {
   Future<void> _editProgram(Program p) async {
     final draft = await showModalBottomSheet<_ProgramDraft>(
       context: context,
+      // Above the floating nav capsule — see rootnav note in CHANGELOG.
+      useRootNavigator: true,
       isScrollControlled: true,
       builder: (_) => _ProgramForm(
         initial: _ProgramDraft(name: p.name, date: p.heldOn, notes: p.notes),

@@ -610,6 +610,8 @@ Future<String?> showDayNoteSheet({
 }) =>
     showModalBottomSheet<String>(
       context: context,
+      // Above the floating nav capsule — see rootnav note in CHANGELOG.
+      useRootNavigator: true,
       isScrollControlled: true,
       builder: (_) =>
           _DayNoteSheet(title: title, initial: initial, occasion: occasion),

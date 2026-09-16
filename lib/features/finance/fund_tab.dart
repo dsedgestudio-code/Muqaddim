@@ -166,6 +166,8 @@ class _FundTabState extends ConsumerState<FundTab>
     if (widget.readOnly) return;
     final result = await showModalBottomSheet<_FundDraft>(
       context: context,
+      // Above the floating nav capsule — see rootnav note in CHANGELOG.
+      useRootNavigator: true,
       isScrollControlled: true,
       builder: (_) => _FundSheet(
         year: _year,

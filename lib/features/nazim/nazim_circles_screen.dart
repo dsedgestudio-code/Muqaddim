@@ -204,6 +204,8 @@ class _NazimCirclesScreenState extends ConsumerState<NazimCirclesScreen> {
 
     final saved = await showModalBottomSheet<bool>(
       context: context,
+      // Above the floating nav capsule — see rootnav note in CHANGELOG.
+      useRootNavigator: true,
       isScrollControlled: true,
       builder: (ctx) => Padding(
         padding: EdgeInsets.only(

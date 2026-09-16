@@ -285,6 +285,8 @@ class _BookDetailScreenState extends ConsumerState<BookDetailScreen> {
   Future<void> _edit(Book book) async {
     final result = await showModalBottomSheet<BookDraft>(
       context: context,
+      // Above the floating nav capsule — see rootnav note in CHANGELOG.
+      useRootNavigator: true,
       isScrollControlled: true,
       builder: (_) => BookFormSheet(existing: book),
     );
