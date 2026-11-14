@@ -12,6 +12,8 @@ import '../../widgets/shimmer_list.dart';
 import '../shared/role_shell.dart';
 import '../shared/wall_actions.dart';
 
+import '../../widgets/callback_requests_tray.dart';
+
 /// The circle's wall.
 ///
 /// Visibility is decided by `wall_select_circle`: the Nazim, this circle's
@@ -22,16 +24,31 @@ import '../shared/wall_actions.dart';
 /// Edit and delete arrived with `99t` — before it, `wall_posts` had no UPDATE
 /// policy at all, and although DELETE was permitted the screens never offered
 /// it. See [wallPostActions] for the shared wiring.
-class CircleWallScreen extends ConsumerWidget {
+class CircleWallScreen extends ConsumerStatefulWidget {
   const CircleWallScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<CircleWallScreen> createState() => _CircleWallScreenState();
+}
+
+class _CircleWallScreenState extends ConsumerState<CircleWallScreen> {
+  String _selectedFilter = 'all';
+  final TextEditingController _searchController = TextEditingController();
+  String _searchQuery = '';
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final wallAsync = ref.watch(circleWallProvider);
     final me = watchProfile(ref);
 
     return Scaffold(
-      appBar: const AppHeader(title: 'Circle Wall'),
+      appBar: const AppHeader(title: 'Wall'),
       // The route guard already keeps everyone but the Circle In-Charge out of
       // `/circle`, so this is belt and braces — but it is the SAME predicate
       // the pocket wall uses and `wall_insert` enforces, which is what stops
@@ -58,24 +75,158 @@ class CircleWallScreen extends ConsumerWidget {
             );
           }
 
-          final posts = rows.map(WallPost.fromJson).toList();
+          final allPosts = rows.map(WallPost.fromJson).toList();
 
-          return ListView.builder(
-            padding: const EdgeInsets.only(top: spaceSmall, bottom: 96),
-            itemCount: posts.length,
-            itemBuilder: (_, i) => wallPostTile(
-              context: context,
-              rsvpCacheKey: rsvpKey(posts.map((p) => p.id)),
-              ref: ref,
-              post: posts[i],
-              me: me,
-              // The Circle In-Charge moderates their own wall — they may
-              // remove a post they did not write, but never rewrite one.
-              isScopeIncharge: me?.isCircleIncharge ?? false,
-            ),
+          // Mark posts as seen
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            for (final p in allPosts) {
+              markPostRead(p.id);
+            }
+          });
+
+          final filteredPosts = allPosts.where((p) {
+            final matchesFilter = switch (_selectedFilter) {
+              'urgent' => p.isPinned,
+              'events' => p.isEvent,
+              'polls' => p.hasPoll,
+              _ => true,
+            };
+            if (!matchesFilter) return false;
+            if (_searchQuery.isEmpty) return true;
+            final q = _searchQuery.toLowerCase();
+            return p.content.toLowerCase().contains(q) ||
+                (p.eventLocation != null &&
+                    p.eventLocation!.toLowerCase().contains(q));
+          }).toList();
+
+          final hasPinned = allPosts.any((p) => p.isPinned);
+          final hasEvents = allPosts.any((p) => p.isEvent);
+          final hasPolls = allPosts.any((p) => p.hasPoll);
+          final showFilters = hasPinned || hasEvents || hasPolls;
+
+          return CustomScrollView(
+            slivers: [
+              if (me?.isCircleIncharge ?? false)
+                const SliverToBoxAdapter(
+                  child: CallbackRequestsTray(),
+                ),
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                      spaceScreen, spaceSmall, spaceScreen, 0),
+                  child: TextField(
+                    controller: _searchController,
+                    onChanged: (v) => setState(() => _searchQuery = v.trim()),
+                    decoration: InputDecoration(
+                      hintText: 'Search notices or venues...',
+                      prefixIcon:
+                          const Icon(Icons.search_rounded, size: 18),
+                      suffixIcon: _searchQuery.isNotEmpty
+                          ? IconButton(
+                              icon: const Icon(Icons.clear_rounded, size: 16),
+                              onPressed: () {
+                                _searchController.clear();
+                                setState(() => _searchQuery = '');
+                              },
+                            )
+                          : null,
+                      contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 14, vertical: 10),
+                      filled: true,
+                      fillColor: context.cardSurface,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(radiusCard),
+                        borderSide: BorderSide(color: context.hairline),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(radiusCard),
+                        borderSide: BorderSide(color: context.hairline),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              if (showFilters)
+                SliverToBoxAdapter(
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: spaceScreen,
+                      vertical: spaceSmall,
+                    ),
+                    child: Row(
+                      children: [
+                        _buildFilterChip('all', 'All Notices', allPosts.length),
+                        if (hasPinned) ...[
+                          const SizedBox(width: spaceSmall),
+                          _buildFilterChip('urgent', 'Urgent / Pinned',
+                              allPosts.where((p) => p.isPinned).length),
+                        ],
+                        if (hasEvents) ...[
+                          const SizedBox(width: spaceSmall),
+                          _buildFilterChip('events', 'Events',
+                              allPosts.where((p) => p.isEvent).length),
+                        ],
+                        if (hasPolls) ...[
+                          const SizedBox(width: spaceSmall),
+                          _buildFilterChip('polls', 'Polls',
+                              allPosts.where((p) => p.hasPoll).length),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+              if (filteredPosts.isEmpty)
+                const SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: EmptyState(
+                    illustration: EmptyStateArt.wall,
+                    title: 'No matching notices',
+                    subtitle: 'No notices found matching your search.',
+                  ),
+                )
+              else
+                SliverPadding(
+                  padding: const EdgeInsets.only(top: spaceSmall, bottom: 96),
+                  sliver: SliverList(
+                    delegate: SliverChildBuilderDelegate(
+                      (_, i) => wallPostTile(
+                        context: context,
+                        rsvpCacheKey: rsvpKey(filteredPosts.map((p) => p.id)),
+                        ref: ref,
+                        post: filteredPosts[i],
+                        me: me,
+                        isScopeIncharge: me?.isCircleIncharge ?? false,
+                      ),
+                      childCount: filteredPosts.length,
+                    ),
+                  ),
+                ),
+            ],
           );
         },
       ),
+    );
+  }
+
+  Widget _buildFilterChip(String key, String label, int count) {
+    final selected = _selectedFilter == key;
+    return ChoiceChip(
+      selected: selected,
+      label: Text('$label ($count)'),
+      labelStyle: AppTextStyles.labelSmall.copyWith(
+        color: selected ? Colors.white : context.textSecondary,
+        fontWeight: FontWeight.w600,
+      ),
+      selectedColor: context.accent,
+      backgroundColor: context.cardSurface,
+      side: BorderSide(
+        color: selected ? context.accent : context.divider,
+      ),
+      onSelected: (_) {
+        AppFeedback.tap();
+        setState(() => _selectedFilter = key);
+      },
     );
   }
 

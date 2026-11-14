@@ -417,7 +417,7 @@ class _WallRsvpProviderElement extends AutoDisposeFutureProviderElement<
   String get postIds => (origin as WallRsvpProvider).postIds;
 }
 
-String _$orgWallHash() => r'748e93d2082f608f5b96def4d54662d53fc3f98f';
+String _$wallFeedHash() => r'f1587e5060b3ca12109c69388dacb67219415fb2';
 
 /// The Nazim's wall — one noticeboard for the whole Jamiat.
 ///
@@ -427,8 +427,30 @@ String _$orgWallHash() => r'748e93d2082f608f5b96def4d54662d53fc3f98f';
 /// own Circle In-Charge instead.
 ///
 /// Ledger, not roster — bounded so it cannot silently truncate at 1000.
+/// The unified Wall feed — one noticeboard for the app.
 ///
-/// Copied from [orgWall].
+/// Visibility is determined by PostgreSQL RLS:
+/// - `halqa_seal`: Restrictive policy scoping every row to `can_see_halqa(halqa_id)`.
+/// - `wall_select_halqa`: Halqa posts are visible to every active member of the halqa.
+/// - `wall_select_circle`: Circle posts are visible to members/IC of that circle (and the Nazim).
+/// - `wall_select_pocket` & `wall_select_bazm`: Scoped to pocket/bazm members.
+///
+/// Copied from [wallFeed].
+@ProviderFor(wallFeed)
+final wallFeedProvider =
+    AutoDisposeFutureProvider<List<Map<String, dynamic>>>.internal(
+  wallFeed,
+  name: r'wallFeedProvider',
+  debugGetCreateSourceHash:
+      const bool.fromEnvironment('dart.vm.product') ? null : _$wallFeedHash,
+  dependencies: null,
+  allTransitiveDependencies: null,
+);
+
+typedef WallFeedRef = AutoDisposeFutureProviderRef<List<Map<String, dynamic>>>;
+String _$orgWallHash() => r'748e93d2082f608f5b96def4d54662d53fc3f98f';
+
+/// See also [orgWall].
 @ProviderFor(orgWall)
 final orgWallProvider =
     AutoDisposeFutureProvider<List<Map<String, dynamic>>>.internal(
@@ -466,18 +488,9 @@ final circleWallOverviewProvider =
 
 typedef CircleWallOverviewRef
     = AutoDisposeFutureProviderRef<List<CircleWallDigest>>;
-String _$rsvpRespondersHash() => r'4948a899385fc1e20b51a864acb6143047b3c4d1';
+String _$rsvpRespondersHash() => r'78f3d291dca7e8833a1519d520b89ee4f6204e6d';
 
 /// Who answered one post, by name.
-///
-/// ⚠️ NOT PRIVATE, AND DELIBERATELY SO. `wall_rsvp_select` (99u) is
-/// `USING (EXISTS (SELECT 1 FROM wall_posts w WHERE w.id = post_id))` — anyone
-/// who can see the post can see its answers, because an RSVP is a public
-/// commitment to the people you are meeting and seeing who else is coming is
-/// most of the point.
-///
-/// Family-scoped by post id, so opening one post's list does not hold every
-/// other post's list alive behind it.
 ///
 /// Copied from [rsvpResponders].
 @ProviderFor(rsvpResponders)
@@ -485,41 +498,14 @@ const rsvpRespondersProvider = RsvpRespondersFamily();
 
 /// Who answered one post, by name.
 ///
-/// ⚠️ NOT PRIVATE, AND DELIBERATELY SO. `wall_rsvp_select` (99u) is
-/// `USING (EXISTS (SELECT 1 FROM wall_posts w WHERE w.id = post_id))` — anyone
-/// who can see the post can see its answers, because an RSVP is a public
-/// commitment to the people you are meeting and seeing who else is coming is
-/// most of the point.
-///
-/// Family-scoped by post id, so opening one post's list does not hold every
-/// other post's list alive behind it.
-///
 /// Copied from [rsvpResponders].
 class RsvpRespondersFamily extends Family<AsyncValue<List<RsvpResponder>>> {
   /// Who answered one post, by name.
-  ///
-  /// ⚠️ NOT PRIVATE, AND DELIBERATELY SO. `wall_rsvp_select` (99u) is
-  /// `USING (EXISTS (SELECT 1 FROM wall_posts w WHERE w.id = post_id))` — anyone
-  /// who can see the post can see its answers, because an RSVP is a public
-  /// commitment to the people you are meeting and seeing who else is coming is
-  /// most of the point.
-  ///
-  /// Family-scoped by post id, so opening one post's list does not hold every
-  /// other post's list alive behind it.
   ///
   /// Copied from [rsvpResponders].
   const RsvpRespondersFamily();
 
   /// Who answered one post, by name.
-  ///
-  /// ⚠️ NOT PRIVATE, AND DELIBERATELY SO. `wall_rsvp_select` (99u) is
-  /// `USING (EXISTS (SELECT 1 FROM wall_posts w WHERE w.id = post_id))` — anyone
-  /// who can see the post can see its answers, because an RSVP is a public
-  /// commitment to the people you are meeting and seeing who else is coming is
-  /// most of the point.
-  ///
-  /// Family-scoped by post id, so opening one post's list does not hold every
-  /// other post's list alive behind it.
   ///
   /// Copied from [rsvpResponders].
   RsvpRespondersProvider call(
@@ -556,28 +542,10 @@ class RsvpRespondersFamily extends Family<AsyncValue<List<RsvpResponder>>> {
 
 /// Who answered one post, by name.
 ///
-/// ⚠️ NOT PRIVATE, AND DELIBERATELY SO. `wall_rsvp_select` (99u) is
-/// `USING (EXISTS (SELECT 1 FROM wall_posts w WHERE w.id = post_id))` — anyone
-/// who can see the post can see its answers, because an RSVP is a public
-/// commitment to the people you are meeting and seeing who else is coming is
-/// most of the point.
-///
-/// Family-scoped by post id, so opening one post's list does not hold every
-/// other post's list alive behind it.
-///
 /// Copied from [rsvpResponders].
 class RsvpRespondersProvider
     extends AutoDisposeFutureProvider<List<RsvpResponder>> {
   /// Who answered one post, by name.
-  ///
-  /// ⚠️ NOT PRIVATE, AND DELIBERATELY SO. `wall_rsvp_select` (99u) is
-  /// `USING (EXISTS (SELECT 1 FROM wall_posts w WHERE w.id = post_id))` — anyone
-  /// who can see the post can see its answers, because an RSVP is a public
-  /// commitment to the people you are meeting and seeing who else is coming is
-  /// most of the point.
-  ///
-  /// Family-scoped by post id, so opening one post's list does not hold every
-  /// other post's list alive behind it.
   ///
   /// Copied from [rsvpResponders].
   RsvpRespondersProvider(
@@ -879,7 +847,312 @@ class _WallForCircleProviderElement
   String get circleId => (origin as WallForCircleProvider).circleId;
 }
 
-String _$wallActionsHash() => r'4e700df0be7f03ecc287bb21b1208327f5a354be';
+String _$wallPollHash() => r'a00f7594bde388a6953cef0c3a223fb1e755dcf7';
+
+/// See also [wallPoll].
+@ProviderFor(wallPoll)
+const wallPollProvider = WallPollFamily();
+
+/// See also [wallPoll].
+class WallPollFamily extends Family<AsyncValue<WallPoll?>> {
+  /// See also [wallPoll].
+  const WallPollFamily();
+
+  /// See also [wallPoll].
+  WallPollProvider call(
+    String postId,
+  ) {
+    return WallPollProvider(
+      postId,
+    );
+  }
+
+  @override
+  WallPollProvider getProviderOverride(
+    covariant WallPollProvider provider,
+  ) {
+    return call(
+      provider.postId,
+    );
+  }
+
+  static const Iterable<ProviderOrFamily>? _dependencies = null;
+
+  @override
+  Iterable<ProviderOrFamily>? get dependencies => _dependencies;
+
+  static const Iterable<ProviderOrFamily>? _allTransitiveDependencies = null;
+
+  @override
+  Iterable<ProviderOrFamily>? get allTransitiveDependencies =>
+      _allTransitiveDependencies;
+
+  @override
+  String? get name => r'wallPollProvider';
+}
+
+/// See also [wallPoll].
+class WallPollProvider extends AutoDisposeFutureProvider<WallPoll?> {
+  /// See also [wallPoll].
+  WallPollProvider(
+    String postId,
+  ) : this._internal(
+          (ref) => wallPoll(
+            ref as WallPollRef,
+            postId,
+          ),
+          from: wallPollProvider,
+          name: r'wallPollProvider',
+          debugGetCreateSourceHash:
+              const bool.fromEnvironment('dart.vm.product')
+                  ? null
+                  : _$wallPollHash,
+          dependencies: WallPollFamily._dependencies,
+          allTransitiveDependencies: WallPollFamily._allTransitiveDependencies,
+          postId: postId,
+        );
+
+  WallPollProvider._internal(
+    super._createNotifier, {
+    required super.name,
+    required super.dependencies,
+    required super.allTransitiveDependencies,
+    required super.debugGetCreateSourceHash,
+    required super.from,
+    required this.postId,
+  }) : super.internal();
+
+  final String postId;
+
+  @override
+  Override overrideWith(
+    FutureOr<WallPoll?> Function(WallPollRef provider) create,
+  ) {
+    return ProviderOverride(
+      origin: this,
+      override: WallPollProvider._internal(
+        (ref) => create(ref as WallPollRef),
+        from: from,
+        name: null,
+        dependencies: null,
+        allTransitiveDependencies: null,
+        debugGetCreateSourceHash: null,
+        postId: postId,
+      ),
+    );
+  }
+
+  @override
+  AutoDisposeFutureProviderElement<WallPoll?> createElement() {
+    return _WallPollProviderElement(this);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is WallPollProvider && other.postId == postId;
+  }
+
+  @override
+  int get hashCode {
+    var hash = _SystemHash.combine(0, runtimeType.hashCode);
+    hash = _SystemHash.combine(hash, postId.hashCode);
+
+    return _SystemHash.finish(hash);
+  }
+}
+
+mixin WallPollRef on AutoDisposeFutureProviderRef<WallPoll?> {
+  /// The parameter `postId` of this provider.
+  String get postId;
+}
+
+class _WallPollProviderElement
+    extends AutoDisposeFutureProviderElement<WallPoll?> with WallPollRef {
+  _WallPollProviderElement(super.provider);
+
+  @override
+  String get postId => (origin as WallPollProvider).postId;
+}
+
+String _$wallSeenLedgerHash() => r'7c85f1ce7c858e59e96a1605c97e42185833ed48';
+
+/// See also [wallSeenLedger].
+@ProviderFor(wallSeenLedger)
+const wallSeenLedgerProvider = WallSeenLedgerFamily();
+
+/// See also [wallSeenLedger].
+class WallSeenLedgerFamily extends Family<AsyncValue<WallSeenData>> {
+  /// See also [wallSeenLedger].
+  const WallSeenLedgerFamily();
+
+  /// See also [wallSeenLedger].
+  WallSeenLedgerProvider call({
+    required String postId,
+    required String wallType,
+    String? circleId,
+    String? pocketId,
+  }) {
+    return WallSeenLedgerProvider(
+      postId: postId,
+      wallType: wallType,
+      circleId: circleId,
+      pocketId: pocketId,
+    );
+  }
+
+  @override
+  WallSeenLedgerProvider getProviderOverride(
+    covariant WallSeenLedgerProvider provider,
+  ) {
+    return call(
+      postId: provider.postId,
+      wallType: provider.wallType,
+      circleId: provider.circleId,
+      pocketId: provider.pocketId,
+    );
+  }
+
+  static const Iterable<ProviderOrFamily>? _dependencies = null;
+
+  @override
+  Iterable<ProviderOrFamily>? get dependencies => _dependencies;
+
+  static const Iterable<ProviderOrFamily>? _allTransitiveDependencies = null;
+
+  @override
+  Iterable<ProviderOrFamily>? get allTransitiveDependencies =>
+      _allTransitiveDependencies;
+
+  @override
+  String? get name => r'wallSeenLedgerProvider';
+}
+
+/// See also [wallSeenLedger].
+class WallSeenLedgerProvider extends AutoDisposeFutureProvider<WallSeenData> {
+  /// See also [wallSeenLedger].
+  WallSeenLedgerProvider({
+    required String postId,
+    required String wallType,
+    String? circleId,
+    String? pocketId,
+  }) : this._internal(
+          (ref) => wallSeenLedger(
+            ref as WallSeenLedgerRef,
+            postId: postId,
+            wallType: wallType,
+            circleId: circleId,
+            pocketId: pocketId,
+          ),
+          from: wallSeenLedgerProvider,
+          name: r'wallSeenLedgerProvider',
+          debugGetCreateSourceHash:
+              const bool.fromEnvironment('dart.vm.product')
+                  ? null
+                  : _$wallSeenLedgerHash,
+          dependencies: WallSeenLedgerFamily._dependencies,
+          allTransitiveDependencies:
+              WallSeenLedgerFamily._allTransitiveDependencies,
+          postId: postId,
+          wallType: wallType,
+          circleId: circleId,
+          pocketId: pocketId,
+        );
+
+  WallSeenLedgerProvider._internal(
+    super._createNotifier, {
+    required super.name,
+    required super.dependencies,
+    required super.allTransitiveDependencies,
+    required super.debugGetCreateSourceHash,
+    required super.from,
+    required this.postId,
+    required this.wallType,
+    required this.circleId,
+    required this.pocketId,
+  }) : super.internal();
+
+  final String postId;
+  final String wallType;
+  final String? circleId;
+  final String? pocketId;
+
+  @override
+  Override overrideWith(
+    FutureOr<WallSeenData> Function(WallSeenLedgerRef provider) create,
+  ) {
+    return ProviderOverride(
+      origin: this,
+      override: WallSeenLedgerProvider._internal(
+        (ref) => create(ref as WallSeenLedgerRef),
+        from: from,
+        name: null,
+        dependencies: null,
+        allTransitiveDependencies: null,
+        debugGetCreateSourceHash: null,
+        postId: postId,
+        wallType: wallType,
+        circleId: circleId,
+        pocketId: pocketId,
+      ),
+    );
+  }
+
+  @override
+  AutoDisposeFutureProviderElement<WallSeenData> createElement() {
+    return _WallSeenLedgerProviderElement(this);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is WallSeenLedgerProvider &&
+        other.postId == postId &&
+        other.wallType == wallType &&
+        other.circleId == circleId &&
+        other.pocketId == pocketId;
+  }
+
+  @override
+  int get hashCode {
+    var hash = _SystemHash.combine(0, runtimeType.hashCode);
+    hash = _SystemHash.combine(hash, postId.hashCode);
+    hash = _SystemHash.combine(hash, wallType.hashCode);
+    hash = _SystemHash.combine(hash, circleId.hashCode);
+    hash = _SystemHash.combine(hash, pocketId.hashCode);
+
+    return _SystemHash.finish(hash);
+  }
+}
+
+mixin WallSeenLedgerRef on AutoDisposeFutureProviderRef<WallSeenData> {
+  /// The parameter `postId` of this provider.
+  String get postId;
+
+  /// The parameter `wallType` of this provider.
+  String get wallType;
+
+  /// The parameter `circleId` of this provider.
+  String? get circleId;
+
+  /// The parameter `pocketId` of this provider.
+  String? get pocketId;
+}
+
+class _WallSeenLedgerProviderElement
+    extends AutoDisposeFutureProviderElement<WallSeenData>
+    with WallSeenLedgerRef {
+  _WallSeenLedgerProviderElement(super.provider);
+
+  @override
+  String get postId => (origin as WallSeenLedgerProvider).postId;
+  @override
+  String get wallType => (origin as WallSeenLedgerProvider).wallType;
+  @override
+  String? get circleId => (origin as WallSeenLedgerProvider).circleId;
+  @override
+  String? get pocketId => (origin as WallSeenLedgerProvider).pocketId;
+}
+
+String _$wallActionsHash() => r'f6e8cffdac86912f5724250619defbdc2aac7d3f';
 
 /// See also [WallActions].
 @ProviderFor(WallActions)

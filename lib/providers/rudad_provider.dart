@@ -294,7 +294,7 @@ class RudadActions extends _$RudadActions {
       'completeness_pct': completeness,
       'is_yearly': isYearly,
       'is_auto_aggregated': isAutoAggregated,
-    }, onConflict: 'report_type,circle_id,pocket_id,month,year');
+    }, onConflict: 'report_type,circle_id,pocket_id,bazm_id,month,year');
 
     _refresh(reportType, entityId, year, month);
   }
@@ -335,7 +335,7 @@ class RudadActions extends _$RudadActions {
       'is_yearly': isYearly,
       'is_auto_aggregated': isAutoAggregated,
       'submitted_at': DateTime.now().toIso8601String(),
-    }, onConflict: 'report_type,circle_id,pocket_id,month,year');
+    }, onConflict: 'report_type,circle_id,pocket_id,bazm_id,month,year');
 
     _refresh(reportType, entityId, year, month);
   }

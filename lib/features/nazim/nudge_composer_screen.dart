@@ -9,25 +9,13 @@ import '../../providers/members_provider.dart';
 import '../../providers/nudge_provider.dart';
 import '../../providers/pockets_provider.dart';
 import '../../widgets/app_header.dart';
+import '../../widgets/empty_state.dart';
+import '../../widgets/error_state.dart';
 import '../../widgets/primary_button.dart';
+import '../../widgets/shimmer_list.dart';
 
-/// Send a nudge — a short message pushed to a group, an entity or one person.
-///
-/// ── ⚠️ THE FEATURE EXISTED IN FULL AND NOTHING COULD REACH IT ─────────────
-/// `nazim_nudges` has a table, eleven target scopes, a read policy resolving
-/// every one, an update policy, a provider, a model and a banner widget that
-/// `role_shell.dart` renders on every In-Charge's dashboard. What it did not
-/// have was any caller of `NudgeActions.send()`. The Nazim could receive the
-/// consequences of a nudge and never send one.
-///
-/// This screen is that caller. Patch 140 supplied the other missing half — the
-/// trigger that turns a sent nudge into a notification on somebody's phone.
-///
-/// ⚠️ THE RECIPIENT COUNT IS NOT DECORATION. Several audiences currently
-/// resolve to nobody — there is no Bazm In-Charge and no one in the finance or
-/// library departments — and a nudge to an empty audience succeeds, stores,
-/// triggers correctly and notifies zero people. Everything works and nothing
-/// happens. The count makes that visible before sending rather than never.
+/// Send a nudge — a short message pushed to a group, an entity or one person,
+/// and review past nudges and their replies.
 class NudgeComposerScreen extends ConsumerStatefulWidget {
   const NudgeComposerScreen({super.key});
 
@@ -37,9 +25,6 @@ class NudgeComposerScreen extends ConsumerStatefulWidget {
 }
 
 /// One audience the Nazim can aim at.
-///
-/// `value` matches `nazim_nudges_target_scope_check` exactly; an option this
-/// list invented would be refused by the database on send.
 typedef _Audience = ({String value, String label, String? picker});
 
 class _NudgeComposerScreenState extends ConsumerState<NudgeComposerScreen> {
@@ -48,10 +33,6 @@ class _NudgeComposerScreenState extends ConsumerState<NudgeComposerScreen> {
   String? _targetId;
   bool _busy = false;
 
-  /// ⚠️ `bazm_incharges` AND NOT `bazm_incharge`. Both spellings are legal —
-  /// the singular is the original and live rows may carry it — but only one
-  /// should be offered, or the same audience appears twice under two names.
-  /// The plural is the one that matches its siblings.
   static const List<_Audience> _audiences = [
     (value: 'all', label: 'Everyone', picker: null),
     (value: 'circle_incharges', label: 'All Circle In-Charges', picker: null),
@@ -76,75 +57,89 @@ class _NudgeComposerScreenState extends ConsumerState<NudgeComposerScreen> {
 
   @override
   Widget build(BuildContext context) {
+    return DefaultTabController(
+      length: 2,
+      child: Scaffold(
+        backgroundColor: context.pageSurface,
+        appBar: const AppHeader(
+          title: 'Nudges',
+          subtitle: 'Push messages & replies',
+          bottom: TabBar(
+            tabs: [
+              Tab(text: 'Compose'),
+              Tab(text: 'Sent & Replies'),
+            ],
+          ),
+        ),
+        body: TabBarView(
+          children: [
+            _buildComposerTab(context),
+            const _SentNudgesTab(),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildComposerTab(BuildContext context) {
     final count = ref.watch(
       nudgeAudienceCountProvider(scope: _scope, targetId: _targetId),
     );
 
-    return Scaffold(
-      backgroundColor: context.pageSurface,
-      appBar: const AppHeader(
-        title: 'Send a nudge',
-        subtitle: 'A short message, pushed',
-      ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(
-            spaceScreen, spaceLarge, spaceScreen, spaceXL),
-        children: [
-          TextField(
-            controller: _message,
-            maxLines: 4,
-            maxLength: 300,
-            textCapitalization: TextCapitalization.sentences,
-            decoration: const InputDecoration(
-              labelText: 'What do you want to say?',
-              alignLabelWithHint: true,
-            ),
-            onChanged: (_) => setState(() {}),
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(
+          spaceScreen, spaceLarge, spaceScreen, spaceXL),
+      children: [
+        TextField(
+          controller: _message,
+          maxLines: 4,
+          maxLength: 300,
+          textCapitalization: TextCapitalization.sentences,
+          decoration: const InputDecoration(
+            labelText: 'What do you want to say?',
+            alignLabelWithHint: true,
           ),
-          const SizedBox(height: spaceMedium),
+          onChanged: (_) => setState(() {}),
+        ),
+        const SizedBox(height: spaceMedium),
 
-          DropdownButtonFormField<String>(
-            initialValue: _scope,
-            isExpanded: true,
-            decoration: const InputDecoration(labelText: 'Who gets it'),
-            items: [
-              for (final a in _audiences)
-                DropdownMenuItem(
-                  value: a.value,
-                  child: Text(a.label,
-                      overflow: TextOverflow.ellipsis, maxLines: 1),
-                ),
-            ],
-            onChanged: (v) => setState(() {
-              _scope = v ?? 'all';
-              // ⚠️ RESET. A pocket id left behind on a circle-scoped nudge
-              // passes `nudge_entity_needs_target` — it only asks whether an
-              // id is present — and aims the message at nothing, because the
-              // read policy matches the id against the wrong column.
-              _targetId = null;
-            }),
-          ),
-
-          if (_audience.picker != null) ...[
-            const SizedBox(height: spaceMedium),
-            _TargetPicker(
-              kind: _audience.picker!,
-              value: _targetId,
-              onChanged: (v) => setState(() => _targetId = v),
-            ),
+        DropdownButtonFormField<String>(
+          initialValue: _scope,
+          isExpanded: true,
+          decoration: const InputDecoration(labelText: 'Who gets it'),
+          items: [
+            for (final a in _audiences)
+              DropdownMenuItem(
+                value: a.value,
+                child: Text(a.label,
+                    overflow: TextOverflow.ellipsis, maxLines: 1),
+              ),
           ],
+          onChanged: (v) => setState(() {
+            _scope = v ?? 'all';
+            _targetId = null;
+          }),
+        ),
 
-          const SizedBox(height: spaceSmall),
-          _ReachLine(count: count.valueOrNull, loading: count.isLoading),
-
-          const SizedBox(height: spaceLarge),
-          PrimaryButton(
-            label: 'Send',
-            isLoading: _busy,
-            onPressed: _busy ? null : _send,
+        if (_audience.picker != null) ...[
+          const SizedBox(height: spaceMedium),
+          _TargetPicker(
+            kind: _audience.picker!,
+            value: _targetId,
+            onChanged: (v) => setState(() => _targetId = v),
           ),
         ],
-      ),
+
+        const SizedBox(height: spaceSmall),
+        _ReachLine(count: count.valueOrNull, loading: count.isLoading),
+
+        const SizedBox(height: spaceLarge),
+        PrimaryButton(
+          label: 'Send Nudge',
+          isLoading: _busy,
+          onPressed: _busy ? null : _send,
+        ),
+      ],
     );
   }
 
@@ -330,3 +325,222 @@ class _TargetPicker extends ConsumerWidget {
     );
   }
 }
+
+class _SentNudgesTab extends ConsumerWidget {
+  const _SentNudgesTab();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final sentAsync = ref.watch(sentNudgesWithRepliesProvider);
+
+    return sentAsync.when(
+      loading: () => const ShimmerList(),
+      error: (e, _) => ErrorState.fromError(
+        e,
+        () => ref.invalidate(sentNudgesWithRepliesProvider),
+      ),
+      data: (items) {
+        if (items.isEmpty) {
+          return const EmptyState(
+            illustration: EmptyStateArt.tasks,
+            title: 'No sent nudges yet',
+            subtitle: 'Nudges you broadcast and member replies will appear here.',
+          );
+        }
+
+        return ListView.separated(
+          padding: const EdgeInsets.fromLTRB(
+              spaceScreen, spaceStandard, spaceScreen, 96),
+          itemCount: items.length,
+          separatorBuilder: (_, __) => const SizedBox(height: spaceMedium),
+          itemBuilder: (_, i) => _SentNudgeCard(item: items[i]),
+        );
+      },
+    );
+  }
+}
+
+class _SentNudgeCard extends StatefulWidget {
+  final SentNudgeItem item;
+  const _SentNudgeCard({required this.item});
+
+  @override
+  State<_SentNudgeCard> createState() => _SentNudgeCardState();
+}
+
+class _SentNudgeCardState extends State<_SentNudgeCard> {
+  bool _expanded = true;
+
+  @override
+  Widget build(BuildContext context) {
+    final n = widget.item;
+
+    return Container(
+      decoration: BoxDecoration(
+        color: context.cardSurface,
+        borderRadius: BorderRadius.circular(radiusCard),
+        border: Border.all(color: context.hairline),
+      ),
+      padding: const EdgeInsets.all(spaceStandard),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: context.accent.withValues(alpha: 0.15),
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Text(
+                  _scopeLabel(n.targetScope),
+                  style: AppTextStyles.labelSmall.copyWith(
+                    color: context.accent,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              const Spacer(),
+              Text(
+                _timeAgo(n.createdAt),
+                style: AppTextStyles.labelSmall
+                    .copyWith(color: context.textMuted),
+              ),
+            ],
+          ),
+          const SizedBox(height: spaceSmall),
+          Text(
+            n.message,
+            style: AppTextStyles.bodyLarge
+                .copyWith(color: context.textPrimary, height: 1.35),
+          ),
+          const SizedBox(height: spaceMedium),
+
+          Row(
+            children: [
+              Icon(Icons.visibility_outlined,
+                  size: 15, color: context.textSecondary),
+              const SizedBox(width: 4),
+              Text(
+                '${n.readBy.length} read',
+                style: AppTextStyles.labelSmall
+                    .copyWith(color: context.textSecondary),
+              ),
+              const SizedBox(width: spaceMedium),
+              Icon(Icons.reply_outlined,
+                  size: 15, color: context.textSecondary),
+              const SizedBox(width: 4),
+              Text(
+                '${n.replies.length} ${n.replies.length == 1 ? 'reply' : 'replies'}',
+                style: AppTextStyles.labelSmall
+                    .copyWith(color: context.textSecondary),
+              ),
+              if (n.replies.isNotEmpty) ...[
+                const Spacer(),
+                InkWell(
+                  onTap: () => setState(() => _expanded = !_expanded),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                    child: Row(
+                      children: [
+                        Text(
+                          _expanded ? 'Hide replies' : 'Show replies',
+                          style: AppTextStyles.labelSmall.copyWith(
+                            color: context.accent,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        Icon(
+                          _expanded
+                              ? Icons.keyboard_arrow_up
+                              : Icons.keyboard_arrow_down,
+                          size: 16,
+                          color: context.accent,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+
+          if (n.replies.isNotEmpty && _expanded) ...[
+            const SizedBox(height: spaceSmall),
+            const Divider(height: 1),
+            const SizedBox(height: spaceSmall),
+            for (final r in n.replies)
+              Padding(
+                padding: const EdgeInsets.only(top: spaceSmall),
+                child: Container(
+                  padding: const EdgeInsets.all(spaceSmall),
+                  decoration: BoxDecoration(
+                    color: context.pageSurface,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: context.hairline),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(Icons.person_outline,
+                              size: 14, color: context.accent),
+                          const SizedBox(width: 4),
+                          Text(
+                            r.senderName,
+                            style: AppTextStyles.labelSmall.copyWith(
+                              color: context.textPrimary,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const Spacer(),
+                          Text(
+                            _timeAgo(r.createdAt),
+                            style: AppTextStyles.labelSmall
+                                .copyWith(color: context.textMuted),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        r.message,
+                        style: AppTextStyles.bodyMedium
+                            .copyWith(color: context.textSecondary),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  String _scopeLabel(String scope) => switch (scope) {
+        'all' => 'Everyone',
+        'circle_incharges' => 'Circle In-Charges',
+        'bazm_incharges' || 'bazm_incharge' => 'Bazm In-Charges',
+        'pocket_incharges' => 'Pocket In-Charges',
+        'finance' => 'Finance',
+        'library' => 'Library',
+        'circle' => 'Circle',
+        'bazm' => 'Bazm',
+        'pocket' => 'Pocket',
+        'specific' => 'Direct',
+        _ => scope,
+      };
+
+  String _timeAgo(DateTime dt) {
+    final diff = DateTime.now().difference(dt);
+    if (diff.inMinutes < 1) return 'Just now';
+    if (diff.inMinutes < 60) return '${diff.inMinutes}m ago';
+    if (diff.inHours < 24) return '${diff.inHours}h ago';
+    if (diff.inDays < 7) return '${diff.inDays}d ago';
+    return '${dt.day}/${dt.month}/${dt.year}';
+  }
+}
+

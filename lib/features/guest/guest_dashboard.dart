@@ -109,10 +109,18 @@ class GuestDashboard extends ConsumerWidget {
                   icon: Icons.mosque_rounded,
                   onTap: () => context.push(Routes.utilities),
                 ),
-                // ⚠️ NO "Islamic date" CARD HERE — owner's call, BUILD_18 item
-                // 43. Today's Hijri date is already in the header, and the full
-                // calendar lives in the More tab, so a third copy on the guest
-                // cockpit was the same fact stated three times on one screen.
+                CockpitCardData(
+                  label: 'Search',
+                  subtitle: 'Books, resources & catalogue',
+                  icon: Icons.search_rounded,
+                  onTap: () => context.push(Routes.search),
+                ),
+                CockpitCardData(
+                  label: 'Leaderboard',
+                  subtitle: 'Active circles & standings',
+                  icon: Icons.leaderboard_rounded,
+                  onTap: () => context.push(Routes.leaderboard),
+                ),
                 CockpitCardData(
                   label: 'My profile',
                   subtitle: 'Photo, name and phone',

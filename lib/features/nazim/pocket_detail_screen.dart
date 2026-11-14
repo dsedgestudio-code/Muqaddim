@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
-import '../../app/router.dart';
 import '../../app/theme.dart';
 import '../../widgets/app_header.dart';
 import '../../widgets/icon_medallion.dart';
@@ -14,6 +12,7 @@ import '../../providers/nazim_provider.dart';
 import '../../providers/pockets_provider.dart';
 import '../../providers/programs_provider.dart';
 import '../../widgets/app_card.dart';
+import '../../widgets/assign_incharge_sheet.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/error_state.dart';
 import '../../models/budget.dart';
@@ -123,21 +122,40 @@ class PocketDetailScreen extends ConsumerWidget {
             children: [
               SectionHeader(
                 title: 'Pocket In-Charge',
-                actionLabel: 'Assign',
-                onAction: () => context.go('${Routes.nazim}/members'),
+                actionLabel: incharge == null ? 'Assign' : 'Change',
+                onAction: () => showAssignInchargeSheet(
+                  context,
+                  scope: AssignableScope.pocket,
+                  pocketId: pocketId,
+                  scopeName: pocket?.name ?? 'Pocket',
+                  currentHolder: incharge,
+                ),
               ),
               if (incharge == null)
-                const AppCard(
+                AppCard(
                   title: 'No In-Charge assigned',
-                  subtitle: 'Assign a Rufqa to run this pocket.',
+                  subtitle: 'Tap to assign a Rufqa to run this pocket.',
                   isAlert: true,
+                  onTap: () => showAssignInchargeSheet(
+                    context,
+                    scope: AssignableScope.pocket,
+                    pocketId: pocketId,
+                    scopeName: pocket?.name ?? 'Pocket',
+                  ),
                 )
               else
                 AppCard(
                   title: incharge.fullName,
-                  subtitle: _duty(incharge),
+                  subtitle: '${_duty(incharge)} · Tap to reassign',
                   leading:
                       Icon(Icons.shield_outlined, color: context.accent),
+                  onTap: () => showAssignInchargeSheet(
+                    context,
+                    scope: AssignableScope.pocket,
+                    pocketId: pocketId,
+                    scopeName: pocket?.name ?? 'Pocket',
+                    currentHolder: incharge,
+                  ),
                 ),
 
               BudgetSection(

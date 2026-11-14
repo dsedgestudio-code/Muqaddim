@@ -113,7 +113,7 @@ final upcomingInvitationsProvider = AutoDisposeFutureProvider<
 
 typedef UpcomingInvitationsRef
     = AutoDisposeFutureProviderRef<List<({Program program, String? postId})>>;
-String _$myCircleWallHash() => r'1303b65bec99d645a0d8a85cfc59309f14c807e8';
+String _$myCircleWallHash() => r'ac273416cce70834c7a876f92b6e1a40989ee8b4';
 
 /// Posts on this member's circle wall. READ ONLY.
 ///

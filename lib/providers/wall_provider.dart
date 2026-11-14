@@ -123,6 +123,17 @@ class WallPost {
   /// with an *I'll attend* button under it teaches people that the control is
   /// decoration. The In-Charge ticks the box when the post is an invitation.
   final bool asksRsvp;
+  final bool isPinned;
+  final DateTime? eventDate;
+  final String? eventLocation;
+  final String wallType;
+  final String? circleId;
+  final String? pocketId;
+
+  bool get isEvent =>
+      eventDate != null || (eventLocation != null && eventLocation!.isNotEmpty);
+
+  bool get hasPoll => false;
 
   const WallPost({
     required this.id,
@@ -136,6 +147,12 @@ class WallPost {
     required this.postedAt,
     required this.editedAt,
     required this.asksRsvp,
+    this.isPinned = false,
+    this.eventDate,
+    this.eventLocation,
+    this.wallType = 'circle',
+    this.circleId,
+    this.pocketId,
     this.programId,
     this.programName,
     this.programHeldOn,
@@ -167,6 +184,15 @@ class WallPost {
       // where 99u has not been applied yet reads every post as an ordinary
       // announcement instead of throwing on a missing column.
       asksRsvp: (j['asks_rsvp'] as bool?) ?? false,
+      isPinned: (j['is_pinned'] as bool?) ?? false,
+      eventDate: switch (j['event_date']) {
+        final String d => DateTime.tryParse(d),
+        _ => null,
+      },
+      eventLocation: j['event_location'] as String?,
+      wallType: j['wall_type'] as String? ?? 'circle',
+      circleId: j['circle_id'] as String?,
+      pocketId: j['pocket_id'] as String?,
       programId: j['program_id'] as String?,
       // BUILD_18 item 10b — the RSVP strip has to name what is being answered.
       // Null-safe like `asksRsvp` above, and for a second reason too: the
@@ -389,6 +415,27 @@ Future<({Map<String, RsvpTally> counts, Map<String, String> mine})> wallRsvp(
 /// own Circle In-Charge instead.
 ///
 /// Ledger, not roster — bounded so it cannot silently truncate at 1000.
+/// The unified Wall feed — one noticeboard for the app.
+///
+/// Visibility is determined by PostgreSQL RLS:
+/// - `halqa_seal`: Restrictive policy scoping every row to `can_see_halqa(halqa_id)`.
+/// - `wall_select_halqa`: Halqa posts are visible to every active member of the halqa.
+/// - `wall_select_circle`: Circle posts are visible to members/IC of that circle (and the Nazim).
+/// - `wall_select_pocket` & `wall_select_bazm`: Scoped to pocket/bazm members.
+@riverpod
+Future<List<Map<String, dynamic>>> wallFeed(WallFeedRef ref) async {
+  refreshOnMyHalqaChange(ref, table: 'wall_posts');
+
+  final data = await supabase
+      .from('wall_posts')
+      .select('*, profiles!wall_posts_posted_by_fkey(full_name, avatar_url), '
+          'programs(name, held_on), circles(name, avatar_url), '
+          'pockets(name, avatar_url)')
+      .order('created_at', ascending: false)
+      .limit(kPageSize);
+  return (data as List).cast<Map<String, dynamic>>();
+}
+
 @riverpod
 Future<List<Map<String, dynamic>>> orgWall(OrgWallRef ref) async {
   refreshOnMyHalqaChange(ref, table: 'wall_posts');
@@ -421,6 +468,11 @@ class WallActions extends _$WallActions {
     XFile? image,
     bool asksRsvp = false,
     String? programId,
+    bool isPinned = false,
+    DateTime? eventDate,
+    String? eventLocation,
+    String? pollQuestion,
+    List<String>? pollOptions,
   }) async {
     final me = currentUserId;
     if (me == null) return;
@@ -433,7 +485,7 @@ class WallActions extends _$WallActions {
             filename: image.name,
           );
 
-    await supabase.from('wall_posts').insert({
+    final inserted = await supabase.from('wall_posts').insert({
       'posted_by': me,
       'wall_type': wallType,
       if (wallType == 'circle') 'circle_id': scopeId,
@@ -442,32 +494,53 @@ class WallActions extends _$WallActions {
       'image_url': imageUrl,
       'asks_rsvp': asksRsvp,
       'program_id': programId,
-    });
+      'is_pinned': isPinned,
+      if (eventDate != null) 'event_date': eventDate.toIso8601String(),
+      if (eventLocation != null && eventLocation.isNotEmpty)
+        'event_location': eventLocation,
+    }).select('id').single();
+
+    final newPostId = inserted['id'] as String;
+
+    if (pollQuestion != null &&
+        pollQuestion.trim().isNotEmpty &&
+        pollOptions != null &&
+        pollOptions.where((o) => o.trim().isNotEmpty).length >= 2) {
+      final validOptions =
+          pollOptions.where((o) => o.trim().isNotEmpty).toList();
+      await supabase.from('wall_polls').insert({
+        'post_id': newPostId,
+        'question': pollQuestion.trim(),
+        'options': [
+          for (int i = 0; i < validOptions.length; i++)
+            {'id': '$i', 'text': validOptions[i].trim()}
+        ],
+      });
+    }
+
     _refresh();
   }
 
   /// Rewrite a post's text, and optionally its image.
-  ///
-  /// [removeImage] is separate from `image == null` because those are two
-  /// different intentions: null means "leave the picture alone", true means
-  /// "take it off". Collapsing them would make every text-only edit silently
-  /// strip the photo.
   Future<void> edit({
     required String postId,
     required String content,
     XFile? image,
     bool removeImage = false,
     required bool asksRsvp,
+    bool isPinned = false,
+    DateTime? eventDate,
+    String? eventLocation,
   }) async {
     final me = currentUserId;
     if (me == null) return;
 
     final patch = <String, dynamic>{
       'content': content,
-      // Editable, but nobody is re-notified — `wall_posts_notify` is AFTER
-      // INSERT only. So turning this ON after the fact only helps people who
-      // come back to the wall; the composer says as much.
       'asks_rsvp': asksRsvp,
+      'is_pinned': isPinned,
+      'event_date': eventDate?.toIso8601String(),
+      'event_location': eventLocation,
     };
     if (image != null) {
       patch['image_url'] = await uploadWallImage(
@@ -481,6 +554,33 @@ class WallActions extends _$WallActions {
 
     await supabase.from('wall_posts').update(patch).eq('id', postId);
     _refresh();
+  }
+
+  /// Vote in a locked micro-poll.
+  Future<void> votePoll({
+    required String pollId,
+    required String optionId,
+    required String postId,
+  }) async {
+    final me = currentUserId;
+    if (me == null) return;
+    await supabase.from('wall_poll_votes').insert({
+      'poll_id': pollId,
+      'user_id': me,
+      'option_id': optionId,
+    });
+    ref.invalidate(wallPollProvider(postId));
+  }
+
+  /// Send an automatic in-app notice reminder (Nazim & In-Charges only).
+  Future<void> sendNoticeNudge({
+    required String postId,
+    required String targetUserId,
+  }) async {
+    await supabase.rpc('send_wall_nudge', params: {
+      'p_post_id': postId,
+      'p_target_user_id': targetUserId,
+    });
   }
 
   Future<void> remove(String postId) async {
@@ -571,6 +671,7 @@ class WallActions extends _$WallActions {
   /// at once — a Circle In-Charge's own wall screen and a member's view of the
   /// same circle are two different providers over one table.
   void _refresh() {
+    ref.invalidate(wallFeedProvider);
     ref.invalidate(circleWallProvider);
     ref.invalidate(myPocketWallProvider);
     ref.invalidate(myCircleWallProvider);
@@ -652,38 +753,34 @@ Future<List<CircleWallDigest>> circleWallOverview(
 class RsvpResponder {
   final String userId;
   final String name;
+  final String? phone;
   final String response;
 
   const RsvpResponder({
     required this.userId,
     required this.name,
+    this.phone,
     required this.response,
   });
 
-  factory RsvpResponder.fromJson(Map<String, dynamic> j) => RsvpResponder(
-        userId: j['user_id'] as String,
-        name: (j['profiles'] as Map<String, dynamic>?)?['full_name'] as String?
-            ?? 'Someone',
-        response: j['response'] as String,
-      );
+  factory RsvpResponder.fromJson(Map<String, dynamic> j) {
+    final profile = j['profiles'] as Map<String, dynamic>?;
+    return RsvpResponder(
+      userId: j['user_id'] as String,
+      name: profile?['full_name'] as String? ?? 'Someone',
+      phone: profile?['phone'] as String?,
+      response: j['response'] as String,
+    );
+  }
 }
 
 /// Who answered one post, by name.
-///
-/// ⚠️ NOT PRIVATE, AND DELIBERATELY SO. `wall_rsvp_select` (99u) is
-/// `USING (EXISTS (SELECT 1 FROM wall_posts w WHERE w.id = post_id))` — anyone
-/// who can see the post can see its answers, because an RSVP is a public
-/// commitment to the people you are meeting and seeing who else is coming is
-/// most of the point.
-///
-/// Family-scoped by post id, so opening one post's list does not hold every
-/// other post's list alive behind it.
 @riverpod
 Future<List<RsvpResponder>> rsvpResponders(
     RsvpRespondersRef ref, String postId) async {
   final data = await supabase
       .from('wall_post_responses')
-      .select('user_id, response, profiles(full_name)')
+      .select('user_id, response, profiles(full_name, phone)')
       .eq('post_id', postId);
 
   return (data as List)
@@ -737,4 +834,191 @@ Future<List<Map<String, dynamic>>> wallForCircle(
 String rsvpKey(Iterable<String> postIds) {
   final ids = postIds.toList()..sort();
   return ids.join(',');
+}
+
+/// Mark a post as read by current user.
+Future<void> markPostRead(String postId) async {
+  final me = currentUserId;
+  if (me == null) return;
+  try {
+    await supabase.from('wall_post_reads').insert({
+      'post_id': postId,
+      'user_id': me,
+    });
+  } catch (_) {}
+}
+
+class WallPollOption {
+  final String id;
+  final String text;
+  final int votes;
+
+  const WallPollOption({
+    required this.id,
+    required this.text,
+    this.votes = 0,
+  });
+}
+
+class WallPoll {
+  final String id;
+  final String postId;
+  final String question;
+  final List<WallPollOption> options;
+  final String? myVoteOptionId;
+  final int totalVotes;
+
+  const WallPoll({
+    required this.id,
+    required this.postId,
+    required this.question,
+    required this.options,
+    this.myVoteOptionId,
+    this.totalVotes = 0,
+  });
+
+  bool get hasVoted => myVoteOptionId != null;
+}
+
+@riverpod
+Future<WallPoll?> wallPoll(WallPollRef ref, String postId) async {
+  final me = currentUserId;
+  final pollRow = await supabase
+      .from('wall_polls')
+      .select('*')
+      .eq('post_id', postId)
+      .maybeSingle();
+
+  if (pollRow == null) return null;
+
+  final pollId = pollRow['id'] as String;
+  final question = pollRow['question'] as String;
+  final rawOptions =
+      (pollRow['options'] as List?)?.cast<Map<String, dynamic>>() ?? const [];
+
+  final votes = await supabase
+      .from('wall_poll_votes')
+      .select('user_id, option_id')
+      .eq('poll_id', pollId);
+
+  String? myVote;
+  final voteCounts = <String, int>{};
+  for (final v in (votes as List).cast<Map<String, dynamic>>()) {
+    final optId = v['option_id'] as String;
+    voteCounts[optId] = (voteCounts[optId] ?? 0) + 1;
+    if (v['user_id'] == me) {
+      myVote = optId;
+    }
+  }
+
+  final options = rawOptions.map((o) {
+    final optId = (o['id'] ?? '').toString();
+    return WallPollOption(
+      id: optId,
+      text: (o['text'] ?? '').toString(),
+      votes: voteCounts[optId] ?? 0,
+    );
+  }).toList();
+
+  return WallPoll(
+    id: pollId,
+    postId: postId,
+    question: question,
+    options: options,
+    myVoteOptionId: myVote,
+    totalVotes: votes.length,
+  );
+}
+
+class SeenRecord {
+  final String userId;
+  final String fullName;
+  final String? avatarUrl;
+  final String? phone;
+  final DateTime? readAt;
+
+  const SeenRecord({
+    required this.userId,
+    required this.fullName,
+    this.avatarUrl,
+    this.phone,
+    this.readAt,
+  });
+}
+
+class WallSeenData {
+  final List<SeenRecord> seen;
+  final List<SeenRecord> unseen;
+
+  const WallSeenData({
+    this.seen = const [],
+    this.unseen = const [],
+  });
+
+  int get totalMembers => seen.length + unseen.length;
+}
+
+@riverpod
+Future<WallSeenData> wallSeenLedger(
+  WallSeenLedgerRef ref, {
+  required String postId,
+  required String wallType,
+  String? circleId,
+  String? pocketId,
+}) async {
+  var memberQuery = supabase
+      .from('profiles')
+      .select('id, full_name, avatar_url, phone')
+      .eq('is_active', true);
+
+  if (wallType == 'circle' && circleId != null) {
+    memberQuery = memberQuery.eq('circle_id', circleId);
+  } else if (wallType == 'pocket' && pocketId != null) {
+    memberQuery = memberQuery.eq('pocket_id', pocketId);
+  }
+
+  final membersData = await memberQuery;
+  final members = (membersData as List).cast<Map<String, dynamic>>();
+
+  final readsData = await supabase
+      .from('wall_post_reads')
+      .select('user_id, read_at')
+      .eq('post_id', postId);
+
+  final readMap = <String, DateTime>{};
+  for (final r in (readsData as List).cast<Map<String, dynamic>>()) {
+    final uid = r['user_id'] as String;
+    readMap[uid] = DateTime.parse(r['read_at'] as String);
+  }
+
+  final seenList = <SeenRecord>[];
+  final unseenList = <SeenRecord>[];
+
+  for (final m in members) {
+    final uid = m['id'] as String;
+    final name = m['full_name'] as String? ?? 'Member';
+    final avatar = m['avatar_url'] as String?;
+    final phone = m['phone'] as String?;
+    final readAt = readMap[uid];
+
+    final record = SeenRecord(
+      userId: uid,
+      fullName: name,
+      avatarUrl: avatar,
+      phone: phone,
+      readAt: readAt,
+    );
+
+    if (readAt != null) {
+      seenList.add(record);
+    } else {
+      unseenList.add(record);
+    }
+  }
+
+  seenList.sort((a, b) =>
+      (b.readAt ?? DateTime(0)).compareTo(a.readAt ?? DateTime(0)));
+  unseenList.sort((a, b) => a.fullName.compareTo(b.fullName));
+
+  return WallSeenData(seen: seenList, unseen: unseenList);
 }

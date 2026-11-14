@@ -10,17 +10,6 @@ String _$myNudgesHash() => r'489dde2f8a1c36069f9596bf8e46691568913782';
 
 /// Unread nudges addressed to the signed-in user.
 ///
-/// ⚠️ NO CLIENT-SIDE AUDIENCE FILTER, DELIBERATELY. `nazim_nudges_select`
-/// resolves all four scopes in the database — everyone sees `all`, Circle
-/// In-Charges see `circle_incharges`, the Bazm In-Charge sees
-/// `bazm_incharge`, and `specific` reaches only its `target_id`. Filtering
-/// again here would put that rule in a second place where it can drift, and the
-/// old `.eq('target_id', ...)` filter is exactly what happened when it did: it
-/// silently excluded every group nudge ever sent.
-///
-/// "Unread" is `NOT (auth.uid() = ANY(read_by))`, expressed as a `not.cs`
-/// filter on the array — there is no `is_read` boolean on this table.
-///
 /// Copied from [myNudges].
 @ProviderFor(myNudges)
 final myNudgesProvider = AutoDisposeFutureProvider<List<NudgeEntry>>.internal(
@@ -33,6 +22,26 @@ final myNudgesProvider = AutoDisposeFutureProvider<List<NudgeEntry>>.internal(
 );
 
 typedef MyNudgesRef = AutoDisposeFutureProviderRef<List<NudgeEntry>>;
+String _$sentNudgesWithRepliesHash() =>
+    r'70e127d8100819d081f4118388cccd4c7e1d0277';
+
+/// Past nudges sent by the Nazim, including replies.
+///
+/// Copied from [sentNudgesWithReplies].
+@ProviderFor(sentNudgesWithReplies)
+final sentNudgesWithRepliesProvider =
+    AutoDisposeFutureProvider<List<SentNudgeItem>>.internal(
+  sentNudgesWithReplies,
+  name: r'sentNudgesWithRepliesProvider',
+  debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
+      ? null
+      : _$sentNudgesWithRepliesHash,
+  dependencies: null,
+  allTransitiveDependencies: null,
+);
+
+typedef SentNudgesWithRepliesRef
+    = AutoDisposeFutureProviderRef<List<SentNudgeItem>>;
 String _$nudgeAudienceCountHash() =>
     r'2cc5d5688f53fd718802b7ddae2b24f8efaf3a4d';
 
@@ -59,48 +68,20 @@ class _SystemHash {
 
 /// How many people this nudge would reach, excluding the sender.
 ///
-/// ⚠️ WORTH SHOWING BECAUSE SOME AUDIENCES REACH NOBODY. There is no Bazm
-/// In-Charge and nobody in the finance or library departments on the live
-/// org today, so those nudges send successfully and notify zero people.
-/// Counting server-side rather than here: the client cannot see the profiles
-/// it would need to count, and `nudge_audience_count` returns a number and
-/// never identities.
-///
 /// Copied from [nudgeAudienceCount].
 @ProviderFor(nudgeAudienceCount)
 const nudgeAudienceCountProvider = NudgeAudienceCountFamily();
 
 /// How many people this nudge would reach, excluding the sender.
 ///
-/// ⚠️ WORTH SHOWING BECAUSE SOME AUDIENCES REACH NOBODY. There is no Bazm
-/// In-Charge and nobody in the finance or library departments on the live
-/// org today, so those nudges send successfully and notify zero people.
-/// Counting server-side rather than here: the client cannot see the profiles
-/// it would need to count, and `nudge_audience_count` returns a number and
-/// never identities.
-///
 /// Copied from [nudgeAudienceCount].
 class NudgeAudienceCountFamily extends Family<AsyncValue<int?>> {
   /// How many people this nudge would reach, excluding the sender.
-  ///
-  /// ⚠️ WORTH SHOWING BECAUSE SOME AUDIENCES REACH NOBODY. There is no Bazm
-  /// In-Charge and nobody in the finance or library departments on the live
-  /// org today, so those nudges send successfully and notify zero people.
-  /// Counting server-side rather than here: the client cannot see the profiles
-  /// it would need to count, and `nudge_audience_count` returns a number and
-  /// never identities.
   ///
   /// Copied from [nudgeAudienceCount].
   const NudgeAudienceCountFamily();
 
   /// How many people this nudge would reach, excluding the sender.
-  ///
-  /// ⚠️ WORTH SHOWING BECAUSE SOME AUDIENCES REACH NOBODY. There is no Bazm
-  /// In-Charge and nobody in the finance or library departments on the live
-  /// org today, so those nudges send successfully and notify zero people.
-  /// Counting server-side rather than here: the client cannot see the profiles
-  /// it would need to count, and `nudge_audience_count` returns a number and
-  /// never identities.
   ///
   /// Copied from [nudgeAudienceCount].
   NudgeAudienceCountProvider call({
@@ -140,23 +121,9 @@ class NudgeAudienceCountFamily extends Family<AsyncValue<int?>> {
 
 /// How many people this nudge would reach, excluding the sender.
 ///
-/// ⚠️ WORTH SHOWING BECAUSE SOME AUDIENCES REACH NOBODY. There is no Bazm
-/// In-Charge and nobody in the finance or library departments on the live
-/// org today, so those nudges send successfully and notify zero people.
-/// Counting server-side rather than here: the client cannot see the profiles
-/// it would need to count, and `nudge_audience_count` returns a number and
-/// never identities.
-///
 /// Copied from [nudgeAudienceCount].
 class NudgeAudienceCountProvider extends AutoDisposeFutureProvider<int?> {
   /// How many people this nudge would reach, excluding the sender.
-  ///
-  /// ⚠️ WORTH SHOWING BECAUSE SOME AUDIENCES REACH NOBODY. There is no Bazm
-  /// In-Charge and nobody in the finance or library departments on the live
-  /// org today, so those nudges send successfully and notify zero people.
-  /// Counting server-side rather than here: the client cannot see the profiles
-  /// it would need to count, and `nudge_audience_count` returns a number and
-  /// never identities.
   ///
   /// Copied from [nudgeAudienceCount].
   NudgeAudienceCountProvider({
@@ -254,7 +221,7 @@ class _NudgeAudienceCountProviderElement
   String? get targetId => (origin as NudgeAudienceCountProvider).targetId;
 }
 
-String _$nudgeActionsHash() => r'85dcddcc792ef5ca176a3ec8adf9980d4ac36030';
+String _$nudgeActionsHash() => r'b0a834719871c17376c039f37b694e8e1eea7f05';
 
 /// See also [NudgeActions].
 @ProviderFor(NudgeActions)

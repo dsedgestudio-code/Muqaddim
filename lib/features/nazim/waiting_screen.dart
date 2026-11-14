@@ -5,6 +5,7 @@ import '../../app/theme.dart';
 import '../../models/waiting_member.dart';
 import '../../providers/nazim_provider.dart';
 import '../../widgets/app_header.dart';
+import '../../widgets/confirm.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/error_state.dart';
 import '../../widgets/icon_medallion.dart';
@@ -113,26 +114,15 @@ class _WaitingCardState extends ConsumerState<_WaitingCard> {
   /// act rather than a slip.
   Future<void> _accept() async {
     final p = widget.person;
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text('Take ${p.fullName} into ${p.askedFor}?'),
-        content: Text(
+    final ok = await ConfirmDialog.show(
+      context,
+      title: 'Take ${p.fullName} into ${p.askedFor}?',
+      message:
           'They join ${p.askedFor} straight away and appear on its roster. '
           'Normally the circle In-Charge does this — do it here when there is '
           'nobody in that seat yet.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Take them in'),
-          ),
-        ],
-      ),
+      actionLabel: 'Take them in',
+      isDestructive: false,
     );
     if (ok != true || !mounted) return;
 
@@ -153,34 +143,17 @@ class _WaitingCardState extends ConsumerState<_WaitingCard> {
     }
   }
 
-  /// Promote them to Rufqa, which is what makes them appointable.
-  ///
-  /// ⚠️ THIS IS THE STEP THAT UNSTICKS AN EMPTY HALQA. `assign_role` refuses
-  /// anybody who is not already `roofka` or `nazim`, so a Circle In-Charge
-  /// cannot be seated straight from a new registration. Promote here, then
-  /// appoint from the Rufaqa screen.
   Future<void> _promote() async {
     final p = widget.person;
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text('Make ${p.fullName} a Rufqa?'),
-        content: const Text(
+    final ok = await ConfirmDialog.show(
+      context,
+      title: 'Make ${p.fullName} a Rufqa?',
+      message:
           'A Rufqa can be given a responsibility — a circle, a pocket, a Bazm, '
           'Finance or the Library. Do this first when you need somebody in a '
           'seat and nobody is in it yet.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Make Rufqa'),
-          ),
-        ],
-      ),
+      actionLabel: 'Make Rufqa',
+      isDestructive: false,
     );
     if (ok != true || !mounted) return;
 

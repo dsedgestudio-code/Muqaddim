@@ -48,6 +48,7 @@ class AttendanceScreen extends ConsumerStatefulWidget {
 }
 
 class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
+  String _query = '';
   /// Null until the stored roster loads. Distinguishes "not loaded yet" from
   /// "loaded, nobody marked" — without it the first build would look like an
   /// empty roster and saving would wipe the real one.
@@ -174,6 +175,16 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
                   .where((r) => r == 'yes' || r == 'late')
                   .length;
 
+              final filteredRoster = _query.isEmpty
+                  ? roster
+                  : roster
+                      .where((m) =>
+                          m.name.toLowerCase().contains(_query.toLowerCase()) ||
+                          m.subtitle
+                              .toLowerCase()
+                              .contains(_query.toLowerCase()))
+                      .toList();
+
               return Column(
                 children: [
                   _Total(
@@ -188,12 +199,40 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
                     onNone:
                         locked ? null : () => setState(() => _present = <String>{}),
                   ),
+                  if (roster.length > 5)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                          spaceScreen, spaceSmall, spaceScreen, spaceSmall),
+                      child: TextField(
+                        onChanged: (v) => setState(() => _query = v.trim()),
+                        decoration: InputDecoration(
+                          hintText: 'Search roster (${roster.length} members)...',
+                          prefixIcon:
+                              const Icon(Icons.search_rounded, size: 20),
+                          isDense: true,
+                          filled: true,
+                          fillColor: context.cardSurface,
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: BorderSide(color: context.hairline),
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: BorderSide(color: context.hairline),
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: BorderSide(color: context.accent),
+                          ),
+                        ),
+                      ),
+                    ),
                   Expanded(
                     child: ListView.builder(
                       padding: const EdgeInsets.only(bottom: 96),
-                      itemCount: roster.length + 1,
+                      itemCount: filteredRoster.length + 1,
                       itemBuilder: (_, i) {
-                        if (i == roster.length) {
+                        if (i == filteredRoster.length) {
                           return _GuestRow(
                             count: _guests!,
                             onChanged: locked
@@ -201,7 +240,7 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
                                 : (v) => setState(() => _guests = v),
                           );
                         }
-                        final m = roster[i];
+                        final m = filteredRoster[i];
                         final said = rsvps?[m.id];
                         return CheckboxListTile(
                           value: present.contains(m.id),
@@ -213,10 +252,6 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
                             style: AppTextStyles.labelSmall
                                 .copyWith(color: context.textSecondary),
                           ),
-                          // Null disables the row outright rather than
-                          // swallowing the tap — a checkbox that moves and
-                          // then does not save is worse than one that does not
-                          // move.
                           onChanged: locked
                               ? null
                               : (on) => setState(() {

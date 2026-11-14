@@ -204,6 +204,31 @@ class AdhanAlarm {
       ),
     );
 
+    // ⚠️ ANDROID NOTIFICATION CHANNELS MUST BE EXPLICITLY CREATED.
+    // On modern Android (Oreo / 8.0+ through 14/15), scheduling a notification
+    // to a channel ID that has never been registered with the NotificationManager
+    // causes the OS to silently discard the notification or mute the sound.
+    final android = _plugin.resolvePlatformSpecificImplementation<
+        AndroidFlutterLocalNotificationsPlugin>();
+    if (android != null) {
+      for (final sound in AdhanSound.values) {
+        await android.createNotificationChannel(
+          AndroidNotificationChannel(
+            sound.channelId,
+            'Adhan — ${sound.label}',
+            description: 'The call to prayer, at each prayer time.',
+            importance: Importance.max,
+            playSound: !sound.isSilent,
+            sound: sound.isSilent
+                ? null
+                : RawResourceAndroidNotificationSound(sound.resource),
+            enableVibration: true,
+            audioAttributesUsage: AudioAttributesUsage.alarm,
+          ),
+        );
+      }
+    }
+
     _ready = true;
   }
 

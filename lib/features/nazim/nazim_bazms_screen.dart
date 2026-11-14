@@ -8,7 +8,9 @@ import '../../providers/bazms_provider.dart';
 import '../../providers/pockets_provider.dart';
 import '../../widgets/app_card.dart';
 import '../../widgets/app_header.dart';
+import '../../widgets/assign_incharge_sheet.dart';
 import '../../widgets/avatar.dart';
+import '../../widgets/confirm.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/error_state.dart';
 import '../../widgets/primary_button.dart';
@@ -281,7 +283,7 @@ class NazimBazmsScreen extends ConsumerWidget {
   }
 }
 
-class _BazmCard extends StatelessWidget {
+class _BazmCard extends ConsumerWidget {
   final Bazm bazm;
   final List<Pocket> pockets;
   final VoidCallback onManage;
@@ -293,15 +295,49 @@ class _BazmCard extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) => AppCard(
+  Widget build(BuildContext context, WidgetRef ref) => AppCard(
         title: bazm.name,
         subtitle: pockets.isEmpty
-            // Not a decoration: a Bazm with no pockets means its In-Charge
-            // opens the app to nothing, and only the Nazim can fix that.
             ? 'No pockets yet — its In-Charge will see nothing'
             : pockets.map((p) => p.name).join(' · '),
         leading: Avatar.entity(url: bazm.avatarUrl, name: bazm.name),
-        trailingText: '${pockets.length}',
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              '${pockets.length}',
+              style: AppTextStyles.labelSmall.copyWith(color: context.textSecondary),
+            ),
+            const SizedBox(width: spaceSmall),
+            PopupMenuButton<String>(
+              icon: Icon(Icons.menu_rounded, color: context.textSecondary),
+              tooltip: 'Bazm actions',
+              onSelected: (choice) {
+                switch (choice) {
+                  case 'assign':
+                    showAssignInchargeSheet(
+                      context,
+                      scope: AssignableScope.bazm,
+                      bazmId: bazm.id,
+                      scopeName: bazm.name,
+                    );
+                  case 'manage':
+                    onManage();
+                }
+              },
+              itemBuilder: (_) => [
+                const PopupMenuItem(
+                  value: 'assign',
+                  child: Text('Assign In-Charge'),
+                ),
+                const PopupMenuItem(
+                  value: 'manage',
+                  child: Text('Manage Pockets'),
+                ),
+              ],
+            ),
+          ],
+        ),
         isAlert: pockets.isEmpty,
         onTap: onManage,
       );
@@ -343,27 +379,15 @@ class _DeleteSwipe extends StatelessWidget {
 /// Returns true only when the Bazm is actually gone, so the row animates away
 /// exactly when the database agrees it should.
 Future<bool> _deleteBazm(BuildContext context, WidgetRef ref, Bazm bazm) async {
-  final ok = await showDialog<bool>(
-    context: context,
-    builder: (ctx) => AlertDialog(
-      title: Text('Delete ${bazm.name}?'),
-      content: const Text(
+  final ok = await ConfirmDialog.show(
+    context,
+    title: 'Delete ${bazm.name}?',
+    message:
         'This is for a Bazm added by mistake. A Bazm that runs pockets, or '
         'that has programmes, expenses or reports against it, cannot be '
         'deleted — you will be told which.',
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(ctx).pop(false),
-          child: const Text('Cancel'),
-        ),
-        FilledButton(
-          style: FilledButton.styleFrom(backgroundColor: colorRed),
-          onPressed: () => Navigator.of(ctx).pop(true),
-          child: const Text('Delete'),
-        ),
-      ],
-    ),
+    actionLabel: 'Delete',
+    isDestructive: true,
   );
   if (ok != true || !context.mounted) return false;
 

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../app/router.dart';
 import '../../app/theme.dart';
@@ -75,6 +76,7 @@ class _AanatTabState extends ConsumerState<AanatTab>
     with MoneyWriteGuard {
   final int _year = DateTime.now().year;
   late int _month = DateTime.now().month;
+  String _search = '';
 
   @override
   Widget build(BuildContext context) {
@@ -154,15 +156,50 @@ class _AanatTabState extends ConsumerState<AanatTab>
                 );
               }
 
-              final entries = entriesAsync.valueOrNull ?? const {};
+              final filteredPeople = _search.isEmpty
+                  ? people
+                  : people.where((m) {
+                      final q = _search.toLowerCase();
+                      return m.name.toLowerCase().contains(q) ||
+                          m.circleName.toLowerCase().contains(q);
+                    }).toList();
 
-              final byCircle = groupMuawineenByCircle(people);
+              final entries = entriesAsync.valueOrNull ?? const {};
+              final byCircle = groupMuawineenByCircle(filteredPeople);
               final circleNames = byCircle.keys.toList()..sort();
               final grand = aanatGrandTotal(entries);
 
               return ListView(
                 padding: const EdgeInsets.only(bottom: 96),
                 children: [
+                  if (people.length > 5)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                          spaceScreen, 0, spaceScreen, spaceSmall),
+                      child: TextField(
+                        onChanged: (v) => setState(() => _search = v.trim()),
+                        decoration: InputDecoration(
+                          hintText: 'Search muawineen (${people.length})...',
+                          prefixIcon:
+                              const Icon(Icons.search_rounded, size: 20),
+                          isDense: true,
+                          filled: true,
+                          fillColor: context.cardSurface,
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: BorderSide(color: context.hairline),
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: BorderSide(color: context.hairline),
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: BorderSide(color: context.accent),
+                          ),
+                        ),
+                      ),
+                    ),
                   // ⚠️ ONLY WHEN THE ACTION EXISTS, AND BEFORE THE LIST, NOT
                   // AFTER IT. BUILD_18 item 24.
                   //
@@ -312,6 +349,23 @@ class _AanatTabState extends ConsumerState<AanatTab>
         _Destination.cause => 'Filed to the cause under ${m.name}.',
       },
     );
+
+    if (mounted && result.dest == _Destination.aanat) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Recorded PKR ${result.amount.toStringAsFixed(0)} for ${m.name}.'),
+          action: SnackBarAction(
+            label: 'Share Receipt',
+            onPressed: () {
+              final text = Uri.encodeComponent(
+                  'Receipt: Received PKR ${result.amount.toStringAsFixed(0)} from ${m.name} for $_month/$_year Aanat. Thank you.');
+              final url = 'https://wa.me/?text=$text';
+              launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+            },
+          ),
+        ),
+      );
+    }
   }
 
   Future<void> _logMany(Muawein m) async {

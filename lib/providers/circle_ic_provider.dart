@@ -17,6 +17,7 @@ import 'circles_provider.dart';
 import 'leaderboard_provider.dart';
 import 'pockets_provider.dart';
 import 'programs_provider.dart';
+import 'wall_provider.dart';
 import '../core/provider_cache.dart';
 
 part 'circle_ic_provider.g.dart';
@@ -309,51 +310,8 @@ class CircleIcActions extends _$CircleIcActions {
 
 /// Posts on this circle's wall.
 @riverpod
-Future<List<Map<String, dynamic>>> circleWall(CircleWallRef ref) async {
-  final circleId = ref.watch(currentProfileProvider).valueOrNull?.circleId;
-  if (circleId == null) return const [];
-
-  // BUILD_16 §6 — new posts appear without a manual refresh.
-  //
-  // ⚠️ FILTERED. Unfiltered, every wall post anywhere in the organisation woke
-  // this subscriber and triggered a full re-query. RLS refused the DATA, so
-  // nothing leaked — but eight circles posting means eight needless refetches
-  // on every device, which is exactly the kind of background churn that makes
-  // an app feel slow for no visible reason.
-  refreshOnChange(ref,
-      table: 'wall_posts',
-      filter: PostgresChangeFilter(
-        type: PostgresChangeFilterType.eq,
-        column: 'circle_id',
-        value: circleId,
-      ));
-
-  final data = await supabase
-      .from('wall_posts')
-      .select('*, profiles!wall_posts_posted_by_fkey(full_name, avatar_url), '
-          'programs(name, held_on), circles(name, avatar_url), '
-          'pockets(name, avatar_url)')
-      .eq('wall_type', 'circle')
-      // ⚠️ THIS FILTER WAS MISSING, AND ONLY RLS WAS HIDING IT.
-      //
-      // The realtime subscription above has always been scoped to this
-      // circle; the QUERY was not. For a Circle In-Charge that made no
-      // difference — `wall_select_circle` narrows them to their own circle
-      // anyway — so the bug was invisible for as long as only an In-Charge
-      // called this. It stops being invisible the moment a privileged
-      // caller does: `wall_select_circle` leads with `is_nazim()`, so a
-      // Nazim reading this provider would have got every circle's posts
-      // interleaved into one wall, newest first, with nothing to say which
-      // circle each belonged to.
-      //
-      // A query that depends on RLS for its CORRECTNESS rather than its
-      // security is one role change away from being wrong.
-      .eq('circle_id', circleId)
-      .order('created_at', ascending: false)
-      // Ledger, not roster — bounded so it cannot silently truncate at 1000.
-      .limit(kPageSize);
-  return (data as List).cast<Map<String, dynamic>>();
-}
+Future<List<Map<String, dynamic>>> circleWall(CircleWallRef ref) =>
+    ref.watch(wallFeedProvider.future);
 
 /// The signed-in member's OWN join request, if they have one.
 ///

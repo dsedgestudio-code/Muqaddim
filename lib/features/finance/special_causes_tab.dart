@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/theme.dart';
 import '../../core/csv_export.dart';
 import '../../core/money.dart';
+import '../../providers/auth_provider.dart';
 import '../../providers/collection_provider.dart';
 import '../../providers/finance_provider.dart';
 import '../../widgets/empty_state.dart';
@@ -19,11 +20,11 @@ import '../../widgets/shimmer_list.dart';
 /// the summary's inflow, appear on the dashboard only as greyed lines, and
 /// export separately here.
 ///
-/// Causes are created by the NAZIM, not by Finance (`special_causes_write`
-/// checks `is_nazim()`), so this tab has no "new cause" button. Finance logs
+/// Causes are created by the NAZIM (`special_causes_write` checks `is_nazim()`),
+/// so the creation affordance is shown when the user is Nazim. Finance logs
 /// donations against causes that already exist.
 class SpecialCausesTab extends ConsumerStatefulWidget {
-  /// Hides every write affordance. Used by the Nazim's read-only Finance
+  /// Hides donation write affordance. Used by the Nazim's read-only Finance
   /// overlay (BUILD_06), which reuses this tab rather than duplicating it —
   /// the Nazim reads the books, Finance keeps them.
   final bool readOnly;
@@ -37,48 +38,99 @@ class SpecialCausesTab extends ConsumerStatefulWidget {
 class _SpecialCausesTabState extends ConsumerState<SpecialCausesTab> {
   String? _expandedId;
 
+  Future<void> _openCreateCauseSheet() async {
+    final result =
+        await showModalBottomSheet<({String name, String? description})>(
+      context: context,
+      useRootNavigator: true,
+      isScrollControlled: true,
+      builder: (_) => const _CreateSpecialCauseSheet(),
+    );
+    if (result == null || !mounted) return;
+
+    try {
+      await ref.read(collectionActionsProvider.notifier).createSpecialCause(
+            name: result.name,
+            description: result.description,
+          );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text('Special cause "${result.name}" created.'),
+      ));
+    } catch (e) {
+      if (!mounted) return;
+      final isDuplicate = e.toString().contains('23505') ||
+          e.toString().toLowerCase().contains('unique');
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(isDuplicate
+            ? 'A special cause with this name already exists.'
+            : 'Could not create special cause.'),
+        backgroundColor: colorRed,
+      ));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final causesAsync = ref.watch(specialCauseTotalsProvider);
+    final isNazim = ref.watch(currentProfileProvider).valueOrNull?.isNazim ?? false;
 
-    return causesAsync.when(
-      loading: () => const ShimmerList(),
-      error: (e, _) =>
-          ErrorState.fromError(e, () => ref.invalidate(specialCauseTotalsProvider)),
-      data: (causes) {
-        if (causes.isEmpty) {
-          return const EmptyState(
-            illustration: EmptyStateArt.donations,
-            title: 'No special causes',
-            subtitle:
-                'The Nazim creates a cause — a Palestine appeal, a relief '
-                'fund — and donations against it are logged here.',
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      floatingActionButton: isNazim
+          ? FloatingActionButton.extended(
+              onPressed: _openCreateCauseSheet,
+              icon: const Icon(Icons.add),
+              label: const Text('New Cause'),
+            )
+          : null,
+      body: causesAsync.when(
+        loading: () => const ShimmerList(),
+        error: (e, _) =>
+            ErrorState.fromError(e, () => ref.invalidate(specialCauseTotalsProvider)),
+        data: (causes) {
+          if (causes.isEmpty) {
+            return EmptyState(
+              illustration: EmptyStateArt.donations,
+              title: 'No special causes',
+              subtitle:
+                  'The Nazim creates a cause — a Palestine appeal, a relief '
+                  'fund — and donations against it are logged here.',
+              action: isNazim
+                  ? PrimaryButton(
+                      label: 'Create Special Cause',
+                      icon: Icons.add,
+                      onPressed: _openCreateCauseSheet,
+                    )
+                  : null,
+            );
+          }
+
+          return ListView(
+            padding: const EdgeInsets.only(top: spaceSmall, bottom: 96),
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                    spaceScreen, 0, spaceScreen, spaceSmall),
+                child: Text(
+                  'Held separately. These totals are not part of the branch '
+                  'balance.',
+                  style:
+                      AppTextStyles.labelSmall.copyWith(color: context.textSecondary),
+                ),
+              ),
+              for (final c in causes)
+                _CauseCard(
+                  cause: c,
+                  readOnly: widget.readOnly,
+                  expanded: _expandedId == c.id,
+                  onToggle: () => setState(
+                      () => _expandedId = _expandedId == c.id ? null : c.id),
+                ),
+            ],
           );
-        }
-
-        return ListView(
-          padding: const EdgeInsets.only(top: spaceSmall, bottom: 96),
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                  spaceScreen, 0, spaceScreen, spaceSmall),
-              child: Text(
-                'Held separately. These totals are not part of the branch '
-                'balance.',
-                style: AppTextStyles.labelSmall.copyWith(color: context.textSecondary),
-              ),
-            ),
-            for (final c in causes)
-              _CauseCard(
-                cause: c,
-                readOnly: widget.readOnly,
-                expanded: _expandedId == c.id,
-                onToggle: () => setState(
-                    () => _expandedId = _expandedId == c.id ? null : c.id),
-              ),
-          ],
-        );
-      },
+        },
+      ),
     );
   }
 }
@@ -510,3 +562,87 @@ class _MaybeDismissible extends StatelessWidget {
     );
   }
 }
+
+class _CreateSpecialCauseSheet extends StatefulWidget {
+  const _CreateSpecialCauseSheet();
+
+  @override
+  State<_CreateSpecialCauseSheet> createState() => _CreateSpecialCauseSheetState();
+}
+
+class _CreateSpecialCauseSheetState extends State<_CreateSpecialCauseSheet> {
+  final _formKey = GlobalKey<FormState>();
+  final _name = TextEditingController();
+  final _description = TextEditingController();
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _description.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.only(
+        left: spaceScreen,
+        right: spaceScreen,
+        top: spaceLarge,
+        bottom: MediaQuery.viewInsetsOf(context).bottom + spaceLarge,
+      ),
+      child: Form(
+        key: _formKey,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('New Special Cause', style: AppTextStyles.headlineLarge),
+            const SizedBox(height: spaceMicro),
+            Text(
+              'Created by the Nazim. Ring-fenced and tracked separately from branch funds.',
+              style: AppTextStyles.labelSmall.copyWith(color: context.textSecondary),
+            ),
+            const SizedBox(height: spaceLarge),
+            TextFormField(
+              controller: _name,
+              autofocus: true,
+              textCapitalization: TextCapitalization.words,
+              maxLength: 100,
+              decoration: const InputDecoration(
+                labelText: 'Cause name',
+                hintText: 'e.g. Palestine Relief Fund',
+              ),
+              validator: (v) =>
+                  (v?.trim().isEmpty ?? true) ? 'Enter a cause name' : null,
+            ),
+            const SizedBox(height: spaceStandard),
+            TextFormField(
+              controller: _description,
+              textCapitalization: TextCapitalization.sentences,
+              maxLength: 300,
+              maxLines: 3,
+              decoration: const InputDecoration(
+                labelText: 'Description (optional)',
+                hintText: 'Brief note on what this collection is for',
+              ),
+            ),
+            const SizedBox(height: spaceLarge),
+            PrimaryButton(
+              label: 'Create Cause',
+              onPressed: () {
+                if (!(_formKey.currentState?.validate() ?? false)) return;
+                final desc = _description.text.trim();
+                Navigator.of(context).pop((
+                  name: _name.text.trim(),
+                  description: desc.isEmpty ? null : desc,
+                ));
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+

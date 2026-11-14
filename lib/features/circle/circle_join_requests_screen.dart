@@ -9,6 +9,7 @@ import '../../providers/auth_provider.dart';
 import '../../providers/transfers_provider.dart';
 import '../shared/incoming_transfers.dart';
 import '../../widgets/app_card.dart';
+import '../../widgets/confirm.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/error_state.dart';
 import '../../widgets/section_header.dart';
@@ -197,26 +198,14 @@ class _PendingCardState extends ConsumerState<_PendingCard> {
     final r = widget.request;
 
     if (reject) {
-      final ok = await showDialog<bool>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: const Text('Reject this request?'),
-          content: Text(
+      final ok = await ConfirmDialog.show(
+        context,
+        title: 'Reject this request?',
+        message:
             '${r.requesterName} will not join your circle. They can request '
             'again later.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(false),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: colorRed),
-              onPressed: () => Navigator.of(ctx).pop(true),
-              child: const Text('Reject'),
-            ),
-          ],
-        ),
+        actionLabel: 'Reject',
+        isDestructive: true,
       );
       if (ok != true) return;
     }

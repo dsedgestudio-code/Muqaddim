@@ -5,6 +5,7 @@ import '../../core/app_feedback.dart';
 import '../../models/profile.dart';
 import '../../providers/members_provider.dart';
 import '../../providers/wall_provider.dart';
+import '../../widgets/confirm.dart';
 import '../../widgets/wall_composer.dart';
 import '../../widgets/wall_post_card.dart';
 
@@ -96,7 +97,7 @@ String? _audienceLine(
   String? scopeId,
 }) {
   if (wallType == 'halqa') {
-    return 'Goes to the Nazim and everyone holding a responsibility.';
+    return 'Goes to every active member in this Halqa.';
   }
   if (scopeId == null) return null;
 
@@ -126,10 +127,12 @@ Future<bool> composeWallPost({
   /// Null on the org wall — an organisation-wide post belongs to no scope.
   required String wallType,
   String? scopeId,
+  bool canPin = true,
 }) async {
   final draft = await showWallComposer(
     context: context,
     audience: _audienceLine(ref, wallType: wallType, scopeId: scopeId),
+    canPin: canPin,
   );
   if (draft == null || !context.mounted) return false;
 
@@ -140,6 +143,11 @@ Future<bool> composeWallPost({
           content: draft.content,
           image: draft.image,
           asksRsvp: draft.asksRsvp,
+          isPinned: draft.isPinned,
+          eventDate: draft.eventDate,
+          eventLocation: draft.eventLocation,
+          pollQuestion: draft.pollQuestion,
+          pollOptions: draft.pollOptions,
         );
     if (context.mounted) {
       AppFeedback.showSuccess(context,
@@ -180,6 +188,7 @@ Widget wallPostTile({
     isNazim: isNazim,
     isScopeIncharge: isScopeIncharge,
   );
+  final canSeeReach = isNazim || isScopeIncharge;
 
   // The watch belongs inside a build method of its own.
   //
@@ -197,7 +206,8 @@ Widget wallPostTile({
 
       return WallPostCard(
         post: post,
-        onEdit: mayEdit ? () => _edit(context, ref, post) : null,
+        showReach: canSeeReach,
+        onEdit: mayEdit ? () => _edit(context, ref, post, canPin: canSeeReach) : null,
         onDelete: mayDelete ? () => _confirmDelete(context, ref, post) : null,
         tally: rsvp?.counts[post.id],
         myResponse: rsvp?.mine[post.id],
@@ -231,12 +241,20 @@ Future<void> _respond(
 }
 
 Future<void> _edit(
-    BuildContext context, WidgetRef ref, WallPost post) async {
+  BuildContext context,
+  WidgetRef ref,
+  WallPost post, {
+  bool canPin = true,
+}) async {
   final draft = await showWallComposer(
     context: context,
     initialContent: post.content,
     initialImageUrl: post.imageUrl,
     initialAsksRsvp: post.asksRsvp,
+    initialIsPinned: post.isPinned,
+    initialEventDate: post.eventDate,
+    initialEventLocation: post.eventLocation,
+    canPin: canPin,
   );
   if (draft == null || !context.mounted) return;
 
@@ -247,6 +265,9 @@ Future<void> _edit(
           image: draft.image,
           removeImage: draft.removeImage,
           asksRsvp: draft.asksRsvp,
+          isPinned: draft.isPinned,
+          eventDate: draft.eventDate,
+          eventLocation: draft.eventLocation,
         );
     if (context.mounted) {
       AppFeedback.showSuccess(context, message: 'Post updated.');
@@ -260,29 +281,14 @@ Future<void> _edit(
 
 Future<void> _confirmDelete(
     BuildContext context, WidgetRef ref, WallPost post) async {
-  final ok = await showDialog<bool>(
-    context: context,
-    builder: (ctx) => AlertDialog(
-      title: const Text('Delete this post?'),
-      // Names what is lost. A wall post is often the only record that a
-      // gathering was announced, and deleting is not undoable.
-      content: Text(
-        post.content.length > 120
-            ? '${post.content.substring(0, 120)}…'
-            : post.content,
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(ctx).pop(false),
-          child: const Text('Keep it'),
-        ),
-        FilledButton(
-          style: FilledButton.styleFrom(backgroundColor: Colors.red),
-          onPressed: () => Navigator.of(ctx).pop(true),
-          child: const Text('Delete'),
-        ),
-      ],
-    ),
+  final ok = await ConfirmDialog.show(
+    context,
+    title: 'Delete this post?',
+    message: post.content.length > 120
+        ? '${post.content.substring(0, 120)}…'
+        : post.content,
+    actionLabel: 'Delete',
+    isDestructive: true,
   );
   if (ok != true || !context.mounted) return;
 

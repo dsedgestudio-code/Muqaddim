@@ -1,46 +1,27 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../app/theme.dart';
+import '../core/app_feedback.dart';
 import '../providers/wall_provider.dart';
 import 'avatar.dart';
 import 'icon_medallion.dart';
 import 'rsvp_answers_sheet.dart';
 import 'rsvp_bar.dart';
+import 'wall_poll_widget.dart';
+import 'wall_seen_sheet.dart';
 
 /// One post on a circle or pocket wall.
-///
-/// Takes a [WallPost] rather than loose strings: the card now needs the
-/// author's id and avatar as well as their name, and a six-argument
-/// constructor of plain values was one `content`/`authorName` swap away from
-/// putting somebody's name in the body of their own post.
-///
-/// ── ACTIONS ARE OFFERED ONLY WHEN THEY WILL WORK ──────────────────────────
-/// `onEdit` and `onDelete` are null unless RLS would actually allow them. The
-/// database is what enforces the rule — this keeps the menu from showing a
-/// member a Delete that fails, which is the same trapdoor class as a button
-/// linking somewhere the router guard refuses.
 class WallPostCard extends StatelessWidget {
   final WallPost post;
-
-  /// Null when this viewer may not rewrite it — an In-Charge may moderate a
-  /// post away but never edit someone else's words.
   final VoidCallback? onEdit;
-
   final VoidCallback? onDelete;
-
-  /// Full-size view. Null leaves the image inert rather than falsely tappable.
   final VoidCallback? onImageTap;
-
-  /// How everyone has answered so far. Null while the counts are still loading.
   final RsvpTally? tally;
-
-  /// This viewer's own answer — `yes`, `no`, `maybe`, or null for unanswered.
   final String? myResponse;
-
-  /// Answer, change an answer, or withdraw one (null). Null CALLBACK means
-  /// this viewer does not get to answer at all — the post did not ask, or they
-  /// wrote it.
   final ValueChanged<String?>? onRespond;
+  final bool showReach;
 
   const WallPostCard({
     required this.post,
@@ -50,8 +31,28 @@ class WallPostCard extends StatelessWidget {
     this.tally,
     this.myResponse,
     this.onRespond,
+    this.showReach = false,
     super.key,
   });
+
+  String _formatEventDate(DateTime dt) {
+    const months = [
+      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+    ];
+    final minuteStr = dt.minute.toString().padLeft(2, '0');
+    final period = dt.hour >= 12 ? 'PM' : 'AM';
+    final hour12 = dt.hour == 0 ? 12 : (dt.hour > 12 ? dt.hour - 12 : dt.hour);
+    return '${dt.day} ${months[dt.month - 1]} · $hour12:$minuteStr $period';
+  }
+
+  Future<void> _openMaps(String location) async {
+    final query = Uri.encodeComponent(location);
+    final uri = Uri.parse('https://www.google.com/maps/search/?api=1&query=$query');
+    if (await canLaunchUrl(uri)) {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    }
+  }
 
   String get _relativeTime {
     final diff = DateTime.now().difference(post.postedAt);
@@ -64,8 +65,6 @@ class WallPostCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final hasActions = onEdit != null || onDelete != null;
-
     return Padding(
       padding: const EdgeInsets.symmetric(
         horizontal: spaceScreen,
@@ -83,29 +82,33 @@ class WallPostCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            if (post.isPinned)
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(
+                    horizontal: spaceStandard, vertical: 6),
+                color: colorWarning.withValues(alpha: 0.12),
+                child: Row(
+                  children: [
+                    const Icon(Icons.push_pin_rounded,
+                        size: 14, color: colorWarning),
+                    const SizedBox(width: 6),
+                    Text(
+                      'PINNED NOTICE',
+                      style: AppTextStyles.labelSmall.copyWith(
+                        color: colorWarning,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.8,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             Padding(
               padding: const EdgeInsets.fromLTRB(
                   spaceStandard, spaceStandard, spaceSmall, spaceSmall),
               child: Row(
                 children: [
-                  // Was a CircleAvatar. The design system bans it, and now
-                  // that members can have a photo this is where it shows up
-                  // most — a wall is the one screen that is mostly faces.
-                  // 126: on a circle or pocket wall the tile is the WALL's
-                  // own picture, not the author's face. Only that entity's
-                  // In-Charge can post here (the wall_insert policy in 99v),
-                  // so every post is the circle speaking officially — and
-                  // D-017's requirement, that the reader can see who acted in
-                  // an official capacity, is carried by the NAME below, which
-                  // is still the author's.
-                  //
-                  // The org wall has no entity, so it falls through to the
-                  // author's face — the only identity a post there has.
-                  // 26a0Fe0f PERSON OR ENTITY DEPENDING ON THE WALL, and the
-                  // insignia may only ride the first. On a circle or pocket
-                  // wall this face is the CIRCLE's picture; only the org wall,
-                  // which has no entity, falls through to the author's own —
-                  // and only there can it be the Nazim's.
                   post.wallAvatarUrl == null && post.wallName == null
                       ? Avatar.person(
                           url: post.authorAvatarUrl,
@@ -139,8 +142,6 @@ class WallPostCard extends StatelessWidget {
                               Text(' · ',
                                   style: AppTextStyles.labelSmall
                                       .copyWith(color: context.textMuted)),
-                              // Stated, not hidden. Someone who read the first
-                              // version deserves to know it changed.
                               Text('edited',
                                   style: AppTextStyles.labelSmall
                                       .copyWith(color: context.textMuted)),
@@ -150,27 +151,61 @@ class WallPostCard extends StatelessWidget {
                       ],
                     ),
                   ),
-                  if (hasActions)
-                    PopupMenuButton<String>(
-                      icon: Icon(Icons.menu_rounded,
-                          size: 20, color: context.textSecondary),
-                      tooltip: 'Post options',
-                      onSelected: (v) =>
-                          v == 'edit' ? onEdit?.call() : onDelete?.call(),
-                      itemBuilder: (_) => [
-                        if (onEdit != null)
-                          const PopupMenuItem(
-                            value: 'edit',
-                            child: Text('Edit'),
+                  PopupMenuButton<String>(
+                    icon: Icon(Icons.menu_rounded,
+                        size: 20, color: context.textSecondary),
+                    tooltip: 'Post options',
+                    onSelected: (v) {
+                      switch (v) {
+                        case 'copy':
+                          Clipboard.setData(ClipboardData(text: post.content));
+                          AppFeedback.showSuccess(context,
+                              message: 'Notice text copied to clipboard.');
+                          break;
+                        case 'edit':
+                          onEdit?.call();
+                          break;
+                        case 'delete':
+                          onDelete?.call();
+                          break;
+                      }
+                    },
+                    itemBuilder: (_) => [
+                      const PopupMenuItem(
+                        value: 'copy',
+                        child: Row(
+                          children: [
+                            Icon(Icons.copy_rounded, size: 16),
+                            SizedBox(width: 8),
+                            Text('Copy text'),
+                          ],
+                        ),
+                      ),
+                      if (onEdit != null)
+                        const PopupMenuItem(
+                          value: 'edit',
+                          child: Row(
+                            children: [
+                              Icon(Icons.edit_outlined, size: 16),
+                              SizedBox(width: 8),
+                              Text('Edit'),
+                            ],
                           ),
-                        if (onDelete != null)
-                          const PopupMenuItem(
-                            value: 'delete',
-                            child: Text('Delete',
-                                style: TextStyle(color: colorRed)),
+                        ),
+                      if (onDelete != null)
+                        const PopupMenuItem(
+                          value: 'delete',
+                          child: Row(
+                            children: [
+                              Icon(Icons.delete_outline_rounded,
+                                  size: 16, color: colorRed),
+                              SizedBox(width: 8),
+                              Text('Delete', style: TextStyle(color: colorRed)),
+                            ],
                           ),
-                      ],
-                    ),
+                        ),
+                    ],
+                  ),
                 ],
               ),
             ),
@@ -186,19 +221,83 @@ class WallPostCard extends StatelessWidget {
                 ),
               ),
 
+            if (post.isEvent)
+              Container(
+                margin: const EdgeInsets.fromLTRB(
+                    spaceStandard, 0, spaceStandard, spaceMedium),
+                padding: const EdgeInsets.all(spaceMedium),
+                decoration: BoxDecoration(
+                  color: context.insetSurface,
+                  borderRadius: BorderRadius.circular(radiusCard),
+                  border: Border.all(color: context.hairline),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (post.eventDate != null)
+                      Row(
+                        children: [
+                          Icon(Icons.event_rounded,
+                              size: 16, color: context.accent),
+                          const SizedBox(width: 8),
+                          Text(
+                            _formatEventDate(post.eventDate!),
+                            style: AppTextStyles.labelLarge.copyWith(
+                              color: context.textPrimary,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    if (post.eventLocation != null &&
+                        post.eventLocation!.isNotEmpty) ...[
+                      if (post.eventDate != null) const SizedBox(height: 6),
+                      Row(
+                        children: [
+                          Icon(Icons.place_outlined,
+                              size: 16, color: context.textSecondary),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              post.eventLocation!,
+                              style: AppTextStyles.bodyMedium
+                                  .copyWith(color: context.textSecondary),
+                            ),
+                          ),
+                          InkWell(
+                            onTap: () => _openMaps(post.eventLocation!),
+                            borderRadius: BorderRadius.circular(8),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 8, vertical: 4),
+                              child: Row(
+                                children: [
+                                  Icon(Icons.directions_outlined,
+                                      size: 14, color: context.accent),
+                                  const SizedBox(width: 4),
+                                  Text('Directions',
+                                      style: AppTextStyles.labelSmall.copyWith(
+                                          color: context.accent,
+                                          fontWeight: FontWeight.w700)),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+
             if (post.imageUrl != null)
               GestureDetector(
                 onTap: onImageTap,
                 child: Image.network(
                   post.imageUrl!,
                   width: double.infinity,
-                  // Capped rather than free: a portrait photo at natural aspect
-                  // would push the next post entirely off screen, and a wall is
-                  // read by scrolling past things.
                   height: 220,
                   fit: BoxFit.cover,
-                  // Reserves the same height while loading, so the feed does
-                  // not jump as images arrive under the reader's thumb.
                   frameBuilder: (_, child, frame, wasSync) =>
                       wasSync || frame != null
                           ? child
@@ -206,8 +305,6 @@ class WallPostCard extends StatelessWidget {
                               height: 220,
                               color: context.insetSurface,
                             ),
-                  // Rule 14 — this app works offline. A failed image is a quiet
-                  // placeholder, never a broken-image glyph on a member's post.
                   errorBuilder: (_, __, ___) => Container(
                     height: 220,
                     color: context.insetSurface,
@@ -220,28 +317,15 @@ class WallPostCard extends StatelessWidget {
                 ),
               ),
 
+            WallPollWidget(postId: post.id),
+
             if (post.asksRsvp)
               RsvpBar(
                 tally: tally,
                 mine: myResponse,
-                // ⚠️ A GATHERING THAT HAS HAPPENED CANNOT BE ANSWERED — item
-                // 10a as the owner actually meant it.
-                //
-                // The strip stayed live forever. Scrolling back through a wall
-                // and tapping "I'll be there" on last month's programme
-                // recorded a real answer, into the shared tally the In-Charge
-                // reads as expected attendance. The owner found it by tapping
-                // around old posts, which is exactly how anybody would.
-                //
-                // Null, not swallowed: the chips disable rather than accepting
-                // a tap that means nothing — the same dead-affordance rule this
-                // codebase applies to a closed month and a full shelf.
                 onRespond: post.invitationClosed ? null : onRespond,
                 closed: post.invitationClosed,
                 programName: post.programName,
-                // BUILD_18 item 10b. Only once somebody has answered: a
-                // chevron opening an empty list is a promise the sheet
-                // cannot keep.
                 onOpenAnswers: (tally?.total ?? 0) == 0
                     ? null
                     : () => RsvpAnswersSheet.open(
@@ -249,6 +333,38 @@ class WallPostCard extends StatelessWidget {
                           postId: post.id,
                           programName: post.programName,
                         ),
+              ),
+
+            if (showReach)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                    spaceStandard, spaceSmall, spaceStandard, spaceSmall),
+                child: Row(
+                  children: [
+                    const Spacer(),
+                    OutlinedButton.icon(
+                      onPressed: () =>
+                          WallSeenSheet.open(context, post: post),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: context.textSecondary,
+                        side: BorderSide(color: context.hairline),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 4),
+                        visualDensity: VisualDensity.compact,
+                      ),
+                      icon: const Icon(Icons.remove_red_eye_outlined,
+                          size: 14),
+                      label: const Text(
+                        'Audience Reach',
+                        style: TextStyle(
+                            fontSize: 12, fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                  ],
+                ),
               ),
           ],
         ),

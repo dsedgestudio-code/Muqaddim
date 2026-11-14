@@ -47,22 +47,38 @@ String? notificationRoute(Map<String, dynamic> data, Profile profile) {
     // The monthly Rudad. Three roles FILE one and each files it on their own
     // root; the Nazim RECEIVES them, which is a different screen. A Finance or
     // Library Rufqa files none — for them this is null rather than a guess.
+    // The monthly Rudad. Three roles FILE one and each files it on their own
+    // root; the Nazim RECEIVES them, which is a different screen. A Finance or
+    // Library Rufqa files none — for them this is null rather than a guess.
     case 'rudad_reminder':
+    case 'rudad_submitted':
       if (profile.isNazim) return '${Routes.nazim}/rudad';
       if (profile.isCircleIncharge) return '${Routes.circle}/rudad';
       if (profile.isBazmIncharge) return '${Routes.bazm}/rudad';
       if (profile.isPocketIncharge) return '${Routes.pocket}/rudad';
       return null;
 
-    // Wall posts land on the wall the reader actually has. An In-Charge is
-    // checked BEFORE a plain member because they hold both — every In-Charge
-    // carries the Rufqa rank — and their own wall is the one they were
-    // notified about.
+    // Wall posts and RSVPs land on the wall the reader actually has.
     case 'wall_post':
+    case 'wall_rsvp':
       if (profile.isNazim) return '${Routes.nazim}/wall';
       if (profile.isCircleIncharge) return '${Routes.circle}/wall';
       if (profile.isPocketIncharge) return '${Routes.pocket}/wall';
       if (profile.isMember) return '${Routes.member}/wall';
+      return null;
+
+    case 'circle_approved':
+      if (profile.isCircleIncharge) return Routes.circle;
+      return dashboardFor(profile);
+
+    case 'member_transfer':
+      if (profile.isNazim) return '${Routes.nazim}/members';
+      if (profile.isCircleIncharge) return '${Routes.circle}/members';
+      return null;
+
+    case 'budget_extension':
+      if (profile.isNazim) return '${Routes.nazim}/budgets';
+      if (profile.isFinanceRoofka) return '${Routes.finance}/budgets';
       return null;
 
     // ⚠️ A NUDGE HAS NO SCREEN, AND THAT IS DELIBERATE. It is delivered as a
@@ -71,6 +87,11 @@ String? notificationRoute(Map<String, dynamic> data, Profile profile) {
     // banner is waiting. Sending them anywhere else would navigate PAST it.
     case 'nudge':
       return dashboardFor(profile);
+
+    // A recipient replied to a nudge. The Nazim opens the nudge screen to see
+    // the replies.
+    case 'nudge_reply':
+      return profile.isNazim ? '${Routes.nazim}/nudge' : null;
 
     default:
       return null;

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../app/theme.dart';
 import '../../widgets/app_header.dart';
@@ -167,6 +169,11 @@ class MemberDetailBody extends ConsumerWidget {
             value: member.phone,
             empty: 'Not on file',
           ),
+          if (member.phone != null && member.phone!.trim().isNotEmpty)
+            _ContactActionsBar(
+              phone: member.phone!,
+              memberName: member.fullName,
+            ),
           _Field(
             icon: Icons.home_outlined,
             label: 'Address',
@@ -554,5 +561,85 @@ class _RankPickerState extends ConsumerState<_RankPicker> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+}
+
+class _ContactActionsBar extends StatelessWidget {
+  final String phone;
+  final String memberName;
+
+  const _ContactActionsBar({
+    required this.phone,
+    required this.memberName,
+  });
+
+  String get _cleanPhone => phone.replaceAll(RegExp(r'[^0-9+]'), '');
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+          horizontal: spaceScreen, vertical: spaceMicro),
+      child: Row(
+        children: [
+          Expanded(
+            child: OutlinedButton.icon(
+              onPressed: () => _call(context),
+              icon: const Icon(Icons.phone_rounded, size: 16),
+              label: const Text('Call'),
+              style: OutlinedButton.styleFrom(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                side: BorderSide(color: context.hairline),
+              ),
+            ),
+          ),
+          const SizedBox(width: spaceSmall),
+          Expanded(
+            child: FilledButton.icon(
+              onPressed: () => _whatsApp(context),
+              icon: const Icon(Icons.chat_bubble_outline_rounded, size: 16),
+              label: const Text('WhatsApp'),
+              style: FilledButton.styleFrom(
+                backgroundColor: const Color(0xFF25D366),
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(vertical: 8),
+              ),
+            ),
+          ),
+          const SizedBox(width: spaceSmall),
+          IconButton.outlined(
+            onPressed: () => _copyPhone(context),
+            icon: const Icon(Icons.copy_rounded, size: 16),
+            tooltip: 'Copy Phone',
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _call(BuildContext context) async {
+    final uri = Uri.parse('tel:$_cleanPhone');
+    if (await canLaunchUrl(uri)) {
+      await launchUrl(uri);
+    } else if (context.mounted) {
+      AppFeedback.showError(context, message: 'Could not open phone dialer.');
+    }
+  }
+
+  Future<void> _whatsApp(BuildContext context) async {
+    final formatted = _cleanPhone.startsWith('0')
+        ? '92${_cleanPhone.substring(1)}'
+        : _cleanPhone.replaceAll('+', '');
+    final uri = Uri.parse('https://wa.me/$formatted');
+    if (await canLaunchUrl(uri)) {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } else if (context.mounted) {
+      AppFeedback.showError(context, message: 'Could not open WhatsApp.');
+    }
+  }
+
+  void _copyPhone(BuildContext context) {
+    Clipboard.setData(ClipboardData(text: phone));
+    AppFeedback.showSuccess(context, message: 'Phone number copied.');
   }
 }

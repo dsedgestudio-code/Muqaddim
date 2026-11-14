@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/theme.dart';
 import '../../widgets/app_header.dart';
+import '../../widgets/confirm.dart';
 import '../../models/bazm.dart';
 import '../../models/circle.dart';
 import '../../models/pocket.dart';
@@ -202,26 +203,15 @@ class _RoleAssignmentScreenState extends ConsumerState<RoleAssignmentScreen> {
 
   Future<void> _confirm(Profile target) async {
     final role = _role!;
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Assign this role?'),
-        content: Text(
+    final ok = await ConfirmDialog.show(
+      context,
+      title: 'Assign this role?',
+      message:
           '${target.fullName} will become ${role.label}.\n\n'
           'If someone already holds this role they lose it immediately. They '
           'keep access for 24 hours as a handover period.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Assign'),
-          ),
-        ],
-      ),
+      actionLabel: 'Assign',
+      isDestructive: false,
     );
     if (ok != true) return;
 

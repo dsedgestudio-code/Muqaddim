@@ -9,6 +9,7 @@ import '../core/supabase_service.dart';
 import '../models/achievement.dart';
 import '../models/program.dart';
 import 'auth_provider.dart';
+import 'wall_provider.dart';
 import '../core/provider_cache.dart';
 
 part 'member_provider.g.dart';
@@ -191,33 +192,8 @@ Future<List<({Program program, String? postId})>> upcomingInvitations(
 /// Nazim may post — the screen has no compose button, and the database agrees
 /// rather than relying on it.
 @riverpod
-Future<List<Map<String, dynamic>>> myCircleWall(MyCircleWallRef ref) async {
-  final profile = ref.watch(currentProfileProvider).valueOrNull;
-  if (profile?.circleId == null) return const [];
-
-  // BUILD_16 §6 — a new post on this circle's wall arrives without a pull.
-  refreshOnChange(ref,
-      table: 'wall_posts',
-      filter: PostgresChangeFilter(
-        type: PostgresChangeFilterType.eq,
-        column: 'circle_id',
-        value: profile!.circleId!,
-      ));
-
-  final data = await supabase
-      .from('wall_posts')
-      .select('*, profiles!wall_posts_posted_by_fkey(full_name, avatar_url), '
-          'programs(name, held_on), circles(name, avatar_url), '
-          'pockets(name, avatar_url)')
-      .eq('wall_type', 'circle')
-      .eq('circle_id', profile.circleId!)
-      .order('created_at', ascending: false)
-      // A wall is a ledger: it grows with time and never shrinks. Nobody
-      // scrolls a year back, and an unbounded select would silently truncate
-      // at 1000 once it got there.
-      .limit(kPageSize);
-  return (data as List).cast<Map<String, dynamic>>();
-}
+Future<List<Map<String, dynamic>>> myCircleWall(MyCircleWallRef ref) =>
+    ref.watch(wallFeedProvider.future);
 
 /// The ceremonial titles this member holds, if any.
 ///

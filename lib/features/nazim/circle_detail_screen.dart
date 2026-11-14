@@ -15,6 +15,7 @@ import '../../providers/programs_provider.dart';
 import '../shared/program_period_screen.dart';
 import '../shared/transfer_member.dart';
 import '../../widgets/app_card.dart';
+import '../../widgets/assign_incharge_sheet.dart';
 import '../../widgets/confirm.dart';
 import '../../widgets/avatar.dart';
 import '../../widgets/app_header.dart';
@@ -115,22 +116,46 @@ class CircleDetailScreen extends ConsumerWidget {
               // ── Who runs it ────────────────────────────────────────────
               SectionHeader(
                 title: 'Circle In-Charge',
-                actionLabel: 'Assign',
-                onAction: () => context.go('${Routes.nazim}/members'),
+                actionLabel: roofka.where((p) => p.isCircleIncharge).isEmpty
+                    ? 'Assign'
+                    : 'Change',
+                onAction: () => showAssignInchargeSheet(
+                  context,
+                  scope: AssignableScope.circle,
+                  circleId: circleId,
+                  scopeName: circle?.name ?? 'Circle',
+                  currentHolder: roofka
+                      .where((p) => p.isCircleIncharge)
+                      .cast<Profile?>()
+                      .firstOrNull,
+                ),
               ),
               if (roofka.where((p) => p.isCircleIncharge).isEmpty)
-                const AppCard(
+                AppCard(
                   title: 'No In-Charge assigned',
-                  subtitle: 'Promote someone to Rufqa, then assign the role.',
+                  subtitle: 'Tap to assign a Rufqa to run this circle.',
                   isAlert: true,
+                  onTap: () => showAssignInchargeSheet(
+                    context,
+                    scope: AssignableScope.circle,
+                    circleId: circleId,
+                    scopeName: circle?.name ?? 'Circle',
+                  ),
                 )
               else
                 for (final ic in roofka.where((p) => p.isCircleIncharge))
                   AppCard(
                     title: ic.fullName,
-                    subtitle: 'Circle In-Charge',
+                    subtitle: 'Circle In-Charge · Tap to reassign',
                     leading:
                         Icon(Icons.shield_outlined, color: context.accent),
+                    onTap: () => showAssignInchargeSheet(
+                      context,
+                      scope: AssignableScope.circle,
+                      circleId: circleId,
+                      scopeName: circle?.name ?? 'Circle',
+                      currentHolder: ic,
+                    ),
                   ),
 
               // ── Rufqa from this circle ────────────────────────────────

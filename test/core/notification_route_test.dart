@@ -70,6 +70,19 @@ void main() {
       expect(_route('nudge', _member), Routes.member);
     });
 
+    test('new routing types navigate to expected destinations per role', () {
+      expect(_route('wall_rsvp', _nazim), '${Routes.nazim}/wall');
+      expect(_route('rudad_submitted', _circleIc), '${Routes.circle}/rudad');
+      expect(_route('circle_approved', _circleIc), Routes.circle);
+      expect(_route('circle_approved', _member), Routes.member);
+      expect(_route('member_transfer', _nazim), '${Routes.nazim}/members');
+      expect(_route('member_transfer', _circleIc), '${Routes.circle}/members');
+      expect(_route('member_transfer', _member), isNull);
+      expect(_route('budget_extension', _nazim), '${Routes.nazim}/budgets');
+      expect(_route('budget_extension', _finance), '${Routes.finance}/budgets');
+      expect(_route('budget_extension', _member), isNull);
+    });
+
     test('an unknown or absent type navigates nowhere', () {
       expect(_route('something_added_next_year', _nazim), isNull);
       expect(notificationRoute(const {}, _nazim), isNull);
@@ -88,10 +101,16 @@ void main() {
 
     const types = [
       'rudad_reminder',
+      'rudad_submitted',
       'wall_post',
+      'wall_rsvp',
       'problem_report',
       'year_in_review',
       'nudge',
+      'nudge_reply',
+      'circle_approved',
+      'member_transfer',
+      'budget_extension',
     ];
     final everyone = {
       'Nazim': _nazim,

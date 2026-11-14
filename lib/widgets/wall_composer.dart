@@ -9,47 +9,52 @@ import 'primary_button.dart';
 /// What the composer hands back.
 class WallDraft {
   final String content;
-
-  /// A newly picked file. Null means "no new picture" — which on an EDIT means
-  /// leave the existing one alone, not remove it.
   final XFile? image;
-
-  /// Explicitly take the existing picture off. Distinct from `image == null`,
-  /// because otherwise every text-only edit would strip the photo.
   final bool removeImage;
-
-  /// Whether this post invites an answer. Off by default — see [WallPost].
   final bool asksRsvp;
+  final bool isPinned;
+  final DateTime? eventDate;
+  final String? eventLocation;
+  final String? pollQuestion;
+  final List<String>? pollOptions;
 
   const WallDraft({
     required this.content,
     this.image,
     this.removeImage = false,
     this.asksRsvp = false,
+    this.isPinned = false,
+    this.eventDate,
+    this.eventLocation,
+    this.pollQuestion,
+    this.pollOptions,
   });
 }
 
 /// Compose a new wall post, or rewrite an existing one.
-///
-/// One sheet for both, because they are the same form with different starting
-/// values and a different verb — and two sheets would be two places to forget
-/// the image handling.
 Future<WallDraft?> showWallComposer({
   required BuildContext context,
   String? initialContent,
   String? initialImageUrl,
   bool initialAsksRsvp = false,
+  bool initialIsPinned = false,
+  DateTime? initialEventDate,
+  String? initialEventLocation,
+  bool canPin = false,
   String? audience,
 }) =>
     showModalBottomSheet<WallDraft>(
       context: context,
-      // Above the floating nav capsule — see rootnav note in CHANGELOG.
       useRootNavigator: true,
       isScrollControlled: true,
       builder: (_) => _WallComposer(
         initialContent: initialContent,
         initialImageUrl: initialImageUrl,
         initialAsksRsvp: initialAsksRsvp,
+        initialIsPinned: initialIsPinned,
+        initialEventDate: initialEventDate,
+        initialEventLocation: initialEventLocation,
+        canPin: canPin,
         audience: audience,
       ),
     );
@@ -58,23 +63,20 @@ class _WallComposer extends StatefulWidget {
   final String? initialContent;
   final String? initialImageUrl;
   final bool initialAsksRsvp;
-
-  /// Who this reaches, in words — SUGGESTIONS S5.1.
-  ///
-  /// ⚠️ PASSED IN RATHER THAN WATCHED HERE. The count depends on the scope
-  /// being posted to, which only the caller knows, and this sheet is a plain
-  /// StatefulWidget shared by five screens. Making it a Consumer to look up
-  /// something its callers already hold would put scope logic in the one place
-  /// that is deliberately scope-agnostic.
-  ///
-  /// Null on an edit: rewriting a post does not re-notify anyone, so a
-  /// reach figure there would be answering a question nobody asked.
+  final bool initialIsPinned;
+  final DateTime? initialEventDate;
+  final String? initialEventLocation;
+  final bool canPin;
   final String? audience;
 
   const _WallComposer({
     this.initialContent,
     this.initialImageUrl,
     this.initialAsksRsvp = false,
+    this.initialIsPinned = false,
+    this.initialEventDate,
+    this.initialEventLocation,
+    this.canPin = false,
     this.audience,
   });
 
@@ -85,22 +87,84 @@ class _WallComposer extends StatefulWidget {
 class _WallComposerState extends State<_WallComposer> {
   late final _controller =
       TextEditingController(text: widget.initialContent ?? '');
+  late final _locationController =
+      TextEditingController(text: widget.initialEventLocation ?? '');
+  final _pollQuestionController = TextEditingController();
+  final List<TextEditingController> _pollOptionControllers = [
+    TextEditingController(),
+    TextEditingController(),
+  ];
 
   XFile? _picked;
   late bool _keepExisting = widget.initialImageUrl != null;
   late bool _asksRsvp = widget.initialAsksRsvp;
+  late bool _isPinned = widget.initialIsPinned;
+  late bool _isEvent = widget.initialEventDate != null ||
+      (widget.initialEventLocation != null &&
+          widget.initialEventLocation!.isNotEmpty);
+  DateTime? _eventDate;
+  bool _isPoll = false;
 
   bool get _isEdit => widget.initialContent != null;
 
-  /// Enabled only when there is something to save. A post with no words and no
-  /// picture is not a post.
-  bool get _canSave =>
-      _controller.text.trim().isNotEmpty || _picked != null || _keepExisting;
+  bool get _canSave {
+    final hasText = _controller.text.trim().isNotEmpty;
+    final hasImg = _picked != null || _keepExisting;
+    if (!hasText && !hasImg) return false;
+    if (_isPoll) {
+      if (_pollQuestionController.text.trim().isEmpty) return false;
+      final filledOptions = _pollOptionControllers
+          .where((c) => c.text.trim().isNotEmpty)
+          .length;
+      if (filledOptions < 2) return false;
+    }
+    return true;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _eventDate = widget.initialEventDate;
+  }
 
   @override
   void dispose() {
     _controller.dispose();
+    _locationController.dispose();
+    _pollQuestionController.dispose();
+    for (final c in _pollOptionControllers) {
+      c.dispose();
+    }
     super.dispose();
+  }
+
+  Future<void> _pickEventDateTime() async {
+    final now = DateTime.now();
+    final pickedDate = await showDatePicker(
+      context: context,
+      initialDate: _eventDate ?? now,
+      firstDate: now.subtract(const Duration(days: 1)),
+      lastDate: now.add(const Duration(days: 365)),
+    );
+    if (pickedDate == null || !mounted) return;
+
+    final pickedTime = await showTimePicker(
+      context: context,
+      initialTime: _eventDate != null
+          ? TimeOfDay.fromDateTime(_eventDate!)
+          : const TimeOfDay(hour: 17, minute: 0),
+    );
+    if (pickedTime == null || !mounted) return;
+
+    setState(() {
+      _eventDate = DateTime(
+        pickedDate.year,
+        pickedDate.month,
+        pickedDate.day,
+        pickedTime.hour,
+        pickedTime.minute,
+      );
+    });
   }
 
   Future<void> _pick() async {
@@ -250,12 +314,120 @@ class _WallComposerState extends State<_WallComposer> {
                 ],
               ),
 
+              // ── Pin as Urgent Notice ───────────────────────────────────
+              if (widget.canPin)
+                SwitchListTile.adaptive(
+                  value: _isPinned,
+                  onChanged: (v) => setState(() => _isPinned = v),
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(
+                    'Pin as Urgent Notice',
+                    style: AppTextStyles.labelLarge
+                        .copyWith(color: context.textPrimary),
+                  ),
+                  subtitle: Text(
+                    'Keeps this notice anchored at the top of the wall.',
+                    style: AppTextStyles.labelSmall
+                        .copyWith(color: context.textSecondary),
+                  ),
+                ),
+
+              // ── Meeting / Event Gathering ──────────────────────────────
+              SwitchListTile.adaptive(
+                value: _isEvent,
+                onChanged: (v) => setState(() => _isEvent = v),
+                contentPadding: EdgeInsets.zero,
+                title: Text(
+                  'Meeting / Event Gathering',
+                  style: AppTextStyles.labelLarge
+                      .copyWith(color: context.textPrimary),
+                ),
+                subtitle: Text(
+                  'Add date, time, and venue with navigation.',
+                  style: AppTextStyles.labelSmall
+                      .copyWith(color: context.textSecondary),
+                ),
+              ),
+              if (_isEvent) ...[
+                Padding(
+                  padding: const EdgeInsets.only(bottom: spaceSmall),
+                  child: OutlinedButton.icon(
+                    onPressed: _pickEventDateTime,
+                    icon: const Icon(Icons.calendar_today_rounded, size: 16),
+                    label: Text(_eventDate == null
+                        ? 'Pick Gathering Date & Time'
+                        : '${_eventDate!.day}/${_eventDate!.month}/${_eventDate!.year} at ${_eventDate!.hour}:${_eventDate!.minute.toString().padLeft(2, '0')}'),
+                  ),
+                ),
+                TextField(
+                  controller: _locationController,
+                  decoration: const InputDecoration(
+                    labelText: 'Venue / Location',
+                    hintText: 'e.g. Markaz Hall 2, Ground Floor',
+                    prefixIcon: Icon(Icons.place_outlined, size: 18),
+                  ),
+                ),
+                const SizedBox(height: spaceSmall),
+              ],
+
+              // ── Micro-Poll ─────────────────────────────────────────────
+              if (!_isEdit) ...[
+                SwitchListTile.adaptive(
+                  value: _isPoll,
+                  onChanged: (v) => setState(() => _isPoll = v),
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(
+                    'Attach a Micro-Poll',
+                    style: AppTextStyles.labelLarge
+                        .copyWith(color: context.textPrimary),
+                  ),
+                  subtitle: Text(
+                    'Ask a question with locked member voting.',
+                    style: AppTextStyles.labelSmall
+                        .copyWith(color: context.textSecondary),
+                  ),
+                ),
+                if (_isPoll) ...[
+                  TextField(
+                    controller: _pollQuestionController,
+                    onChanged: (_) => setState(() {}),
+                    decoration: const InputDecoration(
+                      labelText: 'Poll Question',
+                      hintText: 'e.g. Which date works best for Ijtema?',
+                    ),
+                  ),
+                  const SizedBox(height: spaceSmall),
+                  for (int i = 0; i < _pollOptionControllers.length; i++) ...[
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: spaceSmall),
+                      child: TextField(
+                        controller: _pollOptionControllers[i],
+                        onChanged: (_) => setState(() {}),
+                        decoration: InputDecoration(
+                          labelText: 'Option ${i + 1}',
+                          hintText: 'Enter choice',
+                          prefixIcon: const Icon(
+                              Icons.radio_button_unchecked_rounded,
+                              size: 16),
+                        ),
+                      ),
+                    ),
+                  ],
+                  if (_pollOptionControllers.length < 4)
+                    TextButton.icon(
+                      onPressed: () {
+                        setState(() {
+                          _pollOptionControllers.add(TextEditingController());
+                        });
+                      },
+                      icon: const Icon(Icons.add_rounded, size: 16),
+                      label: const Text('Add option'),
+                    ),
+                  const SizedBox(height: spaceSmall),
+                ],
+              ],
+
               // ── Ask for an answer ──────────────────────────────────────
-              // Off by default and it stays that way unless this post is
-              // genuinely an invitation: a reminder about subscriptions with
-              // an "I'll attend" button under it teaches people the control is
-              // decoration, and then the one post that needed an answer gets
-              // ignored too.
               SwitchListTile.adaptive(
                 value: _asksRsvp,
                 onChanged: (v) => setState(() => _asksRsvp = v),
@@ -267,10 +439,6 @@ class _WallComposerState extends State<_WallComposer> {
                 ),
                 subtitle: Text(
                   _isEdit && !widget.initialAsksRsvp
-                      // The notify trigger is AFTER INSERT only, so switching
-                      // this on later reaches nobody's notifications. Say so
-                      // rather than let an In-Charge wait on answers that were
-                      // never asked for.
                       ? 'Nobody is notified again — only people who come back '
                           'to the wall will see the buttons.'
                       : 'Adds "I\'ll be there", "Can\'t make it" and "Maybe" '
@@ -297,12 +465,23 @@ class _WallComposerState extends State<_WallComposer> {
                     ? () => Navigator.of(context).pop(WallDraft(
                           content: _controller.text.trim(),
                           image: _picked,
-                          // Only a real removal: an untouched existing image
-                          // leaves both flags alone.
                           removeImage: widget.initialImageUrl != null &&
                               !_keepExisting &&
                               _picked == null,
                           asksRsvp: _asksRsvp,
+                          isPinned: _isPinned,
+                          eventDate: _isEvent ? _eventDate : null,
+                          eventLocation:
+                              _isEvent ? _locationController.text.trim() : null,
+                          pollQuestion: _isPoll
+                              ? _pollQuestionController.text.trim()
+                              : null,
+                          pollOptions: _isPoll
+                              ? _pollOptionControllers
+                                  .map((c) => c.text.trim())
+                                  .where((t) => t.isNotEmpty)
+                                  .toList()
+                              : null,
                         ))
                     : null,
               ),

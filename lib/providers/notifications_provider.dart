@@ -134,6 +134,45 @@ class UnreadNotifications extends _$UnreadNotifications {
         .from('in_app_notifications')
         .update({'is_read': true}).eq('id', id);
     ref.invalidateSelf();
+    ref.invalidate(notificationHistoryProvider);
+  }
+
+  /// Delete a single notification (dismiss).
+  Future<void> deleteNotification(String id) async {
+    final me = ref.read(currentProfileProvider).valueOrNull;
+    if (me == null) return;
+    await supabase
+        .from('in_app_notifications')
+        .delete()
+        .eq('id', id)
+        .eq('user_id', me.id);
+    ref.invalidateSelf();
+    ref.invalidate(notificationHistoryProvider);
+  }
+
+  /// Delete all read notifications.
+  Future<void> clearRead() async {
+    final me = ref.read(currentProfileProvider).valueOrNull;
+    if (me == null) return;
+    await supabase
+        .from('in_app_notifications')
+        .delete()
+        .eq('user_id', me.id)
+        .eq('is_read', true);
+    ref.invalidateSelf();
+    ref.invalidate(notificationHistoryProvider);
+  }
+
+  /// Clear all notifications (both read and unread).
+  Future<void> clearAll() async {
+    final me = ref.read(currentProfileProvider).valueOrNull;
+    if (me == null) return;
+    await supabase
+        .from('in_app_notifications')
+        .delete()
+        .eq('user_id', me.id);
+    ref.invalidateSelf();
+    ref.invalidate(notificationHistoryProvider);
   }
 
   /// Clear the lot.
@@ -152,6 +191,7 @@ class UnreadNotifications extends _$UnreadNotifications {
         .eq('user_id', me.id)
         .eq('is_read', false);
     ref.invalidateSelf();
+    ref.invalidate(notificationHistoryProvider);
   }
 
   /// Mark a whole category read — what the Rudad tab does when it opens.
@@ -173,6 +213,7 @@ class UnreadNotifications extends _$UnreadNotifications {
         .update({'is_read': true}).inFilter('id', ids);
 
     ref.invalidateSelf();
+    ref.invalidate(notificationHistoryProvider);
   }
 }
 

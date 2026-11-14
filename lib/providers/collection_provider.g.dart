@@ -836,7 +836,7 @@ class _CauseEntriesProviderElement
   String get causeId => (origin as CauseEntriesProvider).causeId;
 }
 
-String _$collectionActionsHash() => r'cd82e72d60fe357b10641f85904e7cfafc2e2e1b';
+String _$collectionActionsHash() => r'5bd9c13b69f730cbf7a502a41b7b3e01d2a1d8ac';
 
 /// See also [CollectionActions].
 @ProviderFor(CollectionActions)

@@ -582,6 +582,19 @@ class CollectionActions extends _$CollectionActions {
     _refreshSummaries();
   }
 
+  Future<void> createSpecialCause({
+    required String name,
+    String? description,
+  }) async {
+    await supabase.from('special_causes').insert({
+      'name': name,
+      if (description != null && description.isNotEmpty)
+        'description': description,
+      'created_by': _me,
+    });
+    _refreshSummaries();
+  }
+
   Future<void> deleteCauseDonation(String id, String causeId) async {
     await supabase.from('special_cause_collections').delete().eq('id', id);
     ref.invalidate(causeEntriesProvider(causeId));
